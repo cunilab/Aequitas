@@ -83,7 +83,7 @@ Merge deployable changes into `main`, then publish a GitHub Release for the inte
 gh release create v0.1.0 --target <commit-sha> --generate-notes
 ```
 
-The [release workflow](.github/workflows/release.yml) checks out the release event's commit, verifies that it is reachable from `main`, and serializes deployment runs. It builds the Rust WebAssembly Worker and both OpenNext Workers with their static assets using the committed lockfiles. Wrangler records the tag and commit SHA in each Worker version message.
+The [release workflow](.github/workflows/release.yml) checks out the release event's commit, verifies that it is reachable from `main`, and serializes deployment runs. It builds the Rust WebAssembly Worker and both OpenNext Workers with their static assets using the committed lockfiles. Wrangler records the release commit SHA in each Worker version message.
 
 Configure these GitHub Actions settings for the Cloudflare account that owns the three Workers:
 
