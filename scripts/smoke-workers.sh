@@ -8,7 +8,7 @@ web="https://aequitas-web.$subdomain.workers.dev"
 docs="https://aequitas-docs.$subdomain.workers.dev"
 
 get() {
-  curl --fail --silent --show-error --retry 5 --retry-delay 2 --max-time 20 "$1"
+  curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 20 "$1"
 }
 
 expect_missing() {
