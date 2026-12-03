@@ -91,14 +91,14 @@ Configure these GitHub Actions settings for the Cloudflare account that owns the
 | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID` | Repository variable | Cloudflare account ID |
 | `CLOUDFLARE_WORKERS_SUBDOMAIN` | Repository variable | The account's subdomain, without `.workers.dev` |
-| `CLOUDFLARE_API_TOKEN` | Repository secret | An expiring token with Workers Editor access scoped to `aequitas-api`, `aequitas-web`, and `aequitas-docs` |
+| `CLOUDFLARE_API_TOKEN` | Repository secret | An expiring token with Workers Editor access for the three Aequitas Workers and zone read access for `andresholivin.tech` to deploy the custom domain |
 
 See [Cloudflare Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/) for resource-scoped tokens. If deployment stops partway through or the token expires, resolve the failure and rerun the same release workflow to deploy the same commit.
 
-| Worker | Smoke check |
+| Public URL | Smoke check |
 | --- | --- |
-| `aequitas-api` | `GET /health` returns `200` with body `ok`, and `GET /` returns `404` |
-| `aequitas-web` | `GET /` returns the Aequitas landing page and a generated stylesheet matches its build output |
-| `aequitas-docs` | `GET /` and `GET /docs` return the documentation pages and a generated stylesheet matches its build output |
+| `https://aequitas.andresholivin.tech/` | The landing page and its generated CSS and JavaScript are served by the web Worker |
+| `https://aequitas.andresholivin.tech/api/health` | The Rust Worker returns `200` with body `ok` |
+| `https://aequitas.andresholivin.tech/docs` | The docs Worker serves the documentation index, nested pages, and generated CSS and JavaScript under `/docs/_next/static/` |
 
 Each Worker is served at `https://<worker>.<subdomain>.workers.dev`. To repeat the checks locally from the repository root, build both OpenNext apps for the deployed commit, set `CLOUDFLARE_WORKERS_SUBDOMAIN`, and run `bash scripts/smoke-workers.sh`.

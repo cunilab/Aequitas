@@ -2,6 +2,7 @@
 set -euo pipefail
 
 subdomain=${CLOUDFLARE_WORKERS_SUBDOMAIN:?Set CLOUDFLARE_WORKERS_SUBDOMAIN to the account workers.dev subdomain}
+public=https://aequitas.andresholivin.tech
 api="https://aequitas-api.$subdomain.workers.dev"
 web="https://aequitas-web.$subdomain.workers.dev"
 docs="https://aequitas-docs.$subdomain.workers.dev"
@@ -10,17 +11,48 @@ get() {
   curl --fail --silent --show-error --retry 5 --retry-delay 2 --max-time 20 "$1"
 }
 
+expect_missing() {
+  test "$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$1")" = 404
+}
+
+check_assets() {
+  local origin=$1 app=$2 prefix=$3 html=$4 extension pattern asset
+
+  for extension in css js; do
+    pattern="\"($prefix/_next/static/[^\"]+\.$extension)\""
+    [[ $html =~ $pattern ]]
+    asset=${BASH_REMATCH[1]}
+    get "$origin$asset" | cmp - "apps/$app/.open-next/assets${asset#"$prefix"}"
+  done
+}
+
+check_web() {
+  local html
+  html=$(get "$1/")
+  [[ $html == *'Clarity through balance.'* ]]
+  check_assets "$1" web '' "$html"
+}
+
+check_docs() {
+  local html
+  html=$(get "$1/docs?smoke=1")
+  [[ $html == *'Monorepo architecture and Cloudflare Workers runtime overview.'* ]]
+  html=$(get "$1/docs/deployment/workers")
+  [[ $html == *'Aequitas runs on three Cloudflare Workers.'* ]]
+  check_assets "$1" docs /docs "$html"
+  expect_missing "$1/docs/deployment/missing"
+}
+
+test "$(get "$public/api/health?smoke=1")" = 'ok'
+test "$(curl --silent --show-error --max-time 20 --write-out '\n%{http_code}' "$public/api")" = $'Not Found\n404'
+expect_missing "$public/health"
+check_web "$public"
+check_docs "$public"
+
 test "$(get "$api/health")" = 'ok'
-test "$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$api/")" = 404
-[[ $(get "$web/") == *'Clarity through balance.'* ]]
+expect_missing "$api/"
+check_web "$web"
 [[ $(get "$docs/") == *'Open Documentation'* ]]
-[[ $(get "$docs/docs") == *'Monorepo architecture and Cloudflare Workers runtime overview.'* ]]
+check_docs "$docs"
 
-for app in web docs; do
-  assets="apps/$app/.open-next/assets"
-  asset=$(find "$assets/_next/static" -type f -name '*.css' -print -quit)
-  test -n "$asset"
-  get "https://aequitas-$app.$subdomain.workers.dev/${asset#"$assets/"}" | cmp - "$asset"
-done
-
-printf 'Smoke checks passed for %s, %s, and %s\n' "$api" "$web" "$docs"
+printf 'Smoke checks passed for %s and all three workers.dev endpoints\n' "$public"

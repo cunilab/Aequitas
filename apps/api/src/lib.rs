@@ -13,7 +13,7 @@ pub mod tax;
 #[event(fetch)]
 async fn fetch(req: Request, _env: Env, _ctx: Context) -> Result<Response> {
     match req.path().as_str() {
-        "/health" => Response::ok("ok"),
+        "/health" | "/api/health" => Response::ok("ok"),
         _ => Response::error("Not Found", 404),
     }
 }
