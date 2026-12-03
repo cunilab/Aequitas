@@ -1,0 +1,13 @@
+[package]
+name = "aequitas-api"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+aequitas-core = { path = "../../crates/core" }
+aequitas-store = { path = "../../crates/store" }
+worker = "0.8.7"

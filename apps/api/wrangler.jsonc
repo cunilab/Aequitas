@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "aequitas-api",
+  "main": "build/worker/shim.mjs",
+  "compatibility_date": "2026-10-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": {
+    "command": "worker-build --release . --locked"
+  }
+}

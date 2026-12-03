@@ -1,0 +1,20 @@
+# Build artifacts
+/target
+apps/api/build
+node_modules
+.next
+.open-next
+.source
+.wrangler
+out
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment and local secrets
+/.cairn/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example
+.DS_Store
