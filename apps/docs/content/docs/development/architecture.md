@@ -152,7 +152,12 @@ Integer addition and subtraction are closed, but division always produces remain
 
 1. Largest Remainder Method (Hamilton Apportionment) for Multi-Line Allocations: To split exact integer total T across n lines with positive weights w1..wn (sum W ): 
 
-q[i] = (T * w[i]) / W          // Exact integer floor share (computed in i128) r[i] = (T * w[i]) % W          // Exact numerator remainder rem  = T - sum(q[0..n])        // Exact leftover Rupiahs (always 0 <= rem < n) // Sort line indices by (r[i] DESC, line_no ASC) and add +1 Rupiah to the first `rem` lines. 
+```text
+q[i] = (T * w[i]) / W          // Exact integer floor share (computed in i128)
+r[i] = (T * w[i]) % W          // Exact numerator remainder
+rem = T - sum(q[0..n])         // Exact leftover Rupiahs (always 0 <= rem < n)
+// Sort line indices by (r[i] DESC, line_no ASC) and add +1 Rupiah to the first `rem` lines.
+```
 
 This guarantees ∑ allocated[i] == T with zero leftover Rupiah and deterministic tie-breaking. 
 
@@ -239,7 +244,54 @@ Page 9 of 11
 
 ### 8.2 Core Append-Only Ledger DDL (SQLite STRICT / PostgreSQL Portable) 
 
-CREATE TABLE journal_entries ( id                      TEXT PRIMARY KEY,          -- UUIDv7 company_id              TEXT NOT NULL, ledger_seq              INTEGER NOT NULL,          -- Monotonic per-company commit sequence document_date           TEXT NOT NULL,             -- Civil Date YYYY-MM-DD entry_date              TEXT NOT NULL,             -- Civil Date YYYY-MM-DD (GL period date) period_year             INTEGER NOT NULL, period_month            INTEGER NOT NULL CHECK (period_month BETWEEN 1 AND 12), status                  TEXT NOT NULL CHECK (status IN ('draft','posted','discarded')), row_version             INTEGER NOT NULL DEFAULT 1,-- Optimistic lock while status = 'draft' source_type             TEXT NOT NULL, source_id               TEXT, idempotency_key         TEXT NOT NULL, payload_sha256          TEXT NOT NULL, reversal_of_entry_id    TEXT REFERENCES journal_entries(id), memo                    TEXT NOT NULL, drafted_by              TEXT, posted_by               TEXT, posted_at               TEXT,                      -- RFC 3339 UTC Instant (bitemporal axis) UNIQUE (company_id, ledger_seq), UNIQUE (company_id, idempotency_key) ) STRICT; CREATE UNIQUE INDEX idx_unique_reversal ON journal_entries (reversal_of_entry_id) WHERE status = 'posted' AND reversal_of_entry_id IS NOT NULL; CREATE TABLE journal_lines ( id                      TEXT PRIMARY KEY, company_id              TEXT NOT NULL, journal_entry_id        TEXT NOT NULL REFERENCES journal_entries(id), line_no                 INTEGER NOT NULL, account_id              TEXT NOT NULL, account_code_snapshot   TEXT NOT NULL,             -- Frozen at post time account_name_snapshot   TEXT NOT NULL,             -- Frozen statutory Indonesian name party_id                TEXT, tax_document_id         TEXT, debit_idr               INTEGER NOT NULL DEFAULT 0 CHECK (debit_idr >= 0), credit_idr              INTEGER NOT NULL DEFAULT 0 CHECK (credit_idr >= 0), tx_currency             TEXT NOT NULL DEFAULT 'IDR', debit_tx                INTEGER NOT NULL DEFAULT 0 CHECK (debit_tx >= 0), credit_tx               INTEGER NOT NULL DEFAULT 0 CHECK (credit_tx >= 0), fx_rate_num             INTEGER NOT NULL DEFAULT 1 CHECK (fx_rate_num > 0), fx_rate_den             INTEGER NOT NULL DEFAULT 1 CHECK (fx_rate_den > 0), memo                    TEXT, 
+```sql
+CREATE TABLE journal_entries (
+     id                      TEXT PRIMARY KEY,          -- UUIDv7
+     company_id              TEXT NOT NULL,
+     ledger_seq              INTEGER NOT NULL,          -- Monotonic per-company commit sequence
+     document_date           TEXT NOT NULL,             -- Civil Date YYYY-MM-DD
+     entry_date              TEXT NOT NULL,             -- Civil Date YYYY-MM-DD (GL period date)
+     period_year             INTEGER NOT NULL,
+     period_month            INTEGER NOT NULL CHECK (period_month BETWEEN 1 AND 12),
+     status                  TEXT NOT NULL CHECK (status IN ('draft','posted','discarded')),
+     row_version             INTEGER NOT NULL DEFAULT 1,-- Optimistic lock while status = 'draft'
+     source_type             TEXT NOT NULL,
+     source_id               TEXT,
+     idempotency_key         TEXT NOT NULL,
+     payload_sha256          TEXT NOT NULL,
+     reversal_of_entry_id    TEXT REFERENCES journal_entries(id),
+     memo                    TEXT NOT NULL,
+     drafted_by              TEXT,
+     posted_by               TEXT,
+     posted_at               TEXT,                      -- RFC 3339 UTC Instant (bitemporal axis)
+     UNIQUE (company_id, ledger_seq),
+     UNIQUE (company_id, idempotency_key)
+) STRICT;
+
+CREATE UNIQUE INDEX idx_unique_reversal
+    ON journal_entries (reversal_of_entry_id)
+    WHERE status = 'posted' AND reversal_of_entry_id IS NOT NULL;
+
+CREATE TABLE journal_lines (
+    id                       TEXT PRIMARY KEY,
+    company_id               TEXT NOT NULL,
+    journal_entry_id         TEXT NOT NULL REFERENCES journal_entries(id),
+    line_no                  INTEGER NOT NULL,
+    account_id               TEXT NOT NULL,
+    account_code_snapshot TEXT NOT NULL,                -- Frozen at post time
+    account_name_snapshot TEXT NOT NULL,                -- Frozen statutory Indonesian name
+    party_id                 TEXT,
+    tax_document_id          TEXT,
+    debit_idr                INTEGER NOT NULL DEFAULT 0 CHECK (debit_idr >= 0),
+    credit_idr               INTEGER NOT NULL DEFAULT 0 CHECK (credit_idr >= 0),
+    tx_currency              TEXT NOT NULL DEFAULT 'IDR',
+    debit_tx                 INTEGER NOT NULL DEFAULT 0 CHECK (debit_tx >= 0),
+    credit_tx                INTEGER NOT NULL DEFAULT 0 CHECK (credit_tx >= 0),
+    fx_rate_num              INTEGER NOT NULL DEFAULT 1 CHECK (fx_rate_num > 0),
+    fx_rate_den              INTEGER NOT NULL DEFAULT 1 CHECK (fx_rate_den > 0),
+    memo                     TEXT,
+```
+> Note: the source PDF ends the journal_lines definition here; the remaining columns and constraints are missing from the original.
 
 Aequitas Master Technical Architecture & Engineering Specification 
 
