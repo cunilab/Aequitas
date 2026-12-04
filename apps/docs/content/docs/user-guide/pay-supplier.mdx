@@ -1,0 +1,89 @@
+---
+title: Pay a supplier bill
+description: Allocate payment to posted bills and record cash and withholding at the applicable tax trigger.
+---
+
+Use **Bayar pemasok** (Pay supplier) when settling an open, posted purchase bill. The payment reduces what you owe. The original bill records the purchase.
+
+## Before you start [#before-you-start]
+
+- Confirm the company, supplier, posted bill and open balance. Have the bank payment evidence or payment instruction and use the correct company cash account.
+- Check the effective withholding rule, tax base and trigger for the transaction. PPh 23 can become due on payment, availability for payment or the applicable due date. If you already recognized the withholding at an earlier trigger, settle the remaining net payable and avoid booking the same tax again. [DJP guidance on PPh 23](https://www.pajak.go.id/id/pph-pasal-2326).
+- A **Penyusun** (Preparer) saves the draft. A **Peninjau** (Reviewer) checks amounts, latest outstanding balances and the posting date in an open month. The authorized signatory handles applicable slips in Coretax.
+
+## Record and post the payment [#steps]
+
+1. Open **Pembayaran** (Payments) → **Bayar pemasok**, or choose **Bayar tagihan** (Pay bill) on a posted bill. Check **Pemasok** (Supplier), **Tanggal** (Date) and **Akun kas** (Cash account). In the demo, select CV Sumber Makmur, 31 December 2026 and **1-1010 Kas (BCA Giro)**.
+2. Under **Tagihan yang dibayar** (Bills being paid), check BILL-2026-0001. Enter Rp 6.660.000 in **Dialokasikan (Rp)** (Allocated). For this cash-only example, select **Tidak dipotong** (No withholding), and enter Rp 6.660.000 in **Kas dibayar (Rp)** (Cash paid). The balances agree when the whole bill is settled.
+
+   ![Open Sumber Makmur bill with Rp 6.660.000 allocated and no withholding](/guide/g3/g3-pay-no-tax.webp)
+
+3. For a qualifying services bill, choose the applicable entry in **Aturan pemotongan** (Withholding rule). In the consulting example, **PPh 23 jasa lain (pph23-jasa-lain)** (PPh 23 on other services) gives 2% × Rp 2.400.000 before VAT = Rp 48.000. A full payment of the Rp 2.664.000 total then pays Rp 2.616.000 cash and allocates Rp 2.664.000. The screenshot shows the rule menu, where **PPh 4(2): aturan belum dimuat** (PPh 4(2) rule unavailable) is disabled. The consulting bill is already paid in the demo. Open PAY-2026-0001 to see the actual cash and withholding evidence.
+
+   ![Withholding rule menu with the PPh 23 rule and the disabled PPh 4(2) option](/guide/g3/g3-pay-rule.webp)
+
+   ![Posted consulting payment showing Rp 2.616.000 cash, Rp 48.000 withholding, and Rp 2.664.000 allocated](/guide/g3/g3-payment-posted.webp)
+
+4. For part payments, check the due amount on each selected bill and allocate the amount you can support. Check that **Kas** (Cash) + **Pajak dipotong** (Tax withheld) = **Dilunasi** (Settled) = **Dialokasikan** (Allocated). If an earlier entry already booked the withholding, reconcile to the net payable and prior tax entry before posting. Choose **Simpan draf pembayaran** (Save payment draft).
+5. The reviewer opens the draft and confirms **Posting pembayaran** (Post payment). Check the posted payment, linked journal and remaining payable. Complete the applicable e-Bupot steps in Coretax and record the evidence in **Pajak** (Tax). Issuing the slip and depositing the withheld amount use their own evidence. The demo simulates save and post actions.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Pemasok** | Creditor being paid | Yes | Eligible supplier in the active company. Its posted open bills appear below. | CV Sumber Makmur |
+| **Tanggal** | Payment date | Yes | Valid calendar date. Check the posting period and any separate withholding trigger. | 31 December 2026 |
+| **Akun kas** | Cash or bank account used | Yes | Active cash account in the company. The demo offers a single choice. | 1-1010 Kas (BCA Giro) |
+| **Kas dibayar (Rp)** | Net cash sent | Yes | Whole Rupiah from the bank or payment evidence. Cash plus any tax withheld in this payment must equal the allocated amount. | 2.616.000 for consulting |
+| **Dialokasikan (Rp)** · **Alokasi ke BILL-2026-0001** (Allocate to this bill) | What each paid bill is settled by | At least one positive row | Whole Rupiah no greater than **Sisa (Rp)** (Remaining). Check **Dokumen** (Document) and **Jatuh tempo** (Due date), which are read-only. | 6.660.000 to BILL-2026-0001 or 2.664.000 to the consulting bill before settlement |
+| **Aturan pemotongan** | Tax rule for this transaction | When applicable | Select an effective loaded rule. **Tidak dipotong** is for a payment with no withholding. PPh 4(2) is disabled in the preview. Check the displayed source and effective date. | PPh 23 jasa lain (pph23-jasa-lain) |
+| **PPh dipotong** (Income tax withheld) | Withholding calculated by the rule | Display only | Check the base and rate. The preview uses the full pre-VAT subtotal of every selected bill even for a part allocation. | Rp 48.000 on Rp 2.400.000 |
+| **Kas**, **Pajak dipotong**, **Dilunasi**, **Dialokasikan** | Settlement summary | Display only | Reconcile cash, tax and all allocations before saving. | Rp 2.616.000 + Rp 48.000 = Rp 2.664.000 |
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Check the exact object, rate, trigger and withholding base for partial payments or arrangements that already triggered withholding. Use the preview's full-bill base only when that treatment fits the transaction. If a required rule is unavailable, resolve the tax treatment before posting.
+</Callout>
+
+## What happens in the books [#accounting]
+
+If the Rp 2.664.000 consulting bill was already posted gross to payables and this payment triggers the withholding, settlement uses these lines:
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| 2-1010 **Utang usaha** (Trade payables) | Rp 2.664.000 | — |
+| 1-1010 **Kas** | — | Rp 2.616.000 |
+| 2-1040 **Utang PPh 23** (PPh 23 payable) | — | Rp 48.000 |
+| Total | Rp 2.664.000 | Rp 2.664.000 |
+
+The demo's PAY-2026-0001 instead combines immediate purchase and payment. JE-2026-1204 debits **Beban jasa** (Service expense) Rp 2.400.000 and **PPN masukan** (Input VAT) Rp 264.000, with the same cash and tax credits above. The debits total Rp 2.664.000. The cash-only settlement of the existing Sumber Makmur inventory bill debits payables and credits cash Rp 6.660.000 each. When the consulting withholding is later deposited, debit **Utang PPh 23** and credit **Kas** Rp 48.000 each.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Supplier settlement and withholding payable
+  A["Open supplier bill"] --> B["Draft allocation has no book effect"]
+  B --> C["Reviewer posts payment"]
+  C --> D["Cash paid to supplier"]
+  C --> E["Tax payable if first recognized at settlement"]
+  E --> F["Record Coretax slip, deposit and filing evidence"]
+  C --> G["Bill partly paid or fully paid"]
+```
+
+**Draf** (Draft) reserves no posted settlement. **Diposting** (Posted) reduces the bill balance by the allocation. **Dibayar sebagian** (Partly paid) means a balance remains. **Lunas** (Paid) means the balance reached zero. The slip approval and tax deposit have separate statuses.
+
+## Common errors [#errors]
+
+- **Tidak ada tagihan terbuka untuk pihak ini.** (No open bills for this party.) Check the supplier and bill status. The demo's PT Arunika Konsultan bill is already fully paid. Open the existing payment in history.
+
+  ![Arunika supplier selected with no open bill because the consulting charge has been paid](/guide/g3/g3-pay-no-open.webp)
+
+- **Alokasikan pembayaran ke minimal satu dokumen.** (Allocate the payment to at least one document.) Enter an allocation for the posted bill being paid. If the allocation exceeds its balance, refresh the bill and review the payment evidence before retrying.
+- Cash plus withholding differs from allocation. Verify the pre-VAT tax base, net cash and actual amount settled. Review any earlier withholding entry before applying the rule again.
+
+## Phase and related pages [#related]
+
+**Fase 2** marks **Bayar pemasok** as a phase 2 workflow. The displayed rule menu and calculations are a preview.
+
+- [Record purchase bills](/docs/user-guide/purchase-bills) · [Trace the payment](/docs/user-guide/payment-history)
+- [Withholding on payments](/docs/user-guide/how-the-numbers-work#withholding-on-payments) · [PPh 23 in the glossary](/docs/user-guide/glossary#p) · [Slips, deposits and filing](/docs/user-guide/withholding-and-filing)

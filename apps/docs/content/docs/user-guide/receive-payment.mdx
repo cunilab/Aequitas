@@ -1,0 +1,92 @@
+---
+title: Receive a customer payment
+description: Match cash and customer withholding to the posted invoices they settle.
+---
+
+Open **Terima pembayaran** (Receive payment) when a customer pays all or part of a posted sales invoice. Allocate the payment to the invoices listed on the customer's remittance. The settlement is the cash received plus any supported withholding the customer took from that payment.
+
+## Before you start [#before-you-start]
+
+- Verify the company, customer, open invoice, bank receipt and actual payment date. Ask for the customer's withholding slip when the customer says it withheld PPh 23. Keep the remittance or similar evidence while waiting for the slip.
+- A **Penyusun** (Preparer) can save the draft. The **Peninjau** (Reviewer) checks the latest invoice balances and posts in an open accounting month. Use a different reviewer unless the audited company exception applies.
+
+## Record and post the receipt [#steps]
+
+1. Open **Pembayaran** (Payments) → **Terima pembayaran**. Choose PT Cahaya Abadi Teknik in **Pelanggan** (Customer). In **Tanggal** (Date), enter 31 December 2026, the demo receipt date. Select **Akun kas** (Cash account) for the destination bank, then enter Rp 13.080.000 in **Kas diterima (Rp)** (Cash received).
+2. In **Faktur yang dilunasi** (Invoices being settled), confirm that **Sisa (Rp)** (Remaining) on INV-2026-0001 is Rp 13.320.000. In **Dialokasikan (Rp)** (Allocated), enter Rp 13.320.000 for that document. For a part payment, enter the amount to settle now and leave other rows blank unless the remittance covers them.
+3. Under **Pemotongan pajak** (Tax withholding), turn on **Pelanggan memotong PPh 23** (Customer withheld PPh 23) if applicable. Enter Rp 240.000 actual withholding and copy slip number 2612B0000874. With credible evidence of withholding and a missing slip, record the real receipt and mark the slip evidence pending under the approved workflow. Follow up to obtain the slip for tax reporting. The preview's form insists on a number when the switch is on.
+
+   ![Balanced receipt of Rp 13.080.000 cash plus Rp 240.000 PPh 23 allocated to INV-2026-0001](/guide/g3/g3-receive-balanced.webp)
+
+4. If no withholding occurred, turn the switch off. A full cash-only settlement of the same invoice needs Rp 13.320.000 cash and Rp 13.320.000 allocated.
+
+   ![Cash-only receipt with the withholding switch off and Rp 13.320.000 allocated](/guide/g3/g3-receive-no-tax.webp)
+
+5. Check **Ringkasan pelunasan** (Settlement summary). **Kas** (Cash) plus **Pajak dipotong** (Tax withheld) must equal **Dilunasi** (Settled) and **Dialokasikan** (Allocated). Choose **Simpan draf pembayaran** (Save payment draft). The reviewer opens the draft and uses **Posting pembayaran** (Post payment). The prototype's save is simulated. Use existing PAY-2026-0002 to inspect the review and confirmation.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Pelanggan** | Who paid | Yes | Eligible customer in the active company. Confirm that the open invoice belongs to this customer. | PT Cahaya Abadi Teknik |
+| **Tanggal** | When the company received the funds | Yes | Valid calendar date from evidence. Posting requires an open month for the accounting date. | 31 December 2026 |
+| **Akun kas** | Destination cash or bank account | Yes | Active posting account in this company. In the demo the only choice is **1-1010 Kas (BCA Giro)**. | 1-1010 Kas (BCA Giro) |
+| **Kas diterima (Rp)** | Net funds received | Yes | Whole Rupiah matching the bank or cash receipt. The sum with any tax withheld must equal the allocations. | 13.080.000 |
+| **Dialokasikan (Rp)** · **Alokasi ke INV-2026-0001** (Allocate to this invoice) | Applied amount per open invoice, including allocated withholding | At least one positive row | Whole Rupiah. A row cannot exceed **Sisa (Rp)**. Verify the invoice ID under **Dokumen** (Document) and **Jatuh tempo** (Due date). Those columns are display only. | 13.320.000 |
+| **Pelanggan memotong PPh 23** | Includes customer withholding in the settlement | When applicable | On or off. Use the actual transaction evidence. | On |
+| **Nomor bukti potong (dari Coretax)** (Coretax withholding slip number) | Evidence issued by the customer | When available | Copy the official reference. The preview requires at least eight letters, digits or underscores when withholding is on. For the approved workflow, record missing evidence as pending. | 2612B0000874 |
+| **PPh 23 dipotong (Rp)** (PPh 23 withheld) | Actual tax withheld by the customer | When applicable | Nonnegative whole Rupiah from the evidence. Cash plus withholding must balance with allocation. | 240.000 |
+| **Kas**, **Pajak dipotong**, **Dilunasi**, **Dialokasikan** | Settlement check | Display only | Check cash plus tax equals settled equals allocated. | Rp 13.080.000 + Rp 240.000 = Rp 13.320.000 |
+
+## What happens in the books [#accounting]
+
+Posting the draft PAY-2026-0002 would add Rp 13.080.000 to cash and clear the Rp 13.320.000 receivable. The Rp 240.000 withholding goes into a prepaid tax account. On the original sale, revenue remains Rp 12.000.000.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| 1-1010 **Kas** | Rp 13.080.000 | — |
+| 1-1060 **PPh 23 dibayar dimuka** (Prepaid PPh 23) | Rp 240.000 | — |
+| 1-1020 **Piutang usaha** (Trade receivables) | — | Rp 13.320.000 |
+| Total | Rp 13.320.000 | Rp 13.320.000 |
+
+A cash-only full receipt debits cash and credits receivables Rp 13.320.000 each. A smaller posted allocation reduces receivables by its allocated amount. The remainder stays open.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Posted customer payment reduces the open invoice balance
+  A["Cash received"] --> C["Receipt draft with invoice allocations"]
+  B["Customer withholding when applicable"] --> C
+  C --> D["Reviewer posts payment"]
+  D --> E["Receivable partly or fully settled"]
+  B --> F["Track and verify the slip separately"]
+```
+
+- **Draf** (Draft) settles Rp 0. The demo payment is still in this state even though the slip is recorded.
+- **Diposting** (Posted) reduces the remaining balance by the posted allocation. The invoice becomes **Dibayar sebagian** (Partly paid) or **Lunas** (Paid).
+- Pending slip evidence remains a separate tax follow-up. Record the actual slip when received. If a posted receipt was wrong, post a linked reversal to restore the open amount.
+
+## Common errors [#errors]
+
+- **Kelebihan bayar ditolak.** (Overpayment rejected.) For the demo, Rp 14.000.000 exceeds the Rp 13.320.000 outstanding by Rp 680.000. Correct the row to the supported amount or check whether the remittance refers to other open invoices. Ask the reviewer how to handle any actual excess.
+
+  ![Allocation of Rp 14.000.000 rejected because only Rp 13.320.000 remains](/guide/g3/g3-receive-error.webp)
+
+- **Tidak ada faktur terbuka untuk pihak ini.** (No open invoices for this party.) Check the customer and whether the invoice is posted, already settled or voided. A draft invoice cannot receive an allocation.
+
+  ![The selected customer has no open invoices available for allocation](/guide/g3/g3-receive-empty.webp)
+
+- The cash and tax sum differs from the allocated amount. Reconcile the bank receipt, withholding and allocated rows to the same remittance before saving.
+- **Isi nomor bukti potong dari pelanggan (dari Coretax).** (Enter the customer's Coretax slip number.) In the prototype an incomplete number blocks saving. For actual bookkeeping, document the withholding as pending and obtain the slip. Keep the switch aligned with the real transaction.
+
+  ![Receipt with matching amounts and a missing slip number flagged by the prototype](/guide/g3/g3-receive-slip-error.webp)
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm the evidence needed to claim the credit if the slip arrives late or the customer's withholding differs from the amount expected.
+</Callout>
+
+## Related pages [#related]
+
+- [Review the customer invoice](/docs/user-guide/manage-sales-invoices) · [Trace the payment](/docs/user-guide/payment-history)
+- [Withholding on payments](/docs/user-guide/how-the-numbers-work#withholding-on-payments) · [Withholding slip glossary](/docs/user-guide/glossary#b) · [Slips, deposits and filing](/docs/user-guide/withholding-and-filing)

@@ -1,0 +1,89 @@
+---
+title: Membayar tagihan pemasok
+description: Alokasikan pembayaran ke tagihan yang sudah diposting dan catat kas serta PPh saat terutang.
+---
+
+Gunakan **Bayar pemasok** untuk melunasi tagihan pembelian yang sudah diposting dan masih terbuka. Pembayaran mengurangi jumlah utang. Pembeliannya dicatat pada tagihan asal.
+
+## Sebelum mulai [#before-you-start]
+
+- Periksa perusahaan, pemasok, tagihan yang sudah diposting, dan sisa utang. Siapkan instruksi pembayaran atau bukti bank dan gunakan akun kas perusahaan yang benar.
+- Periksa aturan pemotongan, dasar pengenaan dan saat terutang yang berlaku. PPh 23 dapat terutang ketika dibayarkan, disediakan untuk dibayarkan, atau mencapai jatuh tempo yang berlaku. Jika pemotongan sudah diakui lebih awal, lunasi utang bersih yang tersisa agar pajak yang sama tidak dicatat dua kali. [Panduan PPh 23 dari DJP](https://www.pajak.go.id/id/pph-pasal-2326).
+- **Penyusun** menyimpan draf. **Peninjau** memeriksa nominal, sisa utang terbaru, dan tanggal posting dalam periode terbuka. Penandatangan yang berwenang menangani bukti potong terkait di Coretax.
+
+## Mencatat dan memposting pembayaran [#steps]
+
+1. Buka **Pembayaran** → **Bayar pemasok**, atau pilih **Bayar tagihan** pada tagihan yang sudah diposting. Periksa **Pemasok**, **Tanggal**, dan **Akun kas**. Di demo, pilih CV Sumber Makmur, 31 Desember 2026, dan **1-1010 Kas (BCA Giro)**.
+2. Pada **Tagihan yang dibayar**, periksa BILL-2026-0001. Isi **Dialokasikan (Rp)** Rp 6.660.000. Untuk contoh pembayaran tanpa potongan ini, pilih **Tidak dipotong** dan masukkan Rp 6.660.000 pada **Kas dibayar (Rp)**. Jumlahnya sama ketika seluruh tagihan dilunasi.
+
+   ![Tagihan Sumber Makmur masih terbuka dengan alokasi Rp 6.660.000 tanpa pemotongan](/guide/g3/g3-pay-no-tax.webp)
+
+3. Untuk tagihan jasa yang memenuhi ketentuan, pilih aturan yang sesuai di **Aturan pemotongan**. Pada contoh konsultan, **PPh 23 jasa lain (pph23-jasa-lain)** menghasilkan 2% × Rp 2.400.000 sebelum PPN = Rp 48.000. Untuk melunasi tagihan Rp 2.664.000, kas yang dibayar Rp 2.616.000 dan alokasinya Rp 2.664.000. Tangkapan layar menampilkan pilihan aturan dengan **PPh 4(2): aturan belum dimuat** yang nonaktif. Tagihan konsultan di demo sudah lunas. Buka PAY-2026-0001 untuk melihat rincian kas dan potongannya.
+
+   ![Menu aturan pemotongan dengan PPh 23 tersedia dan PPh 4(2) nonaktif](/guide/g3/g3-pay-rule.webp)
+
+   ![Pembayaran konsultan diposting dengan kas Rp 2.616.000, potongan Rp 48.000, dan alokasi Rp 2.664.000](/guide/g3/g3-payment-posted.webp)
+
+4. Untuk pembayaran sebagian, periksa sisa setiap tagihan yang dipilih dan masukkan alokasi sesuai bukti. Pastikan **Kas** + **Pajak dipotong** = **Dilunasi** = **Dialokasikan**. Jika potongan sudah dicatat sebelumnya, cocokkan dengan utang bersih dan jurnal pajak sebelumnya sebelum posting. Pilih **Simpan draf pembayaran**.
+5. Peninjau membuka draf dan mengonfirmasi **Posting pembayaran**. Periksa pembayaran yang diposting, jurnal terkait, dan sisa utang. Selesaikan langkah e-Bupot yang berlaku di Coretax, lalu catat buktinya pada **Pajak**. Penerbitan bukti potong dan penyetoran pajak mempunyai bukti masing-masing. Prototipe menyimulasikan penyimpanan dan posting.
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Pemasok** | Pihak yang dibayar | Ya | Pemasok yang sesuai dari perusahaan aktif. Tagihan terbuka yang sudah diposting akan tampil. | CV Sumber Makmur |
+| **Tanggal** | Tanggal pembayaran | Ya | Tanggal kalender yang sah. Periksa periode posting dan saat terutang PPh bila berbeda. | 31 Desember 2026 |
+| **Akun kas** | Akun kas atau bank sumber dana | Ya | Akun kas aktif milik perusahaan. Demo hanya menyediakan satu pilihan. | 1-1010 Kas (BCA Giro) |
+| **Kas dibayar (Rp)** | Dana bersih yang dibayarkan | Ya | Rupiah bulat dari bukti pembayaran. Kas dan pajak yang dipotong pada pembayaran ini harus sama dengan jumlah alokasi. | 2.616.000 untuk konsultan |
+| **Dialokasikan (Rp)** · **Alokasi ke BILL-2026-0001** | Nilai pelunasan setiap tagihan | Minimal satu baris positif | Rupiah bulat paling banyak sebesar **Sisa (Rp)**. Periksa **Dokumen** dan **Jatuh tempo**, yang hanya untuk dibaca. | 6.660.000 untuk BILL-2026-0001 atau 2.664.000 untuk tagihan konsultan sebelum lunas |
+| **Aturan pemotongan** | Aturan pajak yang berlaku untuk pembayaran | Jika berlaku | Pilih aturan yang telah dimuat dan berlaku. **Tidak dipotong** untuk pembayaran tanpa potongan. PPh 4(2) nonaktif di pratinjau. Cek sumber dan tanggal berlaku. | PPh 23 jasa lain (pph23-jasa-lain) |
+| **PPh dipotong** | Hasil perhitungan pemotongan | Hanya tampilan | Periksa dasar dan tarifnya. Pratinjau memakai seluruh harga sebelum PPN dari setiap tagihan terpilih, termasuk untuk alokasi sebagian. | Rp 48.000 dari Rp 2.400.000 |
+| **Kas**, **Pajak dipotong**, **Dilunasi**, **Dialokasikan** | Ringkasan pelunasan | Hanya tampilan | Cocokkan kas, pajak, dan seluruh alokasi sebelum menyimpan. | Rp 2.616.000 + Rp 48.000 = Rp 2.664.000 |
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa objek, tarif, saat terutang, dan dasar pemotongan untuk pembayaran sebagian atau transaksi yang sudah memicu kewajiban potong lebih awal. Gunakan dasar satu tagihan penuh dari pratinjau jika sesuai dengan perlakuan transaksi tersebut. Jika aturan yang diperlukan belum tersedia, selesaikan perlakuan pajaknya sebelum posting.
+</Callout>
+
+## Dampak pada pembukuan [#accounting]
+
+Jika tagihan konsultan Rp 2.664.000 sudah diposting sebagai utang bruto dan pembayaran ini memicu pemotongan, jurnal pelunasannya sebagai berikut:
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| 2-1010 **Utang usaha** | Rp 2.664.000 | — |
+| 1-1010 **Kas** | — | Rp 2.616.000 |
+| 2-1040 **Utang PPh 23** | — | Rp 48.000 |
+| Total | Rp 2.664.000 | Rp 2.664.000 |
+
+Pada PAY-2026-0001 di demo, pembelian dan pembayaran langsung digabung. JE-2026-1204 mendebit **Beban jasa** Rp 2.400.000 dan **PPN masukan** Rp 264.000, dengan kredit kas dan pajak yang sama seperti di atas. Total debit Rp 2.664.000. Pelunasan tagihan persediaan CV Sumber Makmur tanpa potongan mendebit utang dan mengkredit kas, masing-masing Rp 6.660.000. Saat menyetor PPh konsultan, debit **Utang PPh 23** dan kredit **Kas** masing-masing Rp 48.000.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Pelunasan pemasok dan utang pajak yang dipotong
+  A["Tagihan pemasok terbuka"] --> B["Draf alokasi belum memengaruhi pembukuan"]
+  B --> C["Peninjau memposting pembayaran"]
+  C --> D["Kas dibayarkan ke pemasok"]
+  C --> E["Utang pajak jika baru diakui saat pelunasan"]
+  E --> F["Catat bukti Coretax, setoran, dan pelaporan"]
+  C --> G["Tagihan dibayar sebagian atau lunas"]
+```
+
+**Draf** belum melunasi tagihan. **Diposting** mengurangi saldo tagihan sebesar alokasi. **Dibayar sebagian** berarti masih ada sisa utang. **Lunas** berarti sisa utang sudah nol. Persetujuan bukti potong dan penyetoran pajak memiliki status tersendiri.
+
+## Kesalahan umum [#errors]
+
+- **Tidak ada tagihan terbuka untuk pihak ini.** Periksa pemasok dan status tagihan. Tagihan PT Arunika Konsultan di demo sudah lunas. Buka pembayaran yang sudah ada di riwayat.
+
+  ![PT Arunika Konsultan dipilih dan tidak memiliki tagihan terbuka karena jasa konsultan sudah dibayar](/guide/g3/g3-pay-no-open.webp)
+
+- **Alokasikan pembayaran ke minimal satu dokumen.** Isi alokasi untuk tagihan yang sudah diposting dan dibayar. Jika alokasi melebihi sisa utang, buka ulang tagihan dan periksa bukti pembayaran sebelum mencoba lagi.
+- Kas dan potongan berbeda dari alokasi. Periksa dasar pajak sebelum PPN, kas bersih, dan jumlah yang benar-benar dilunasi. Periksa jurnal potongan sebelumnya sebelum menerapkan aturan lagi.
+
+## Fase dan panduan terkait [#related]
+
+Lencana **Fase 2** menandai **Bayar pemasok** sebagai alur fase kedua. Pilihan aturan dan perhitungannya merupakan pratinjau.
+
+- [Mencatat tagihan pembelian](/docs/id/user-guide/purchase-bills) · [Menelusuri pembayaran](/docs/id/user-guide/payment-history)
+- [Pemotongan PPh saat pembayaran](/docs/id/user-guide/how-the-numbers-work#withholding-on-payments) · [PPh 23 dalam glosarium](/docs/id/user-guide/glossary#p) · [Bukti potong, setor, dan lapor](/docs/id/user-guide/withholding-and-filing)
