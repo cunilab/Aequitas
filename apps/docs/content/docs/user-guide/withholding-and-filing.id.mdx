@@ -29,11 +29,11 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 
 ## Memeriksa riwayat status dan aturan [#settings]
 
-1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Cocokkan masa transaksi dengan riwayat tersebut. Di **Aturan pajak yang dimuat**, periksa kode, aturan, tanggal berlaku, sumber, dan ketersediaannya. Demo menampilkan **Dimuat** untuk PPN umum dan contoh aturan PPh 23, serta **Belum dimuat** untuk PPh 4(2). **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
+1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Cocokkan tanggal transaksi, bukan hanya bulannya, dengan riwayat tersebut. Di **Aturan pajak yang dimuat**, periksa kode, aturan, tanggal berlaku, sumber, dan ketersediaannya. Demo menampilkan **Dimuat** untuk PPN umum dan contoh aturan PPh 23, serta **Belum dimuat** untuk PPh 4(2). **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
 
    ![Riwayat PKP, sumber aturan yang dimuat, dan izin pembukuan pada tampilan Peninjau dengan tindakan perubahan dinonaktifkan](/guide/g4/g4-pkp-history.webp)
 
-2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, masa berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Status lama tetap menjadi acuan untuk transaksi terdahulu.
+2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Status lama tetap menjadi acuan untuk transaksi terdahulu.
 
    ![Dialog perubahan status PKP dengan status, masa berlaku, dan referensi surat](/guide/g4/g4-pkp-dialog.webp)
 
@@ -49,7 +49,7 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 | **NTPN (16 karakter)** | Nomor validasi penerimaan negara | Ya untuk catatan setoran | Tepat 16 huruf kapital atau angka. Prototipe mengubah huruf menjadi kapital. Salin nomor tervalidasi tanpa spasi. | A1B2C3D4E5F6G7H8, contoh fiktif |
 | **Tanggal setor** | Tanggal pada bukti pembayaran yang sah | Ya untuk catatan setoran | Tanggal kalender sesuai bukti. Periksa tanggal bawaan dan masa pajak terkait. | 14 Januari 2027, ilustrasi |
 | **Status baru** | Status PKP perusahaan berdasarkan surat | Ya | **PKP** atau **Bukan PKP (pencabutan)** sesuai surat. | **PKP** |
-| **Berlaku sejak masa** | Masa pertama status baru berlaku | Ya | YYYY-MM sesuai bukti resmi. Periksa masa bawaan prototipe terhadap surat. | 2026-12 |
+| Tanggal berlaku (label prototipe **Berlaku sejak masa**) | Hari pertama status baru berlaku | Ya | Tanggal persis pada surat. Aequitas menurunkan masa pajaknya dan menandai bulan pertama yang tidak penuh. Prototipe mengisi bulan YYYY-MM; periksa terhadap surat. | 1 Desember 2026 (prototipe: 2026-12) |
 | **Nomor surat (SPPKP atau pencabutan)** | Dasar resmi perubahan | Ya | Salin referensi lengkap. Prototipe memerlukan minimal lima karakter setelah spasi di awal dan akhir dihapus. | S-1207/PKP/WPJ.04/KP.0303/2026 |
 | Masa SPT dan tanda terima | Bukti pelaporan | Ya untuk pelaporan | Jenis pajak, YYYY-MM, nomor tanda terima resmi, dan tanggal lapor. Simpan tanda terimanya. Isian pelaporan belum ada di prototipe. | PPh 23, 2026-12, tanda terima dan tanggal dari Coretax |
 
@@ -97,7 +97,7 @@ flowchart TB
 ## Masalah umum dan cara mengatasinya [#common-errors]
 
 - **NTPN harus 16 huruf atau angka.** Salin nomor resmi, hapus spasi pemisah, dan cocokkan pembayarannya. Jangan memakai kode billing sebagai NTPN.
-- **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa masa berlakunya. Minta **Admin** mencatat perubahan jika tombol dinonaktifkan.
+- **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa tanggal berlakunya. Minta **Admin** mencatat perubahan jika tombol dinonaktifkan.
 - Bukti belum diterima atau aturan **Belum dimuat**. Lengkapi bukti Coretax dan catat transaksi sesuai saat terutang yang disetujui. Periksa objek pajak dengan konsultan sebelum memakai tarif yang belum dimuat.
 
 ![Galat karena NTPN hanya berisi empat karakter](/guide/g4/g4-deposit-error.webp)

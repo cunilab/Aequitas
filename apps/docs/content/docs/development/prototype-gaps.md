@@ -53,3 +53,9 @@ These notes list where the UI prototype differs from the approved rules; the use
 - period lock is session-only
 - audit has no lock/reopen rows
 - no automatic closing journal.
+
+## Rule changes after the guide review (2026-12-04)
+
+- The PKP setting stores a month; the rule (D-17) is the exact SPPKP effective date, and documents in the first partial month are flagged.
+- VAT month-end has no acknowledge-with-reason step for open output-VAT exceptions (missing or later-dated faktur), and no carried-exception list (D-24 / P-03).
+- Settlement screenshots still show the month-only PKP field.

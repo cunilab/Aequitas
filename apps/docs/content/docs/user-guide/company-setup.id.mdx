@@ -21,7 +21,7 @@ Pastikan kelayakan SAK EMKM dan kebutuhan peralihan ke SAK EP bersama akuntan An
 
    ![Langkah profil perusahaan berisi nama legal, bentuk usaha, NPWP, NITKU, dan alamat terdaftar untuk data contoh](/guide/g1/g1-company-profile.webp)
 
-2. Di **Status PKP**, pilih status secara sengaja berdasarkan dokumen. Jika sudah dikukuhkan, pilih **Sudah PKP** dan isi **Berlaku sejak masa** serta **Nomor SPPKP**. Dalam contoh, masa berlakunya mulai Desember 2026. Untuk perusahaan non-PKP, pilih **Belum PKP**. Selama status tersebut berlaku, penjualan tidak memungut PPN keluaran.
+2. Di **Status PKP**, pilih status secara sengaja berdasarkan dokumen. Jika sudah dikukuhkan, pilih **Sudah PKP**, lalu isi tanggal mulai PKP sesuai surat SPPKP dan **Nomor SPPKP**. Aequitas menentukan masa pajak dari tanggal itu. Jika tanggalnya di tengah bulan, penjualan sebelum tanggal tersebut tidak dikenai PPN, dan dokumen pada bulan pertama itu ditandai untuk diperiksa. Prototipe masih menampilkan isian bulan **Berlaku sejak masa**. Dalam contoh, status PKP mulai 1 Desember 2026. Untuk perusahaan non-PKP, pilih **Belum PKP**. Selama status tersebut berlaku, penjualan tidak memungut PPN keluaran.
 
    ![Langkah status PKP dengan pilihan Sudah PKP, masa mulai berlaku, dan nomor SPPKP contoh](/guide/g1/g1-company-pkp.webp)
 
@@ -70,7 +70,7 @@ flowchart TD
 | **NITKU pusat** / **NITKU (22 digit)** | Identitas lokasi kegiatan usaha | Jika berlaku | Salin persis sesuai dokumen, termasuk angka nol di awal. Demo tidak memeriksa formatnya. | `0123456789012345000000` |
 | **Alamat sesuai NPWP** | Alamat perusahaan pada dokumen pajak | Jika berlaku | Teks bisa beberapa baris. Demo tidak memeriksa alamat. | Jl. Contoh No. 1, Jakarta |
 | **Sudah PKP** / **Belum PKP** | Status PKP yang berlaku | Ya | Pilih satu berdasarkan bukti perusahaan. Saat pertama dibuka, belum ada pilihan yang tercentang. | **Sudah PKP** |
-| **Berlaku sejak masa** | Bulan mulai berlakunya status PKP | Jika PKP | Bulan dalam format YYYY-MM, sesuai SPPKP. | `2026-12` |
+| Tanggal mulai PKP (label prototipe **Berlaku sejak masa**) | Tanggal status PKP mulai berlaku | Jika PKP | Tanggal persis pada SPPKP. Aequitas menurunkan masa pajaknya dan menandai bulan pertama yang tidak penuh. Prototipe hanya menerima YYYY-MM. | 1 Desember 2026 (prototipe: `2026-12`) |
 | **Nomor SPPKP** | Nomor surat pengukuhan PKP | Jika PKP | Salin nomor resmi. Demo meminta minimal lima karakter setelah spasi di awal dan akhir dibuang. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
 | **SAK EMKM** / **SAK EP** | Kerangka pelaporan | Ya | **SAK EMKM** dapat digunakan untuk usaha yang memenuhi syarat. **SAK EP** dinonaktifkan. Pengaturan demo menampilkan kerangka yang sedang berlaku. | **SAK EMKM** |
 | **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Konfirmasi kelayakan sejak pembukuan dimulai | Ya agar bisa lanjut dengan SAK EMKM | Kotak centang. Simpan bukti kelayakan beserta tanggalnya. | Dicentang untuk perusahaan contoh yang memenuhi syarat |
@@ -85,7 +85,7 @@ Identitas, kerangka pelaporan, status pajak, tahun buku, dan pilihan bagan akun 
 
 ## Pengaturan dan status [#states]
 
-- **Sudah PKP** berlaku mulai masa yang tercantum pada dokumen. **Belum PKP** berarti penjualan tidak memungut PPN keluaran selama status tersebut berlaku. Perubahan berikutnya dicatat dalam riwayat di **Pajak & PKP** dengan masa berlaku.
+- **Sudah PKP** berlaku mulai tanggal pada SPPKP. Pada bulan pertama yang tidak penuh, hanya penyerahan sejak tanggal itu yang dikenai PPN. **Belum PKP** berarti penjualan tidak memungut PPN keluaran selama status tersebut berlaku. Perubahan berikutnya dicatat dalam riwayat di **Pajak & PKP** dengan masa berlaku.
 - **SAK EMKM** berlaku selama perusahaan memenuhi syarat dan kerangkanya efektif. Tanda **Segera hadir** menunjukkan bahwa SAK EP belum tersedia.
 - Jurnal pembuka tetap berupa draf sampai diposting. Posting membutuhkan Peninjau yang berwenang dan periode pembukuan yang masih terbuka.
 

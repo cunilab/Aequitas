@@ -13,7 +13,7 @@ Pilih perusahaan, rekening bank, dan tanggal batas yang tepat. Siapkan rekening 
 
 1. Buka **Bank** di `/bank`, pada tab **Rekonsiliasi**. Bandingkan **Saldo menurut rekening koran** dengan **Saldo Kas di buku besar**. Buka nomor tertaut pada kolom **Dicocokkan** untuk memeriksa baris kas yang diposting. Status **Belum di bank** berarti transaksi sudah dibukukan tetapi belum muncul di rekening koran sampai tanggal batas.
 
-   ![Rekonsiliasi dengan saldo rekening koran Rp 12.584.000, pembayaran dalam perjalanan Rp 396.000, dan saldo buku besar Rp 12.188.000](/guide/g2/g2-bank-workbook.webp)
+   ![Rekonsiliasi dengan saldo rekening koran Rp 12.584.000, instruksi pembayaran yang belum tercatat di rekening koran Rp 396.000, dan saldo buku besar Rp 12.188.000](/guide/g2/g2-bank-workbook.webp)
 2. Untuk memasukkan satu baris transaksi bank secara manual, pilih **Catat manual** di `/bank/catat`. Pada contoh biaya bank yang terpisah, isi 31 Desember 2026, **Uang keluar**, `BIAYA ADM`, dan Rp 50.000. Pilih **Tambah ke kertas kerja**. Cek apakah baris rekening koran itu sudah ada sebelum menambahkannya.
 
    ![Formulir baris rekening koran manual dengan biaya bank keluar Rp 50.000](/guide/g2/g2-bank-manual.webp)
@@ -46,7 +46,7 @@ tanggal,uraian,jumlah
 
 ## Dampak pada pembukuan [#books]
 
-Pembayaran PPN yang sudah diposting belum muncul di bank sampai tanggal batas. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 pembayaran dalam perjalanan = **Saldo bank disesuaikan** Rp 12.188.000. Hasilnya sama dengan saldo buku besar Rp 12.188.000. Selisihnya Rp 0. Pembayaran ini sudah ada dalam jurnal sehingga tidak perlu diposting lagi ketika muncul di bank.
+Pembayaran PPN yang sudah diposting adalah instruksi pembayaran yang belum tercatat di rekening koran. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 = **Saldo bank disesuaikan** Rp 12.188.000. Hasilnya sama dengan saldo buku besar Rp 12.188.000. Selisihnya Rp 0. Pembayaran ini sudah ada dalam jurnal sehingga tidak perlu diposting lagi ketika muncul di bank.
 
 Pada contoh biaya yang terpisah, **Hanya draf** menandai JE-2026-1208-DRF senilai Rp 50.000 yang sudah tersedia. Tinjau draf itu sebelum posting. Jika biaya terkonfirmasi belum memiliki draf atau entri yang diposting, buat jurnal umum. Baris dan pencocokan pada kertas kerja berdampak Rp 0 pada buku besar.
 

@@ -11,7 +11,7 @@ Confirm the company and VAT month. Gather sales and purchase records, approved C
 
 ## Reconcile and settle [#steps]
 
-1. Open **Ringkasan PPN**. Check **PPN keluaran** (Output VAT), **PPN masukan dikreditkan** (Claimed input VAT), **Kurang bayar** (VAT payable), and **Disetor** (Deposited). The screen shows December 2026 for PT Nusantara Solusi Persada. Demo amounts are Rp 1.320.000 output, Rp 924.000 input, Rp 396.000 payable, and Rp 396.000 deposited on 30 December.
+1. Open **Ringkasan PPN**. Check **PPN keluaran** (Output VAT), **PPN masukan dikreditkan** (Claimed input VAT), **Kurang bayar** (VAT payable), and **Disetor** (Deposited). The screen shows December 2026 for PT Nusantara Solusi Persada. Demo amounts are Rp 1.320.000 output, Rp 924.000 input, Rp 396.000 payable, and Rp 396.000 deposited on 30 December, a payment instruction not yet on the bank statement.
 
    ![December VAT cards and the pre-filing checks, including the missing invoice and unposted supply](/guide/g4/g4-vat-summary.webp)
 
@@ -19,9 +19,18 @@ Confirm the company and VAT month. Gather sales and purchase records, approved C
 
    ![Output and input invoice lines with included, cancelled and unposted states](/guide/g4/g4-vat-lines.webp)
 
-3. Work through **Pemeriksaan sebelum lapor** (Pre-filing checks). Trace any unposted December supply with the reviewer. Reconcile every due output tax line, including missing or unapproved faktur and differences between tax point, invoice date and filing period. Document the resolution and supporting return, payment or correction. The demo already has a Rp 396.000 settlement. FK-2026-0002 is an additional December supply with Rp 660.000 VAT, a draft journal and missing evidence. Its tax is due at the tax point, although the posted-only demo does not add it to that settlement.
+3. Work through **Pemeriksaan sebelum lapor** (Pre-filing checks). Have the reviewer post any December supply still in draft at its December tax point. List every output VAT line owed for December and sort it:
+   - **Approved faktur dated December.** In this month's return and settlement.
+   - **Faktur dated December but not yet approved by DJP.** Get it approved first. It belongs in this month's return.
+   - **No faktur yet, or a faktur dated in a later month.** An open exception. Acknowledge it with a reason. It stays in **Utang PPN keluaran** and is paid in the month its faktur is reported.
 
-4. In **Usulan setoran PPN** (Proposed VAT settlement), confirm the target month, amounts, open posting date and exception evidence. When available, **Posting usulan setoran** (Post proposed settlement) opens **Posting usulan setoran PPN?** (Post proposed VAT settlement?). Verify the proposal and confirm with **Posting setoran** (Post settlement). Check the resulting posted journal once. If a payment or filing was already recorded, compare the prior amount and evidence before preparing a distinct correction. The demo button is guarded because JE-2026-1206 is already posted.
+   In the demo, the December return reports FK-2026-0001: output Rp 1.320.000 − input Rp 924.000 = Rp 396.000, which JE-2026-1206 settles. FK-2026-0002 is an additional December supply with Rp 660.000 VAT and no faktur. Its journal is still a draft. It is an open exception, not part of the Rp 396.000. Once posted, it leaves Rp 660.000 in **Utang PPN keluaran** at 31 December. If its faktur is dated January 2027, the January settlement adds Rp 660.000 to January's output VAT. A possible late-faktur fine is 1% × DPP = 1% × Rp 5.500.000 = Rp 55.000, recorded only when assessed. The demo has not recorded the acknowledgement. In a working system, the Closer adds a reason such as "No faktur yet for FK-2026-0002. Pay in the month of its faktur." before posting.
+
+   <Callout title="Confirm with your tax consultant" type="warn">
+   Carrying an open exception to the month of its faktur is Aequitas's current engineering rule. Confirm it, the fine, and any correction for December with your consultant (Aequitas research questions 1 and 2).
+   </Callout>
+
+4. In **Usulan setoran PPN** (Proposed VAT settlement), confirm the target month, amounts, open posting date, and an acknowledgement with a reason for each open exception. When available, **Posting usulan setoran** (Post proposed settlement) opens **Posting usulan setoran PPN?** (Post proposed VAT settlement?). Verify the proposal and confirm with **Posting setoran** (Post settlement). Check the resulting posted journal once. If a payment or filing was already recorded, compare the prior amount and evidence before preparing a distinct correction. The demo button is guarded because JE-2026-1206 is already posted.
 
    ![Closer view of existing JE-2026-1206 and the blocked duplicate-settlement action](/guide/g4/g4-vat-settlement.webp)
 
@@ -32,7 +41,7 @@ Confirm the company and VAT month. Gather sales and purchase records, approved C
 | Required record | Meaning | Required? | Format and validation | Example |
 | --- | --- | --- | --- | --- |
 | Tax month | Reconciliation and settlement period | Yes | YYYY-MM for a month in which the company was PKP. Confirm the active company and dates. | 2026-12 |
-| Exception resolution and evidence | Explains how due VAT and Coretax documents were reconciled | For each exception | Document tax-point, invoice and return periods, then link proof of the applicable payment, return or correction. Unresolved exceptions block the approved settlement. | December reconciliation note referencing a faktur dated 5 January and recording the payment and correction treatment |
+| Exception acknowledgement | Records why owed VAT is left out of this month's return | For each open exception | A reason, the tax-point month and the month its faktur is expected. A faktur dated in this month but not yet approved cannot be acknowledged; it must be approved first. | "Faktur dated 5 January. Pay with the January settlement." |
 
 The prototype fixes the period to December and shows computed cards, statuses, line details and the posted journal. It has no editable totals, period selector or exception-resolution fields. Any proposed posting uses the reviewed records.
 
@@ -51,7 +60,7 @@ If settlement and payment happen separately, credit **Utang PPN** (VAT payable) 
 
 If output is Rp 660.000 against the same Rp 924.000 input, the difference is −Rp 264.000. The ordinary result is credit to carry forward. With those numbers, debit output VAT Rp 660.000 and credit input VAT Rp 660.000 in the offset, leaving Rp 264.000 as a debit balance in input VAT to carry forward. An authorized refund follows its own process. If output and claimed input both equal Rp 924.000, the difference is Rp 0 and there is no payment or carryforward.
 
-A separate missing-faktur example uses the Rp 10.000.000 December service. Its Rp 1.100.000 output VAT is due in December even with missing evidence and no creditable input. If a late-dated January faktur later appears, resolve the December payment and return treatment before posting settlement. January approval or filing does not create the same liability again.
+A separate missing-faktur example uses the Rp 10.000.000 December service. Its Rp 1.100.000 output VAT is owed from December, so it stays in **Utang PPN keluaran** at 31 December. If its faktur is dated January, the December settlement leaves it out after the Closer's acknowledgement. The January settlement then debits **Utang PPN keluaran** Rp 1.100.000 and credits **Utang PPN** Rp 1.100.000, with no creditable input in this example. January approval or filing does not create the same liability again.
 
 <Callout title="Confirm with your tax consultant" type="warn">
 Confirm late or missing faktur treatment, applicable due dates, return correction and payment allocation, and any refund exception before completing a non-routine settlement.
@@ -62,8 +71,8 @@ Confirm late or missing faktur treatment, applicable due dates, return correctio
 ```mermaid
 flowchart TB
   accTitle: Reconcile due VAT and decide the monthly settlement
-  A["Output VAT due by tax point"] --> C["Subtract eligible input VAT claimed this period"]
-  B["Resolve exceptions with evidence"] --> C
+  A["Output VAT on approved faktur dated this month"] --> C["Subtract eligible input VAT claimed this period"]
+  B["Acknowledge open exceptions; they carry to their faktur month"] --> C
   C --> D["Positive, VAT payable"]
   C --> E["Zero, no payment or carryforward"]
   C --> F["Negative, excess credit ordinarily carried forward"]
@@ -75,7 +84,7 @@ flowchart TB
 
 ## Common errors and recovery [#common-errors]
 
-- **Faktur keluaran belum terbit** (Output invoice not issued) or **Tanggal faktur lebih lambat dari titik pajak** (Invoice date after tax point). Keep the VAT in the due reconciliation. Document the date discrepancy and treatment.
+- **Faktur keluaran belum terbit** (Output invoice not issued) or **Tanggal faktur lebih lambat dari titik pajak** (Invoice date after tax point). The VAT stays in the reconciliation and in **Utang PPN keluaran**. Acknowledge it with a reason; it is paid in the month its faktur is reported.
 - **Penyerahan belum diposting** (Supply not posted). Review the underlying journal and arrange authorized posting. **Faktur ditolak DJP** (DJP rejected invoice) needs the rejection evidence and a corrected submission. **PPN masukan tertahan** (Input VAT held) needs review before inclusion.
 - **Hanya Penutup Buku yang dapat melakukan ini.** (Only the Closer can do this.) Ask the authorized Closer to review the proposal. If the existing-settlement warning appears, verify JE-2026-1206 and handle later changes through a separate supported correction.
 

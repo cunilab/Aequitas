@@ -18,7 +18,7 @@ Use **Faktur penjualan baru** (New sales invoice) when a customer owes you for g
    ![Sales form for PT Cahaya Abadi Teknik with a Rp 12.000.000 sale before VAT](/guide/g3/g3-sale-pkp.webp)
 
 2. Enter **Tanggal penyerahan (titik pajak)** (Delivery date or tax point), then **Jatuh tempo** (Due date). For the service example, enter 20 December 2026 and 20 January 2027. The due date tells the customer when to pay. Use the actual tax point to check effective status and the VAT period.
-3. Enter **Harga jual (Rp)** (Selling price) of Rp 10.000.000 before VAT. In **Faktur** (Invoice), check **DPP (11/12)** (Tax base) of Rp 9.166.667, **PPN 12%** (12% VAT on the DPP) of Rp 1.100.000, and **Piutang pelanggan** (Customer receivable) of Rp 11.100.000. If the preview shows the Rp 300 hint, apply the rounding rule in the table below.
+3. Enter **Harga jual (Rp)** (Selling price) of Rp 10.000.000 before VAT. In **Faktur** (Invoice), check **DPP (11/12)** (Tax base) of Rp 9.166.667, **PPN 12%** (12% VAT on the DPP) of Rp 1.100.000, and **Piutang pelanggan** (Customer receivable) of Rp 11.100.000. If the preview shows the Rp 300 hint, the price is not a multiple of Rp 300, so DPP or VAT needs rounding. Use the half-up amounts shown (see [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation)).
 
    ![Rp 10.000.000 sale with the rounding hint, Rp 9.166.667 DPP and Rp 11.100.000 receivable](/guide/g3/g3-sale-rounding.webp)
 
@@ -37,7 +37,7 @@ Use **Faktur penjualan baru** (New sales invoice) when a customer owes you for g
 | **Tanggal penyerahan (titik pajak)** | Delivery or other actual tax-point date | Yes | Valid calendar date. Check effective company PKP and rule history. The preview uses the current company badge. | 20 December 2026 |
 | **Jatuh tempo** | Customer payment deadline | Yes | Calendar date on or after delivery. The preview rejects an earlier date. | 20 January 2027 |
 | **Harga jual (Rp)** | Price before VAT | Yes | Positive whole Rupiah. Enter digits for the agreed price. Zero or blank triggers a price error. | 10.000.000 |
-| **DPP (11/12)** · **PPN 12%** · **Piutang pelanggan** | Tax base, VAT and billed total | Calculated | For the ordinary example, round DPP half-up first, then VAT half-up. The total is price plus VAT. The less-than-Rp 1 checks are for amounts copied from approved evidence. A reviewed difference goes to a separate adjustment. | Rp 9.166.667 · Rp 1.100.000 · Rp 11.100.000 |
+| **DPP (11/12)** · **PPN 12%** · **Piutang pelanggan** | Tax base, VAT and billed total | Calculated | For the ordinary example, round DPP half-up first, then VAT half-up. Fractions of Rp 0,50 and above round up. The total is price plus VAT. The less-than-Rp 1 checks are for amounts copied from approved evidence. A reviewed difference goes to a separate adjustment. | Rp 9.166.667 · Rp 1.100.000 · Rp 11.100.000 |
 
 ## What happens in the books [#accounting]
 
@@ -74,7 +74,7 @@ flowchart TD
 
   ![Sales form rejecting a blank price and a due date before delivery](/guide/g3/g3-sale-error.webp)
 
-- Unexpected VAT treatment. Verify the active company and effective PKP date. For the Rp 10.000.000 example the preview hint mentions Coretax and Rp 300. Use the half-up amounts above for posting. Then reconcile approved evidence and record any difference through a reviewed adjustment.
+- Unexpected VAT treatment. Verify the active company and effective PKP date. For the Rp 10.000.000 example, if the preview shows the Rp 300 hint, the price is not a multiple of Rp 300, so DPP or VAT needs rounding. Use the half-up amounts shown. Then reconcile approved evidence and record any difference through a reviewed adjustment.
 
 <Callout title="Confirm with your tax consultant" type="warn">
 Check the tax point for advances or staged work, the applicable VAT rule for special supplies, and Coretax calculation stages for discounts and multiple lines. Those cases require a reviewed treatment outside the ordinary single-line workflow.

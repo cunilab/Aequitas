@@ -21,7 +21,7 @@ Confirm eligibility for SAK EMKM with your accountant, any required move to SAK 
 
    ![Company profile step showing the demo legal name, business form, NPWP, NITKU, and registered address](/guide/g1/g1-company-profile.webp)
 
-2. Under **Status PKP** (VAT-registration status), make an explicit choice. Select **Sudah PKP** (VAT-registered) if the company has been confirmed as PKP, then give the effective month in **Berlaku sejak masa** (Effective from tax period) and the reference in **Nomor SPPKP** (VAT registration certificate number). In the demo, the effective month is December 2026. Select **Belum PKP** (Not VAT-registered) for a non-PKP company. Its sales carry no output VAT while that status applies.
+2. Under **Status PKP** (VAT-registration status), make an explicit choice. Select **Sudah PKP** (VAT-registered) if the company has been confirmed as PKP, then give the exact start date shown on the SPPKP letter and the reference in **Nomor SPPKP** (VAT registration certificate number). Aequitas works out the tax month from that date. If the date falls mid-month, sales before it carry no VAT, and Aequitas flags documents in that first month for a check. The preview still shows a month field, **Berlaku sejak masa** (Effective from tax period). In the demo, PKP status starts on 1 December 2026. Select **Belum PKP** (Not VAT-registered) for a non-PKP company. Its sales carry no output VAT while that status applies.
 
    ![VAT-registration step with Sudah PKP selected and the effective month and demo SPPKP entered](/guide/g1/g1-company-pkp.webp)
 
@@ -70,7 +70,7 @@ flowchart TD
 | **NITKU pusat** (Head office location ID) / **NITKU (22 digit)** (22-digit location ID) | Business location identifier | When applicable | Copy as issued, with leading zeroes. The preview does not check its format. | `0123456789012345000000` |
 | **Alamat sesuai NPWP** (Registered tax address) | Company address from the tax record | When applicable | Multiline text. The preview does not validate the address. | Jl. Contoh No. 1, Jakarta |
 | **Sudah PKP** / **Belum PKP** | Effective VAT-registration status | Yes | Choose one based on company evidence. Neither is selected initially. | **Sudah PKP** |
-| **Berlaku sejak masa** | Month the PKP status takes effect | If PKP | Month in YYYY-MM. Use the month on the SPPKP. | `2026-12` |
+| PKP start date (preview label **Berlaku sejak masa**) | Date the PKP status takes effect | If PKP | The exact date on the SPPKP. Aequitas derives the tax month and flags a first, partial month. The preview accepts only YYYY-MM. | 1 December 2026 (preview: `2026-12`) |
 | **Nomor SPPKP** | Reference on the VAT registration certificate | If PKP | Copy the official reference. The preview requires at least five characters after trimming spaces. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
 | **SAK EMKM** / **SAK EP** | Reporting framework | Yes | **SAK EMKM** is the active option for eligible businesses. **SAK EP** is disabled. The settings preview displays the existing framework. | **SAK EMKM** |
 | **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Confirms eligibility at the bookkeeping start | Yes to proceed with SAK EMKM | Checkbox. Keep eligibility evidence and date. | Checked for the eligible demo company |
@@ -85,7 +85,7 @@ Company identity, framework, tax status, fiscal year, and account choices create
 
 ## Settings and status [#states]
 
-- **Sudah PKP** takes effect from the documented month. **Belum PKP** means no output VAT on sales while that status applies. A later change belongs in the dated **Pajak & PKP** (Tax & VAT registration) history.
+- **Sudah PKP** takes effect from the date on the SPPKP. In a first, partial month, only supplies from that date carry VAT. **Belum PKP** means no output VAT on sales while that status applies. A later change belongs in the dated **Pajak & PKP** (Tax & VAT registration) history.
 - **SAK EMKM** applies while the company is eligible and the selected framework is effective. **Segera hadir** marks the unavailable EP option.
 - An opening journal remains a draft until posted. Posting requires an authorized reviewer and an open accounting period.
 

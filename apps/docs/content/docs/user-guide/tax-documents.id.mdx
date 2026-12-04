@@ -9,19 +9,25 @@ Buka **Pajak** → **Dokumen pajak** saat menyiapkan faktur pajak atau bukti pot
 
 Untuk contoh ini, pilih PT Nusantara Solusi Persada. Saat bekerja di pembukuan sendiri, periksa perusahaan aktif, status PKP dan aturan pajak yang berlaku, sumber transaksi, serta NPWP dan NITKU pihak terkait jika diperlukan. Siapkan bukti persetujuan, penolakan, atau tanda terima pelaporan dari Coretax. **Penyusun** mencatat bukti. **Peninjau** memeriksa angka dan memposting jurnal yang diperlukan sesuai pemisahan tugas. **Auditor** dapat melihat catatan. Penandatangan yang berwenang bekerja di Coretax.
 
+Simpan pembukuan beserta dokumen pendukungnya, termasuk faktur, bukti potong, bukti setor, dan SPT, selama 10 tahun di Indonesia (UU KUP Pasal 28). Penguncian bulan tidak menghapus kewajiban ini.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Konfirmasikan lokasi penyimpanan pembukuan dan dokumen pendukung elektronik, serta apakah salinan di luar Indonesia memenuhi kewajiban 10 tahun. Riset akuntansi dan pajak Aequitas, temuan G, masih membuka soal lokasi penyimpanan.
+</Callout>
+
 ## Meninjau dan mencatat bukti [#steps]
 
 1. Buka **Dokumen pajak**. Lihat **Perlu ditindaklanjuti** untuk mencari bukti yang belum lengkap. Gunakan **Saring jenis dokumen** untuk mencari **Faktur keluaran**, **Faktur masukan**, atau **Bukti potong**. Daftar membedakan **Bukti potong dibuat** dan **Bukti potong diterima**.
 
    ![Daftar pajak Desember dengan empat jenis dokumen dan peringatan tindak lanjut](/guide/g4/g4-tax-register.webp)
 
-2. Buka FK-2026-0001. Di **Data dokumen**, cocokkan pihak, nominal, **Titik pajak**, **Tanggal faktur**, dan **Masa faktur**. Buka **Jurnal terkait** untuk memastikan status posting. Di **Riwayat status**, cari waktu unggah dan persetujuan secara terpisah. Faktur demo bertanggal 6 Desember, disetujui 7 Desember, dan dilaporkan untuk masa Desember. Nomor Coretax-nya 04002600000123. Untuk e-Faktur biasa, batas unggah adalah tanggal 20 bulan setelah tanggal faktur dibuat. Periksa apakah ada perpanjangan khusus untuk kasus Anda.
+2. Buka FK-2026-0001. Di **Data dokumen**, cocokkan pihak, nominal, **Titik pajak**, **Tanggal faktur**, dan **Masa faktur**. Buka **Jurnal terkait** untuk memastikan status posting. Di **Riwayat status**, cari waktu unggah dan persetujuan secara terpisah. Faktur demo bertanggal 6 Desember, disetujui 7 Desember, dan dilaporkan untuk masa Desember. Nomor Coretax-nya 04002600000123. Untuk e-Faktur biasa, unggahan dan persetujuan DJP harus selesai paling lambat tanggal 20 bulan berikutnya setelah tanggal faktur. Sisakan waktu jika unggahan ditolak dan perlu diulang. Periksa apakah ada perpanjangan khusus untuk kasus Anda.
 
    ![Faktur keluaran yang disetujui dengan empat kartu status, tanggal, nominal, dan jurnal terkait](/guide/g4/g4-tax-detail.webp)
 
    ![Riwayat pajak dengan peristiwa unggah, persetujuan, dan pelaporan yang terpisah](/guide/g4/g4-tax-history.webp)
 
-3. Untuk faktur keluaran yang didukung, periksa **Pratinjau XML Coretax**. **Salin XML** menyalin contoh. Dalam alur yang disetujui, ekspor menyimpan salinan tetap berkas beserta sidik datanya. Aequitas mendukung satu sumber transaksi per faktur pajak. Ekspor dokumen dengan beberapa baris, diskon, atau nilai negatif masih menunggu verifikasi pembulatan dengan contoh resmi. Faktur gabungan bulanan, uang muka dan tagihan bertahap perlu ditangani melalui alur tersendiri. Saat ekspor tersedia, petugas berwenang mengunggah serta menandatangani di Coretax, lalu memeriksa tanggapan DJP. Prototipe menampilkan contoh XML dan menyimulasikan tindakan berikutnya.
+3. Untuk faktur keluaran yang didukung, periksa **Pratinjau XML Coretax**. **Salin XML** menyalin contoh. Dalam alur yang disetujui, ekspor menyimpan salinan tetap berkas beserta sidik datanya. Aequitas mendukung satu sumber transaksi per faktur pajak. Ekspor XML **diblokir** untuk dokumen dengan beberapa baris, diskon, atau nilai negatif sampai pembulatannya cocok dengan contoh resmi. Dokumen tersebut tetap memposting PPN-nya. Faktur gabungan bulanan, uang muka dan tagihan bertahap perlu ditangani melalui alur tersendiri. Saat ekspor tersedia, petugas berwenang mengunggah serta menandatangani di Coretax, lalu memeriksa tanggapan DJP. Prototipe menampilkan contoh XML dan menyimulasikan tindakan berikutnya.
 
    ![Contoh XML dan tombol salin dengan penjelasan unggah manual](/guide/g4/g4-tax-xml.webp)
 
@@ -47,14 +53,14 @@ Dalam contoh ini, penjual PKP menyelesaikan jasa biasa senilai Rp 10.000.000 pad
 | Akun | Debit | Kredit |
 | --- | ---: | ---: |
 | **Piutang usaha** | Rp 11.100.000 | Rp 0 |
-| **Pendapatan usaha** | Rp 0 | Rp 10.000.000 |
+| **Pendapatan** | Rp 0 | Rp 10.000.000 |
 | **Utang PPN keluaran** | Rp 0 | Rp 1.100.000 |
 | Jumlah | Rp 11.100.000 | Rp 11.100.000 |
 
 | Tanggal faktur | Unggah dan persetujuan | Pelaporan dan rekonsiliasi |
 | --- | --- | --- |
 | 20 Desember 2026 | 5 Januari 2027 | Masukkan faktur ke SPT Masa Desember. Jika tidak ada PPN masukan, jurnal penyelesaian Desember mendebit **Utang PPN keluaran** Rp 1.100.000 dan mengkredit **Utang PPN** Rp 1.100.000. |
-| 5 Januari 2027 | 5 Januari 2027 | Faktur yang bertanggal terlambat masuk SPT Masa Januari. Kewajiban Rp 1.100.000 tetap masuk rekonsiliasi Desember dan ditandai sebagai pengecualian. Penutup Buku perlu mencatat bukti penanganan pembayaran dan pembetulan sebelum memposting penyelesaian. |
+| 5 Januari 2027 | 5 Januari 2027 | Faktur yang bertanggal terlambat masuk SPT Masa Januari. Rekonsiliasi Desember tetap memuat Rp 1.100.000 sebagai pengecualian terbuka, yang diakui Penutup Buku dengan alasan. Nilainya tetap di **Utang PPN keluaran** dan dibayar bersama penyelesaian Januari. |
 
 Persetujuan 5 Januari hanya menambah bukti. Dampak jurnalnya Rp 0 pada kedua kasus. Jika nominal yang disetujui berbeda, Peninjau memposting satu jurnal selisih antara piutang usaha dan PPN keluaran. Misalnya, kenaikan Rp 1 mendebit **Piutang usaha** Rp 1 dan mengkredit **Utang PPN keluaran** Rp 1. Angka yang sudah diposting tetap tersimpan di riwayat. Bukti dapat dicatat untuk periode buku yang terkunci. Jurnal yang diperlukan tetap memerlukan tanggal posting dalam periode terbuka.
 
@@ -84,9 +90,9 @@ flowchart TB
 
 | Situasi | Tindakan | Dampak |
 | --- | --- | --- |
-| DJP menolak unggahan | Simpan bukti penolakan. Perbaiki masalahnya dan unggah ulang salinan baru yang ditautkan ke dokumen yang ditolak. | Tidak ada jurnal baru atau utang PPN kedua. |
-| Faktur yang disetujui perlu diganti | Buat faktur pengganti tertaut, simpan faktur lama beserta peristiwa penggantian, lalu laporkan pengganti pada masa semula. | Jurnal selisih yang ditinjau hanya jika nominal berubah. |
-| Faktur yang disetujui dibatalkan karena pembeli salah, sementara penjualan tetap terjadi | Catat pembatalan dan terbitkan dokumen baru untuk pembeli yang benar. | Penjualan dan PPN keluaran tetap tercatat. |
+| DJP menolak unggahan | Simpan bukti penolakan. Perbaiki masalahnya dan unggah ulang salinan baru yang ditautkan ke dokumen yang ditolak. | Tidak ada jurnal baru atau utang PPN kedua. Faktur yang bertanggal pada masa yang akan diselesaikan harus disetujui sebelum penyelesaian. |
+| Faktur yang disetujui perlu diganti | Buat faktur pengganti tertaut, simpan faktur lama beserta peristiwa penggantian, lalu laporkan pengganti pada masa semula. | Jurnal selisih yang ditinjau hanya jika nominal berubah. Jika masa asalnya sudah diselesaikan, catat pembetulan untuk masa itu. |
+| Faktur yang disetujui dibatalkan karena pembeli salah, sementara penjualan tetap terjadi | Catat pembatalan dan terbitkan dokumen baru untuk pembeli yang benar. | Penjualan dan PPN keluaran tetap tercatat. PPN menjadi pengecualian terbuka sampai faktur baru dilaporkan. |
 | Penjualan dibalik atau barang dikembalikan | Simpan bukti retur atau pembatalan dan siapkan koreksi transaksi untuk ditinjau. | Pendapatan, piutang, dan PPN keluaran berkurang sesuai koreksi. |
 
 ![Faktur keluaran dibatalkan dengan nominal awal dan tautan jurnal tetap tercatat](/guide/g4/g4-tax-cancelled.webp)

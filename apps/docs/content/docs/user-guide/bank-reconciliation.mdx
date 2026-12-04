@@ -13,7 +13,7 @@ Select the right company, bank account and cutoff date. Obtain the original stat
 
 1. Open **Bank** at `/bank`, on **Rekonsiliasi**. Compare **Saldo menurut rekening koran** (Balance per bank statement) with **Saldo Kas di buku besar** (Cash balance in the ledger). Open a linked number in **Dicocokkan** (Matched) to check the posted cash line. A **Belum di bank** (Not yet on the statement) item is book-side activity still outstanding at the statement cutoff.
 
-   ![Reconciliation showing Rp 12.584.000 per bank, a Rp 396.000 payment in transit, and Rp 12.188.000 in the ledger](/guide/g2/g2-bank-workbook.webp)
+   ![Reconciliation showing Rp 12.584.000 per bank, a Rp 396.000 payment instruction not yet on the bank statement, and Rp 12.188.000 in the ledger](/guide/g2/g2-bank-workbook.webp)
 2. To enter a missing statement row by hand, choose **Catat manual** (Enter manually) at `/bank/catat`. For the separate bank-fee example, enter 31 December 2026, **Uang keluar** (Money out), `BIAYA ADM`, and Rp 50.000. Select **Tambah ke kertas kerja** (Add to worksheet). Check for an existing statement row before adding one.
 
    ![Manual statement row for Rp 50.000 in outgoing bank fees](/guide/g2/g2-bank-manual.webp)
@@ -46,7 +46,7 @@ tanggal,uraian,jumlah
 
 ## What happens in the books [#books]
 
-The posted VAT payment is still outstanding at the bank cutoff. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 payment in transit = **Saldo bank disesuaikan** (Adjusted bank balance) Rp 12.188.000. That equals the ledger balance of Rp 12.188.000. The difference is Rp 0. This payment is already in the journal and requires no second posting when the bank shows it.
+The posted VAT payment is a payment instruction not yet on the bank statement. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 = **Saldo bank disesuaikan** (Adjusted bank balance) Rp 12.188.000. That equals the ledger balance of Rp 12.188.000. The difference is Rp 0. This payment is already in the journal and requires no second posting when the bank shows it.
 
 In the separate fee scenario, **Hanya draf** identifies the existing Rp 50.000 draft JE-2026-1208-DRF. Review it before posting. If no draft or posted entry exists for a confirmed fee, create a general journal. A worksheet row or match adds Rp 0 to the ledger.
 

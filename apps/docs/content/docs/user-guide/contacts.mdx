@@ -56,11 +56,11 @@ Adding or editing a contact posts Rp 0. In the demo, PT Cahaya Abadi Teknik's Rp
 | INV-2026-0001 · **Utang PPN keluaran** (Output VAT payable) | Rp 0 | Rp 1.320.000 |
 | Sales total | Rp 13.320.000 | Rp 13.320.000 |
 | BILL-2026-0001 · **Persediaan** (Inventory) | Rp 6.000.000 | Rp 0 |
-| BILL-2026-0001 · **PPN masukan ditangguhkan** (Held input VAT) | Rp 660.000 | Rp 0 |
+| BILL-2026-0001 · **PPN masukan** (Input VAT) | Rp 660.000 | Rp 0 |
 | BILL-2026-0001 · **Utang usaha** (Trade payables), CV Sumber Makmur | Rp 0 | Rp 6.660.000 |
 | Bill total | Rp 6.660.000 | Rp 6.660.000 |
 
-CV Sumber Makmur has Rp 6.660.000 outstanding from Rp 6.000.000 plus Rp 660.000 VAT. The bill lines above apply the approved workflow at initial posting. They hold input VAT until the credit is separately approved. The demo's linked journal places the VAT directly in **PPN masukan** (Input VAT). A reviewed transfer to that account leaves the supplier payable unchanged.
+CV Sumber Makmur has Rp 6.660.000 outstanding from Rp 6.000.000 plus Rp 660.000 VAT. The reviewer approved the input-VAT credit before this bill posted, so the VAT went straight to **PPN masukan** and is part of the December claim. A bill whose credit is still pending debits **PPN masukan ditangguhkan** first ([Input VAT](/docs/user-guide/input-vat)).
 
 ## Statuses [#statuses]
 

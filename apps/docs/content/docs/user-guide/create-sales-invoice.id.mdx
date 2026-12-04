@@ -18,7 +18,7 @@ Gunakan **Faktur penjualan baru** saat pelanggan berutang atas barang yang sudah
    ![Formulir penjualan PT Cahaya Abadi Teknik dengan harga sebelum PPN Rp 12.000.000](/guide/g3/g3-sale-pkp.webp)
 
 2. Isi **Tanggal penyerahan (titik pajak)**, lalu **Jatuh tempo**. Untuk contoh jasa, isi 20 Desember 2026 dan 20 Januari 2027. Jatuh tempo menunjukkan batas pembayaran pelanggan. Gunakan titik pajak yang sebenarnya untuk memeriksa status PKP dan masa PPN.
-3. Isi **Harga jual (Rp)** sebesar Rp 10.000.000 sebelum PPN. Pada **Faktur**, periksa **DPP (11/12)** Rp 9.166.667, **PPN 12%** Rp 1.100.000, dan **Piutang pelanggan** Rp 11.100.000. Jika muncul petunjuk tentang kelipatan Rp 300, ikuti kaidah pembulatan pada tabel di bawah.
+3. Isi **Harga jual (Rp)** sebesar Rp 10.000.000 sebelum PPN. Pada **Faktur**, periksa **DPP (11/12)** Rp 9.166.667, **PPN 12%** Rp 1.100.000, dan **Piutang pelanggan** Rp 11.100.000. Jika muncul petunjuk Rp 300, harga bukan kelipatan Rp 300 sehingga DPP atau PPN perlu dibulatkan. Gunakan hasil pembulatan setengah ke atas yang ditampilkan.
 
    ![Harga Rp 10.000.000 dengan petunjuk pembulatan, DPP Rp 9.166.667 dan piutang Rp 11.100.000](/guide/g3/g3-sale-rounding.webp)
 
@@ -74,7 +74,7 @@ flowchart TD
 
   ![Formulir menolak harga kosong dan jatuh tempo sebelum tanggal penyerahan](/guide/g3/g3-sale-error.webp)
 
-- Perlakuan PPN berbeda dari perkiraan. Periksa perusahaan aktif dan tanggal mulai berlakunya status PKP. Pada contoh Rp 10.000.000, prototipe menampilkan petunjuk tentang Coretax dan kelipatan Rp 300. Gunakan hasil pembulatan di atas saat posting, lalu cocokkan dengan bukti yang disetujui dan catat selisih lewat penyesuaian yang ditinjau.
+- Perlakuan PPN berbeda dari perkiraan. Periksa perusahaan aktif dan tanggal mulai berlakunya status PKP. Pada contoh Rp 10.000.000, jika muncul petunjuk Rp 300, harga bukan kelipatan Rp 300 sehingga DPP atau PPN perlu dibulatkan. Gunakan hasil pembulatan setengah ke atas yang ditampilkan, lalu cocokkan dengan bukti yang disetujui dan catat selisih lewat penyesuaian yang ditinjau.
 
 <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
 Periksa titik pajak untuk uang muka atau pekerjaan bertahap, aturan PPN untuk penyerahan khusus, dan tahap perhitungan Coretax untuk diskon serta banyak baris. Kasus ini perlu ditinjau di luar alur penjualan biasa satu baris.

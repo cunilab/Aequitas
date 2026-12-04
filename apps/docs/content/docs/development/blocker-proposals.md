@@ -4,7 +4,7 @@ description: "Approved rules for D-01 to D-03: posting, tenant isolation, tax-do
 ---
 
 
-**Status: APPROVED by the owner on 2026-12-04. P-03 was revised on 2026-12-04 after the accounting & tax research (output VAT is due at the tax point); its open legal points are numbered consultant questions. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
+**Status: APPROVED by the owner on 2026-12-04. P-03 was revised on 2026-12-04 after the accounting & tax research (output VAT is due at the tax point), and again the same day for the settlement rule (D-24: a masa's settlement follows its SPT); its open legal points are numbered consultant questions. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
 
 These proposals use Rust crates/core validation and the workers-rs API, an IDR-only whole-Rupiah MVP, and one ledger of record. They preserve the permanent posted ledger and reversal rules in prd.md:138–174; tax functionality stays in Phase 2 (prd.md:742–744). They do not select a store, ORM, auth provider, or statutory rounding policy.
 
@@ -183,10 +183,10 @@ The PRD lets a tax document's status change in place (prd.md:398–401), but als
 
 | Case | What happened | Tax-document handling | Ledger effect |
 |---|---|---|---|
-| Rejected-submission retry | DJP rejected the upload, so no faktur exists yet. | New snapshot with `retry_of_document_id`; resubmit. Not a replacement. | None. Output VAT has been owed since the tax point anyway. |
-| Statutory replacement (pengganti) | An accepted faktur needs correcting. | New snapshot with `replaces_document_id`. The predecessor gets a `replaced` event. The successor is reported in the original period. | None if amounts are unchanged. Otherwise one reviewed delta entry (see below). |
-| Cancellation (pembatalan) | An accepted faktur is withdrawn, e.g. wrong buyer, but the sale is real. | `cancelled` event. A new document for the correct buyer is still required. | None. The sale and its output VAT stay. Cancelling a document is not proof that the sale went away. |
-| Commercial reversal / return | The sale really did not happen, or goods came back. | Return or cancellation evidence, per **consultant question #4**. | A reviewed commercial adjustment (P-01 reversal or credit note) reduces revenue, AR and output VAT together. |
+| Rejected-submission retry | DJP rejected the upload, so no faktur exists yet. | New snapshot with `retry_of_document_id`; resubmit. Not a replacement. | None. Output VAT has been owed since the tax point anyway. If the faktur is dated in the masa being settled, the rejection blocks that settlement until the retry is approved. |
+| Statutory replacement (pengganti) | An accepted faktur needs correcting. | New snapshot with `replaces_document_id`. The predecessor gets a `replaced` event. The successor is reported in the original period. | None if amounts are unchanged. Otherwise one reviewed delta entry (see below). If the original masa is already settled, the delta goes to a correction of that masa, never to the current masa. |
+| Cancellation (pembatalan) | An accepted faktur is withdrawn, e.g. wrong buyer, but the sale is real. | `cancelled` event. A new document for the correct buyer is still required. | None. The sale and its output VAT stay. Cancelling a document is not proof that the sale went away. Until the new faktur is reported, the VAT is an open exception again; if the cancelled document's masa was already settled, that masa needs a correction. |
+| Commercial reversal / return | The sale really did not happen, or goods came back. | Return or cancellation evidence, per **consultant question #4**. | A reviewed commercial adjustment (P-01 reversal or credit note) reduces revenue, AR and output VAT together. The reduction enters the settlement of the masa in which the return document is reported. |
 
 There is no automatic "move VAT back to holding" rule for any of these cases. Exact Coretax steps, correction periods and buyer-side actions for each case are **consultant question #4**.
 
@@ -195,8 +195,12 @@ There is no automatic "move VAT back to holding" rule for any of these cases. Ex
 **Changes prd.md:404–407 and old P-03 :181,183:** post the customer invoice at the tax point, whatever state the faktur is in, with output VAT going straight to `ppn_keluaran`.
 
 - **Drop `ppn_keluaran_held`.** Research D allows a holding account only if it stays a liability that is counted in tax due. A sub-account that behaves exactly like `ppn_keluaran` adds nothing, and it invites the old mistake of leaving it out of the tax total. Whether the faktur is missing is a paperwork status on the document, not a ledger account.
-- The due-tax reconciliation for a period includes **every** output-VAT line whose `tax_point_date` falls in that period, whether or not it has a faktur. Lines whose `faktur_date` or `reported_masa` falls in a different period appear as exceptions (late-dated faktur, missing faktur, not yet approved). The settlement draft cannot post until the Closer resolves each exception with evidence. Approving this journal: **consultant question #2**.
-- A faktur created late can bring a fine of 1% of DPP, and one created more than three months late can be invalid for the buyer's input credit (finding A, accounting-tax-research.md:63–65). Show this as a warning. Post the fine only when it is assessed.
+- The due-tax reconciliation for a period still lists **every** output-VAT line whose `tax_point_date` falls in that period, whether or not it has a faktur. Missing paperwork never removes the liability. **The settlement and payment for a masa cover only what that masa's SPT reports** (D-24): `djp_approved` documents whose `faktur_date` falls in the masa, later confirmed by `reported_masa`. Two kinds of exception follow:
+  - **Belongs to this masa, not final:** a faktur dated in the masa but not yet `djp_approved` (exported, submitted, or rejected and awaiting retry). It blocks the settlement until it is approved.
+  - **Belongs to a later masa:** no faktur yet, or a faktur dated in a later masa. The line stays in `ppn_keluaran` as an open exception. The Closer must acknowledge each one with a reason before posting. It then carries to the masa in which its faktur is reported and enters that masa's settlement. The only departure is a correction for the tax-point masa directed by the consultant.
+
+  Approving this design and its journals: **consultant questions #1 and #2**.
+- A faktur created late can bring a fine of 1% of DPP, and one created more than three months late can be invalid for the buyer's input credit (finding A, accounting-tax-research.md:63–65). Show this as a warning, and carry the expected fine with a carried exception. Post the fine only when it is assessed.
 - When the approved faktur's DPP/PPN differs from the posted amount (for example, a rounding stage, see below), a reviewed `tax_amount_adjustment` entry posts the difference between AR and `ppn_keluaran`, using source = the event ID and P-01 permanent uniqueness. A posted commercial total is never rewritten.
 - One commercial source per faktur is a product restriction in the MVP. Combined monthly faktur, advances and staged invoices show an explicit "not supported" message rather than being mapped silently (finding B, accounting-tax-research.md:93).
 
@@ -242,7 +246,7 @@ The example is an ordinary taxable service by a PKP seller: Rp10,000,000, comple
 | December settlement (illustrative; no input VAT), 31 Dec | PPN Keluaran | 1,100,000 | 0 |
 | December settlement (illustrative; no input VAT), 31 Dec | Utang PPN | 0 | 1,100,000 |
 
-The 5 January approval is an event only (`approved_at` = 5 Jan, `faktur_date` = 20 Dec, `reported_masa` = December), so January gets no journal.
+The 5 January approval is an event only (`approved_at` = 5 Jan, `faktur_date` = 20 Dec, `reported_masa` = December), so January gets no journal. Until that approval, the faktur is a "belongs to this masa, not final" exception, so the December settlement waits for it. It is dated 31 Dec and posted while December is still open.
 
 **Case 2: faktur actually dated 5 January (late-dated).** The tax point is still December. PER-11 Art. 60(1) puts the faktur's reporting in its creation month, January.
 
@@ -252,8 +256,10 @@ The 5 January approval is an event only (`approved_at` = 5 Jan, `faktur_date` = 
 | Sale at tax point, 20 Dec | Pendapatan | 0 | 10,000,000 |
 | Sale at tax point, 20 Dec | PPN Keluaran | 0 | 1,100,000 |
 | 5 Jan | (no journal; event only) | 0 | 0 |
+| January settlement (illustrative; no input VAT), 31 Jan | PPN Keluaran | 1,100,000 | 0 |
+| January settlement (illustrative; no input VAT), 31 Jan | Utang PPN | 0 | 1,100,000 |
 
-December's due-tax reconciliation includes the Rp1,100,000 and flags the line as "late-dated faktur: tax point December, faktur January". The Closer cannot post December's settlement until they record, with evidence, which period pays it and what correction is filed. The system never creates a second liability in January, and it shows a warning about a possible 1% DPP fine. The filing and correction steps are **consultant question #1**.
+December's due-tax reconciliation lists the Rp1,100,000 and flags it "late-dated faktur: tax point December, faktur January". The December SPT does not report this faktur, so the December settlement leaves it out. Before posting, the Closer acknowledges the exception with a reason. The Rp1,100,000 stays in `ppn_keluaran` at 31 December and enters the January settlement shown above. No second liability is created. The exception shows a warning for a possible fine of 1% × 9,166,667 ≈ Rp91,667, posted only when assessed. If the consultant directs a correction for December instead, the Closer records it under the lock rules. The filing and correction steps are **consultant question #1**.
 
 In both cases December holds revenue of Rp10,000,000, AR of Rp11,100,000 and an output-VAT liability of Rp1,100,000, and every entry balances. The precise journal treatment is rated Likely (accounting-tax-research.md:137) and needs the company accountant's approval (**consultant question #2**).
 
@@ -279,13 +285,13 @@ BEGIN SELECT RAISE(ABORT, 'immutable tax event'); END;
 ~~~
 Use either these indexes or the equivalent UNIQUE table constraints, not both. Add matching UPDATE/DELETE abort triggers on `tax_documents`.
 
-The event batch checks, using P-01's failing-CHECK pattern, that the expected latest event_no is unchanged, that the transition is allowed within its track, that the required evidence is present, and that a replacement has the same source and no cycle. Only then does it insert event_no+1 and the audit event. A view `tax_document_status` derives `submitted_at`, `approved_at`, the DJP state, the credit state and `reported_masa` from the latest event per track, using ordinary SELECTs inside the batch and never a partial-index subquery. Tax-effect journals (`tax_credit_transfer`, `tax_noncreditable_transfer`, `tax_amount_adjustment`) use source_id = event ID, P-01 permanent source uniqueness, and P-01's atomic posting contract. Output-VAT reconciliation is a query over posted `ppn_keluaran` lines grouped by `tax_point_date` month and joined to the document status. It never reads a "held" balance.
+The event batch checks, using P-01's failing-CHECK pattern, that the expected latest event_no is unchanged, that the transition is allowed within its track, that the required evidence is present, and that a replacement has the same source and no cycle. Only then does it insert event_no+1 and the audit event. A view `tax_document_status` derives `submitted_at`, `approved_at`, the DJP state, the credit state and `reported_masa` from the latest event per track, using ordinary SELECTs inside the batch and never a partial-index subquery. Tax-effect journals (`tax_credit_transfer`, `tax_noncreditable_transfer`, `tax_amount_adjustment`) use source_id = event ID, P-01 permanent source uniqueness, and P-01's atomic posting contract. Output-VAT reconciliation is a query over posted `ppn_keluaran` lines grouped by `tax_point_date` month and joined to the document status. It never reads a "held" balance. The settlement amount for a masa sums only lines whose document is `djp_approved` with `faktur_date` in that masa. Acknowledgements are stored in an append-only, STRICT `vat_exception_acks` table: company, settlement masa, journal line or document, reason, membership, `carried_to_masa`. It has UNIQUE(company_id, settlement_masa, journal_line_id), no UPDATE or DELETE, and composite tenant FKs (P-02). The settlement batch asserts, with P-01's failing-CHECK pattern, that no "belongs to this masa, not final" line exists and that every "later masa" line has an acknowledgement.
 
 ### Acceptance tests
 
-1. Given the Case 1 example, when the invoice posts on 20 Dec with no faktur, then December has revenue 10,000,000, AR 11,100,000 and `ppn_keluaran` 1,100,000, December's due-tax reconciliation includes 1,100,000, and the 5 Jan approval adds an event but no journal.
-2. Given Case 2, when `faktur_date` = 5 Jan is recorded, then December's reconciliation still includes 1,100,000, the line is flagged late-dated, December's settlement is blocked until the Closer resolves it, and no January liability is created.
-3. Given an invoice with no faktur at period end, when the settlement draft is built, then the VAT is included and listed as a missing-faktur exception. Missing paperwork never lowers tax due.
+1. Given the Case 1 example, when the invoice posts on 20 Dec with no faktur, then December has revenue 10,000,000, AR 11,100,000 and `ppn_keluaran` 1,100,000, December's due-tax reconciliation includes 1,100,000, December's settlement is blocked until the faktur dated 20 Dec is approved, and the 5 Jan approval adds an event but no journal. After it, the December settlement includes 1,100,000.
+2. Given Case 2, when `faktur_date` = 5 Jan is recorded, then December's reconciliation still lists 1,100,000 flagged late-dated. December's settlement cannot post until the Closer acknowledges it with a reason, and then excludes it. `ppn_keluaran` keeps 1,100,000 at 31 Dec. The January settlement includes 1,100,000 once the faktur is approved, and no second liability is created.
+3. Given an invoice with no faktur at period end, when the settlement draft is built, then the VAT is listed as a missing-faktur exception and stays in `ppn_keluaran`. It is excluded from this settlement only after an acknowledgement with a reason, and it enters the settlement of the masa in which its faktur is reported. Missing paperwork never removes the liability.
 4. Given a rejected submission, when it is retried, then a new snapshot linked by `retry_of_document_id` is created and no ledger line changes. A second retry of the same predecessor fails on `uq_tax_retry_successor`.
 5. Given an approved faktur, when it is replaced with equal amounts, then there is no journal. With different amounts, exactly one reviewed `tax_amount_adjustment` posts, even under concurrent submits.
 6. Given a wrong-buyer cancellation, then revenue, AR and output VAT are unchanged and a new-document task is shown. Given a real return, then only a reviewed commercial adjustment reduces revenue, AR and VAT.
@@ -295,6 +301,7 @@ The event batch checks, using P-01's failing-CHECK pattern, that the expected la
 10. Given Rp10,000,000 on one line, then the export gives DPP 9,166,667 and PPN 1,100,000 (half-up). A multi-line or negative document posts, but its XML export is refused.
 11. Given immutable facts, when an event arrives, then the facts are unchanged. A duplicate idempotency key replays the earlier result, a changed payload conflicts, and stale or illegal transitions fail.
 12. Given a locked period, when a late approval or cancellation is recorded, then the event is kept, but any journal it requires fails until an authorized date or reopen is supplied. Nothing is backdated silently.
+13. Given an approved faktur in an already-settled masa, when it is replaced with a different amount or cancelled for a wrong buyer, then the current masa's settlement is unchanged, a correction task is raised for the original masa, and a cancelled line reappears as an open exception until its new faktur is reported.
 
 ## Impact on other docs
 

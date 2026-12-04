@@ -64,8 +64,8 @@ Setelah statusnya **Diposting**, jurnal dan barisnya menjadi catatan permanen. U
 
 Isi **Harga jual (Rp)** sebelum PPN. **DPP (11/12)** menampilkan Dasar Pengenaan Pajak. **PPN 12%** menampilkan pajak yang dihitung dari dasar itu. Pendapatan tetap sebesar harga jual.
 
-1. DPP = pembulatan(harga jual × 11 ÷ 12).
-2. PPN = pembulatan(DPP × 12 ÷ 100).
+1. DPP = pembulatan setengah ke atas(harga jual × 11 ÷ 12).
+2. PPN = pembulatan setengah ke atas(DPP × 12 ÷ 100).
 3. Total tagihan pelanggan = harga jual + PPN.
 
 Pecahan di bawah Rp 0,50 dibulatkan ke bawah. Pecahan Rp 0,50 atau lebih dibulatkan ke atas. Untuk dokumen biasa dengan satu baris dan nilai positif, Aequitas membulatkan DPP terlebih dahulu, baru membulatkan PPN. Pasal 129 PER-11/PJ/2025 mengatur pembulatan ke Rupiah penuh. [PMK 131/2024](https://pajak.go.id/id/peraturan/ob1jjz41VB-131-tahun-2024) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
@@ -75,7 +75,7 @@ Pecahan di bawah Rp 0,50 dibulatkan ke bawah. Pecahan Rp 0,50 atau lebih dibulat
 | Rp 10.000.000 | Rp 9.166.666,666… → Rp 9.166.667 | Rp 1.100.000,04 → Rp 1.100.000 | Rp 11.100.000 |
 | Rp 6.000.000 | Rp 5.500.000 → Rp 5.500.000 | Rp 660.000 → Rp 660.000 | Rp 6.660.000 |
 
-Aequitas memblokir ekspor XML pajak untuk dokumen dengan beberapa baris, diskon, atau nilai negatif. Faktur yang termasuk dalam cakupan tetap memposting PPN berdasarkan total dokumen. Jika nilai pada bukti yang disetujui Coretax berbeda, peninjau memposting selisih antara piutang dan PPN keluaran dalam jurnal penyesuaian tersendiri. Jurnal awal tetap ada di buku besar. Untuk membandingkan nilai yang disalin dari faktur yang disetujui, Aequitas memeriksa apakah selisih DPP dan PPN masing-masing kurang dari Rp 1 terhadap hasil pecahan sebelum pembulatan. Pada contoh Rp 10.000.000, selisih DPP sekitar Rp 0,33 dan selisih PPN Rp 0,04. Pemeriksaan ini membantu menemukan salah ketik. Tetap cocokkan hasilnya dengan dokumen yang disetujui. Barang mewah, dasar PPN yang diatur tersendiri, faktur pajak gabungan bulanan, serta pemetaan faktur uang muka atau termin berada di luar alur perhitungan ini.
+Aequitas memblokir ekspor XML pajak untuk dokumen dengan beberapa baris, diskon, atau nilai negatif. Faktur yang termasuk dalam cakupan tetap memposting PPN berdasarkan total dokumen. Jika nilai pada bukti yang disetujui Coretax berbeda, peninjau memposting selisih antara piutang dan PPN keluaran dalam jurnal penyesuaian tersendiri. Jurnal awal tetap ada di buku besar. Untuk membandingkan nilai yang disalin dari faktur yang disetujui, Aequitas memeriksa apakah selisih DPP dan PPN masing-masing kurang dari Rp 1 terhadap hasil pecahan sebelum pembulatan. Pada contoh Rp 10.000.000, selisih DPP sekitar Rp 0,33 (9.166.667 − 9.166.666,67) dan selisih PPN Rp 0,04 (1.100.000 terhadap 9.166.667 × 12% = 1.100.000,04). Pemeriksaan ini membantu menemukan salah ketik. Tetap cocokkan hasilnya dengan dokumen yang disetujui. Barang mewah, dasar PPN yang diatur tersendiri, faktur pajak gabungan bulanan, serta pemetaan faktur uang muka atau termin berada di luar alur perhitungan ini.
 
 <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
 Periksa aturan PPN yang sesuai dan hasil Coretax untuk baris faktur, diskon, pecahan tepat setengah Rupiah, dan koreksi. Riset akuntansi dan pajak Aequitas, temuan A dan I serta pertanyaan 7, mengonfirmasi arah pembulatan dan mencatat tahap hitung yang masih perlu dipastikan.
@@ -94,7 +94,7 @@ Faktur penjualan menunjukkan jumlah yang harus dibayar pelanggan. **Faktur pajak
 
 Uang muka sebelum jasa dikerjakan biasanya dicatat sebagai kewajiban sampai pendapatan diperoleh. Aturan PPN dapat membuat pajaknya terutang lebih awal.
 
-**Contoh:** PKP menyelesaikan jasa senilai Rp 10.000.000 pada 20 Desember 2026 dan memperoleh hak untuk menerima pembayaran. Tidak ada uang muka. Pada 20 Desember, debit **Piutang usaha** Rp 11.100.000, kredit **Pendapatan** Rp 10.000.000, dan kredit **Utang PPN keluaran** Rp 1.100.000. Debit = harga jual + PPN = kredit. Jika bukti faktur belum ada, transaksi ditandai untuk ditindaklanjuti. PPN Rp 1.100.000 tetap terutang pada Desember.
+**Contoh:** PKP menyelesaikan jasa senilai Rp 10.000.000 pada 20 Desember 2026 dan memperoleh hak untuk menerima pembayaran. Tidak ada uang muka. Pada 20 Desember, debit **Piutang usaha** Rp 11.100.000, kredit **Pendapatan** Rp 10.000.000, dan kredit **Utang PPN keluaran** Rp 1.100.000. Debit = harga jual + PPN = kredit. PPN Rp 1.100.000 terutang sejak titik pajak Desember meski faktur belum ada. Selama faktur belum dilaporkan, nilai ini tetap di **Utang PPN keluaran** sebagai pengecualian terbuka.
 
 ```mermaid
 flowchart TD
@@ -104,11 +104,11 @@ flowchart TD
   D --> B["Kasus 2: faktur bertanggal 5 Jan 2027"]
   A --> X["DJP menyetujui 5 Jan; SPT Masa Desember"]
   B --> Y["DJP menyetujui 5 Jan; faktur dilaporkan pada Januari"]
-  Y --> Z["Selesaikan utang Desember dan bukti lapor sebelum posting penyelesaian PPN"]
+  Y --> Z["Desember: akui pengecualian terbuka; dibayar pada penyelesaian Januari"]
 ```
 
-- **Kasus 1.** Faktur bertanggal 20 Desember. Dokumen disampaikan dan disetujui pada 5 Januari 2027. Faktur masuk SPT Masa Desember. Persetujuan pada Januari saja tidak membuat faktur terlambat. Catat buktinya pada Januari tanpa jurnal baru. Jika PPN masukan yang dapat dikreditkan Rp 0, PPN yang harus dibayar untuk Desember adalah Rp 1.100.000.
-- **Kasus 2.** Faktur memang bertanggal 5 Januari 2027. Pasal 60 ayat (1) PER-11/PJ/2025 menempatkan faktur yang dibuat terlambat pada pelaporan Januari. Rekonsiliasi Desember tetap memuat Rp 1.100.000 dan menandai perbedaan masa. Sebelum memposting penyelesaian, **Penutup Buku** mencatat masa pembayarannya dan bukti pembetulan yang dilaporkan. Persetujuan dokumen pada Januari menambah utang Rp 0. Jika dikenakan denda atas keterlambatan pembuatan faktur, nilai dalam contoh ini adalah 1% × DPP atau sekitar Rp 91.667. Catat denda saat ditetapkan. Faktur yang dibuat lebih dari tiga bulan setelah tenggat dapat menjadi tidak sah untuk pengkreditan PPN masukan oleh pembeli.
+- **Kasus 1.** Faktur bertanggal 20 Desember. Dokumen disampaikan dan disetujui pada 5 Januari 2027. Faktur masuk SPT Masa Desember. Persetujuan pada Januari saja tidak membuat faktur terlambat. Catat buktinya pada Januari tanpa jurnal baru. Penyelesaian Desember menunggu persetujuan ini. Jika PPN masukan yang dapat dikreditkan Rp 0, PPN yang harus dibayar untuk Desember adalah Rp 1.100.000.
+- **Kasus 2.** Faktur memang bertanggal 5 Januari 2027. Pasal 60 ayat (1) PER-11/PJ/2025 menempatkan faktur yang dibuat terlambat pada pelaporan Januari. Rekonsiliasi Desember tetap memuat Rp 1.100.000, tetapi SPT Masa Desember tidak melaporkannya. Sebelum memposting penyelesaian Desember, **Penutup Buku** mengakui pengecualian ini dengan alasan. Nilainya tetap di **Utang PPN keluaran** dan dibayar bersama penyelesaian Januari. Persetujuan pada Januari menambah utang Rp 0. Denda keterlambatan yang mungkin timbul adalah 1% × DPP = 1% × Rp 9.166.667 ≈ Rp 91.667. Catat denda hanya setelah ditetapkan. Faktur yang dibuat lebih dari tiga bulan setelah tenggat dapat menjadi tidak sah untuk pengkreditan PPN masukan oleh pembeli.
 
 Unggahan yang ditolak dapat diperbaiki dan diajukan ulang. Faktur pengganti atas faktur yang sudah disetujui mengacu pada masa pelaporan awal. Pembatalan faktur karena identitas pembeli salah tidak menghapus penjualan yang benar-benar terjadi maupun PPN-nya. Jika transaksi dagang memang batal atau barang diretur, buat penyesuaian transaksi dan siapkan bukti pajak yang sesuai.
 
@@ -138,7 +138,7 @@ Periksa apakah bukti memenuhi syarat serta cara menangani PPN yang kedaluwarsa, 
 
 ## Pemotongan PPh saat pembayaran [#withholding-on-payments]
 
-Pembayar menahan sebagian jumlah yang menjadi hak pemasok, kemudian menyetorkannya kepada negara. **PPh 23** untuk jasa yang memenuhi syarat, seperti pada contoh di bawah, dipotong sebesar 2%. **PPh 4(2)** untuk sewa tanah atau bangunan yang memenuhi syarat umumnya sebesar 10%. Aturan yang sesuai harus tersedia di Aequitas. Pada prototipe, pilihan pajak sewa belum dapat digunakan sebelum aturannya dimuat. Contoh sewa berikut menjelaskan cara mencatatnya.
+Pembayar menahan sebagian jumlah yang menjadi hak pemasok, kemudian menyetorkannya kepada negara. **PPh 23** untuk jasa yang memenuhi syarat, seperti pada contoh di bawah, dipotong sebesar 2%. Jika penerima tidak memiliki NPWP, tarifnya 100% lebih tinggi (4%). **PPh 4(2)** untuk sewa tanah atau bangunan yang memenuhi syarat umumnya sebesar 10%. Aturan yang sesuai harus tersedia di Aequitas. Pada prototipe, pilihan pajak sewa belum dapat digunakan sebelum aturannya dimuat. Contoh sewa berikut menjelaskan cara mencatatnya.
 
 **Rumus:** potongan = jumlah bruto yang menjadi dasar pemotongan × tarif. Kas bersih = total terutang − potongan. Jumlah yang dilunasi = kas + potongan. Sisa tagihan = total dokumen − alokasi pembayaran yang sudah diposting dan belum dibalik. Alokasi tidak boleh melebihi sisa tagihan.
 
@@ -148,7 +148,7 @@ Pembayar menahan sebagian jumlah yang menjadi hak pemasok, kemudian menyetorkann
 | Sewa tanah atau bangunan, PPh 4(2), contoh tanpa PPN | Rp 5.000.000 | Rp 0 | Rp 500.000 | Rp 4.500.000 | Rp 5.000.000 |
 
 - **Bayar tagihan pemasok yang sudah diposting.** Debit **Utang usaha** Rp 2.664.000. Kredit **Kas** Rp 2.616.000 dan **Utang PPh 23** Rp 48.000. Jika potongan sudah diakui sebelumnya, lunasi hanya sisa utang bersih saat membayar. Pada contoh sewa, jika kewajiban memotong timbul saat pembayaran, debit utang usaha Rp 5.000.000, kredit kas Rp 4.500.000, dan kredit utang pajak final Rp 500.000.
-- **Terima pembayaran jasa.** Debit kas Rp 2.616.000 dan PPh 23 dibayar di muka Rp 48.000. Kredit piutang Rp 2.664.000. Pendapatan jasa yang sudah dicatat tetap Rp 2.400.000. Untuk sewa, gunakan akun pajak final tersendiri. Potongan final Rp 500.000 bukan PPh 23 dibayar di muka yang bisa dikreditkan.
+- Jika perusahaan Anda adalah penyedia jasa (kebalikan contoh di atas): **Terima pembayaran jasa.** Debit kas Rp 2.616.000 dan PPh 23 dibayar di muka Rp 48.000. Kredit piutang Rp 2.664.000. Pendapatan jasa yang sudah dicatat tetap Rp 2.400.000. Untuk sewa, gunakan akun pajak final tersendiri. Potongan final Rp 500.000 bukan PPh 23 dibayar di muka yang bisa dikreditkan.
 - **Catat bukti potong.** Catat pemotongan saat kewajibannya timbul menurut aturan yang berlaku. Pemicunya bisa berupa pembayaran, saat pembayaran disediakan, atau saat jatuh tempo. Penandatangan yang berwenang menerbitkan **Bukti potong** melalui Coretax. Jika bukti belum ada, status buktinya tetap menunggu meski pembayaran sudah diposting.
 - **Setor dan lapor.** Saat menyetor, debit utang PPh terkait dan kredit kas sebesar potongan, misalnya Rp 48.000. Untuk pemotongan biasa pada masa Desember, setor paling lambat 15 Januari dan lapor paling lambat 20 Januari. Jika tenggat setor atau lapor jatuh pada hari libur yang diatur, tenggatnya bergeser ke hari kerja berikutnya. Simpan bukti setor dan bukti lapor secara terpisah.
 
@@ -158,12 +158,12 @@ Periksa objek, tarif, saat terutang, tenggat bukti potong, dan pengecualian pela
 
 ## Penyelesaian PPN per masa [#vat-settlement]
 
-Untuk satu masa pajak, kurangi PPN keluaran yang terutang pada masa itu dengan PPN masukan yang dapat dikreditkan dan diklaim pada masa yang sama. Masukkan PPN yang terutang meski faktur pajak belum tersedia dalam rekonsiliasi. Keluarkan PPN masukan yang masih ditangguhkan dari jumlah kredit. Penutup buku memeriksa pengecualian dan bukti pendukung sebelum memposting usulan penyelesaian.
+Penyelesaian satu masa pajak membayar jumlah yang dilaporkan di SPT Masa PPN masa itu. Ambil PPN keluaran dari faktur yang disetujui DJP dan bertanggal pada masa itu, lalu kurangi PPN masukan yang dapat dikreditkan dan diklaim pada masa yang sama. Keluarkan PPN masukan yang masih ditangguhkan dari jumlah kredit. PPN keluaran yang terutang dari titik pajak masa ini tetapi belum memiliki faktur, atau fakturnya bertanggal masa berikutnya, tetap tampil di rekonsiliasi. Nilai itu tetap di **Utang PPN keluaran** sebagai pengecualian terbuka dan dibayar pada masa fakturnya dilaporkan. Sebelum memposting, Penutup Buku mengakui setiap pengecualian terbuka dengan alasan. Faktur yang bertanggal masa ini tetapi belum disetujui DJP harus disetujui lebih dulu.
 
 ```mermaid
 flowchart TD
   accTitle: Penyelesaian PPN bulanan
-  A[PPN keluaran terutang] --> C[Kurangi PPN masukan yang dikreditkan pada masa ini]
+  A[PPN keluaran dari faktur disetujui bertanggal masa ini] --> C[Kurangi PPN masukan yang dikreditkan pada masa ini]
   C --> D[Positif: PPN kurang bayar]
   C --> E[Nol: tidak ada yang dibayar atau dikompensasikan]
   C --> F[Negatif: kelebihan kredit biasanya dikompensasikan]
@@ -173,9 +173,13 @@ Pada data contoh, PPN keluaran Rp 1.320.000 dan PPN masukan yang dapat dikreditk
 
 Jika PPN keluaran terutang Rp 660.000 dan PPN masukan yang dapat dikreditkan Rp 924.000, selisihnya −Rp 264.000. Menurut aturan umum, kompensasikan kelebihan Rp 264.000 ke masa berikutnya. Pengembalian dana mengikuti proses permohonan tersendiri. [UU PPN, Pasal 9](https://www.pajak.go.id/sites/default/files/2021-12/SDSN%20UU%20PPN%20Indo-%20dengan%20tanda%20perubahan_UU%20HPP.pdf).
 
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Membayar pengecualian terbuka pada masa fakturnya adalah aturan teknis Aequitas saat ini. Konfirmasikan kepada konsultan Anda, termasuk denda faktur terlambat dan apakah justru diperlukan pembetulan untuk masa titik pajak. Riset akuntansi dan pajak Aequitas, pertanyaan 1 dan 2, membahas hal ini.
+</Callout>
+
 ## Mengunci dan membuka kembali periode [#period-close-and-reopen]
 
-Di **Tutup Buku**, penutup buku memeriksa **Posisi keuangan**, **Laba rugi**, dan **Catatan (CALK)** untuk periode tersebut. Jika berlaku, penutup buku memposting penyelesaian PPN setelah meninjau masalah yang masih terbuka. Periksa juga pencocokan bank dan dokumen belum lunas. Setelah itu, kunci bulan tersebut. Jurnal baru dengan tanggal di bulan yang terkunci tidak bisa diposting. Draf dan bukti pajak masih bisa dicatat. Jurnal penyesuaian memerlukan periode terbuka dan tanggal yang sesuai dengan otorisasi.
+Di **Tutup Buku**, penutup buku memeriksa **Posisi keuangan**, **Laba rugi**, dan **Catatan (CALK)** untuk periode tersebut. Jika perusahaan berstatus PKP pada masa itu, penutup buku memposting penyelesaian PPN setelah mengakui setiap pengecualian terbuka. Periksa juga pencocokan bank dan dokumen belum lunas. Setelah itu, kunci bulan tersebut. Jurnal baru dengan tanggal di bulan yang terkunci tidak bisa diposting. Draf dan bukti pajak masih bisa dicatat. Jurnal penyesuaian memerlukan periode terbuka dan tanggal yang sesuai dengan otorisasi.
 
 Jika modal Rp 20.000.000 telah diposting pada Desember lalu bulan itu dikunci, menambahkan draf biaya Rp 150.000 untuk Desember mengubah saldo kas yang diposting sebesar Rp 0. Jika penutup buku membuka kembali Desember dengan mencatat alasan dan peninjau memposting biaya itu, saldo kas turun Rp 150.000. Status kunci Januari tetap seperti semula. Pembukaan kembali dan posting dicatat sebagai tindakan tersendiri pada jejak audit.
 
