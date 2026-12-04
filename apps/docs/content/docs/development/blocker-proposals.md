@@ -1,10 +1,10 @@
 ---
-title: "Blocker Proposals (draft, not approved)"
-description: "Proposed rules for decisions D-01 to D-03: posting, tenant isolation, tax-document lifecycle. Owner approval required."
+title: "Blocker Proposals (approved)"
+description: "Approved rules for D-01 to D-03: posting, tenant isolation, tax-document lifecycle (P-03 pending tax-specialist confirmation)."
 ---
 
 
-**Status: PROPOSED — owner approval required; no implementation or migration authorized.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
+**Status: APPROVED by the owner on 2026-12-04. P-03 tax treatment is pending tax-specialist confirmation. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
 
 These proposals use Rust crates/core validation and the workers-rs API, an IDR-only whole-Rupiah MVP, and one ledger of record. They preserve the permanent posted ledger and reversal rules in prd.md:138–174; tax functionality stays in Phase 2 (prd.md:742–744). They do not select a store, ORM, auth provider, or statutory rounding policy.
 
