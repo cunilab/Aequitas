@@ -1,0 +1,4 @@
+[
+  { "name": "sign-in", "route": "/", "ready": "Masuk ke pembukuan", "mobile": true },
+  { "name": "dashboard", "route": "/dasbor", "ready": "Dasbor" }
+]

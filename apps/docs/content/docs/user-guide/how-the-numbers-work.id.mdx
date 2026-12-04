@@ -1,0 +1,182 @@
+---
+title: Cara angka dihitung
+description: Ikuti alur Rupiah dalam jurnal, PPN, pemotongan PPh, dan penutupan bulan.
+---
+
+Contoh di sini memakai Rupiah penuh. Titik pada Rp 1.100.000 adalah pemisah ribuan. Kecuali disebutkan lain, contoh PPN memakai penyerahan biasa selain barang mewah oleh penjual yang berstatus PKP pada masa tersebut.
+
+## Pembukuan berpasangan [#double-entry]
+
+Setiap jurnal yang diposting memiliki sedikitnya dua baris. Setiap baris memakai akun aktif yang bisa menerima posting di perusahaan yang dipilih. Masukkan jumlah Rupiah penuh yang positif pada satu sisi. Sisi lain harus nol. Baris piutang atau utang juga harus menyebut pelanggan atau pemasok. Gunakan alur faktur, tagihan, dan pembayaran agar Aequitas dapat menghitung sisa yang belum lunas.
+
+**Pemeriksaan:** jumlah debit = jumlah kredit. Untuk mengurangi saldo suatu akun, gunakan sisi kebalikan dari sisi yang menambahnya.
+
+| Jenis akun | Bertambah di | Berkurang di | Contoh akun |
+| --- | --- | --- | --- |
+| **Aset** | Debit | Kredit | **Kas** |
+| **Liabilitas** | Kredit | Debit | **Utang usaha** |
+| **Ekuitas** | Kredit | Debit | **Modal disetor** |
+| **Pendapatan** | Kredit | Debit | Pendapatan penjualan |
+| **Beban** | Debit | Kredit | **Beban administrasi bank** |
+
+```mermaid
+flowchart TB
+  accTitle: Sisi yang menambah saldo tiap jenis akun
+  A[Saldo akun bertambah] --> D[Debit]
+  A --> C[Kredit]
+  D --> DE[Aset dan beban]
+  C --> CE[Liabilitas, ekuitas, dan pendapatan]
+```
+
+Pemilik menyetor Rp 20.000.000 ke rekening perusahaan. Di **Jurnal**, debit **Kas** Rp 20.000.000 dan kredit **Modal disetor** Rp 20.000.000. Saldo rekening dan modal pemilik bertambah dengan jumlah yang sama.
+
+**Persamaan akuntansi:** aset = liabilitas + ekuitas. Pada data contoh Desember, **Posisi keuangan** menunjukkan:
+
+- Aset: kas Rp 12.188.000 + piutang Rp 13.320.000 + persediaan Rp 6.000.000 = **Rp 31.508.000**.
+- Liabilitas: utang pemasok Rp 6.660.000 + utang PPh gaji Rp 200.000 + utang PPh jasa Rp 48.000 = **Rp 6.908.000**.
+- Ekuitas: modal disetor Rp 20.000.000 + laba Rp 4.600.000 = **Rp 24.600.000**. Laba dihitung dari pendapatan Rp 12.000.000 − beban jasa Rp 2.400.000 − beban gaji Rp 5.000.000.
+- **Rp 31.508.000 = Rp 6.908.000 + Rp 24.600.000.**
+
+Jumlah pada **Neraca saldo** bisa seimbang meskipun ada tagihan yang terlewat atau masuk ke akun yang salah. Periksa bukti transaksi dan akunnya juga.
+
+## Alur posting [#posting-lifecycle]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Alur posting jurnal
+  state "Draf" as Draft
+  state "Draf dibuang" as Discarded
+  state "Diposting" as Posted
+  state "Jurnal asli dan jurnal pembalik terkait" as Reversed
+  [*] --> Draft
+  Draft --> Discarded: Buang sebelum posting
+  Draft --> Posted: Peninjau memposting di bulan terbuka
+  Posted --> Reversed: Posting jurnal pembalik terkait
+```
+
+**Penyusun** membuat **Draf**. Draf bisa dikoreksi atau dibuang sebelum diposting. Dampaknya pada buku besar dan laporan keuangan Rp 0. Pengguna lain dengan peran **Peninjau** memposting draf. Jika pembukuan dikerjakan satu orang, **Admin** dapat mengaktifkan **Izinkan Peninjau memposting draf yang ia susun sendiri** dengan mencatat alasannya. Pengaturan ini awalnya nonaktif. Pengguna harus memegang kedua peran tersebut. Setiap posting yang disetujui sendiri ditandai di **Jejak Audit**. Pengubah peran pada prototipe hanya untuk demo.
+
+Setelah statusnya **Diposting**, jurnal dan barisnya menjadi catatan permanen. Untuk mengoreksi jurnal, buat draf pembalik yang tertaut, lalu posting di bulan yang terbuka. Tukar sisi debit dan kredit pada tiap baris. Jurnal asli dan pembalik tetap terlihat, sehingga pembaca bisa menelusuri apa yang terjadi dan kapan. Satu jurnal asli hanya bisa dibalik sekali. Jurnal pembalik tidak bisa dibalik lagi. Balik dulu pembayaran tertaut yang masih aktif sebelum membalik faktur atau tagihan. Dokumen asal yang dibatalkan tetap berstatus batal. Buat dokumen baru jika perlu menggantinya.
+
+**Contoh:** biaya bank Rp 150.000 yang telah diposting mendebit **Beban administrasi bank** dan mengkredit **Kas**. Jika biaya itu tercatat keliru, jurnal pembalik mendebit **Kas** Rp 150.000 dan mengkredit **Beban administrasi bank** Rp 150.000. Dampak bersih pada tiap akun dari kedua jurnal itu adalah Rp 150.000 − Rp 150.000 = Rp 0. Mengulangi permintaan posting yang sama akan mengembalikan hasil yang sama. Pengulangan itu tidak membuat jurnal kedua atau membuka kembali dokumen asal untuk diposting.
+
+## Perhitungan PPN [#vat-calculation]
+
+Isi **Harga jual (Rp)** sebelum PPN. **DPP (11/12)** menampilkan Dasar Pengenaan Pajak. **PPN 12%** menampilkan pajak yang dihitung dari dasar itu. Pendapatan tetap sebesar harga jual.
+
+1. DPP = pembulatan(harga jual × 11 ÷ 12).
+2. PPN = pembulatan(DPP × 12 ÷ 100).
+3. Total tagihan pelanggan = harga jual + PPN.
+
+Pecahan di bawah Rp 0,50 dibulatkan ke bawah. Pecahan Rp 0,50 atau lebih dibulatkan ke atas. Untuk dokumen biasa dengan satu baris dan nilai positif, Aequitas membulatkan DPP terlebih dahulu, baru membulatkan PPN. Pasal 129 PER-11/PJ/2025 mengatur pembulatan ke Rupiah penuh. [PMK 131/2024](https://pajak.go.id/id/peraturan/ob1jjz41VB-131-tahun-2024) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
+
+| Harga jual | DPP sebelum → sesudah pembulatan | PPN sebelum → sesudah pembulatan | Total tagihan |
+| ---: | ---: | ---: | ---: |
+| Rp 10.000.000 | Rp 9.166.666,666… → Rp 9.166.667 | Rp 1.100.000,04 → Rp 1.100.000 | Rp 11.100.000 |
+| Rp 6.000.000 | Rp 5.500.000 → Rp 5.500.000 | Rp 660.000 → Rp 660.000 | Rp 6.660.000 |
+
+Aequitas memblokir ekspor XML pajak untuk dokumen dengan beberapa baris, diskon, atau nilai negatif. Faktur yang termasuk dalam cakupan tetap memposting PPN berdasarkan total dokumen. Jika nilai pada bukti yang disetujui Coretax berbeda, peninjau memposting selisih antara piutang dan PPN keluaran dalam jurnal penyesuaian tersendiri. Jurnal awal tetap ada di buku besar. Untuk membandingkan nilai yang disalin dari faktur yang disetujui, Aequitas memeriksa apakah selisih DPP dan PPN masing-masing kurang dari Rp 1 terhadap hasil pecahan sebelum pembulatan. Pada contoh Rp 10.000.000, selisih DPP sekitar Rp 0,33 dan selisih PPN Rp 0,04. Pemeriksaan ini membantu menemukan salah ketik. Tetap cocokkan hasilnya dengan dokumen yang disetujui. Barang mewah, dasar PPN yang diatur tersendiri, faktur pajak gabungan bulanan, serta pemetaan faktur uang muka atau termin berada di luar alur perhitungan ini.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa aturan PPN yang sesuai dan hasil Coretax untuk baris faktur, diskon, pecahan tepat setengah Rupiah, dan koreksi. Riset akuntansi dan pajak Aequitas, temuan A dan I serta pertanyaan 7, mengonfirmasi arah pembulatan dan mencatat tahap hitung yang masih perlu dipastikan.
+</Callout>
+
+## Saat terutang dan tanggal faktur pajak [#tax-point-and-faktur-dates]
+
+Faktur penjualan menunjukkan jumlah yang harus dibayar pelanggan. **Faktur pajak** adalah dokumen perpajakan. Catat tanggal dan masa berikut secara terpisah di **Pajak**.
+
+| Catatan | Arti |
+| --- | --- |
+| Saat terutang | Saat PPN mulai terutang. Waktunya bisa saat barang diserahkan, saat imbalan jasa diakui, atau lebih awal jika ada uang muka atau pembayaran termin yang memicunya. |
+| Tanggal faktur pajak | Tanggal yang tercantum pada faktur pajak. Bulan kalender dari tanggal ini adalah masa fakturnya. |
+| Tanggal persetujuan | Tanggal DJP menerima dan menyetujui dokumen di Coretax. Pengiriman XML dan pemeriksaan internal adalah tahap tersendiri. |
+| Masa dilaporkan | Masa SPT tempat dokumen itu benar-benar dilaporkan. |
+
+Uang muka sebelum jasa dikerjakan biasanya dicatat sebagai kewajiban sampai pendapatan diperoleh. Aturan PPN dapat membuat pajaknya terutang lebih awal.
+
+**Contoh:** PKP menyelesaikan jasa senilai Rp 10.000.000 pada 20 Desember 2026 dan memperoleh hak untuk menerima pembayaran. Tidak ada uang muka. Pada 20 Desember, debit **Piutang usaha** Rp 11.100.000, kredit **Pendapatan** Rp 10.000.000, dan kredit **Utang PPN keluaran** Rp 1.100.000. Debit = harga jual + PPN = kredit. Jika bukti faktur belum ada, transaksi ditandai untuk ditindaklanjuti. PPN Rp 1.100.000 tetap terutang pada Desember.
+
+```mermaid
+flowchart TD
+  accTitle: PPN terutang pada Desember dengan dua kemungkinan tanggal faktur pajak
+  D["20 Des 2026: jasa selesai dan PPN terutang"]
+  D --> A["Kasus 1: faktur bertanggal 20 Des"]
+  D --> B["Kasus 2: faktur bertanggal 5 Jan 2027"]
+  A --> X["DJP menyetujui 5 Jan; SPT Masa Desember"]
+  B --> Y["DJP menyetujui 5 Jan; faktur dilaporkan pada Januari"]
+  Y --> Z["Selesaikan utang Desember dan bukti lapor sebelum posting penyelesaian PPN"]
+```
+
+- **Kasus 1.** Faktur bertanggal 20 Desember. Dokumen disampaikan dan disetujui pada 5 Januari 2027. Faktur masuk SPT Masa Desember. Persetujuan pada Januari saja tidak membuat faktur terlambat. Catat buktinya pada Januari tanpa jurnal baru. Jika PPN masukan yang dapat dikreditkan Rp 0, PPN yang harus dibayar untuk Desember adalah Rp 1.100.000.
+- **Kasus 2.** Faktur memang bertanggal 5 Januari 2027. Pasal 60 ayat (1) PER-11/PJ/2025 menempatkan faktur yang dibuat terlambat pada pelaporan Januari. Rekonsiliasi Desember tetap memuat Rp 1.100.000 dan menandai perbedaan masa. Sebelum memposting penyelesaian, **Penutup Buku** mencatat masa pembayarannya dan bukti pembetulan yang dilaporkan. Persetujuan dokumen pada Januari menambah utang Rp 0. Jika dikenakan denda atas keterlambatan pembuatan faktur, nilai dalam contoh ini adalah 1% × DPP atau sekitar Rp 91.667. Catat denda saat ditetapkan. Faktur yang dibuat lebih dari tiga bulan setelah tenggat dapat menjadi tidak sah untuk pengkreditan PPN masukan oleh pembeli.
+
+Unggahan yang ditolak dapat diperbaiki dan diajukan ulang. Faktur pengganti atas faktur yang sudah disetujui mengacu pada masa pelaporan awal. Pembatalan faktur karena identitas pembeli salah tidak menghapus penjualan yang benar-benar terjadi maupun PPN-nya. Jika transaksi dagang memang batal atau barang diretur, buat penyesuaian transaksi dan siapkan bukti pajak yang sesuai.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan jurnal yang sesuai untuk kontrak Anda, saat terutang untuk uang muka dan termin, langkah lapor atau pembetulan dalam kedua kasus, serta bukti yang diperlukan saat penolakan, penggantian, pembatalan, atau retur. Riset akuntansi dan pajak Aequitas, temuan A, B, dan D serta pertanyaan 1, 2, dan 4, membedakan peristiwa ini. [PP 44/2022, Pasal 23](https://pajak.go.id/en/regulations/ERlXzmG1Mz-44-tahun-2022) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
+</Callout>
+
+## Batas waktu pengkreditan PPN masukan [#input-vat-credit-window]
+
+**PPN masukan** adalah PPN yang dibebankan pemasok kepada perusahaan. Masa pengkreditan terakhir pada umumnya = masa faktur + 3 masa pajak bulanan. Hitungan dimulai dari bulan faktur. Tanggal terima atau unggah tidak mengubah batas itu. Dengan syarat dan bukti yang memenuhi ketentuan, faktur Desember 2026 biasanya dapat dikreditkan dari Desember sampai Maret 2027.
+
+```mermaid
+flowchart TD
+  accTitle: Batas waktu pengkreditan PPN masukan pada umumnya
+  D["Des 2026: masa faktur"] --> J["Jan 2027: bulan berikutnya yang pertama"]
+  J --> F["Feb: bulan kedua"] --> M["Mar: bulan ketiga dan biasanya terakhir"]
+  M --> A["Apr: melewati batas jika masih tertunda"]
+```
+
+1. **Menunggu.** Untuk pembelian persediaan Rp 6.000.000 ditambah PPN Rp 660.000, debit **Persediaan** Rp 6.000.000, debit **PPN masukan ditangguhkan** Rp 660.000, dan kredit **Utang usaha** Rp 6.660.000. PPN yang masih menunggu menyumbang Rp 0 pada penyelesaian PPN.
+2. **Dapat dikreditkan.** Periksa persetujuan DJP, identitas pembeli, dan penggunaan untuk kegiatan usaha yang memenuhi syarat. Pastikan PPN belum dibebankan sebagai biaya atau dimasukkan ke harga perolehan. Catat masa pengkreditan, bukti, dan peninjau. Penyusun membuat draf pemindahan dan peninjau mempostingnya. Debit **PPN masukan** Rp 660.000 dan kredit **PPN masukan ditangguhkan** Rp 660.000. Kredit pajak yang memenuhi syarat pada masa tersebut bertambah Rp 660.000.
+3. **Tidak dapat dikreditkan.** Setelah dipastikan, debit akun beban atau harga perolehan aset yang sesuai dan kredit akun PPN ditangguhkan. Dalam contoh ini, pemindahan Rp 660.000 ke persediaan membuat harga perolehannya Rp 6.660.000. Tindak lanjuti saldo tertunda yang melewati batas waktu normal. Aequitas tidak membiarkan saldo tersebut menggantung tanpa batas.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa apakah bukti memenuhi syarat serta cara menangani PPN yang kedaluwarsa, dibatalkan, terkait kegiatan campuran, atau berasal dari sebelum pengukuhan PKP. Riset akuntansi dan pajak Aequitas, temuan C dan pertanyaan 3, menjelaskan batas umum dan mencatat kasus khusus. [Panduan pengkreditan DJP](https://pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax).
+</Callout>
+
+## Pemotongan PPh saat pembayaran [#withholding-on-payments]
+
+Pembayar menahan sebagian jumlah yang menjadi hak pemasok, kemudian menyetorkannya kepada negara. **PPh 23** untuk jasa yang memenuhi syarat, seperti pada contoh di bawah, dipotong sebesar 2%. **PPh 4(2)** untuk sewa tanah atau bangunan yang memenuhi syarat umumnya sebesar 10%. Aturan yang sesuai harus tersedia di Aequitas. Pada prototipe, pilihan pajak sewa belum dapat digunakan sebelum aturannya dimuat. Contoh sewa berikut menjelaskan cara mencatatnya.
+
+**Rumus:** potongan = jumlah bruto yang menjadi dasar pemotongan × tarif. Kas bersih = total terutang − potongan. Jumlah yang dilunasi = kas + potongan. Sisa tagihan = total dokumen − alokasi pembayaran yang sudah diposting dan belum dibalik. Alokasi tidak boleh melebihi sisa tagihan.
+
+| Contoh | Bruto yang menjadi dasar | PPN tagihan | Potongan | Kas bersih | Jumlah dilunasi |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Jasa konsultasi, PPh 23 | Rp 2.400.000 | Rp 264.000 | Rp 48.000 | Rp 2.616.000 | Rp 2.664.000 |
+| Sewa tanah atau bangunan, PPh 4(2), contoh tanpa PPN | Rp 5.000.000 | Rp 0 | Rp 500.000 | Rp 4.500.000 | Rp 5.000.000 |
+
+- **Bayar tagihan pemasok yang sudah diposting.** Debit **Utang usaha** Rp 2.664.000. Kredit **Kas** Rp 2.616.000 dan **Utang PPh 23** Rp 48.000. Jika potongan sudah diakui sebelumnya, lunasi hanya sisa utang bersih saat membayar. Pada contoh sewa, jika kewajiban memotong timbul saat pembayaran, debit utang usaha Rp 5.000.000, kredit kas Rp 4.500.000, dan kredit utang pajak final Rp 500.000.
+- **Terima pembayaran jasa.** Debit kas Rp 2.616.000 dan PPh 23 dibayar di muka Rp 48.000. Kredit piutang Rp 2.664.000. Pendapatan jasa yang sudah dicatat tetap Rp 2.400.000. Untuk sewa, gunakan akun pajak final tersendiri. Potongan final Rp 500.000 bukan PPh 23 dibayar di muka yang bisa dikreditkan.
+- **Catat bukti potong.** Catat pemotongan saat kewajibannya timbul menurut aturan yang berlaku. Pemicunya bisa berupa pembayaran, saat pembayaran disediakan, atau saat jatuh tempo. Penandatangan yang berwenang menerbitkan **Bukti potong** melalui Coretax. Jika bukti belum ada, status buktinya tetap menunggu meski pembayaran sudah diposting.
+- **Setor dan lapor.** Saat menyetor, debit utang PPh terkait dan kredit kas sebesar potongan, misalnya Rp 48.000. Untuk pemotongan biasa pada masa Desember, setor paling lambat 15 Januari dan lapor paling lambat 20 Januari. Jika tenggat setor atau lapor jatuh pada hari libur yang diatur, tenggatnya bergeser ke hari kerja berikutnya. Simpan bukti setor dan bukti lapor secara terpisah.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa objek, tarif, saat terutang, tenggat bukti potong, dan pengecualian pelaporan untuk PPh 23, PPh 4(2), atau PPh 21. Untuk **PPh final 0,5%**, pastikan tanggal awal dan akhir kelayakan perusahaan, termasuk ketentuan peralihan PP 20/2026. Riset akuntansi dan pajak Aequitas, temuan E dan pertanyaan 5 dan 6, merinci hal yang perlu diperiksa. [PMK 81/2024](https://pajak.go.id/id/peraturan/b3vJPtqPJ3) · [PP 34/2017](https://pajak.go.id/id/peraturan/09lJ2gzlqL-34-tahun-2017) · [PP 20/2026](https://pajak.go.id/id/peraturan/2v3qBj01rD-20-tahun-2026).
+</Callout>
+
+## Penyelesaian PPN per masa [#vat-settlement]
+
+Untuk satu masa pajak, kurangi PPN keluaran yang terutang pada masa itu dengan PPN masukan yang dapat dikreditkan dan diklaim pada masa yang sama. Masukkan PPN yang terutang meski faktur pajak belum tersedia dalam rekonsiliasi. Keluarkan PPN masukan yang masih ditangguhkan dari jumlah kredit. Penutup buku memeriksa pengecualian dan bukti pendukung sebelum memposting usulan penyelesaian.
+
+```mermaid
+flowchart TD
+  accTitle: Penyelesaian PPN bulanan
+  A[PPN keluaran terutang] --> C[Kurangi PPN masukan yang dikreditkan pada masa ini]
+  C --> D[Positif: PPN kurang bayar]
+  C --> E[Nol: tidak ada yang dibayar atau dikompensasikan]
+  C --> F[Negatif: kelebihan kredit biasanya dikompensasikan]
+```
+
+Pada data contoh, PPN keluaran Rp 1.320.000 dan PPN masukan yang dapat dikreditkan Rp 660.000 + Rp 264.000 = Rp 924.000. **PPN kurang bayar = Rp 1.320.000 − Rp 924.000 = Rp 396.000.** Debit **Utang PPN keluaran** Rp 1.320.000 dan kredit **PPN masukan** Rp 924.000. Kredit utang PPN Rp 396.000 sampai dibayar. Saat membayar, debit utang PPN dan kredit **Kas** Rp 396.000. Data contoh menggabungkan penyelesaian dan pembayaran, sehingga jurnalnya langsung mengkredit **Kas**.
+
+Jika PPN keluaran terutang Rp 660.000 dan PPN masukan yang dapat dikreditkan Rp 924.000, selisihnya −Rp 264.000. Menurut aturan umum, kompensasikan kelebihan Rp 264.000 ke masa berikutnya. Pengembalian dana mengikuti proses permohonan tersendiri. [UU PPN, Pasal 9](https://www.pajak.go.id/sites/default/files/2021-12/SDSN%20UU%20PPN%20Indo-%20dengan%20tanda%20perubahan_UU%20HPP.pdf).
+
+## Mengunci dan membuka kembali periode [#period-close-and-reopen]
+
+Di **Tutup Buku**, penutup buku memeriksa **Posisi keuangan**, **Laba rugi**, dan **Catatan (CALK)** untuk periode tersebut. Jika berlaku, penutup buku memposting penyelesaian PPN setelah meninjau masalah yang masih terbuka. Periksa juga pencocokan bank dan dokumen belum lunas. Setelah itu, kunci bulan tersebut. Jurnal baru dengan tanggal di bulan yang terkunci tidak bisa diposting. Draf dan bukti pajak masih bisa dicatat. Jurnal penyesuaian memerlukan periode terbuka dan tanggal yang sesuai dengan otorisasi.
+
+Jika modal Rp 20.000.000 telah diposting pada Desember lalu bulan itu dikunci, menambahkan draf biaya Rp 150.000 untuk Desember mengubah saldo kas yang diposting sebesar Rp 0. Jika penutup buku membuka kembali Desember dengan mencatat alasan dan peninjau memposting biaya itu, saldo kas turun Rp 150.000. Status kunci Januari tetap seperti semula. Pembukaan kembali dan posting dicatat sebagai tindakan tersendiri pada jejak audit.
+
+**Pemeriksaan laporan:** laba = pendapatan yang diposting − beban yang diposting dalam periode pilihan. Pada data contoh, Rp 12.000.000 − Rp 7.400.000 = Rp 4.600.000. Saat tahun buku berganti, laba dari tahun sebelumnya masuk ke **Saldo laba** pada laporan posisi keuangan. Laba sejak awal tahun buku tercatat sebagai **Laba tahun berjalan**. Laporan menghitung keduanya dari jurnal yang telah diposting. Penguncian bulanan tidak membuat jurnal pemindahan laba.
