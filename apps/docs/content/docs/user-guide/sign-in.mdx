@@ -1,0 +1,104 @@
+---
+title: Sign in, register, or accept an invitation
+description: Use an existing account, start your first company, join a company's books, or recover access by email.
+---
+
+Use **Masuk** (Sign in) if you already have an account, **Daftar** (Register) if you are starting your first company, or **Punya undangan?** (Have an invitation?) if a company has invited you to its existing books. The same email-based account can belong to several companies. Each company grants its own membership and roles.
+
+## Before you start [#before-you-start]
+
+Have access to your work inbox. For an invitation, check the recipient address, company, and the role the company's **Admin** (Administrator) assigned. If you are starting a company, have its legal and tax documents ready for the [setup wizard](/docs/user-guide/company-setup).
+
+The preview opens with `budi@nusantarasolusi.co.id` and `contoh-sandi` already filled in. These are demo values. **Masuk** runs a simple input check and opens sample data for PT Nusantara Solusi Persada. Use fictional information when trying the preview.
+
+## Sign in with an existing account [#sign-in]
+
+1. Open **Masuk ke pembukuan** (Sign in to bookkeeping) from the app's home page `/` or from `/masuk`. Both addresses show the same form.
+
+   ![The default sign-in page on a phone, with the demo email and a masked password](/guide/g1/g1-sign-in-mobile.webp)
+
+   ![The same sign-in form at /masuk on desktop, alongside the demo opening journal](/guide/g1/g1-sign-in-alias.webp)
+
+2. Enter **Email** (Email address) and **Kata sandi** (Password). The password is masked as you type.
+3. Select **Masuk**. Open the company you intend to work in and check the active company's name. The preview takes you directly to **Dasbor** (Dashboard).
+
+   ![Desktop home page with the prefilled demo sign-in form and opening journal example](/guide/g1/g1-sign-in.webp)
+
+## Register your first company [#register]
+
+1. From sign-in, choose **Daftar**. The screen heading is **Buat akun** (Create an account).
+2. Enter your **Nama lengkap** (Full name), **Email kerja** (Work email), and **Kata sandi**. Use a password of at least 12 characters.
+
+   ![Registration form filled with a fictional name, email address, and masked password](/guide/g1/g1-register.webp)
+
+3. Select **Daftar**. Continue in **Siapkan perusahaan** (Set up a company). For example, a founder registers to set up PT Nusantara Solusi Persada. The bookkeeper then joins the same company using an invitation from its Admin. This creates a membership in the founder's existing books.
+
+## Accept a company invitation [#invitation]
+
+1. Open the link sent by the company's Admin. The preview's **Punya undangan?** link opens a fixed example at `/undangan`.
+2. Check the inviter and company heading, **Email**, **Peran** (Roles), and **Berlaku sampai** (Expires on). In the example, Andi Pratama invites `fajar@nusantarasolusi.co.id` as **Penyusun** (Preparer) until 5 January 2027. This role prepares drafts for a reviewer to post.
+
+   ![Invitation from Andi Pratama for PT Nusantara Solusi Persada, with the email, assigned role, and expiry](/guide/g1/g1-invitation.webp)
+
+3. For the new-account flow shown here, enter **Buat kata sandi** (Create a password) and select **Terima undangan** (Accept invitation). Open the invited company's dashboard. If the invitation is unexpected or contains incorrect details, use **Tolak** (Decline) and confirm the details with the Admin. The preview's decline action returns to sign-in.
+
+## Recover access by email [#recover-access]
+
+1. On sign-in, choose **Lupa kata sandi?** (Forgot your password?). Enter the **Email** used for the account.
+
+   ![Password recovery form before requesting a link](/guide/g1/g1-reset.webp)
+
+2. Select **Kirim tautan** (Send link). **Periksa email Anda** (Check your email) shows the same conditional result for any valid-looking address. It says that if the email is registered, a link valid for 30 minutes has been sent. The preview simulates the message. Email delivery, reset tokens, and the screen to set a new password are outside the preview.
+
+   ![Generic check-your-email message after submitting the password reset form](/guide/g1/g1-reset-sent.webp)
+
+3. In the real email flow, use the link in your inbox. Check the address you entered and the spam folder if you are waiting for the message. Select **Kembali ke halaman masuk** (Back to sign-in) when ready to sign in again.
+
+## Form fields [#form-fields]
+
+| Screen and label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| Sign-in · **Email** | Address associated with your account | Yes | Email address. The preview checks for a nonblank value and an `@`. | `siti@example.com` |
+| Sign-in · **Kata sandi** | Current account password | Yes | Existing password, masked. The preview only checks that it is filled. | `••••••••••••` |
+| Registration · **Nama lengkap** | Display name | Yes | Text with at least one non-space character. | Siti Rahmawati |
+| Registration · **Email kerja** | Address for the new account | Yes | Email with an address and domain in the usual email format. | `siti@example.com` |
+| Registration · **Kata sandi** | Initial password | Yes | At least 12 characters. Masked. | `••••••••••••••••` |
+| Recovery · **Email** | Address to receive the reset link | Yes | Valid email format. The response is generic. | `siti@example.com` |
+| Invitation · **Email**, **Peran**, **Berlaku sampai** | Intended recipient, assigned work, and expiry | Review before accepting | Read-only details on the invitation. | `fajar@nusantarasolusi.co.id`, **Penyusun**, 5 January 2027 |
+| Invitation · **Buat kata sandi** | Initial password for the invited account shown | Yes in the preview | At least 12 characters. Masked. | `••••••••••••••••` |
+
+## What happens in the books [#in-the-books]
+
+Signing in, registering, accepting an invitation, and requesting recovery create no debit or credit. Company setup and a later opening journal are separate steps.
+
+## Access and invitation states [#states]
+
+```mermaid
+flowchart TD
+  A["Existing account"] --> D["Sign in"]
+  B["New founder"] --> E["Register"]
+  C["Invited colleague"] --> F["Review and accept"]
+  D --> G["Open a company you belong to"]
+  E --> H["Set up the first company"]
+  F --> G
+```
+
+An invitation is pending until accepted. An accepted invitation grants access through a membership. For an expired or incorrect invitation, ask the Admin to resend it with the correct address and roles. A recovery confirmation keeps the account's existence private.
+
+## Common errors [#common-errors]
+
+- **Isi email dan kata sandi.** (Enter an email and password.) Complete both sign-in fields.
+- **Email atau kata sandi salah. Periksa lalu coba lagi.** (Email or password is incorrect. Check and try again.) In the preview, an email without `@` produces this message. For a real account, check the address and use password recovery if needed.
+
+  ![Sign-in validation alert after submitting an email without an at sign](/guide/g1/g1-sign-in-error.webp)
+
+- **Nama wajib diisi.** (Name is required.) Enter a name on the registration form. **Masukkan email yang valid.** (Enter a valid email.) Check the address for missing parts, spaces, or a typo.
+- **Kata sandi minimal 12 karakter.** (The password must have at least 12 characters.) Use a longer password for registration or invitation acceptance. The invitation form also reports the number entered.
+- If the invitation is addressed to someone else or names an unexpected company or role, ask the Admin to correct it before proceeding.
+
+## Related pages [#related]
+
+- [Set up a company](/docs/user-guide/company-setup)
+- [Switch companies and read the dashboard](/docs/user-guide/companies-and-dashboard)
+- [Invite users and set permissions](/docs/user-guide/users-and-roles)
+- [Manage your profile and find help](/docs/user-guide/account-help)

@@ -1,0 +1,108 @@
+---
+title: Menyiapkan perusahaan
+description: Isi identitas perusahaan, status PKP yang berlaku, kerangka pelaporan, tahun buku, dan bagan akun.
+---
+
+Gunakan **Siapkan perusahaan** untuk membuka pembukuan baru, termasuk saat memindahkan pembukuan usaha yang sudah berjalan ke Aequitas. Gunakan **Pengaturan** untuk memeriksa identitas dan pengaturan perusahaan yang sudah ada.
+
+## Sebelum mulai [#before-you-start]
+
+Siapkan akta atau dokumen pendaftaran yang setara, NPWP, NITKU jika berlaku, SPPKP jika sudah PKP, bulan awal tahun buku, dan bulan mulai memakai Aequitas. Pastikan perusahaan memenuhi syarat SAK EMKM pada bulan pertama pembukuan. Siapkan neraca saldo awal dan rincian faktur pelanggan serta tagihan pemasok yang masih terbuka untuk langkah berikutnya.
+
+Penyiapan ruang kerja dapat dimulai oleh pendiri atau petugas yang diberi wewenang. **Admin** mengelola pengaturan perusahaan yang sudah ada. **Penyusun** dan **Peninjau** menangani jurnal pembuka sesuai aturan posting perusahaan.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan kelayakan SAK EMKM dan kebutuhan peralihan ke SAK EP bersama akuntan Anda. Jika tanggal pengukuhan PKP atau masa peralihannya belum jelas, konfirmasi juga status PKP yang berlaku. Gunakan bukti resmi perusahaan saat mengisi data.
+</Callout>
+
+## Siapkan perusahaan [#set-up]
+
+1. Dari **Daftar** atau **Perusahaan** → **Tambah perusahaan**, buka panduan penyiapan di `/mulai`. Pada langkah **Profil**, isi identitas sesuai dokumen perusahaan. Contohnya PT Nusantara Solusi Persada. Pilih **Lanjut** setelah setiap langkah. Gunakan **Kembali** untuk membetulkan isian sebelumnya atau **Batal** untuk keluar dari langkah pertama.
+
+   ![Langkah profil perusahaan berisi nama legal, bentuk usaha, NPWP, NITKU, dan alamat terdaftar untuk data contoh](/guide/g1/g1-company-profile.webp)
+
+2. Di **Status PKP**, pilih status secara sengaja berdasarkan dokumen. Jika sudah dikukuhkan, pilih **Sudah PKP** dan isi **Berlaku sejak masa** serta **Nomor SPPKP**. Dalam contoh, masa berlakunya mulai Desember 2026. Untuk perusahaan non-PKP, pilih **Belum PKP**. Selama status tersebut berlaku, penjualan tidak memungut PPN keluaran.
+
+   ![Langkah status PKP dengan pilihan Sudah PKP, masa mulai berlaku, dan nomor SPPKP contoh](/guide/g1/g1-company-pkp.webp)
+
+3. Pada langkah **Kerangka**, tinjau **SAK EMKM**. Centang **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** setelah memastikan perusahaan memenuhi syarat. Kelayakan dan tanggal berlaku menentukan laporan yang bisa dibuat. **SAK EP** belum dapat dipilih dan bertanda **Segera hadir**.
+
+   ![Konfirmasi kelayakan SAK EMKM sudah dicentang dan pilihan SAK EP belum dapat dipilih](/guide/g1/g1-company-framework.webp)
+
+4. Di **Tahun buku**, pilih **Awal tahun buku** dan **Mulai pembukuan di Aequitas**. PT pada contoh menggunakan **Januari** sebagai awal tahun buku dan mulai memakai Aequitas pada Desember 2026. Isian pertama menentukan pengelompokan laba berdasarkan tahun buku. Isian kedua menentukan batas awal pembukuan di Aequitas.
+
+   ![Januari dipilih sebagai awal tahun buku, dengan Desember 2026 sebagai bulan mulai pembukuan](/guide/g1/g1-company-year.webp)
+
+5. Di **Bagan akun**, pilih **Dagang dan jasa umum** untuk daftar yang lebih lengkap, **Jasa** untuk usaha tanpa persediaan, atau **Mulai kosong** jika sudah menyiapkan bagan akun sendiri. Periksa kode dan nama pada daftar akun untuk templat pilihan Anda. Pastikan bagan akun memuat akun yang diperlukan untuk saldo awal.
+
+   ![Langkah bagan akun dengan templat Jasa terpilih dan daftar akun yang cocok](/guide/g1/g1-company-chart.webp)
+
+6. Lanjutkan ke **Saldo awal**. Siapkan jurnal dan atur agar Peninjau mempostingnya ke periode yang benar dan masih terbuka. Pada contoh, perusahaan mulai dengan kas Rp 20.000.000 dan modal disetor dengan nilai yang sama. Lihat [Mengisi saldo awal](/docs/id/user-guide/opening-balances).
+
+```mermaid
+flowchart TD
+  A["Profil perusahaan"] --> B["Status PKP yang berlaku"]
+  B --> C["Kerangka pelaporan yang memenuhi syarat"]
+  C --> D["Tahun buku dan bulan mulai"]
+  D --> E["Bagan akun"]
+  E --> F["Saldo awal"]
+```
+
+## Periksa atau ubah pengaturan yang sudah ada [#existing-settings]
+
+1. Pastikan perusahaan yang aktif sudah benar, lalu buka **Pengaturan** → **Perusahaan** (`/pengaturan`). Periksa bagian **Identitas perusahaan**, **Kerangka pelaporan**, dan **Status PKP**.
+
+   ![Pengaturan PT Nusantara Solusi Persada saat dibuka sebagai Admin](/guide/g1/g1-company-settings.webp)
+
+2. Jika Anda **Admin**, cocokkan kolom identitas yang bisa diedit dengan dokumen perusahaan sebelum memilih **Simpan pengaturan**. Perubahan yang berlaku mulai tanggal tertentu harus mencatat tanggal berlaku dan alasan dalam jejak audit. Demo hanya menyimulasikan penyimpanan. Kolom tanggal berlaku dan alasan belum tersedia di halaman ini. Pengguna dengan peran lain dapat melihat pengaturan umum, dengan pengeditan dinonaktifkan.
+
+   ![Tampilan pengaturan untuk Peninjau dengan pemberitahuan bahwa hanya Admin yang bisa mengubah pengaturan](/guide/g1/g1-company-settings-readonly.webp)
+
+3. Pilih **Kelola di Pajak & PKP** untuk melihat riwayat masa berlaku atau mengurus perubahan status berdasarkan bukti resmi. Lihat [Menelusuri bukti potong, setor, lapor, dan kelayakan PPh final](/docs/id/user-guide/withholding-and-filing).
+
+## Kolom formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Nama sesuai akta** / **Nama perusahaan** | Nama legal usaha | Ya | Teks yang tidak kosong, sesuai dokumen resmi. Panduan menolak nama kosong. | PT Nusantara Solusi Persada |
+| **Bentuk usaha** | Bentuk legal usaha | Ya | Pilihan saat penyiapan adalah **Perseroan terbatas (PT)**, **Persekutuan komanditer (CV)**, **Firma**, **Perseroan perorangan**, **Koperasi**, atau **Orang pribadi**. Di pengaturan demo, bentuk usaha berupa kolom teks. | **Perseroan terbatas (PT)** |
+| **NPWP badan (16 digit)** / **NPWP (16 digit)** | Nomor wajib pajak | Ya saat penyiapan | Tepat 16 digit, tanpa menghitung spasi pemisah tampilan. Cocokkan dengan dokumen resmi, termasuk angka nol di awal. | `0123 4567 8901 2345` |
+| **NITKU pusat** / **NITKU (22 digit)** | Identitas lokasi kegiatan usaha | Jika berlaku | Salin persis sesuai dokumen, termasuk angka nol di awal. Demo tidak memeriksa formatnya. | `0123456789012345000000` |
+| **Alamat sesuai NPWP** | Alamat perusahaan pada dokumen pajak | Jika berlaku | Teks bisa beberapa baris. Demo tidak memeriksa alamat. | Jl. Contoh No. 1, Jakarta |
+| **Sudah PKP** / **Belum PKP** | Status PKP yang berlaku | Ya | Pilih satu berdasarkan bukti perusahaan. Saat pertama dibuka, belum ada pilihan yang tercentang. | **Sudah PKP** |
+| **Berlaku sejak masa** | Bulan mulai berlakunya status PKP | Jika PKP | Bulan dalam format YYYY-MM, sesuai SPPKP. | `2026-12` |
+| **Nomor SPPKP** | Nomor surat pengukuhan PKP | Jika PKP | Salin nomor resmi. Demo meminta minimal lima karakter setelah spasi di awal dan akhir dibuang. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
+| **SAK EMKM** / **SAK EP** | Kerangka pelaporan | Ya | **SAK EMKM** dapat digunakan untuk usaha yang memenuhi syarat. **SAK EP** dinonaktifkan. Pengaturan demo menampilkan kerangka yang sedang berlaku. | **SAK EMKM** |
+| **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Konfirmasi kelayakan sejak pembukuan dimulai | Ya agar bisa lanjut dengan SAK EMKM | Kotak centang. Simpan bukti kelayakan beserta tanggalnya. | Dicentang untuk perusahaan contoh yang memenuhi syarat |
+| **Awal tahun buku** | Bulan pertama tahun buku | Ya | Satu bulan kalender. Pengaturan demo menggunakan kolom teks. | **Januari** |
+| **Mulai pembukuan di Aequitas** | Bulan pertama pembukuan di ruang kerja ini | Ya | Bulan peralihan yang sebenarnya dalam format YYYY-MM. | `2026-12` |
+| **Dagang dan jasa umum** / **Jasa** / **Mulai kosong** | Templat bagan akun untuk memulai | Ya | Pilih satu. Templat umum terpilih saat pertama dibuka. | **Jasa** |
+| **Mata uang dan bahasa buku** | Mata uang dan bahasa pembukuan | Hanya tampil | Rilis awal menggunakan Rupiah bulat dan Bahasa Indonesia. | **Rupiah (IDR), Bahasa Indonesia** |
+
+## Dampak pada pembukuan [#in-the-books]
+
+Identitas, kerangka pelaporan, status pajak, tahun buku, dan pilihan bagan akun belum menghasilkan baris jurnal. Setelah jurnal pembuka 1 Desember 2026 ditinjau dan diposting, **Kas** didebit Rp 20.000.000 dan **Modal disetor** dikredit Rp 20.000.000. Debit dan kredit sama, dan pendapatan tidak berubah. Penjualan berikutnya memakai status PKP yang berlaku pada saat pajak terutang. Untuk penjualan Rp 10.000.000 pada masa non-PKP, PPN keluaran Rp 0 dan totalnya Rp 10.000.000.
+
+## Pengaturan dan status [#states]
+
+- **Sudah PKP** berlaku mulai masa yang tercantum pada dokumen. **Belum PKP** berarti penjualan tidak memungut PPN keluaran selama status tersebut berlaku. Perubahan berikutnya dicatat dalam riwayat di **Pajak & PKP** dengan masa berlaku.
+- **SAK EMKM** berlaku selama perusahaan memenuhi syarat dan kerangkanya efektif. Tanda **Segera hadir** menunjukkan bahwa SAK EP belum tersedia.
+- Jurnal pembuka tetap berupa draf sampai diposting. Posting membutuhkan Peninjau yang berwenang dan periode pembukuan yang masih terbuka.
+
+## Kendala yang sering muncul [#common-errors]
+
+- **Nama perusahaan wajib diisi.** Salin nama legal perusahaan. Jika muncul **NPWP harus 16 digit.**, periksa setiap digit, termasuk angka nol di awal.
+- **Pilih status PKP. Aequitas tidak menebak status ini.** Pilih status sesuai bukti resmi. Jika muncul **Isi nomor SPPKP dari surat pengukuhan.**, periksa kembali nomor surat lengkapnya.
+
+  ![Pesan validasi setelah melanjutkan penyiapan tanpa memilih status PKP](/guide/g1/g1-company-pkp-error.webp)
+
+- **Centang pernyataan bahwa perusahaan memenuhi kriteria SAK EMKM.** Pastikan perusahaan memenuhi syarat sebelum mencentang pernyataan. Untuk pesan **Pilih bulan awal tahun buku.**, periksa kalender tahun buku dan pilih bulan pertamanya.
+- Jika **Simpan pengaturan** tidak dapat dipakai, periksa perusahaan yang aktif dan minta Admin perusahaan tersebut untuk melakukan perubahan.
+
+Penyiapan dasar menggunakan SAK EMKM. Status PKP dengan masa berlaku dan alur PPN termasuk **Fase 2**. SAK EP direncanakan pada **Fase 3** dan bertanda **Segera hadir** di penyiapan dan pengaturan.
+
+## Halaman terkait [#related]
+
+- [Glosarium NPWP dan NITKU](/docs/id/user-guide/glossary#npwp), [PKP](/docs/id/user-guide/glossary#pkp), dan [SAK EMKM](/docs/id/user-guide/glossary#sak-emkm)
+- [Mengisi saldo awal](/docs/id/user-guide/opening-balances) dan [Membaca dan mengelola bagan akun](/docs/id/user-guide/chart-of-accounts)
+- [Saat terutang dan tanggal faktur pajak](/docs/id/user-guide/how-the-numbers-work#tax-point-and-faktur-dates) dan [Perhitungan PPN](/docs/id/user-guide/how-the-numbers-work#vat-calculation)

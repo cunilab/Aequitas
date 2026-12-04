@@ -1,0 +1,75 @@
+---
+title: Mengelola profil dan mencari bantuan
+description: Perbarui data akun, ganti kata sandi, cari istilah pembukuan, dan kembali dari tautan yang tidak bisa dibuka.
+---
+
+Gunakan **Profil akun** untuk memeriksa nama, email untuk masuk, kata sandi, dan daftar keanggotaan perusahaan. Gunakan **Bantuan** untuk menemukan arti istilah dan tautan ke langkah terkait. Jika tautan aplikasi atau dokumen tidak bisa dibuka, kembali ke dasbor dan cari catatannya dari perusahaan yang sesuai.
+
+## Sebelum mulai [#before-you-start]
+
+Masuk ke akun yang akan diperbarui. Siapkan kata sandi saat ini untuk menggantinya dan akses ke kotak masuk untuk verifikasi perubahan email. Nama akun dan email untuk masuk berlaku di semua perusahaan. Peran anggota diatur oleh **Admin** masing-masing perusahaan.
+
+## Periksa atau perbarui akun [#profile]
+
+1. Pilih inisial Anda di bagian atas lalu buka **Profil akun** (`/profil`). Pada **Data diri**, periksa **Nama lengkap** dan **Email**. Profil yang terbuka saat pertama kali masuk ke demo adalah Budi Santoso.
+
+   ![Profil akun Budi Santoso yang menampilkan data diri, keanggotaan perusahaan, dan formulir kata sandi](/guide/g1/g1-profile.webp)
+
+2. Perbarui data dan pilih **Simpan profil**. Perubahan alamat email untuk masuk membutuhkan verifikasi. Gunakan alamat yang sudah terverifikasi saat masuk kembali. Demo hanya menyimulasikan penyimpanan dan belum memiliki alur verifikasi email.
+3. Pada **Keanggotaan**, periksa nama perusahaan dan peran Anda. Di PT pada demo, Budi memegang peran **Peninjau** sekaligus **Penyusun**. Minta Admin perusahaan mengubah izin jika diperlukan.
+
+## Ganti kata sandi [#password]
+
+1. Gulir ke **Ganti kata sandi**. Masukkan **Kata sandi lama** dan **Kata sandi baru** dengan panjang minimal 12 karakter.
+2. Masukkan kembali kata sandi baru pada **Ulangi kata sandi baru**, persis seperti yang diketik sebelumnya. Pilih **Ganti kata sandi**. Demo memeriksa bahwa kolom kata sandi lama terisi, memeriksa panjang dan konfirmasi kata sandi baru, lalu menyimulasikan perubahan. Jika lupa kata sandi lama, gunakan [pemulihan kata sandi](/docs/id/user-guide/sign-in#recover-access).
+3. Jika kata sandi yang diketik ulang berbeda, muncul **Konfirmasi kata sandi tidak sama.** Kosongkan kolom ulangi kata sandi dan ketik ulang kata sandi baru dengan benar, lalu kirim kembali.
+
+   ![Pesan galat pada formulir ganti kata sandi saat isian konfirmasi tidak sama](/guide/g1/g1-profile-password-error.webp)
+
+## Cari istilah [#help]
+
+1. Buka **Bantuan** dari bilah samping atau menu akun. Pada **Daftar istilah**, gunakan **Cari istilah** lalu ketik `DPP`. Pencarian mencocokkan istilah dan kata dalam definisinya tanpa membedakan huruf besar dan kecil.
+
+   ![Hasil pencarian Bantuan untuk istilah DPP](/guide/g1/g1-help-dpp.webp)
+
+2. Baca hasilnya lalu gunakan **Panduan** untuk membuka langkah terkait. Untuk memeriksa angka contoh, buka [Perhitungan PPN](/docs/id/user-guide/how-the-numbers-work#vat-calculation). Pada contoh penjualan biasa, Rp 10.000.000 × 11 ÷ 12 menghasilkan Rp 9.166.666⅔, lalu dibulatkan menjadi DPP Rp 9.166.667.
+3. Jika muncul **Istilah tidak ditemukan**, kosongkan kotak pencarian atau gunakan kata yang lebih pendek. Cari istilah tambahan di [glosarium panduan pengguna](/docs/id/user-guide/glossary). Untuk masalah aplikasi, bagian **Butuh bantuan?** mengarahkan Anda ke tim dukungan.
+
+   ![Halaman Bantuan ketika pencarian tidak menemukan istilah yang cocok](/guide/g1/g1-help-empty.webp)
+
+## Kembali dari tautan yang tidak bisa dibuka [#invalid-link]
+
+1. Jika muncul **Halaman tidak ditemukan**, periksa alamat atau nomor dokumen. Pesan yang sama bisa muncul jika alamatnya tidak dikenal atau catatannya tidak tersedia di perusahaan yang aktif.
+2. Pilih **Kembali ke dasbor**. Periksa perusahaan yang aktif, lalu cari dokumen dari daftar yang sesuai, misalnya **Jurnal**. Jika perusahaan tidak ada di menu pilihan, minta Admin perusahaan memeriksa keanggotaan Anda.
+
+   ![Pesan halaman tidak ditemukan dengan tombol untuk kembali ke dasbor](/guide/g1/g1-not-found.webp)
+
+## Kolom formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Cari istilah** | Mencari istilah dalam bantuan bawaan | Opsional | Teks. Kosongkan untuk menampilkan semua istilah. | `DPP` |
+| **Nama lengkap** | Nama tampilan di semua perusahaan | Ya saat menyimpan identitas | Teks nama yang tidak kosong. Demo hanya menyimulasikan penyimpanan. | Siti Rahmawati |
+| **Email** | Alamat yang digunakan untuk masuk | Ya saat menyimpan identitas | Format email valid. Alamat baru memerlukan verifikasi. | `siti@example.com` |
+| **Kata sandi lama** | Kata sandi saat ini untuk mengesahkan perubahan | Ya saat mengganti kata sandi | Kata sandi yang berlaku. Isian disamarkan. Demo memeriksa bahwa kolom terisi. | `••••••••••••` |
+| **Kata sandi baru** | Kata sandi pengganti | Ya saat mengganti kata sandi | Minimal 12 karakter. Isian disamarkan. | `••••••••••••••••` |
+| **Ulangi kata sandi baru** | Konfirmasi kata sandi pengganti | Ya saat mengganti kata sandi | Harus sama persis dengan **Kata sandi baru**. Isian disamarkan. | `••••••••••••••••` |
+| **Keanggotaan** | Daftar perusahaan dan peran akun | Hanya tampil | Periksa nama perusahaan dan label perannya. | PT Nusantara Solusi Persada, **Penyusun** |
+| **Halaman tidak ditemukan** | Alamat atau catatan tidak tersedia | Tidak ada kolom | Kembali ke dasbor dan cari dari daftar perusahaan yang dipilih. | Tautan jurnal yang salah ketik |
+
+## Dampak pada pembukuan [#in-the-books]
+
+Mengubah data akun, mencari arti DPP, dan membuka tautan tidak menimbulkan debit atau kredit. Hasil pencarian DPP menjelaskan angka yang dipakai untuk menghitung PPN. Untuk melihat baris jurnal penjualan biasa, buka [Membuat draf faktur penjualan](/docs/id/user-guide/create-sales-invoice).
+
+## Status dan kendala yang sering muncul [#states]
+
+- Pencarian yang cocok menampilkan istilah dan definisinya. **Istilah tidak ditemukan** berarti daftar bantuan bawaan tidak memiliki kecocokan. Kosongkan pencarian atau coba kata lain.
+- **Isi kata sandi lama.** Isi kata sandi yang masih berlaku. Jika muncul **Kata sandi baru minimal 12 karakter.**, gunakan kata sandi yang lebih panjang. Jika konfirmasi berbeda, masukkan kata sandi baru yang sama persis pada kedua kolom.
+- Perubahan email menunggu verifikasi sebelum alamat baru bisa digunakan. Periksa kotak masuk yang sesuai. **Keanggotaan** memperlihatkan peran akun Anda saat ini di tiap perusahaan.
+- Jika halaman atau catatan tidak ditemukan, kembali ke dasbor dan periksa perusahaan serta izin. Untuk keputusan pajak, hubungi konsultan pajak dengan membawa dokumen pendukung.
+
+## Halaman terkait [#related]
+
+- [Masuk atau pulihkan akses](/docs/id/user-guide/sign-in)
+- [Mengundang pengguna dan mengatur peran](/docs/id/user-guide/users-and-roles)
+- [DPP dalam glosarium](/docs/id/user-guide/glossary#d) dan [Perhitungan PPN](/docs/id/user-guide/how-the-numbers-work#vat-calculation)
