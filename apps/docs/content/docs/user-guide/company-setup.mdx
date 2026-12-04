@@ -21,9 +21,13 @@ Confirm eligibility for SAK EMKM with your accountant, any required move to SAK 
 
    ![Company profile step showing the demo legal name, business form, NPWP, NITKU, and registered address](/guide/g1/g1-company-profile.webp)
 
-2. Under **Status PKP** (VAT-registration status), make an explicit choice. Select **Sudah PKP** (VAT-registered) if the company has been confirmed as PKP, then give the exact start date shown on the SPPKP letter and the reference in **Nomor SPPKP** (VAT registration certificate number). Aequitas works out the tax month from that date. If the date falls mid-month, sales before it carry no VAT, and Aequitas flags documents in that first month for a check. The preview still shows a month field, **Berlaku sejak masa** (Effective from tax period). In the demo, PKP status starts on 1 December 2026. Select **Belum PKP** (Not VAT-registered) for a non-PKP company. Its sales carry no output VAT while that status applies.
+2. Under **Status PKP** (VAT-registration status), select **Sudah PKP** (VAT-registered) if the company has been confirmed as PKP. Enter the reference in **Nomor SPPKP** (VAT registration certificate number). Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. The preview shows a month field, **Berlaku sejak masa** (Effective from tax period). In the demo, PKP status starts on 1 December 2026. Select **Belum PKP** (Not VAT-registered) if the company has yet to register.
 
    ![VAT-registration step with Sudah PKP selected and the effective month and demo SPPKP entered](/guide/g1/g1-company-pkp.webp)
+
+   <Callout title="Confirm with your tax consultant" type="warn">
+   Confirm the first collection masa, whether earlier supplies need a return or correction, and the applicable treatment of pre-registration VAT. [PMK 164/2023, Articles 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
 
 3. Under **Kerangka** (Framework), review **SAK EMKM**. Check **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** (The company meets SAK EMKM criteria from the start of bookkeeping.) only after confirming eligibility. The effective date and eligibility govern the reports the company can generate. **SAK EP** is disabled and marked **Segera hadir** (Coming soon).
 
@@ -70,7 +74,8 @@ flowchart TD
 | **NITKU pusat** (Head office location ID) / **NITKU (22 digit)** (22-digit location ID) | Business location identifier | When applicable | Copy as issued, with leading zeroes. The preview does not check its format. | `0123456789012345000000` |
 | **Alamat sesuai NPWP** (Registered tax address) | Company address from the tax record | When applicable | Multiline text. The preview does not validate the address. | Jl. Contoh No. 1, Jakarta |
 | **Sudah PKP** / **Belum PKP** | Effective VAT-registration status | Yes | Choose one based on company evidence. Neither is selected initially. | **Sudah PKP** |
-| PKP start date (preview label **Berlaku sejak masa**) | Date the PKP status takes effect | If PKP | The exact date on the SPPKP. Aequitas derives the tax month and flags a first, partial month. The preview accepts only YYYY-MM. | 1 December 2026 (preview: `2026-12`) |
+| SPPKP effective date (preview label **Berlaku sejak masa**) | Date the PKP status takes effect | If PKP | Copy the exact date from the letter. The preview accepts only YYYY-MM. | 1 December 2026 (preview: `2026-12`) |
+| First collection masa | First period in which VAT must be collected | If PKP | Record YYYY-MM separately from the SPPKP date. This field is unavailable in the preview. | `2026-12` if confirmed for the demo |
 | **Nomor SPPKP** | Reference on the VAT registration certificate | If PKP | Copy the official reference. The preview requires at least five characters after trimming spaces. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
 | **SAK EMKM** / **SAK EP** | Reporting framework | Yes | **SAK EMKM** is the active option for eligible businesses. **SAK EP** is disabled. The settings preview displays the existing framework. | **SAK EMKM** |
 | **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Confirms eligibility at the bookkeeping start | Yes to proceed with SAK EMKM | Checkbox. Keep eligibility evidence and date. | Checked for the eligible demo company |
@@ -81,7 +86,7 @@ flowchart TD
 
 ## What happens in the books [#in-the-books]
 
-Company identity, framework, tax status, fiscal year, and account choices create no journal lines. When the opening journal for 1 December 2026 is reviewed and posted, **Kas** (Cash) is debited Rp 20.000.000 and **Modal disetor** (Paid-in capital) is credited Rp 20.000.000. Debit and credit match exactly, and revenue is unaffected. A later sale uses the company's effective PKP status at the tax point. The same Rp 10.000.000 sale in a non-PKP period has Rp 0 in output VAT and a total of Rp 10.000.000.
+Company identity, framework, tax status, fiscal year, and account choices create no journal lines. When the opening journal for 1 December 2026 is reviewed and posted, **Kas** (Cash) is debited Rp 20.000.000 and **Modal disetor** (Paid-in capital) is credited Rp 20.000.000. Debit and credit match exactly, and revenue is unaffected. Check the collection obligation for the tax point of a later sale. If the company confirms that VAT was not due on a Rp 10.000.000 sale, its total remains Rp 10.000.000.
 
 ## Settings and status [#states]
 

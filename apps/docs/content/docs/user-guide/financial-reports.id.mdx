@@ -21,7 +21,7 @@ Pastikan perusahaan aktif, kelayakan dan tanggal berlaku kerangka pelaporan, ser
 
    ![Laporan laba rugi Desember dan komparatif November dengan laba Desember Rp 4.600.000](/guide/g4/g4-report-profit.webp)
 
-3. Buka **Catatan (CALK)**. Periksa identitas perusahaan, periode, dasar akuntansi, Rupiah, dan kebijakan yang terisi otomatis. Jika data sumber salah, minta petugas berwenang memperbaiki pengaturan. Isi pengungkapan yang berlaku untuk periode tersebut dengan teks biasa. Pada **Kas**, jelaskan setoran PPN Rp 396.000 yang sudah diposting, yaitu instruksi pembayaran yang belum tercatat di rekening koran. Di **Piutang usaha**, cocokkan pelanggan, nominal, dan jatuh tempo dengan daftar dokumen belum lunas. Catat peristiwa yang relevan pada **Peristiwa setelah periode pelaporan**. Gunakan **Tambah bagian** bila diperlukan, lalu pilih **Simpan pengungkapan** setelah diperiksa. Penyimpanan pada prototipe bersifat simulasi.
+3. Buka **Catatan (CALK)**. Periksa identitas perusahaan, periode, dasar akuntansi, Rupiah, dan kebijakan yang terisi otomatis. Jika data sumber salah, minta petugas berwenang memperbaiki pengaturan. Isi pengungkapan yang berlaku untuk periode tersebut dengan teks biasa. Pada **Kas**, jelaskan instruksi yang belum muncul di rekening koran. Buku besar mencatat instruksi pembayaran Rp 396.000. Periksa BPN/NTPN dan alokasi setoran sebelum menandai Desember lunas. Cocokkan mutasi bank dengan jurnal yang ada. Jika pembayaran gagal, balik jurnal pembayarannya dan pertahankan utang PPN. Di **Piutang usaha**, cocokkan pelanggan, nominal, dan jatuh tempo dengan daftar dokumen belum lunas. Catat peristiwa yang relevan pada **Peristiwa setelah periode pelaporan**. Gunakan **Tambah bagian** bila diperlukan, lalu pilih **Simpan pengungkapan** setelah diperiksa. Penyimpanan pada prototipe bersifat simulasi.
 
    ![Kepala CALK, identitas perusahaan, dan dasar penyusunan terstruktur](/guide/g4/g4-report-notes.webp)
 
@@ -42,7 +42,7 @@ Pastikan perusahaan aktif, kelayakan dan tanggal berlaku kerangka pelaporan, ser
 | **Periode** | Menentukan tanggal akhir atau rentang laporan | Ya jika tampil | Pilih periode. Gunakan tanggal akhir untuk posisi keuangan dan rentang penuh untuk laba rugi. Prototipe menyediakan satu bulan. | **Desember 2026** |
 | **Kolom komparatif** | Mengatur tampilan pembanding | Opsional pada prototipe | **Periode sebelumnya (Nov 2026)** atau **Tanpa komparatif**. Sertakan pembanding yang berlaku untuk paket EMKM lengkap. | **Periode sebelumnya (Nov 2026)** |
 | **Kerangka pelaporan** | Menunjukkan kerangka perusahaan dan paket yang tersedia | Hanya lihat | **SAK EMKM** aktif untuk contoh yang memenuhi syarat. **SAK EP** dinonaktifkan dan bertanda **Segera hadir**. | **SAK EMKM** |
-| **Kas** | Penjelasan saldo kas | Jika berlaku | Teks biasa yang merujuk tanggal akhir dan rekonsiliasi bank. Cocokkan dengan saldo kas terposting dan rekening koran. | Saldo kas Rp 12.188.000, setoran Rp 396.000 adalah instruksi pembayaran yang belum tercatat di rekening koran |
+| **Kas** | Penjelasan saldo kas | Jika berlaku | Teks biasa yang merujuk tanggal akhir dan rekonsiliasi bank. Cocokkan dengan saldo kas terposting dan rekening koran. | Saldo kas Rp 12.188.000 dengan instruksi pembayaran Rp 396.000 yang belum tercatat di rekening koran |
 | **Piutang usaha** | Penjelasan piutang | Jika berlaku | Teks biasa berdasarkan faktur terbuka dan saldo piutang. Periksa jatuh tempo dan penyesuaian yang disebutkan. | PT Cahaya Abadi Teknik, Rp 13.320.000, jatuh tempo 5 Januari 2027 |
 | **Peristiwa setelah periode pelaporan** | Peristiwa relevan setelah tanggal laporan | Jika berlaku | Teks biasa. Sebutkan tanggal peristiwa dan dampak material jika diketahui. | Jelaskan pencairan instruksi pembayaran yang belum tercatat di rekening koran sebesar Rp 396.000 pada Januari jika sesuai rekening koran |
 | **Pengungkapan lain** | Isi bagian yang ditambahkan lewat **Tambah bagian** | Jika diperlukan | Teks biasa sesuai periode dan bukti. Judul bagian pada prototipe sudah ditetapkan. | Persediaan kabel dan perangkat jaringan dicatat sebesar harga perolehan |
@@ -59,6 +59,8 @@ Membuka laporan, menyimpan pengungkapan, atau mengekspor berdampak Rp 0 langsung
 | **Pendapatan** | Rp 0 | Rp 12.000.000 |
 | **Utang PPN keluaran** | Rp 0 | Rp 1.320.000 |
 | Jumlah | Rp 13.320.000 | Rp 13.320.000 |
+
+Angka ini berasal dari laporan sebelum jurnal draf diposting. Jika FK-2026-0002 merupakan jasa tambahan Rp 6.000.000 yang belum dibayar, dengan PPN Rp 660.000 tanpa beban tambahan, posting menambah piutang Rp 6.660.000, pendapatan dan laba masing-masing Rp 6.000.000, serta PPN keluaran Rp 660.000. Buat ulang laporan sebelum mengunci Desember.
 
 - **Posisi:** Kas Rp 12.188.000 + piutang Rp 13.320.000 + persediaan Rp 6.000.000 = aset Rp 31.508.000. Utang usaha Rp 6.660.000 + PPh 23 Rp 48.000 + PPh 21 Rp 200.000 = liabilitas Rp 6.908.000. Modal disetor Rp 20.000.000 + saldo laba Rp 0 + laba tahun berjalan Rp 4.600.000 = ekuitas Rp 24.600.000. Jumlah liabilitas dan ekuitas juga Rp 31.508.000.
 - **Laba:** Pendapatan Rp 12.000.000 − (beban jasa Rp 2.400.000 + beban gaji Rp 5.000.000) = Rp 4.600.000. Karena bulan pertama pembukuan adalah Desember dan tahun buku mulai Januari, saldo laba dari tahun terdahulu bernilai Rp 0 pada demo. Pemisahan menurut tahun buku selalu dihitung dari jurnal terposting.

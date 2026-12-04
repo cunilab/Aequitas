@@ -194,7 +194,7 @@ January to post an audit adjustment assigns a new ledger_seq without altering pr
 
 alter closed history. 
 
-   - Tax rates, PKP status, and SAK frameworks use non-overlapping effective-dated rows ( effective_from .. effective_to ). 
+   - Tax rates, PKP status, and SAK frameworks use non-overlapping effective-dated rows ( effective_from .. effective_to ). PKP registration stores the exact SPPKP effective date and first collection masa separately under D-17. VAT settlement uses the open-item records, evidence and versioned source assignments in P-03.
 
    - Mutable drafts and master records carry row_version INTEGER NOT NULL DEFAULT 1 ; updates check WHERE id = ?1 AND row_version = ?2 to return 409 Conflict instead of silently overwriting concurrent edits. 
 

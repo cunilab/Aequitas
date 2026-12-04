@@ -29,13 +29,17 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 
 ## Memeriksa riwayat status dan aturan [#settings]
 
-1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Cocokkan tanggal transaksi, bukan hanya bulannya, dengan riwayat tersebut. Di **Aturan pajak yang dimuat**, periksa kode, aturan, tanggal berlaku, sumber, dan ketersediaannya. Demo menampilkan **Dimuat** untuk PPN umum dan contoh aturan PPh 23, serta **Belum dimuat** untuk PPh 4(2). **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
+1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Catat tanggal pengukuhan pada SPPKP dan masa pertama perusahaan wajib memungut PPN. Jika pengukuhan terlambat atau dilakukan secara jabatan, periksa penyerahan kena pajak sebelumnya sebelum menyimpulkan bahwa PPN tidak terutang. Di **Aturan pajak yang dimuat**, periksa kode, aturan, tanggal berlaku, sumber, dan ketersediaannya. Demo menampilkan **Dimuat** untuk PPN umum dan contoh aturan PPh 23, serta **Belum dimuat** untuk PPh 4(2). **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
 
    ![Riwayat PKP, sumber aturan yang dimuat, dan izin pembukuan pada tampilan Peninjau dengan tindakan perubahan dinonaktifkan](/guide/g4/g4-pkp-history.webp)
 
-2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Status lama tetap menjadi acuan untuk transaksi terdahulu.
+2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, masa pertama wajib memungut PPN jika berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Simpan riwayat dan dokumentasikan pemeriksaan penyerahan sebelumnya jika pengukuhan terlambat atau dilakukan secara jabatan.
 
    ![Dialog perubahan status PKP dengan status, masa berlaku, dan referensi surat](/guide/g4/g4-pkp-dialog.webp)
+
+   <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+   Pastikan masa pertama wajib memungut PPN, apakah penyerahan sebelumnya perlu dilaporkan atau dibetulkan, dan perlakuan PPN sebelum pengukuhan. [PMK 164/2023, Pasal 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
 
 3. Buka **PPh final 0,5%**. Demo menampilkan **Belum ada catatan kelayakan** untuk PT Nusantara Solusi Persada dan tombol **Tambah catatan** dinonaktifkan. PP 20/2026 berlaku mulai 22 April 2026. Kelompok yang dapat memenuhi syarat berdasarkan aturan baru mencakup orang pribadi, perseroan perorangan, dan koperasi. PT biasa, CV, atau firma yang memenuhi syarat dalam rezim lama dapat meneruskan sisa jangka waktunya berdasarkan ketentuan peralihan Pasal II ayat (1) huruf e. Misalnya, CV yang sebelumnya memenuhi syarat dan masih memiliki sisa masa dapat tetap memenuhi syarat dalam rentang tersebut. CV yang baru berdiri perlu memeriksa kelayakannya tanpa mengandalkan ketentuan peralihan itu. Periksa jenis wajib pajak, bukti, dan batas peredaran bruto Rp 4.800.000.000 setahun, termasuk aturan penggabungan dan pengecualian yang berlaku.
 
@@ -49,7 +53,8 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 | **NTPN (16 karakter)** | Nomor validasi penerimaan negara | Ya untuk catatan setoran | Tepat 16 huruf kapital atau angka. Prototipe mengubah huruf menjadi kapital. Salin nomor tervalidasi tanpa spasi. | A1B2C3D4E5F6G7H8, contoh fiktif |
 | **Tanggal setor** | Tanggal pada bukti pembayaran yang sah | Ya untuk catatan setoran | Tanggal kalender sesuai bukti. Periksa tanggal bawaan dan masa pajak terkait. | 14 Januari 2027, ilustrasi |
 | **Status baru** | Status PKP perusahaan berdasarkan surat | Ya | **PKP** atau **Bukan PKP (pencabutan)** sesuai surat. | **PKP** |
-| Tanggal berlaku (label prototipe **Berlaku sejak masa**) | Hari pertama status baru berlaku | Ya | Tanggal persis pada surat. Aequitas menurunkan masa pajaknya dan menandai bulan pertama yang tidak penuh. Prototipe mengisi bulan YYYY-MM; periksa terhadap surat. | 1 Desember 2026 (prototipe: 2026-12) |
+| Tanggal berlaku (label prototipe **Berlaku sejak masa**) | Hari pertama status baru berlaku | Ya | Salin tanggal persis pada surat. Prototipe hanya menerima YYYY-MM. | 1 Desember 2026 (prototipe: 2026-12) |
+| Masa pertama wajib memungut PPN | Masa pertama pemungutan diwajibkan | Jika PKP | Catat terpisah berdasarkan ketentuan dan pemberitahuan yang berlaku. Kolom ini belum tersedia di prototipe. | 2026-12 jika terkonfirmasi untuk contoh |
 | **Nomor surat (SPPKP atau pencabutan)** | Dasar resmi perubahan | Ya | Salin referensi lengkap. Prototipe memerlukan minimal lima karakter setelah spasi di awal dan akhir dihapus. | S-1207/PKP/WPJ.04/KP.0303/2026 |
 | Masa SPT dan tanda terima | Bukti pelaporan | Ya untuk pelaporan | Jenis pajak, YYYY-MM, nomor tanda terima resmi, dan tanggal lapor. Simpan tanda terimanya. Isian pelaporan belum ada di prototipe. | PPh 23, 2026-12, tanda terima dan tanggal dari Coretax |
 

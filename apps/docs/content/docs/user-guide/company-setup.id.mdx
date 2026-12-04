@@ -21,9 +21,13 @@ Pastikan kelayakan SAK EMKM dan kebutuhan peralihan ke SAK EP bersama akuntan An
 
    ![Langkah profil perusahaan berisi nama legal, bentuk usaha, NPWP, NITKU, dan alamat terdaftar untuk data contoh](/guide/g1/g1-company-profile.webp)
 
-2. Di **Status PKP**, pilih status secara sengaja berdasarkan dokumen. Jika sudah dikukuhkan, pilih **Sudah PKP**, lalu isi tanggal mulai PKP sesuai surat SPPKP dan **Nomor SPPKP**. Aequitas menentukan masa pajak dari tanggal itu. Jika tanggalnya di tengah bulan, penjualan sebelum tanggal tersebut tidak dikenai PPN, dan dokumen pada bulan pertama itu ditandai untuk diperiksa. Prototipe masih menampilkan isian bulan **Berlaku sejak masa**. Dalam contoh, status PKP mulai 1 Desember 2026. Untuk perusahaan non-PKP, pilih **Belum PKP**. Selama status tersebut berlaku, penjualan tidak memungut PPN keluaran.
+2. Di **Status PKP**, pilih **Sudah PKP** jika perusahaan sudah dikukuhkan. Isi referensi pada **Nomor SPPKP**. Catat tanggal pengukuhan pada SPPKP dan masa pertama perusahaan wajib memungut PPN. Jika pengukuhan terlambat atau dilakukan secara jabatan, periksa penyerahan kena pajak sebelumnya sebelum menyimpulkan bahwa PPN tidak terutang. Prototipe menampilkan isian bulan **Berlaku sejak masa**. Dalam contoh, status PKP mulai 1 Desember 2026. Pilih **Belum PKP** jika perusahaan belum dikukuhkan.
 
    ![Langkah status PKP dengan pilihan Sudah PKP, masa mulai berlaku, dan nomor SPPKP contoh](/guide/g1/g1-company-pkp.webp)
+
+   <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+   Pastikan masa pertama wajib memungut PPN, apakah penyerahan sebelumnya perlu dilaporkan atau dibetulkan, dan perlakuan PPN sebelum pengukuhan. [PMK 164/2023, Pasal 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
 
 3. Pada langkah **Kerangka**, tinjau **SAK EMKM**. Centang **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** setelah memastikan perusahaan memenuhi syarat. Kelayakan dan tanggal berlaku menentukan laporan yang bisa dibuat. **SAK EP** belum dapat dipilih dan bertanda **Segera hadir**.
 
@@ -70,7 +74,8 @@ flowchart TD
 | **NITKU pusat** / **NITKU (22 digit)** | Identitas lokasi kegiatan usaha | Jika berlaku | Salin persis sesuai dokumen, termasuk angka nol di awal. Demo tidak memeriksa formatnya. | `0123456789012345000000` |
 | **Alamat sesuai NPWP** | Alamat perusahaan pada dokumen pajak | Jika berlaku | Teks bisa beberapa baris. Demo tidak memeriksa alamat. | Jl. Contoh No. 1, Jakarta |
 | **Sudah PKP** / **Belum PKP** | Status PKP yang berlaku | Ya | Pilih satu berdasarkan bukti perusahaan. Saat pertama dibuka, belum ada pilihan yang tercentang. | **Sudah PKP** |
-| Tanggal mulai PKP (label prototipe **Berlaku sejak masa**) | Tanggal status PKP mulai berlaku | Jika PKP | Tanggal persis pada SPPKP. Aequitas menurunkan masa pajaknya dan menandai bulan pertama yang tidak penuh. Prototipe hanya menerima YYYY-MM. | 1 Desember 2026 (prototipe: `2026-12`) |
+| Tanggal pengukuhan pada SPPKP (label prototipe **Berlaku sejak masa**) | Tanggal status PKP mulai berlaku | Jika PKP | Salin tanggal persis dari surat. Prototipe hanya menerima YYYY-MM. | 1 Desember 2026 (prototipe: `2026-12`) |
+| Masa pertama wajib memungut PPN | Masa pertama perusahaan wajib memungut PPN | Jika PKP | Catat YYYY-MM terpisah dari tanggal pengukuhan. Kolom ini belum tersedia di prototipe. | `2026-12` jika terkonfirmasi untuk contoh |
 | **Nomor SPPKP** | Nomor surat pengukuhan PKP | Jika PKP | Salin nomor resmi. Demo meminta minimal lima karakter setelah spasi di awal dan akhir dibuang. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
 | **SAK EMKM** / **SAK EP** | Kerangka pelaporan | Ya | **SAK EMKM** dapat digunakan untuk usaha yang memenuhi syarat. **SAK EP** dinonaktifkan. Pengaturan demo menampilkan kerangka yang sedang berlaku. | **SAK EMKM** |
 | **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Konfirmasi kelayakan sejak pembukuan dimulai | Ya agar bisa lanjut dengan SAK EMKM | Kotak centang. Simpan bukti kelayakan beserta tanggalnya. | Dicentang untuk perusahaan contoh yang memenuhi syarat |
@@ -81,7 +86,7 @@ flowchart TD
 
 ## Dampak pada pembukuan [#in-the-books]
 
-Identitas, kerangka pelaporan, status pajak, tahun buku, dan pilihan bagan akun belum menghasilkan baris jurnal. Setelah jurnal pembuka 1 Desember 2026 ditinjau dan diposting, **Kas** didebit Rp 20.000.000 dan **Modal disetor** dikredit Rp 20.000.000. Debit dan kredit sama, dan pendapatan tidak berubah. Penjualan berikutnya memakai status PKP yang berlaku pada saat pajak terutang. Untuk penjualan Rp 10.000.000 pada masa non-PKP, PPN keluaran Rp 0 dan totalnya Rp 10.000.000.
+Identitas, kerangka pelaporan, status pajak, tahun buku, dan pilihan bagan akun belum menghasilkan baris jurnal. Setelah jurnal pembuka 1 Desember 2026 ditinjau dan diposting, **Kas** didebit Rp 20.000.000 dan **Modal disetor** dikredit Rp 20.000.000. Debit dan kredit sama, dan pendapatan tidak berubah. Periksa kewajiban pemungutan pada titik pajak penjualan berikutnya. Jika dipastikan PPN tidak terutang atas penjualan Rp 10.000.000, jumlahnya tetap Rp 10.000.000.
 
 ## Pengaturan dan status [#states]
 

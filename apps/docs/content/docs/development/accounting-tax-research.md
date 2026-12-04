@@ -48,7 +48,7 @@ Examples are illustrative. The rules and limits follow.
 
 **Answer**
 
-A taxable-goods/services business exceeding **Rp4.8 billion annual gross turnover** generally must register as PKP. Smaller businesses can opt in. The threshold is not the same test as eligibility for 0.5% income tax. PMK 164/2023 requires reporting the business by the end of the financial year in which the limit is exceeded; ordinary mandatory VAT obligations start in the next financial year's first tax period. Earlier election and late registration have separate rules.
+A taxable-goods/services business exceeding **Rp4.8 billion annual gross turnover** generally must register as PKP. Smaller businesses can opt in. The threshold is not the same test as eligibility for 0.5% income tax. PMK 164/2023 requires reporting the business by the end of the financial year in which the limit is exceeded; ordinary mandatory VAT obligations start in the next financial year's first tax period. Early election and voluntary registration use the applicable notified masa. Late or official registration requires review of earlier supplies and affected returns. D-17 records the SPPKP effective date and first collection masa separately.
 
 **Source + confidence:** Confirmed — PMK 68/2010 Art. 1 as amended by PMK 197/2013, as explained by [DJP's PKP announcement][s1]; PMK 164/2023 Arts. 17–21, [official text][s2]. Specialist industries need separate checks.
 
@@ -60,7 +60,7 @@ For goods, delivery can mean handover to the customer/carrier or the relevant re
 
 **Source + confidence:** Confirmed — PP 44/2022 Art. 23(1)–(5), [official text][s5].
 
-Faktur timing generally follows supply, earlier payment, or stage payment. An eligible monthly combined faktur is a special case. Late creation can attract a **1% DPP fine**, in addition to the VAT. Creation more than three months late can invalidate the invoice for input-credit purposes.
+Faktur timing generally follows supply, earlier payment, or stage payment. An eligible monthly combined faktur is a special case. Late creation can attract a separate **1% DPP fine**. Article 59 treats a faktur made more than three months after it was required as unmade. The buyer cannot credit that VAT.
 
 **Source + confidence:** Confirmed — UU PPN Art. 13(1a), UU KUP Art. 14(1)(d), (4), [DJP consolidated laws][s6]; PP 44/2022 Art. 26 and PER-11/PJ/2025 Arts. 31–32, 58–59, [invoice rules][s7]. These are not general grace periods.
 
@@ -143,7 +143,7 @@ This is a recommended accounting treatment derived from the recognition rules ab
 
 **Source + confidence:** Confirmed rule distinction — PP 44/2022 Art. 23(5) [s5][s5]; PER-11/PJ/2025 Arts. 58, 60 [s7][s7]. **Unverified:** the exact Coretax correction steps for case 2. The prompt's word “issued” alone does not distinguish these cases.
 
-**Impact on specs:** `blocker-proposals.md:179–210,237`: preserve commercial accrual, but revise the example. An output “held” account may identify missing paperwork only if it remains a recognized tax liability and is included in due-tax reconciliation. Excluding it until issuance, as `:181,183` suggest, can understate tax due. Record `tax_point_date`, `faktur_date`, `approved_at` and `reported_masa` separately. Do not use output holding as the mirror image of input-credit holding.
+When no faktur exists, Art. 60(1) supplies no invoice reporting date. Retain the liability on the tax-point reconciliation with an owner, deadline and documented filing or correction action. See the settlement controls in [P-03](/docs/development/blocker-proposals#vat-settlement-and-spt-reconciliation).
 
 ### E. Withholding taxes and e-Bupot
 
@@ -263,15 +263,16 @@ The tax “verify” notes at P-03 lines 173, 179, 182–185, 194 and 200 are ad
 
 Send these questions with sample contracts and company registration details:
 
-1. For our PKP service completed and earned on 20 December, what exact filing/correction steps apply if the faktur is dated 20 December but approved 5 January, versus actually dated 5 January? Reconcile December tax due and January document reporting without double taxation.
-2. Approve the output-liability journal and confirm that missing faktur evidence never hides due VAT. Which advance-payment and staged-work cases must release tax before revenue?
-3. Which exact supplier evidence establishes input-credit eligibility? How should expired, cancelled, mixed-use, pre-registration and irrecoverable VAT be handled?
-4. Provide accepted Coretax examples for rejection/retry, replacement, wrong-buyer cancellation, returns and buyer approval actions, including correction periods and deadlines.
+1. For our PKP service completed and earned on 20 December, what exact treatment is required if the faktur is missing at the payment/filing deadline, dated 20 December but approved 5 January, or genuinely dated 5 January? Show how to reconcile the Coretax draft and filed SPT, including digunggung supplies, carryforward credits, prior payments and manual items. Confirm the filing or correction steps and payment allocation across December and January to prevent duplicate payment.
+2. Approve the output-liability and settlement journals and the evidence required for documented treatment of missing faktur. Which advance and staged-work cases move VAT ahead of revenue, what deadlines should be recorded for each open item, and who may authorize the resolution before payment and filing deadlines?
+3. Which supplier evidence establishes ordinary input-credit eligibility, and how should expired, cancelled, mixed-use and irrecoverable VAT be handled? For Art. 9(9a), confirm eligibility, evidence, the affected pre-registration periods, and how to calculate and report the deemed credit of 80% of output VAT that should have been collected. Pre-registration purchases stay out of ordinary claims.
+4. Provide accepted Coretax examples for rejection/retry, approval-deadline escalation, a replacement in the original period, cancellation when no supply occurred, cancellation for a wrong buyer, and an actual return. Include corrections to affected seller and buyer returns and removal of a previously reported return-note reduction when a replacement incorporates it. Confirm separate assessment and reconciliation of any 1% DPP fine.
 5. Confirm our specific PPh 23/4(2)/21 objects, withholding trigger dates, e-Bupot issue/delivery deadlines, and deposit/reporting exceptions.
 6. Does this company qualify under PP 20/2026, especially Art. II(1)(e), and on what exact end date does eligibility expire?
 7. Approve current XML rounding fixtures: one line, multiple lines, discounts, half-Rupiah ties and corrections. Is there any specific holiday extension for e-Faktur upload?
 8. With our accountant, confirm EMKM eligibility and obtain the final EP recognition, presentation and transition requirements.
 9. With privacy/regulatory counsel, approve the D1 retention arrangement, Indonesian copies, subprocessors, exit exports and erasure policy; authenticate PP 33/2026 and assess PJAP/PAJK classification.
+10. From this company’s SPPKP and notifications, confirm the exact effective date and first mandatory collection masa. If registration was late or by DJP (jabatan), identify the earlier taxable supplies and returns that need review, and the periods affected by Art. 9(9a).
 
 ## Sources
 

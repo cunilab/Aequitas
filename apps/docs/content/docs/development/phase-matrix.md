@@ -27,12 +27,12 @@ Each row is a feature; each column quotes what that document says about its phas
 | no VAT accounts | "no VAT accounts" prd.md:742 | "Months 7–9: Configurable VAT/PPh rules" brd.md:182 | "Document-Level VAT Consistency (PMK 131/2024)" architecture.md:161 | "live 11/12 DPP and 12% PPN" ui-spec.md:44 | Check |
 | accounting form | "no accounting form ships until D4" prd.md:736 | not mentioned | "React Hook Form + Zod v4" architecture.md:40 | not mentioned | Check |
 | Turborepo | "pnpm until D6 evaluates Turborepo" prd.md:736 | not mentioned | "orchestrated by pnpm Workspaces and Turborepo" architecture.md:16 | not mentioned | Check |
-| PKP effective date | "Phase 2" prd.md:744 | "dated PKP status (effective_masa)" brd.md:59 | "PKP status uses effective-dated rows" architecture.md:191 | not mentioned | Check |
+| SPPKP effective date and first collection masa | Phase 2, D-17 | Company & Statutory Profile | Effective-dated PKP registration | Month field in prototype | Check |
 | pmk131-ordinary integer VAT rule | "Phase 2" prd.md:744 | "PMK 131/2024 11/12 base and 12% rate" brd.md:60 | "Document-Level VAT Consistency (PMK 131/2024)" architecture.md:161 | "live 11/12 DPP and 12% PPN" ui-spec.md:44 | Check |
 | vendor bills | "Phase 2" prd.md:744 | "Months 1–3: Sales/Bills/Cash/Journals" brd.md:180 | "Vendor Bills" architecture.md:209 | not mentioned | Yes |
 | tax-document register with Coretax numbers typed or pasted | "Phase 2" prd.md:744 | "Months 7–9: Coretax e-Faktur and e-Bupot XML" brd.md:182 | "Coretax XML Drafts" architecture.md:209 | "Coretax status selector" ui-spec.md:44 | Check |
 | ppn_masukan_held and reviewed credit-approval transfers | "Phase 2" prd.md:744 | "Months 7–9: Input-VAT holding" brd.md:182 | "PPN Masukan Belum Dikreditkan → PPN Masukan" architecture.md:232 | not mentioned | Check |
-| closer-posted VAT settlement draft | "Phase 2" prd.md:744 | "Closer posts the monthly VAT settlement journal" brd.md:81 | not mentioned | "VAT settlement" ui-spec.md:75 | Check |
+| Closer-posted VAT settlement | Phase 2, D-24 / P-03 | Reconciled SPT and evidenced filing | P-03 proposal and posting controls | Fixture journal | Check |
 | payroll and vendor journals accepting e-Bupot amounts or loaded rule IDs | "Phase 2" prd.md:744 | "Months 7–9: e-Bupot XML" brd.md:182 | not mentioned | "Payroll: Dr Beban gaji" ui-spec.md:74 | Check |
 | non-PKP enforcement | "Phase 2" prd.md:744 | "Ordo Core (Non-PKP)" brd.md:103 | not mentioned | not mentioned | No |
 | SAK EP five-statement pack over the same ledger after bab 6 and bab 7 are read far enough to name lines | "Phase 3" prd.md:746 | "Months 1–3: SAK EP and EMKM packs" brd.md:180 | "SAK and tax rules" architecture.md:18 | "toggle between SAK EMKM (3) and SAK EP (5)" ui-spec.md:46 | Yes |

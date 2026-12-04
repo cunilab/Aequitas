@@ -21,7 +21,7 @@ Confirm where electronic books and supporting documents must be hosted, and whet
 
    ![December tax register with four document types and follow-up warnings](/guide/g4/g4-tax-register.webp)
 
-2. Open FK-2026-0001. In **Data dokumen** (Document data), match the party, amount, **Titik pajak** (Tax point), **Tanggal faktur** (VAT invoice date), and **Masa faktur** (VAT invoice period). Open **Jurnal terkait** (Related journal) to confirm posting. In **Riwayat status** (Status history), find the upload and approval separately. The demo invoice is dated 6 December, approved 7 December and filed for December. The Coretax number is 04002600000123. For an ordinary e-Faktur, upload and DJP approval are both due by the 20th of the month after the faktur date. Leave time for a rejection and retry. Check any specific extension for your case.
+2. Open FK-2026-0001. In **Data dokumen** (Document data), match the party, amount, **Titik pajak** (Tax point), **Tanggal faktur** (VAT invoice date), and **Masa faktur** (VAT invoice period). Open **Jurnal terkait** (Related journal) to confirm posting. In **Riwayat status** (Status history), find the upload and approval separately. The demo invoice is dated 6 December, approved 7 December and filed for December. The preview displays a shortened fictional number. For a real transaction, copy the full invoice number from the approved Coretax document. For an ordinary e-Faktur, upload and DJP approval are both due by the 20th of the month after the faktur date. Leave time for a rejection and retry. Check any specific extension for your case.
 
    ![Approved output invoice with four status cards, dates, amounts and linked journal](/guide/g4/g4-tax-detail.webp)
 
@@ -60,12 +60,12 @@ In this timing example, the PKP seller completes an ordinary Rp 10.000.000 servi
 | VAT invoice date | Upload and approval | Reporting and reconciliation |
 | --- | --- | --- |
 | 20 December 2026 | 5 January 2027 | Include the invoice in the December return. With no input VAT, a separate December settlement debits **Utang PPN keluaran** Rp 1.100.000 and credits **Utang PPN** (VAT payable) Rp 1.100.000. |
-| 5 January 2027 | 5 January 2027 | The late-dated document belongs to January's return. December's reconciliation still lists the Rp 1.100.000 as an open exception, which the Closer acknowledges with a reason. It stays in **Utang PPN keluaran** and is paid with the January settlement. |
+| 5 January 2027 | 5 January 2027 | Report the valid original in January. Keep the Rp 1.100.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. |
 
 Approval on 5 January is an evidence event with Rp 0 journal effect in both cases. If a corrected approved amount differs, a reviewer posts one delta between trade receivables and output VAT. For example, an approved Rp 1 increase debits **Piutang usaha** Rp 1 and credits **Utang PPN keluaran** Rp 1. The original posted amount remains in history. Evidence may be recorded for a locked accounting month. Any resulting journal needs an open posting date.
 
 <Callout title="Confirm with your tax consultant" type="warn">
-Confirm filing and correction periods for the late-dated case, the journal treatment, advance or stage-payment tax points, required buyer actions and return evidence, and XML rounding details. Late creation can attract a fine of 1% of DPP. A faktur created more than three months late can be invalid for input credit. Record a fine when assessed.
+Confirm filing and correction periods for the late-dated case, the journal treatment, advance or stage-payment tax points, required buyer actions and return evidence, and XML rounding details.
 </Callout>
 
 ## Statuses and corrections [#statuses]
@@ -90,16 +90,17 @@ flowchart TB
 
 | Situation | What to do | Effect |
 | --- | --- | --- |
-| DJP rejects the submission | Keep the rejection. Fix the issue and resubmit a new snapshot linked to the rejected one as a retry. | No new journal or second VAT liability. A faktur dated in the month being settled must be approved before that settlement. |
+| DJP rejects the submission | Keep the rejection. Fix the issue and resubmit a new snapshot linked to the rejected one as a retry. | No new journal or second VAT liability. |
 | An accepted invoice needs a statutory replacement | Create a linked replacement, retain the old invoice with its replacement event, and report the replacement for the original period. | A reviewed delta only if amounts change. If the original month is already settled, record a correction for that month. |
-| An accepted invoice is cancelled because the buyer is wrong, and the sale is real | Record the cancellation and issue a new document for the correct buyer. | The sale and output VAT remain. The VAT is an open exception until the new faktur is reported. |
-| The commercial sale is reversed or returned | Keep the return or cancellation evidence and arrange the reviewed commercial adjustment. | Revenue, receivables and output VAT are reduced together as applicable. |
+Retry within the applicable approval deadline. If approval is unavailable, escalate before the payment and filing deadlines and document the authorized resolution. A faktur made more than three months after it was required is deemed unmade. The buyer cannot credit its VAT. Track the potential 1% DPP fine separately from VAT and reconcile any assessment separately.
+
+For an invoice cancelled because the transaction never occurred, correct the original reporting period. If the buyer was wrong but the sale occurred, retain the sale and issue the correct invoice. Correct each affected filed return, including the buyer’s where applicable. For an actual return, use the return date. If a later replacement incorporates that return, correct any previously reported return note so the reduction is counted once.
 
 ![Cancelled output invoice with the original amount and linked journal kept in the record](/guide/g4/g4-tax-cancelled.webp)
 
 ## Common errors and recovery [#common-errors]
 
-- **Faktur belum terbit** (VAT invoice not issued). FK-2026-0002 flags Rp 660.000 at its December tax point. The related journal is still a draft. Arrange posting and track the missing Coretax evidence as separate tasks. Approval of the document will not post the sale.
+- **Faktur belum terbit** (VAT invoice not issued). The journal for FK-2026-0002 is still a draft. Arrange posting of the December supply. Keep the Rp 660.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled.
 - **Ditolak DJP** or approval still pending. Read the actual Coretax response and verify the buyer identity, tax base, dates and uploaded record before retrying. An Aequitas record ID is separate from the official serial.
 - **Auditor hanya dapat membaca.** (Auditors can only read.) Ask a user with the appropriate company membership to record the event. Check the role and active company if the action is unavailable.
 
@@ -117,3 +118,5 @@ flowchart TB
 - [Check monthly VAT](/docs/user-guide/vat-month-end)
 - [Review and claim input VAT](/docs/user-guide/input-vat)
 - [VAT calculation and rounding](/docs/user-guide/how-the-numbers-work#vat-calculation) and [official PER-11/PJ/2025 text](https://www.pajak.go.id/sites/default/files/lampiran/PER-11_PJ_2025_0.pdf)
+- [DJP guidance on the full Coretax invoice number](https://pajak.go.id/id/coretaxpedia/faktur-pajak-masukan-tidak-ditemukan)
+- [DJP guidance on goods returns](https://www.pajak.go.id/id/coretaxpedia/retur-barang)

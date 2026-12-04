@@ -29,13 +29,17 @@ Select the company and tax month. Gather the invoice or payroll evidence, the ac
 
 ## Check dated registration and rules [#settings]
 
-1. In **Pengaturan** → **Pajak & PKP**, read **Riwayat status PKP** (PKP status history). The demo company's **PKP** starts on 1 December 2026 under SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Check the transaction date against the history, not only its month. In **Aturan pajak yang dimuat** (Loaded tax rules), verify the code, rule, effective date, source and availability. The demo shows **Dimuat** (Loaded) for ordinary PPN and the example PPh 23 rule and **Belum dimuat** (Not loaded) for PPh 4(2). **Izin pembukuan** (Bookkeeping authorization) shows any official authorization decision and reference. The first release posts in IDR even when a permission record exists.
+1. In **Pengaturan** → **Pajak & PKP**, read **Riwayat status PKP** (PKP status history). The demo company's **PKP** starts on 1 December 2026 under SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. In **Aturan pajak yang dimuat** (Loaded tax rules), verify the code, rule, effective date, source and availability. The demo shows **Dimuat** (Loaded) for ordinary PPN and the example PPh 23 rule and **Belum dimuat** (Not loaded) for PPh 4(2). **Izin pembukuan** (Bookkeeping authorization) shows any official authorization decision and reference. The first release posts in IDR even when a permission record exists.
 
    ![PKP history, loaded-rule sources and bookkeeping authorization visible to a Reviewer with the change action guarded](/guide/g4/g4-pkp-history.webp)
 
-2. As **Admin**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Keep the prior status for earlier transactions.
+2. As **Admin**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter, the first collection masa if applicable, and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Retain the history and document the review of earlier supplies when registration was late or official.
 
    ![PKP status change dialog with status, effective month and letter reference](/guide/g4/g4-pkp-dialog.webp)
+
+   <Callout title="Confirm with your tax consultant" type="warn">
+   Confirm the first collection masa, whether earlier supplies need a return or correction, and the applicable treatment of pre-registration VAT. [PMK 164/2023, Articles 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
 
 3. Open **PPh final 0,5%**. The demo shows **Belum ada catatan kelayakan** (No eligibility records yet) for PT Nusantara Solusi Persada, and **Tambah catatan** (Add record) is disabled. Under PP 20/2026, effective 22 April 2026, the new eligibility categories include qualified individuals, one-person companies and cooperatives. A qualifying ordinary PT, CV or firma already in its old regime can retain the remaining eligibility period under Article II(1)(e). For example, a previously eligible CV with time remaining may still qualify within that dated period, while a newly formed CV cannot assume it gets the same transitional treatment. Check the applicable category, evidence, and the annual Rp 4.800.000.000 turnover limit, including relevant aggregation rules and exclusions.
 
@@ -49,7 +53,8 @@ Select the company and tax month. Gather the invoice or payroll evidence, the ac
 | **NTPN (16 karakter)** (16-character NTPN) | State receipt validation number | Yes for a deposit record | Exactly 16 uppercase letters or digits. The preview uppercases the input. Copy the validated number without spaces. | A1B2C3D4E5F6G7H8, fictional |
 | **Tanggal setor** (Deposit date) | Date on validated payment evidence | Yes for a deposit record | Valid calendar date from the receipt. Check any prefilled value and the related tax period. | 14 January 2027, illustrative |
 | **Status baru** (New status) | Company's documented PKP state | Yes | **PKP** or **Bukan PKP (pencabutan)** (Non-PKP after revocation), according to the letter. | **PKP** |
-| Effective date (preview label **Berlaku sejak masa**) | First day the new status applies | Yes | The exact date on the letter. Aequitas derives the tax month and flags a first, partial month. The preview preselects a YYYY-MM month; verify it against the letter. | 1 December 2026 (preview: 2026-12) |
+| Effective date (preview label **Berlaku sejak masa**) | First day the new status applies | Yes | Copy the exact date on the letter. The preview accepts only YYYY-MM. | 1 December 2026 (preview: 2026-12) |
+| First collection masa | First period VAT collection is required | If PKP | Record separately based on the applicable rule and notification. The preview lacks this field. | 2026-12 if confirmed for the demo |
 | **Nomor surat (SPPKP atau pencabutan)** (Certificate or revocation reference) | Official basis for the change | Yes | Copy nonblank reference text. The preview requires at least five characters after trimming. | S-1207/PKP/WPJ.04/KP.0303/2026 |
 | Actual reported period and receipt | Filing evidence | Yes for filing | Tax type, YYYY-MM, official receipt reference and calendar filing date. Preserve the receipt. The preview lacks these filing inputs. | PPh 23, 2026-12, receipt and date from Coretax |
 

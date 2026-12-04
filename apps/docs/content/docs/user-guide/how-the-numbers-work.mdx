@@ -94,7 +94,7 @@ A commercial invoice shows what a customer owes. A **Faktur pajak** (VAT invoice
 
 An advance received before performing the work is normally a liability until revenue is earned. The VAT rule can trigger tax earlier.
 
-**Example:** a PKP completes a Rp 10.000.000 service on 20 December 2026 and earns the right to payment. There was no advance. On 20 December, debit **Piutang usaha** (Trade receivables) Rp 11.100.000, credit **Pendapatan** Rp 10.000.000 and credit **Utang PPN keluaran** (Output VAT liability) Rp 1.100.000. Debit = price + VAT = credit. The Rp 1.100.000 is owed from the December tax point even without a faktur. Until a faktur is reported, it stays in **Utang PPN keluaran** as an open exception.
+**Example:** a PKP completes a Rp 10.000.000 service on 20 December 2026 and earns the right to payment. There was no advance. On 20 December, debit **Piutang usaha** (Trade receivables) Rp 11.100.000, credit **Pendapatan** Rp 10.000.000 and credit **Utang PPN keluaran** (Output VAT liability) Rp 1.100.000. Debit = price + VAT = credit. The Rp 1.100.000 is owed from the December tax point even without a faktur. Keep it on the tax-point reconciliation until the filing or correction treatment is documented.
 
 ```mermaid
 flowchart TD
@@ -104,13 +104,15 @@ flowchart TD
   D --> B["Case 2: faktur dated 5 Jan 2027"]
   A --> X["DJP approval on 5 Jan; December return"]
   B --> Y["DJP approval on 5 Jan; January document reporting"]
-  Y --> Z["December: acknowledge open exception; January settlement pays it"]
+  Y --> Z["December: document open item and reconcile payment"]
 ```
 
-- **Case 1.** The faktur is dated 20 December. It is submitted and approved on 5 January 2027. It belongs in the December return. January approval on its own does not make it late. Record the evidence in January with no new journal. The December settlement waits for this approval. With Rp 0 creditable input VAT, it then owes Rp 1.100.000.
-- **Case 2.** The faktur is actually dated 5 January 2027. PER-11/PJ/2025 Article 60(1) assigns the late-dated document to January reporting. December's reconciliation still lists Rp 1.100.000, but the December return does not include it. **Penutup Buku** (Closer) acknowledges it with a reason before posting the December settlement. The amount stays in **Utang PPN keluaran** and is paid with the January settlement. January approval adds Rp 0 to the liability. A possible late-faktur fine is 1% × DPP = 1% × Rp 9.166.667 ≈ Rp 91.667. Record the fine only when assessed. A faktur created more than three months late can lose its validity for the buyer’s input credit.
+- **Case 1.** The faktur is dated 20 December. It is submitted and approved on 5 January 2027. It belongs in the December return. January approval on its own does not make it late. Record the evidence in January with no new journal. With Rp 0 creditable input VAT and no prior payments, the December proposal shows Rp 1.100.000 payable. Match the filed return and receipt before posting.
+- **Case 2.** The valid original faktur is actually dated 5 January 2027. PER-11/PJ/2025 Article 60(1) assigns it to January reporting. Keep the Rp 1.100.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. January approval adds Rp 0 to the liability. The potential fine is 1% × Rp 9.166.667 ≈ Rp 91.667, recorded only when assessed.
 
-A rejected upload can be corrected and retried. A statutory replacement of an approved faktur refers back to the original reporting period. Cancelling an approved faktur for the wrong buyer leaves a real sale and its VAT in the books. An actual commercial cancellation or return requires commercial adjustment and the appropriate tax evidence.
+Retry within the applicable approval deadline. If approval is unavailable, escalate before the payment and filing deadlines and document the authorized resolution. A faktur made more than three months after it was required is deemed unmade. The buyer cannot credit its VAT. Track the potential 1% DPP fine separately from VAT and reconcile any assessment separately.
+
+A statutory replacement refers back to the original reporting period. For an invoice cancelled because the transaction never occurred, correct the original reporting period. If the buyer was wrong but the sale occurred, retain the sale and issue the correct invoice. Correct each affected filed return, including the buyer’s where applicable. For an actual return, use the return date. If a later replacement incorporates that return, correct any previously reported return note so the reduction is counted once.
 
 <Callout title="Confirm with your tax consultant" type="warn">
 Confirm the journal for your contract, tax points for advances and stages, the exact filing or correction steps in both December cases, and the evidence required for rejection, replacement, cancellation, or returns. Aequitas accounting and tax research, findings A, B, and D and questions 1, 2, and 4, distinguishes these events. [PP 44/2022, Article 23](https://pajak.go.id/en/regulations/ERlXzmG1Mz-44-tahun-2022) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
@@ -131,6 +133,8 @@ flowchart TD
 1. **Menunggu** (Pending). For a Rp 6.000.000 inventory purchase plus Rp 660.000 VAT, debit **Persediaan** (Inventory) Rp 6.000.000, debit **PPN masukan ditangguhkan** (Held input VAT) Rp 660.000, credit **Utang usaha** Rp 6.660.000. Pending VAT counts as Rp 0 in settlement.
 2. **Dapat dikreditkan** (Creditable). Check DJP approval, buyer identity and eligible business use. Verify the VAT has not already been included in a cost. Record the claim month, evidence and reviewer. A preparer drafts a transfer, and a reviewer posts it. Debit **PPN masukan** Rp 660.000 and credit **PPN masukan ditangguhkan** Rp 660.000. The claimed month now includes Rp 660.000 of eligible credit.
 3. **Tidak dapat dikreditkan** (Non-creditable). When confirmed, debit the appropriate expense or asset cost and credit the held account. In this example, transferring Rp 660.000 to inventory makes its cost Rp 6.660.000. Resolve held items past the ordinary deadline as exceptions. Aequitas does not keep them indefinitely in the pending balance.
+
+Keep pre-registration purchases out of the ordinary input-credit claim. Where Article 9(9a) applies, calculate the deemed input credit as 80% of output VAT that should have been collected before registration. Have the reviewer document the affected periods.
 
 <Callout title="Confirm with your tax consultant" type="warn">
 Check whether the evidence qualifies and how to handle expired, cancelled, mixed-use, or pre-registration VAT. Aequitas accounting and tax research, finding C and question 3, covers the normal window and flags the special cases. [DJP input-credit guidance](https://pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax).
@@ -158,28 +162,28 @@ Check the exact PPh 23, PPh 4(2), or PPh 21 object, rate, trigger, slip deadline
 
 ## VAT settlement [#vat-settlement]
 
-The settlement for a tax month pays what that month's VAT return reports. Take output VAT on approved faktur dated in the month and subtract creditable input VAT claimed in the month. Keep held input VAT out of the credit total. Output VAT owed from this month's tax points with no faktur yet, or with a faktur dated in a later month, still shows in the reconciliation. It stays in **Utang PPN keluaran** as an open exception, and is paid in the month its faktur is reported. Before posting, the Closer acknowledges each open exception with a reason. A faktur dated in this month but not yet approved by DJP must be approved first.
+Reconcile the proposed settlement to the Coretax draft, including applicable aggregate supplies, credits carried forward and prior payments. Refer unsupported items for manual reconciliation. Assign each effective source amount once to its reporting period and SPT version. A replacement changes the original reporting period by the difference. Match the filed SPT and receipt to the proposal and resolve differences before closing. Keep held input VAT out of the credit total. Keep unresolved output VAT on its tax-point reconciliation with an owner, deadline and filing or correction action.
 
 ```mermaid
 flowchart TD
   accTitle: VAT settlement for the month
-  A[Output VAT on approved faktur dated this month] --> C[Subtract creditable input VAT claimed this month]
+  A[Coretax draft and prior payments] --> C[Reconcile amounts and confirm filing treatment]
   C --> D[Positive: VAT payable]
   C --> E[Zero: nothing to pay or carry forward]
   C --> F[Negative: excess credit normally carries forward]
 ```
 
-In the demo, output VAT is Rp 1.320.000 and creditable input VAT is Rp 660.000 + Rp 264.000 = Rp 924.000. **VAT payable = Rp 1.320.000 − Rp 924.000 = Rp 396.000.** Debit **Utang PPN keluaran** Rp 1.320.000 and credit **PPN masukan** Rp 924.000. Credit VAT payable Rp 396.000 until payment. Paying debits that payable and credits **Kas** Rp 396.000. The demo settles and pays together, so its settlement credits **Kas** directly.
+In the demo, output VAT is Rp 1.320.000 and creditable input VAT is Rp 660.000 + Rp 264.000 = Rp 924.000. **VAT payable = Rp 1.320.000 − Rp 924.000 = Rp 396.000.** Debit **Utang PPN keluaran** Rp 1.320.000 and credit **PPN masukan** Rp 924.000. Credit VAT payable Rp 396.000 until payment. Paying debits that payable and credits **Kas** Rp 396.000. The demo combines settlement and the payment instruction, crediting **Kas** directly. Verify the state receipt and allocation before marking the amount paid.
 
 If due output VAT were Rp 660.000 and creditable input VAT were Rp 924.000, the difference would be −Rp 264.000. Carry forward the Rp 264.000 credit under the ordinary rule. A refund follows its own application process. [VAT law, Article 9](https://www.pajak.go.id/sites/default/files/2021-12/SDSN%20UU%20PPN%20Indo-%20dengan%20tanda%20perubahan_UU%20HPP.pdf).
 
 <Callout title="Confirm with your tax consultant" type="warn">
-Paying open exceptions in the month of their faktur is Aequitas's current engineering rule. Confirm it with your consultant, including the late-faktur fine and whether a correction for the tax-point month is needed instead. Aequitas accounting and tax research, questions 1 and 2, covers this.
+Confirm the documented filing or correction treatment for the tax-point month, prior payment allocations, and any separate late-faktur fine with your consultant. See Aequitas accounting and tax research, questions 1, 2 and 4.
 </Callout>
 
 ## Period close and reopen [#period-close-and-reopen]
 
-In **Tutup Buku** (Close Books), the Closer checks **Posisi keuangan**, **Laba rugi** (Income statement), and **Catatan (CALK)** (Notes to the financial statements) for the period. If the company is a PKP for the month, the Closer posts the VAT settlement after acknowledging each open exception. Review bank matches and open documents too. Then lock the month. Locked means a new journal dated in that month cannot post. Drafts and tax evidence can still be recorded. An adjustment journal needs an open period and the appropriate authorized date.
+In **Tutup Buku** (Close Books), the Closer checks **Posisi keuangan**, **Laba rugi** (Income statement), and **Catatan (CALK)** (Notes to the financial statements) for the period. If the company is a PKP for the month, the Closer posts the VAT settlement after documenting treatment of open items and matching the filed SPT and receipt to the proposal. Review bank matches and open documents too. Then lock the month. Locked means a new journal dated in that month cannot post. Drafts and tax evidence can still be recorded. An adjustment journal needs an open period and the appropriate authorized date.
 
 If December contains Rp 20.000.000 of posted capital and is then locked, adding a December draft for a Rp 150.000 fee changes posted cash by Rp 0. If the Closer reopens December with a reason and the Reviewer posts that fee, posted cash falls by Rp 150.000. January's lock can stay as it is. Reopening and posting are separate actions in the audit trail.
 

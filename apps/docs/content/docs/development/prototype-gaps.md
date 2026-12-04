@@ -54,8 +54,10 @@ These notes list where the UI prototype differs from the approved rules; the use
 - audit has no lock/reopen rows
 - no automatic closing journal.
 
-## Rule changes after the guide review (2026-12-04)
+## Rule changes after the guide review (2026-12-05)
 
-- The PKP setting stores a month; the rule (D-17) is the exact SPPKP effective date, and documents in the first partial month are flagged.
-- VAT month-end has no acknowledge-with-reason step for open output-VAT exceptions (missing or later-dated faktur), and no carried-exception list (D-24 / P-03).
-- Settlement screenshots still show the month-only PKP field.
+- The PKP setting and screenshots show a month field. The prototype lacks the exact SPPKP effective date and a separate first-masa-of-collection field (D-17).
+- The prototype lacks pre-registration deemed-credit handling (D-17).
+- VAT month-end lacks Coretax draft SPT reconciliation (D-24 / P-03).
+- The prototype lacks open-item owner, deadline and required filing or correction action fields (D-24 / P-03).
+- The prototype lacks approval-deadline escalation (D-24 / P-03).

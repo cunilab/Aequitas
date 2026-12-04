@@ -5,6 +5,8 @@ description: "Archived: superseded by prd.md. Kept for history only."
 
 # Aequitas product requirements
 
+> Archived requirements. See [D-17, D-23 and D-24](/docs/development/decision-register) and [P-03](/docs/development/blocker-proposals#p-03-tax-document-lifecycle-and-accruals-resolves-d-03) for current VAT, PKP and language decisions.
+
 Status: founder review. Date checked: 3 December 2026. This file is the decision document. It is not legal advice, not a tax return, and not a claim that any accounting feature is built or deployed.
 
 Reader: a software engineer who has not kept books. Indonesian terms are glossed on first use. Amounts are whole rupiah. Grouping commas are for reading and are not a decimal mark. Indonesian orthography writes the same amounts with a dot (`Rp12.188.000`).
@@ -89,7 +91,7 @@ Day in the life of one sale:
 2. A preparer drafts the journal in Tabula. A draft has no ledger effect.
 3. A different person, the reviewer, posts it. Posting runs the controls in section 6 in one transaction.
 4. Codex and Libra show the posted lines. Veritas reads the same lines.
-5. At month end the closer posts the VAT settlement, if the company is a PKP in that month, and locks the month in Sigillum.
+5. See P-03 for the Closer’s VAT settlement before period lock.
 6. Vestigium already has a row for the draft, the post, the settlement, and the lock.
 
 A two-person company may not have five people. The default remains: the poster is not the drafter. A solo-operator exception is decision D2. It is not silent, and using it writes an audit row.
@@ -134,7 +136,7 @@ Sigillum does two different jobs. They stay separate.
 
 **Earnings.** The income statement sums income and expense lines in the date range. The statement of financial position shows current earnings as that profit, inside equity, without a monthly closing journal. A stored earnings balance is not kept. A year-end transfer into retained earnings can be a later, reviewed journal. It is not in the three phases below.
 
-**VAT settlement** is neither of those. It is an ordinary balanced journal that clears output VAT against creditable input VAT and cash. The app may propose the draft from the VAT accounts. The closer posts it. It does not post itself. Phase 1 has no VAT accounts, so it has no settlement.
+**VAT settlement** is a balanced journal posted by the Closer under P-03. Phase 1 has no VAT settlement.
 
 Bank reconciliation is a close procedure the app can remind the closer about. An open worksheet does not block the trial balance.
 
@@ -212,7 +214,7 @@ DJP's corporate PKP page, published and updated 20 November 2026: an entrepreneu
 
 That threshold is context. The app does not decide PKP status from turnover, and it does not encode the gold-jewelry exception until that exception is its own rule row. PKP is entered.
 
-`pkp_registration` has `status` (`non_pkp` or `pkp`) and `effective_masa` (the first day of the tax period). A supply dated before `effective_masa` cannot carry output VAT. A non-PKP purchase is recorded at the gross amount, with no input-VAT asset. There is no default. Charging VAT without confirmation, and failing to charge it after confirmation, are both wrong. Decision D1 asks which the first company is.
+Use the company’s confirmed PKP status. D-17 supersedes the original month-only PKP rule and specifies the registration fields and review of earlier supplies.
 
 ### 9.3 The one VAT rule that is confirmed
 
@@ -290,7 +292,7 @@ company(id, legal_name, legal_form, npwp16, nitku, language, currency,
   framework: emkm | ep | sak_indonesia
   language default id; currency default IDR
 
-pkp_registration(company_id, status, effective_masa, ended_on)
+pkp_registration(...)  See D-17 for current fields.
 bookkeeping_permission(company_id, kind, coretax_ref, effective_from)
 
 tax_rule(id, source_url, effective_from, effective_to, kind, num, den, predicate)
@@ -384,7 +386,7 @@ Gross 5,000,000. e-Bupot PPh 21 = 200,000. Net cash 4,800,000.
 
 ### VAT settlement
 
-Output VAT 1,320,000. Creditable input VAT 660,000 + 264,000 = 924,000. Cash paid 396,000. Both VAT accounts end at zero.
+Output VAT 1,320,000. Creditable input VAT 660,000 + 264,000 = 924,000. The archived fixture records a payment instruction of 396,000. Both VAT accounts in the fixture end at zero.
 
 | Account | Debit | Credit |
 | --- | ---: | ---: |
@@ -486,7 +488,7 @@ Phase 2, the section 12 fixture:
 14. `pmk131-ordinary` on harga jual 12,000,000 stores DPP 11,000,000 and PPN 1,320,000, and credits revenue 12,000,000.
 15. Harga jual 10,000,000 under that rule is rejected.
 16. An item flagged luxury, or flagged as a separate *nilai lain* object, cannot use `pmk131-ordinary`.
-17. A non-PKP company, or a supply before `effective_masa`, cannot post output VAT or an output tax invoice.
+17. See D-17 for PKP collection and earlier-supply review.
 18. Input VAT with `creditable = false` stays in holding and is absent from the net payable.
 19. The section 12 settlement leaves both VAT accounts at zero and Kas reduced by 396,000. The trial balance totals 38,908,000 = 38,908,000. Profit is 4,600,000. Assets equal liabilities plus equity at 31,508,000.
 20. The bank worksheet in section 12 does not change Kas. Adjusted bank and adjusted book are both 12,188,000.
@@ -542,7 +544,7 @@ Coretax API and PJAP; luxury-goods VAT; PMK 11/2025 objects; PPh 21 TER tables; 
 
 | ID | Question | Recommendation | Blocks |
 | --- | --- | --- | --- |
-| D1 | Is the first company already a PKP? | Do not default. Yes means phase 2 charges VAT from `effective_masa`. No means gross purchases and no output VAT | Phase 2 |
+| D1 | Is the first company already a PKP? | Confirm company status and use D-17 for the collection masa and earlier-supply review | Phase 2 |
 | D2 | May the drafter also post, when the company has one finance employee? | No, by default. A named solo-operator membership is audited if you want it | Phase 1 roles |
 | D3 | Monthly period rows, or one `locked_through` date? | Monthly rows, because the tax period is a month | Phase 1 schema |
 | D4 | React Hook Form or TanStack Form? | Either works with shadcn/ui. Pick before the first form. This PRD does not pick | First accounting form |

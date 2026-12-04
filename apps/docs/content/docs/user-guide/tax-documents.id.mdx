@@ -21,7 +21,7 @@ Konfirmasikan lokasi penyimpanan pembukuan dan dokumen pendukung elektronik, ser
 
    ![Daftar pajak Desember dengan empat jenis dokumen dan peringatan tindak lanjut](/guide/g4/g4-tax-register.webp)
 
-2. Buka FK-2026-0001. Di **Data dokumen**, cocokkan pihak, nominal, **Titik pajak**, **Tanggal faktur**, dan **Masa faktur**. Buka **Jurnal terkait** untuk memastikan status posting. Di **Riwayat status**, cari waktu unggah dan persetujuan secara terpisah. Faktur demo bertanggal 6 Desember, disetujui 7 Desember, dan dilaporkan untuk masa Desember. Nomor Coretax-nya 04002600000123. Untuk e-Faktur biasa, unggahan dan persetujuan DJP harus selesai paling lambat tanggal 20 bulan berikutnya setelah tanggal faktur. Sisakan waktu jika unggahan ditolak dan perlu diulang. Periksa apakah ada perpanjangan khusus untuk kasus Anda.
+2. Buka FK-2026-0001. Di **Data dokumen**, cocokkan pihak, nominal, **Titik pajak**, **Tanggal faktur**, dan **Masa faktur**. Buka **Jurnal terkait** untuk memastikan status posting. Di **Riwayat status**, cari waktu unggah dan persetujuan secara terpisah. Faktur demo bertanggal 6 Desember, disetujui 7 Desember, dan dilaporkan untuk masa Desember. Prototipe menampilkan nomor fiktif yang disingkat. Untuk transaksi sebenarnya, salin nomor faktur lengkap dari dokumen Coretax yang telah disetujui. Untuk e-Faktur biasa, unggahan dan persetujuan DJP harus selesai paling lambat tanggal 20 bulan berikutnya setelah tanggal faktur. Sisakan waktu jika unggahan ditolak dan perlu diulang. Periksa apakah ada perpanjangan khusus untuk kasus Anda.
 
    ![Faktur keluaran yang disetujui dengan empat kartu status, tanggal, nominal, dan jurnal terkait](/guide/g4/g4-tax-detail.webp)
 
@@ -60,12 +60,12 @@ Dalam contoh ini, penjual PKP menyelesaikan jasa biasa senilai Rp 10.000.000 pad
 | Tanggal faktur | Unggah dan persetujuan | Pelaporan dan rekonsiliasi |
 | --- | --- | --- |
 | 20 Desember 2026 | 5 Januari 2027 | Masukkan faktur ke SPT Masa Desember. Jika tidak ada PPN masukan, jurnal penyelesaian Desember mendebit **Utang PPN keluaran** Rp 1.100.000 dan mengkredit **Utang PPN** Rp 1.100.000. |
-| 5 Januari 2027 | 5 Januari 2027 | Faktur yang bertanggal terlambat masuk SPT Masa Januari. Rekonsiliasi Desember tetap memuat Rp 1.100.000 sebagai pengecualian terbuka, yang diakui Penutup Buku dengan alasan. Nilainya tetap di **Utang PPN keluaran** dan dibayar bersama penyelesaian Januari. |
+| 5 Januari 2027 | 5 Januari 2027 | Laporkan faktur asli yang sah pada Januari. Cantumkan Rp 1.100.000 pada rekonsiliasi Desember. Jika faktur belum ada, catat penanggung jawab, tenggat, dan tindakan pelaporan atau pembetulan. Sebelum menyetujui penyelesaian, pastikan perlakuan Desember secara tertulis dan cocokkan setorannya. Saat faktur asli yang terlambat dan sah tersedia, laporkan pada masa tanggal faktur dan periksa jumlah yang sudah diselesaikan. |
 
 Persetujuan 5 Januari hanya menambah bukti. Dampak jurnalnya Rp 0 pada kedua kasus. Jika nominal yang disetujui berbeda, Peninjau memposting satu jurnal selisih antara piutang usaha dan PPN keluaran. Misalnya, kenaikan Rp 1 mendebit **Piutang usaha** Rp 1 dan mengkredit **Utang PPN keluaran** Rp 1. Angka yang sudah diposting tetap tersimpan di riwayat. Bukti dapat dicatat untuk periode buku yang terkunci. Jurnal yang diperlukan tetap memerlukan tanggal posting dalam periode terbuka.
 
 <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
-Konfirmasikan masa pelaporan dan pembetulan faktur bertanggal terlambat, perlakuan jurnal, titik pajak uang muka atau tagihan bertahap, tindakan pembeli, bukti retur, dan rincian pembulatan XML. Faktur yang dibuat terlambat dapat dikenai denda 1% dari DPP. Faktur yang dibuat lebih dari tiga bulan terlambat dapat membuat PPN masukannya tidak dapat dikreditkan. Catat denda setelah ada penetapan.
+Konfirmasikan masa pelaporan dan pembetulan faktur bertanggal terlambat, perlakuan jurnal, titik pajak uang muka atau tagihan bertahap, tindakan pembeli, bukti retur, dan rincian pembulatan XML.
 </Callout>
 
 ## Status dan koreksi [#statuses]
@@ -90,16 +90,17 @@ flowchart TB
 
 | Situasi | Tindakan | Dampak |
 | --- | --- | --- |
-| DJP menolak unggahan | Simpan bukti penolakan. Perbaiki masalahnya dan unggah ulang salinan baru yang ditautkan ke dokumen yang ditolak. | Tidak ada jurnal baru atau utang PPN kedua. Faktur yang bertanggal pada masa yang akan diselesaikan harus disetujui sebelum penyelesaian. |
+| DJP menolak unggahan | Simpan bukti penolakan. Perbaiki masalahnya dan unggah ulang salinan baru yang ditautkan ke dokumen yang ditolak. | Tidak ada jurnal baru atau utang PPN kedua. |
 | Faktur yang disetujui perlu diganti | Buat faktur pengganti tertaut, simpan faktur lama beserta peristiwa penggantian, lalu laporkan pengganti pada masa semula. | Jurnal selisih yang ditinjau hanya jika nominal berubah. Jika masa asalnya sudah diselesaikan, catat pembetulan untuk masa itu. |
-| Faktur yang disetujui dibatalkan karena pembeli salah, sementara penjualan tetap terjadi | Catat pembatalan dan terbitkan dokumen baru untuk pembeli yang benar. | Penjualan dan PPN keluaran tetap tercatat. PPN menjadi pengecualian terbuka sampai faktur baru dilaporkan. |
-| Penjualan dibalik atau barang dikembalikan | Simpan bukti retur atau pembatalan dan siapkan koreksi transaksi untuk ditinjau. | Pendapatan, piutang, dan PPN keluaran berkurang sesuai koreksi. |
+Ulangi pengajuan dalam tenggat persetujuan yang berlaku. Jika persetujuan tidak dapat diperoleh, eskalasikan sebelum tenggat setor dan lapor serta catat penyelesaiannya. Faktur yang dibuat lebih dari tiga bulan setelah saat seharusnya dibuat dianggap tidak dibuat. Pembeli tidak dapat mengkreditkan PPN tersebut. Pantau potensi denda 1% dari DPP secara terpisah dari PPN dan cocokkan dengan tagihan sanksi yang diterbitkan.
+
+Jika faktur dibatalkan karena transaksi tidak terjadi, koreksi masa pelaporan asal. Jika pembelinya salah tetapi penjualan terjadi, pertahankan penjualan dan terbitkan faktur yang benar. Betulkan setiap SPT yang sudah dilaporkan dan terdampak, termasuk SPT pembeli jika berlaku. Untuk retur yang benar-benar terjadi, gunakan tanggal retur. Jika faktur pengganti kemudian memperhitungkan retur tersebut, betulkan pelaporan nota retur sebelumnya agar pengurangannya hanya dihitung sekali.
 
 ![Faktur keluaran dibatalkan dengan nominal awal dan tautan jurnal tetap tercatat](/guide/g4/g4-tax-cancelled.webp)
 
 ## Masalah umum dan cara mengatasinya [#common-errors]
 
-- **Faktur belum terbit.** FK-2026-0002 menandai Rp 660.000 pada titik pajak Desember. Jurnal terkait masih berupa draf. Urus posting dan kelengkapan bukti Coretax secara terpisah. Persetujuan dokumen tidak memposting penjualan.
+- **Faktur belum terbit.** Jurnal FK-2026-0002 masih berupa draf. Urus posting penyerahan Desember. Cantumkan Rp 660.000 pada rekonsiliasi Desember. Jika faktur belum ada, catat penanggung jawab, tenggat, dan tindakan pelaporan atau pembetulan. Sebelum menyetujui penyelesaian, pastikan perlakuan Desember secara tertulis dan cocokkan setorannya. Saat faktur asli yang terlambat dan sah tersedia, laporkan pada masa tanggal faktur dan periksa jumlah yang sudah diselesaikan.
 - **Ditolak DJP** atau persetujuan belum keluar. Baca tanggapan Coretax dan periksa identitas pembeli, DPP, tanggal, serta dokumen yang diunggah sebelum mencoba lagi. ID dokumen Aequitas berbeda dari nomor seri resmi.
 - **Auditor hanya dapat membaca.** Minta anggota dengan peran yang sesuai untuk mencatat peristiwa. Periksa peran dan perusahaan aktif bila tindakan tidak tersedia.
 
@@ -117,3 +118,5 @@ Daftar pajak bertanda **Fase 2**. Panduan ini menjelaskan alur yang disetujui. P
 - [Memeriksa PPN masa](/docs/id/user-guide/vat-month-end)
 - [Meninjau dan mengkreditkan PPN masukan](/docs/id/user-guide/input-vat)
 - [Perhitungan PPN](/docs/id/user-guide/how-the-numbers-work#vat-calculation) dan [naskah resmi PER-11/PJ/2025](https://www.pajak.go.id/sites/default/files/lampiran/PER-11_PJ_2025_0.pdf)
+- [Panduan DJP tentang nomor faktur lengkap di Coretax](https://pajak.go.id/id/coretaxpedia/faktur-pajak-masukan-tidak-ditemukan)
+- [Panduan DJP tentang retur barang](https://www.pajak.go.id/id/coretaxpedia/retur-barang)
