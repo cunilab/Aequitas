@@ -16,7 +16,7 @@ export default function IncomeStatementPage() {
         { label: 'Jumlah beban', value: s.expense, kind: 'subtotal' },
         { label: 'Laba tahun berjalan', value: s.profit, kind: 'total' },
       ]}
-      note="Kolom komparatif bernilai nol karena Desember 2026 adalah bulan pertama pembukuan. Pajak penghasilan badan tidak dihitung dalam laporan ini."
+      note="Kolom komparatif adalah rentang sebelumnya yang sama panjang (November 2026) dan bernilai nol karena Desember 2026 adalah bulan pertama pembukuan. Pajak penghasilan badan tidak dihitung dalam laporan ini."
     />
   );
 }

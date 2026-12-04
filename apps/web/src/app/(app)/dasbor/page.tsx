@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileWarning } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useDemo } from '@/components/demo-context';
 import { EntrySheet } from '@/components/entry-views';
 import { LinkButton, NoDataYet, PageHeader, Panel } from '@/components/kit';
@@ -86,6 +87,7 @@ function Equation() {
 export default function DashboardPage() {
   const { company, can, fakeSave } = useDemo();
   const [inspect, setInspect] = useState<JournalEntry | null>(null);
+  const [confirm, setConfirm] = useState<JournalEntry | null>(null);
   const figures = [
     { label: 'Kas', code: '1-1010', value: balanceOf('1-1010'), href: '/buku-besar?akun=1-1010' },
     { label: 'Piutang usaha', code: '1-1020', value: balanceOf('1-1020'), href: '/buku-besar?akun=1-1020' },
@@ -139,7 +141,7 @@ export default function DashboardPage() {
                           className="h-8"
                           disabled={!allowed.ok}
                           title={allowed.reason}
-                          onClick={() => fakeSave(undefined, `${d.id} akan diposting ke buku besar.`)}
+                          onClick={() => setConfirm(d)}
                         >
                           Posting
                         </Button>
@@ -195,6 +197,20 @@ export default function DashboardPage() {
         </div>
       </NoDataYet>
       <EntrySheet entry={inspect} onClose={() => setInspect(null)} />
+      <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Posting {confirm?.id}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirm?.memo}, senilai {confirm && rp(entryTotal(confirm))}. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <Button onClick={() => { fakeSave(undefined, `${confirm!.id} akan diposting ke buku besar.`); setConfirm(null); }}>Posting</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

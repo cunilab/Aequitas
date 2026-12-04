@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { Undo2 } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
-import { EntryStatus, Facts, GuardedButton, PageHeader, Panel } from '@/components/kit';
-import { actorById, auditEvents, entryById, partyById, roleLabel } from '@/lib/demo-data';
+import { ConfirmAction } from '@/components/confirm';
+import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
+import { actorById, auditEvents, entries, entryById, partyById, roleLabel } from '@/lib/demo-data';
 import { date, dateTime } from '@/lib/format';
 
 export function EntryDetail({ id }: { id: string }) {
@@ -13,7 +14,8 @@ export function EntryDetail({ id }: { id: string }) {
   const entry = entryById(id)!;
   const party = partyById(entry.partyId);
   const history = auditEvents.filter((a) => a.target === entry.id);
-  const reverseAllowed = !can('draft').ok ? can('draft') : periodLocked ? { ok: false, reason: 'Periode terkunci. Pembalikan harus diposting di periode terbuka.' } : { ok: true };
+  const reversedBy = entries.find((e) => e.reversalOf === entry.id);
+  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: `Sudah dibalik oleh ${reversedBy.id}. Entri hanya bisa dibalik sekali.` } : entry.reversalOf ? { ok: false, reason: 'Entri pembalik tidak dapat dibalik lagi.' } : periodLocked ? { ok: false, reason: 'Periode terkunci. Pembalikan harus diposting di periode terbuka.' } : { ok: true };
 
   return (
     <>
@@ -34,6 +36,8 @@ export function EntryDetail({ id }: { id: string }) {
                 { label: 'NITKU', value: <span className="num">{party?.nitku ?? '—'}</span> },
                 { label: 'Dokumen pajak', value: entry.taxDocId ? <Link className="num text-primary hover:underline" href={`/pajak/${entry.taxDocId}`}>{entry.taxDocId}</Link> : 'Tidak ada' },
                 { label: 'Periode', value: 'Desember 2026' },
+                ...(entry.reversalOf ? [{ label: 'Membalik entri', value: <Link className="num text-primary hover:underline" href={`/jurnal/${entry.reversalOf}`}>{entry.reversalOf}</Link> }] : []),
+                ...(reversedBy ? [{ label: 'Dibalik oleh', value: <Link className="num text-primary hover:underline" href={`/jurnal/${reversedBy.id}`}>{reversedBy.id}</Link> }] : []),
               ]}
             />
           </Panel>
@@ -47,21 +51,39 @@ export function EntryDetail({ id }: { id: string }) {
             {entry.status === 'draft' ? (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">Posting memasukkan entri ke buku besar. Setelah diposting, entri tidak bisa diubah.</p>
-                <GuardedButton allowed={can('post', entry)} onClick={() => fakeSave('/jurnal', `${entry.id} akan diposting ke buku besar.`)}>
-                  Posting entri
-                </GuardedButton>
-                <GuardedButton variant="outline" allowed={can('draft')} onClick={() => fakeSave('/jurnal', 'Draf akan dibuang. Baris tetap tercatat di jejak audit.')}>
-                  Buang draf
-                </GuardedButton>
+                <ConfirmAction
+                  allowed={can('post', entry)}
+                  label="Posting entri"
+                  title={`Posting ${entry.id}?`}
+                  description="Entri masuk ke buku besar dan laporan. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik."
+                  confirmLabel="Posting"
+                  onConfirm={() => fakeSave('/jurnal', `${entry.id} akan diposting ke buku besar.`)}
+                />
+                <ConfirmAction
+                  variant="outline"
+                  allowed={can('draft')}
+                  label="Buang draf"
+                  title="Buang draf ini?"
+                  description="Draf disembunyikan dari daftar dan laporan. Barisnya tidak dihapus dan tetap tercatat di jejak audit."
+                  confirmLabel="Buang draf"
+                  onConfirm={() => fakeSave('/jurnal', 'Draf akan dibuang. Baris tetap tercatat di jejak audit.')}
+                />
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
                   Entri diposting bersifat tetap. Untuk mengoreksi, buat entri pembalik dengan debit dan kredit ditukar. Entri ini hanya bisa dibalik sekali.
                 </p>
-                <GuardedButton variant="outline" allowed={reverseAllowed} onClick={() => fakeSave('/jurnal', `Draf ${entry.id}-REV akan dibuat untuk diposting Peninjau.`)}>
-                  <Undo2 /> Buat entri pembalik
-                </GuardedButton>
+                <ConfirmAction
+                  variant="outline"
+                  allowed={reverseAllowed}
+                  label={<><Undo2 /> Buat entri pembalik</>}
+                  title={`Balik ${entry.id}?`}
+                  description="Draf entri baru dengan debit dan kredit ditukar akan dibuat. Entri asli tetap berstatus diposting. Setelah pembalik diposting, entri ini tidak bisa dibalik lagi."
+                  confirmLabel="Buat draf pembalik"
+                  needReason
+                  onConfirm={() => fakeSave('/jurnal', `Draf ${entry.id}-REV akan dibuat untuk diposting Peninjau.`)}
+                />
               </div>
             )}
           </Panel>

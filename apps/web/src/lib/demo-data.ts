@@ -1,5 +1,5 @@
 // Prototype-only demo data. Numbers follow the PRD worked example (section 12):
-// six posted December 2026 entries, gross debits = credits = 48,964,000,
+// six posted December 2026 entries (plus one voided sale and its reversal, which net to zero),
 // profit 4,600,000, total assets 31,508,000. Nothing here is persisted.
 
 export type RoleId = 'penyusun' | 'peninjau' | 'penutup' | 'admin' | 'auditor';
@@ -36,8 +36,14 @@ export interface Account {
 export interface Party {
   id: string;
   name: string;
+  /** Customer, vendor, both, or a non-trading counterparty (payroll, bank). */
+  kind: 'pelanggan' | 'pemasok' | 'keduanya' | 'lainnya';
   npwp: string;
   nitku: string;
+  nik?: string;
+  pkp: boolean;
+  address: string;
+  email?: string;
 }
 
 export interface JournalLine {
@@ -53,7 +59,8 @@ export interface JournalEntry {
   date: string;
   status: EntryStatus;
   memo: string;
-  source: 'manual' | 'faktur_penjualan' | 'tagihan_pembelian' | 'pembayaran' | 'setoran_ppn';
+  source: 'manual' | 'faktur_penjualan' | 'tagihan_pembelian' | 'pembayaran' | 'setoran_ppn' | 'pembalikan';
+  reversalOf?: string;
   partyId?: string;
   taxDocId?: string;
   draftedBy: string;
@@ -170,6 +177,7 @@ export const accounts: Account[] = [
   { code: '1-1030', name: 'Persediaan', kind: 'aset', group: 'Aset lancar', active: true },
   { code: '1-1040', name: 'PPN masukan', kind: 'aset', group: 'Aset lancar', active: true },
   { code: '1-1050', name: 'PPN masukan ditangguhkan', kind: 'aset', group: 'Aset lancar', active: true },
+  { code: '1-1060', name: 'PPh 23 dibayar dimuka', kind: 'aset', group: 'Aset lancar', active: true },
   { code: '2-1010', name: 'Utang usaha', kind: 'liabilitas', group: 'Liabilitas jangka pendek', active: true },
   { code: '2-1020', name: 'Utang PPN keluaran', kind: 'liabilitas', group: 'Liabilitas jangka pendek', active: true },
   { code: '2-1030', name: 'Utang PPh 21', kind: 'liabilitas', group: 'Liabilitas jangka pendek', active: true },
@@ -183,12 +191,13 @@ export const accounts: Account[] = [
 ];
 
 export const parties: Party[] = [
-  { id: 'cahaya', name: 'PT Cahaya Abadi Teknik', npwp: '0712 3456 7890 1234', nitku: '0712345678901234000000' },
-  { id: 'sumber', name: 'CV Sumber Makmur', npwp: '0823 4567 8901 2345', nitku: '0823456789012345000000' },
-  { id: 'arunika', name: 'PT Arunika Konsultan', npwp: '0934 5678 9012 3456', nitku: '0934567890123456000000' },
-  { id: 'lintas', name: 'PT Lintas Niaga Sejahtera', npwp: '0645 6789 0123 4567', nitku: '0645678901234567000000' },
-  { id: 'karyawan', name: 'Karyawan (gaji Desember)', npwp: '—', nitku: '—' },
-  { id: 'bank', name: 'Bank Central Asia', npwp: '—', nitku: '—' },
+  { id: 'cahaya', name: 'PT Cahaya Abadi Teknik', kind: 'pelanggan', npwp: '0712 3456 7890 1234', nitku: '0712345678901234000000', pkp: true, address: 'Jl. Industri Raya No. 12, Cikarang, Bekasi', email: 'keuangan@cahayaabadi.co.id' },
+  { id: 'sumber', name: 'CV Sumber Makmur', kind: 'pemasok', npwp: '0823 4567 8901 2345', nitku: '0823456789012345000000', pkp: true, address: 'Jl. Pasar Baru No. 45, Bandung', email: 'admin@sumbermakmur.id' },
+  { id: 'arunika', name: 'PT Arunika Konsultan', kind: 'pemasok', npwp: '0934 5678 9012 3456', nitku: '0934567890123456000000', pkp: true, address: 'Gedung Arunika Lt. 7, Jl. Sudirman Kav. 21, Jakarta Selatan' },
+  { id: 'lintas', name: 'PT Lintas Niaga Sejahtera', kind: 'keduanya', npwp: '0645 6789 0123 4567', nitku: '0645678901234567000000', pkp: true, address: 'Jl. Pemuda No. 88, Surabaya', email: 'ap@lintasniaga.co.id' },
+  { id: 'sari', name: 'Toko Sari Rejeki', kind: 'pelanggan', npwp: '—', nitku: '—', nik: '3273 0156 0890 0003', pkp: false, address: 'Jl. Cihampelas No. 3, Bandung' },
+  { id: 'karyawan', name: 'Karyawan (gaji Desember)', kind: 'lainnya', npwp: '—', nitku: '—', pkp: false, address: '—' },
+  { id: 'bank', name: 'Bank Central Asia', kind: 'lainnya', npwp: '—', nitku: '—', pkp: false, address: '—' },
 ];
 
 export const entries: JournalEntry[] = [
@@ -263,6 +272,42 @@ export const entries: JournalEntry[] = [
     ],
   },
   {
+    id: 'JE-2026-1209',
+    date: '2026-12-18',
+    status: 'posted',
+    memo: 'Penjualan jasa instalasi ke PT Lintas Niaga Sejahtera (dibatalkan)',
+    source: 'faktur_penjualan',
+    partyId: 'lintas',
+    taxDocId: 'FK-2026-0003',
+    draftedBy: 'siti',
+    draftedAt: '2026-12-18T09:30',
+    postedBy: 'budi',
+    postedAt: '2026-12-18T10:02',
+    lines: [
+      { account: '1-1020', debit: 3_330_000, credit: 0, partyId: 'lintas' },
+      { account: '4-1010', debit: 0, credit: 3_000_000 },
+      { account: '2-1020', debit: 0, credit: 330_000 },
+    ],
+  },
+  {
+    id: 'JE-2026-1210',
+    date: '2026-12-19',
+    status: 'posted',
+    memo: 'Pembalikan JE-2026-1209: faktur INV-2026-0003 dibatalkan, harga salah',
+    source: 'pembalikan',
+    reversalOf: 'JE-2026-1209',
+    partyId: 'lintas',
+    draftedBy: 'siti',
+    draftedAt: '2026-12-19T08:40',
+    postedBy: 'budi',
+    postedAt: '2026-12-19T09:15',
+    lines: [
+      { account: '4-1010', debit: 3_000_000, credit: 0 },
+      { account: '2-1020', debit: 330_000, credit: 0 },
+      { account: '1-1020', debit: 0, credit: 3_330_000, partyId: 'lintas' },
+    ],
+  },
+  {
     id: 'JE-2026-1205',
     date: '2026-12-25',
     status: 'posted',
@@ -326,6 +371,22 @@ export const entries: JournalEntry[] = [
       { account: '1-1010', debit: 0, credit: 50_000 },
     ],
   },
+  {
+    id: 'JE-2026-1211-DRF',
+    date: '2026-12-31',
+    status: 'draft',
+    memo: 'Penerimaan pembayaran INV-2026-0001 dari PT Cahaya Abadi Teknik, dipotong PPh 23',
+    source: 'pembayaran',
+    partyId: 'cahaya',
+    taxDocId: 'BPM-2026-0001',
+    draftedBy: 'siti',
+    draftedAt: '2026-12-31T14:05',
+    lines: [
+      { account: '1-1010', debit: 13_080_000, credit: 0 },
+      { account: '1-1060', debit: 240_000, credit: 0, partyId: 'cahaya' },
+      { account: '1-1020', debit: 0, credit: 13_320_000, partyId: 'cahaya' },
+    ],
+  },
 ];
 
 export const taxDocuments: TaxDocument[] = [
@@ -366,6 +427,27 @@ export const taxDocuments: TaxDocument[] = [
     tracks: { review: 'prepared', djp: 'not_exported' },
     flag: 'Faktur belum terbit. PPN Rp 660.000 tetap terutang sejak titik pajak 31 Des 2026.',
     events: [{ at: '2026-12-31T10:12', track: 'review', label: 'Disiapkan', by: 'siti' }],
+  },
+  {
+    id: 'FK-2026-0003',
+    kind: 'faktur_keluaran',
+    taxType: 'PPN',
+    partyId: 'lintas',
+    entryId: 'JE-2026-1209',
+    taxPointDate: '2026-12-18',
+    fakturDate: '2026-12-18',
+    coretaxNumber: '04002600000188',
+    invoiceMasa: '2026-12',
+    hargaJual: 3_000_000,
+    dpp: 2_750_000,
+    tax: 330_000,
+    tracks: { review: 'reviewed', djp: 'cancelled' },
+    events: [
+      { at: '2026-12-18T09:32', track: 'review', label: 'Disiapkan', by: 'siti' },
+      { at: '2026-12-18T10:04', track: 'review', label: 'Ditinjau', by: 'budi' },
+      { at: '2026-12-18T11:20', track: 'djp', label: 'Disetujui DJP', by: 'siti', note: 'Nomor faktur 04002600000188 dicatat dari Coretax' },
+      { at: '2026-12-19T09:00', track: 'djp', label: 'Dibatalkan di Coretax', by: 'siti', note: 'Harga salah; jurnal dibalik dengan JE-2026-1210' },
+    ],
   },
   {
     id: 'FM-2026-0001',
@@ -450,6 +532,24 @@ export const taxDocuments: TaxDocument[] = [
       { at: '2026-12-26T11:00', track: 'djp', label: 'Disetujui DJP', by: 'siti', note: 'e-Bupot 21 terbit' },
     ],
   },
+  {
+    id: 'BPM-2026-0001',
+    kind: 'bupot_received',
+    taxType: 'PPh 23',
+    partyId: 'cahaya',
+    entryId: 'JE-2026-1211-DRF',
+    taxPointDate: '2026-12-31',
+    coretaxNumber: '2612B0000874',
+    invoiceMasa: '2026-12',
+    hargaJual: 12_000_000,
+    dpp: 12_000_000,
+    tax: 240_000,
+    tracks: { review: 'prepared', djp: 'djp_approved' },
+    events: [
+      { at: '2026-12-31T13:50', track: 'djp', label: 'Diterima dari pemotong', by: 'siti', note: 'Bukti potong dari PT Cahaya Abadi Teknik, nomor dicatat dari Coretax' },
+      { at: '2026-12-31T14:05', track: 'review', label: 'Disiapkan', by: 'siti' },
+    ],
+  },
 ];
 
 export const auditEvents: AuditEvent[] = [
@@ -459,10 +559,13 @@ export const auditEvents: AuditEvent[] = [
   { seq: 4, at: '2026-12-06T15:02', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1202', summary: 'Draf → diposting senilai Rp 13.320.000' },
   { seq: 5, at: '2026-12-10T11:47', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1203', summary: 'Draf → diposting senilai Rp 6.660.000' },
   { seq: 6, at: '2026-12-15T09:58', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1204', summary: 'Draf → diposting senilai Rp 2.664.000' },
-  { seq: 7, at: '2026-12-25T08:15', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1205', summary: 'Draf → diposting senilai Rp 5.000.000' },
-  { seq: 8, at: '2026-12-30T14:20', actor: 'rina', role: 'penutup', action: 'POSTING', target: 'JE-2026-1206', summary: 'Usulan setoran PPN → diposting senilai Rp 1.320.000', reason: 'Setoran PPN dari baris PPN yang sudah diposting' },
-  { seq: 9, at: '2026-12-31T10:10', actor: 'siti', role: 'penyusun', action: 'DRAF', target: 'JE-2026-1207-DRF', summary: 'Draf dibuat senilai Rp 6.660.000' },
-  { seq: 10, at: '2026-12-31T11:25', actor: 'budi', role: 'peninjau', action: 'DRAF', target: 'JE-2026-1208-DRF', summary: 'Draf dibuat senilai Rp 50.000' },
+  { seq: 7, at: '2026-12-18T10:02', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1209', summary: 'Draf → diposting senilai Rp 3.330.000' },
+  { seq: 8, at: '2026-12-19T09:15', actor: 'budi', role: 'peninjau', action: 'PEMBALIKAN', target: 'JE-2026-1210', summary: 'Membalik JE-2026-1209 senilai Rp 3.330.000; INV-2026-0003 dibatalkan', reason: 'Harga salah, faktur diterbitkan ulang' },
+  { seq: 9, at: '2026-12-25T08:15', actor: 'budi', role: 'peninjau', action: 'POSTING', target: 'JE-2026-1205', summary: 'Draf → diposting senilai Rp 5.000.000' },
+  { seq: 10, at: '2026-12-30T14:20', actor: 'rina', role: 'penutup', action: 'POSTING', target: 'JE-2026-1206', summary: 'Usulan setoran PPN → diposting senilai Rp 1.320.000', reason: 'Setoran PPN dari baris PPN yang sudah diposting' },
+  { seq: 11, at: '2026-12-31T10:10', actor: 'siti', role: 'penyusun', action: 'DRAF', target: 'JE-2026-1207-DRF', summary: 'Draf dibuat senilai Rp 6.660.000' },
+  { seq: 12, at: '2026-12-31T11:25', actor: 'budi', role: 'peninjau', action: 'DRAF', target: 'JE-2026-1208-DRF', summary: 'Draf dibuat senilai Rp 50.000' },
+  { seq: 13, at: '2026-12-31T14:05', actor: 'siti', role: 'penyusun', action: 'DRAF', target: 'JE-2026-1211-DRF', summary: 'Draf penerimaan pembayaran dibuat senilai Rp 13.320.000' },
 ];
 
 // Bank statement (BCA giro) for December. The 396,000 VAT payment has not cleared yet.
@@ -495,6 +598,97 @@ export const members = [
   { actor: 'rina', email: 'rina@nusantarasolusi.co.id', roles: ['penutup'] as RoleId[] },
   { actor: 'andi', email: 'andi@nusantarasolusi.co.id', roles: ['admin'] as RoleId[] },
   { actor: 'dewi', email: 'dewi@kap-lestari.co.id', roles: ['auditor'] as RoleId[] },
+];
+
+export const invites = [{ email: 'fajar@nusantarasolusi.co.id', roles: ['penyusun'] as RoleId[], sentAt: '2026-12-29T10:00', by: 'andi' }];
+
+// ---------------------------------------------------------------------------
+// Business documents. Each posted document links to exactly one journal entry.
+
+export type DocStatus = 'draft' | 'posted' | 'partial' | 'paid' | 'voided';
+
+export interface Invoice {
+  id: string;
+  kind: 'penjualan' | 'pembelian';
+  partyId: string;
+  /** Vendor's own number on a bill; customer invoices use `id`. */
+  reference?: string;
+  date: string;
+  dueDate: string;
+  description: string;
+  subtotal: number;
+  dpp: number;
+  ppn: number;
+  total: number;
+  entryId: string;
+  taxDocId?: string;
+  status: DocStatus;
+  reversedBy?: string;
+  voidReason?: string;
+}
+
+export const invoices: Invoice[] = [
+  { id: 'INV-2026-0001', kind: 'penjualan', partyId: 'cahaya', date: '2026-12-06', dueDate: '2027-01-05', description: 'Perangkat jaringan kantor, 2 paket', subtotal: 12_000_000, dpp: 11_000_000, ppn: 1_320_000, total: 13_320_000, entryId: 'JE-2026-1202', taxDocId: 'FK-2026-0001', status: 'posted' },
+  { id: 'INV-2026-0003', kind: 'penjualan', partyId: 'lintas', date: '2026-12-18', dueDate: '2027-01-17', description: 'Jasa instalasi jaringan', subtotal: 3_000_000, dpp: 2_750_000, ppn: 330_000, total: 3_330_000, entryId: 'JE-2026-1209', taxDocId: 'FK-2026-0003', status: 'voided', reversedBy: 'JE-2026-1210', voidReason: 'Harga salah, faktur diterbitkan ulang sebagai INV-2026-0002' },
+  { id: 'INV-2026-0002', kind: 'penjualan', partyId: 'lintas', date: '2026-12-31', dueDate: '2027-01-30', description: 'Perangkat jaringan kantor, 1 paket', subtotal: 6_000_000, dpp: 5_500_000, ppn: 660_000, total: 6_660_000, entryId: 'JE-2026-1207-DRF', taxDocId: 'FK-2026-0002', status: 'draft' },
+  { id: 'BILL-2026-0001', kind: 'pembelian', partyId: 'sumber', reference: 'SM/INV/2026/1210', date: '2026-12-10', dueDate: '2027-01-09', description: 'Persediaan kabel dan perangkat', subtotal: 6_000_000, dpp: 5_500_000, ppn: 660_000, total: 6_660_000, entryId: 'JE-2026-1203', taxDocId: 'FM-2026-0001', status: 'posted' },
+  { id: 'BILL-2026-0002', kind: 'pembelian', partyId: 'arunika', reference: 'ARK-2026-118', date: '2026-12-15', dueDate: '2026-12-15', description: 'Jasa konsultan sistem', subtotal: 2_400_000, dpp: 2_200_000, ppn: 264_000, total: 2_664_000, entryId: 'JE-2026-1204', taxDocId: 'FM-2026-0002', status: 'paid' },
+];
+
+export interface Payment {
+  id: string;
+  direction: 'masuk' | 'keluar';
+  partyId: string;
+  date: string;
+  cashAccount: string;
+  cash: number;
+  withheld: number;
+  withholdingType?: 'PPh 23';
+  taxDocId?: string;
+  allocations: { invoiceId: string; amount: number }[];
+  entryId: string;
+  status: 'draft' | 'posted';
+}
+
+export const payments: Payment[] = [
+  { id: 'PAY-2026-0001', direction: 'keluar', partyId: 'arunika', date: '2026-12-15', cashAccount: '1-1010', cash: 2_616_000, withheld: 48_000, withholdingType: 'PPh 23', taxDocId: 'BP-2026-0001', allocations: [{ invoiceId: 'BILL-2026-0002', amount: 2_664_000 }], entryId: 'JE-2026-1204', status: 'posted' },
+  { id: 'PAY-2026-0002', direction: 'masuk', partyId: 'cahaya', date: '2026-12-31', cashAccount: '1-1010', cash: 13_080_000, withheld: 240_000, withholdingType: 'PPh 23', taxDocId: 'BPM-2026-0001', allocations: [{ invoiceId: 'INV-2026-0001', amount: 13_320_000 }], entryId: 'JE-2026-1211-DRF', status: 'draft' },
+];
+
+/** Settled = cash + withheld tax of posted payments only (drafts settle nothing yet). */
+export const settledOf = (invoiceId: string) =>
+  payments.filter((p) => p.status === 'posted').flatMap((p) => p.allocations).filter((a) => a.invoiceId === invoiceId).reduce((s, a) => s + a.amount, 0);
+export const invoiceById = (id: string) => invoices.find((i) => i.id === id);
+export const paymentById = (id: string) => payments.find((p) => p.id === id);
+
+// Loaded tax rules: a rate is used only when its row exists, with its legal source and dates.
+export const taxRules = [
+  { id: 'pmk131-ordinary', tax: 'PPN', label: 'PPN tarif umum: DPP 11/12 × 12%', basis: 'DPP 11/12 dari harga jual, tarif 12/100', from: '2025-01-01', to: undefined as string | undefined, source: 'PMK 131 Tahun 2024', url: 'https://jdih.kemenkeu.go.id/', loaded: true },
+  { id: 'pph23-jasa-lain', tax: 'PPh 23', label: 'PPh 23 atas jasa lain (contoh dimuat)', basis: '2/100 dari jumlah bruto, tanpa PPN', from: '2026-12-01', to: undefined as string | undefined, source: 'UU PPh Pasal 23; dimuat untuk uji', url: 'https://jdih.kemenkeu.go.id/', loaded: true },
+  { id: 'pph4-2', tax: 'PPh 4(2)', label: 'PPh final Pasal 4 ayat (2)', basis: 'Belum dimuat', from: '—', to: undefined as string | undefined, source: 'Belum dibaca', url: '', loaded: false },
+];
+
+export const pkpHistory = [
+  { status: 'non_pkp' as const, from: '2026-11', to: '2026-11', ref: 'Pendaftaran NPWP badan', by: 'andi', at: '2026-12-01T08:20' },
+  { status: 'pkp' as const, from: '2026-12', to: undefined as string | undefined, ref: 'SPPKP S-1207/PKP/WPJ.04/KP.0303/2026', by: 'andi', at: '2026-12-01T08:34' },
+];
+
+export interface Notice {
+  id: string;
+  at: string;
+  kind: 'tugas' | 'pajak' | 'tutup' | 'sistem';
+  title: string;
+  body: string;
+  href: string;
+  read: boolean;
+}
+
+export const notices: Notice[] = [
+  { id: 'n1', at: '2026-12-31T14:05', kind: 'tugas', title: 'Draf pembayaran menunggu posting', body: 'Siti menyusun PAY-2026-0002 dari PT Cahaya Abadi Teknik senilai Rp 13.320.000.', href: '/pembayaran/PAY-2026-0002', read: false },
+  { id: 'n2', at: '2026-12-31T10:12', kind: 'pajak', title: 'Faktur FK-2026-0002 belum terbit', body: 'PPN Rp 660.000 tetap terutang untuk masa Desember. Unggah ke Coretax paling lambat 20 Jan 2027.', href: '/pajak/FK-2026-0002', read: false },
+  { id: 'n3', at: '2026-12-30T14:20', kind: 'tutup', title: 'Setoran PPN Desember diposting', body: 'Rina memposting setoran PPN Rp 396.000. Lapor SPT Masa PPN paling lambat 31 Jan 2027.', href: '/pajak/ppn', read: false },
+  { id: 'n4', at: '2026-12-29T10:00', kind: 'sistem', title: 'Undangan terkirim', body: 'Andi mengundang fajar@nusantarasolusi.co.id sebagai Penyusun.', href: '/pengaturan/pengguna', read: true },
+  { id: 'n5', at: '2026-12-16T10:30', kind: 'pajak', title: 'Bukti potong PPh 23 diunggah', body: 'BP-2026-0001 menunggu persetujuan di Coretax. Setor Rp 48.000 paling lambat 15 Jan 2027.', href: '/pajak/BP-2026-0001', read: true },
 ];
 
 // ---------------------------------------------------------------------------
@@ -558,3 +752,16 @@ export function statements() {
 }
 
 export const grossPosted = () => posted.reduce((s, e) => s + entryTotal(e), 0);
+
+/** Open receivable (+) or payable (−… shown positive) for a party, from posted lines only. */
+export function partyBalance(partyId: string) {
+  let receivable = 0;
+  let payable = 0;
+  for (const e of posted)
+    for (const l of e.lines)
+      if (l.partyId === partyId) {
+        if (l.account === '1-1020') receivable += l.debit - l.credit;
+        if (l.account === '2-1010') payable += l.credit - l.debit;
+      }
+  return { receivable, payable };
+}

@@ -1,6 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entries, accountByCode } from '@/lib/demo-data';
@@ -10,6 +13,9 @@ const opening = entries[0];
 
 export default function LandingPage() {
   const router = useRouter();
+  const [email, setEmail] = useState('budi@nusantarasolusi.co.id');
+  const [pw, setPw] = useState('contoh-sandi');
+  const [error, setError] = useState<string | null>(null);
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col justify-between gap-12 px-6 py-8 sm:px-12 lg:py-12">
@@ -28,21 +34,38 @@ export default function LandingPage() {
           </p>
           <form
             className="mt-8 space-y-4"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
+              if (!email.trim() || !pw) return setError('Isi email dan kata sandi.');
+              if (!email.includes('@')) return setError('Email atau kata sandi salah. Periksa lalu coba lagi.');
               router.push('/dasbor');
             }}
           >
+            {error && (
+              <p role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-danger-soft px-3 py-2.5 text-sm text-destructive">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+                {error}
+              </p>
+            )}
             <div className="space-y-1.5">
               <label htmlFor="email" className="text-sm font-medium">Email</label>
-              <Input id="email" type="email" autoComplete="email" defaultValue="budi@nusantarasolusi.co.id" className="h-10" />
+              <Input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={error ? true : undefined} className="h-10" />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="sandi" className="text-sm font-medium">Kata sandi</label>
-              <Input id="sandi" type="password" autoComplete="current-password" defaultValue="contoh-sandi" className="h-10" />
+              <div className="flex items-baseline justify-between">
+                <label htmlFor="sandi" className="text-sm font-medium">Kata sandi</label>
+                <Link href="/lupa-sandi" className="text-xs text-primary hover:underline">Lupa kata sandi?</Link>
+              </div>
+              <Input id="sandi" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={error ? true : undefined} className="h-10" />
             </div>
             <Button type="submit" className="h-10 w-full">Masuk</Button>
           </form>
+          <p className="mt-5 text-sm text-muted-foreground">
+            Belum punya akun? <Link href="/daftar" className="text-primary hover:underline">Daftar</Link>
+            <span className="mx-2" aria-hidden>·</span>
+            <Link href="/undangan" className="text-primary hover:underline">Punya undangan?</Link>
+          </p>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Ini prototipe tampilan. Tidak ada akun sungguhan; tombol Masuk langsung membuka data contoh PT Nusantara Solusi Persada.
           </p>

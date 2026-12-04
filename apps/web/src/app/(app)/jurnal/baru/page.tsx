@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { AlertCircle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,13 +9,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Choice } from '@/components/choice';
 import { useDemo } from '@/components/demo-context';
-import { Field, GuardedButton, PageHeader, Panel } from '@/components/kit';
-import { accounts, parties } from '@/lib/demo-data';
+import { Field, GuardedButton, PageHeader, Panel, PhaseBadge } from '@/components/kit';
+import { accounts } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const accountOptions = accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}${a.active ? '' : ' (nonaktif)'}`, disabled: !a.active }));
-const customerOptions = parties.filter((p) => ['cahaya', 'lintas'].includes(p.id)).map((p) => ({ value: p.id, label: p.name }));
 
 const parse = (s: string) => Number(s.replace(/\D/g, '')) || 0;
 
@@ -57,6 +57,9 @@ function ManualForm() {
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
+      <p className="text-sm text-muted-foreground">
+        Penjualan, pembelian dan pembayaran tidak dicatat di sini: buat dari <Link href="/penjualan/baru" className="text-primary hover:underline">Penjualan</Link>, <Link href="/pembelian/baru" className="text-primary hover:underline">Pembelian</Link> atau <Link href="/pembayaran" className="text-primary hover:underline">Pembayaran</Link> agar dokumen dan jurnalnya terhubung.
+      </p>
       <Panel title="Informasi entri">
         <div className="grid gap-5 sm:grid-cols-[180px_1fr]">
           <Field label="Tanggal" htmlFor="tgl" hint={periodLocked ? 'Periode terkunci: draf tetap bisa disimpan, posting menunggu periode dibuka.' : 'Periode Desember 2026 terbuka.'}>
@@ -129,73 +132,54 @@ function ManualForm() {
   );
 }
 
-function SalesInvoiceForm() {
-  const { can, fakeSave, company } = useDemo();
-  const [customer, setCustomer] = useState<string | null>('lintas');
-  const [price, setPrice] = useState(6_000_000);
-  // PMK 131/2024 ordinary rule: DPP = 11/12 of price, PPN 12% of DPP, each rounded half-up to whole Rupiah.
-  const dpp = Math.floor((price * 11 + 6) / 12);
-  const ppn = Math.floor((dpp * 12 + 50) / 100);
-  const isPkp = company.pkp.status === 'pkp';
+function PayrollForm() {
+  const { can, fakeSave } = useDemo();
+  const [gross, setGross] = useState(5_000_000);
+  const [pph, setPph] = useState(200_000);
+  const [bupot, setBupot] = useState('');
+  const [tried, setTried] = useState(false);
+  const problem = !/^\w{8,}$/.test(bupot) ? 'Isi nomor e-Bupot 21 dari Coretax.' : pph > gross ? 'PPh 21 tidak boleh melebihi gaji bruto.' : null;
 
   return (
     <form
+      noValidate
       className="space-y-6"
       onSubmit={(e) => {
         e.preventDefault();
-        fakeSave('/jurnal', 'Draf faktur dan jurnalnya akan menunggu posting.');
+        setTried(true);
+        if (!problem) fakeSave('/jurnal', 'Draf jurnal gaji akan menunggu posting.');
       }}
     >
-      {!isPkp && (
-        <p className="flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          {company.name} bukan PKP, jadi faktur penjualan tidak memungut PPN. Atur status PKP di Pengaturan.
-        </p>
-      )}
-      <Panel title="Faktur penjualan PKP" description="Tarif umum PMK 131/2024: DPP 11/12 dari harga jual, PPN 12%.">
+      <Panel title="Gaji dan PPh 21" description="PPh 21 diambil dari e-Bupot yang sudah dibuat di Coretax. Aequitas tidak menghitung PPh 21.">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Pelanggan" htmlFor="pelanggan">
-            <Choice id="pelanggan" value={customer} onChange={setCustomer} options={customerOptions} />
+          <Field label="Tanggal pembayaran gaji" htmlFor="tgl-gaji"><Input id="tgl-gaji" type="date" defaultValue="2026-12-25" className="num h-9 bg-card" /></Field>
+          <Field label="Nomor e-Bupot 21" htmlFor="bupot21">
+            <Input id="bupot21" value={bupot} onChange={(e) => setBupot(e.target.value)} placeholder="2612A0000031" aria-invalid={tried && problem?.includes('e-Bupot') ? true : undefined} className="num h-9 bg-card" />
           </Field>
-          <Field label="Tanggal penyerahan (titik pajak)" htmlFor="tp" hint="PPN terutang sejak tanggal ini, apa pun status fakturnya.">
-            <Input id="tp" type="date" defaultValue="2026-12-31" className="num h-9 bg-card" />
-          </Field>
-          <Field label="Harga jual (Rp)" htmlFor="harga">
-            <Input id="harga" inputMode="numeric" value={price ? num(price) : ''} onChange={(e) => setPrice(parse(e.target.value))} className="num h-9 bg-card text-right" />
-          </Field>
-          <Field label="Uraian barang" htmlFor="uraian">
-            <Input id="uraian" defaultValue="Perangkat jaringan kantor, 1 paket" className="h-9 bg-card" />
-          </Field>
+          <Field label="Gaji bruto (Rp)" htmlFor="bruto"><AmountInput label="Gaji bruto" value={gross} onChange={setGross} /></Field>
+          <Field label="PPh 21 sesuai e-Bupot (Rp)" htmlFor="pph21"><AmountInput label="PPh 21" value={pph} onChange={setPph} /></Field>
         </div>
-        <dl className="mt-6 grid grid-cols-3 gap-4 rounded-md border bg-background p-4 text-sm">
-          <div><dt className="text-muted-foreground">DPP (11/12)</dt><dd className="num mt-0.5 font-medium">{rp(dpp)}</dd></div>
-          <div><dt className="text-muted-foreground">PPN 12%</dt><dd className="num mt-0.5 font-medium">{rp(ppn)}</dd></div>
-          <div><dt className="text-muted-foreground">Piutang pelanggan</dt><dd className="num mt-0.5 font-semibold">{rp(price + ppn)}</dd></div>
-        </dl>
+        {tried && problem && <p className="mt-4 flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{problem}</p>}
       </Panel>
-
       <Panel title="Jurnal yang akan dibuat" flush>
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
               <th scope="col" className="py-2.5 pl-5 font-medium">Akun</th>
-              <th scope="col" className="px-3 py-2.5 text-right font-medium">Debit (Rp)</th>
-              <th scope="col" className="py-2.5 pr-5 text-right font-medium">Kredit (Rp)</th>
+              <th scope="col" className="w-44 px-3 py-2.5 text-right font-medium">Debit (Rp)</th>
+              <th scope="col" className="w-44 py-2.5 pr-5 text-right font-medium">Kredit (Rp)</th>
             </tr>
           </thead>
           <tbody className="[&_td]:py-2.5">
-            <tr className="border-b"><td className="pl-5"><span className="num mr-2 text-muted-foreground">1-1020</span>Piutang usaha</td><td className="num px-3 text-right">{num(price + ppn)}</td><td className="pr-5" /></tr>
-            <tr className="border-b"><td className="pl-10"><span className="num mr-2 text-muted-foreground">4-1010</span>Pendapatan</td><td /><td className="num pr-5 text-right">{num(price)}</td></tr>
-            <tr><td className="pl-10"><span className="num mr-2 text-muted-foreground">2-1020</span>Utang PPN keluaran</td><td /><td className="num pr-5 text-right">{num(ppn)}</td></tr>
+            <tr className="border-b"><td className="pl-5"><span className="num mr-2 text-muted-foreground">5-1020</span>Beban gaji</td><td className="num px-3 text-right">{num(gross)}</td><td className="pr-5" /></tr>
+            <tr className="border-b"><td className="pl-10"><span className="num mr-2 text-muted-foreground">2-1030</span>Utang PPh 21</td><td /><td className="num pr-5 text-right">{num(pph)}</td></tr>
+            <tr><td className="pl-10"><span className="num mr-2 text-muted-foreground">1-1010</span>Kas (gaji bersih)</td><td /><td className="num pr-5 text-right">{num(Math.max(gross - pph, 0))}</td></tr>
           </tbody>
         </table>
-        <p className="border-t px-5 py-3 text-xs text-muted-foreground">
-          Faktur pajak dibuat dan diunggah ke Coretax dari menu Pajak. Status faktur tidak menghalangi posting jurnal ini.
-        </p>
+        <p className="border-t px-5 py-3 text-xs text-muted-foreground">Gaji bersih {rp(Math.max(gross - pph, 0))} + PPh 21 {rp(pph)} = gaji bruto {rp(gross)}.</p>
       </Panel>
-
       <div className="flex flex-wrap items-start gap-3">
-        <GuardedButton type="submit" allowed={can('draft')}>Simpan draf faktur</GuardedButton>
+        <GuardedButton type="submit" allowed={can('draft')}>Simpan draf</GuardedButton>
         <Button type="button" variant="ghost" className="h-9" onClick={() => history.back()}>Batal</Button>
       </div>
     </form>
@@ -209,10 +193,10 @@ export default function NewEntryPage() {
       <Tabs defaultValue="manual" className="gap-5">
         <TabsList className="h-9">
           <TabsTrigger value="manual" className="px-3">Jurnal umum</TabsTrigger>
-          <TabsTrigger value="faktur" className="px-3">Faktur penjualan PKP</TabsTrigger>
+          <TabsTrigger value="gaji" className="px-3">Gaji (PPh 21) <PhaseBadge phase={2} /></TabsTrigger>
         </TabsList>
         <TabsContent value="manual" className="min-w-0"><ManualForm /></TabsContent>
-        <TabsContent value="faktur" className="min-w-0"><SalesInvoiceForm /></TabsContent>
+        <TabsContent value="gaji" className="min-w-0"><PayrollForm /></TabsContent>
       </Tabs>
     </>
   );

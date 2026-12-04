@@ -4,8 +4,16 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import {
+  Bell,
   BookOpen,
   Building2,
+  CircleHelp,
+  Contact,
+  FileInput,
+  FileOutput,
+  LogOut,
+  Plus,
+  Wallet,
   ChevronsUpDown,
   FileText,
   Landmark,
@@ -24,26 +32,48 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { companies, roles, type RoleId } from '@/lib/demo-data';
-import { period } from '@/lib/format';
+import { companies, notices, roles, type RoleId } from '@/lib/demo-data';
+import { dateTime, period } from '@/lib/format';
 import { useDemo } from './demo-context';
 
-const NAV = [
-  { href: '/dasbor', label: 'Dasbor', icon: LayoutDashboard },
-  { href: '/jurnal', label: 'Jurnal', icon: NotebookPen },
-  { href: '/buku-besar', label: 'Buku Besar', icon: BookOpen },
-  { href: '/laporan', label: 'Laporan', icon: FileText },
-  { href: '/pajak', label: 'Pajak', icon: Receipt },
-  { href: '/bank', label: 'Bank', icon: Landmark },
-  { href: '/tutup-buku', label: 'Tutup Buku', icon: Lock },
-  { href: '/audit', label: 'Jejak Audit', icon: ScrollText },
-  { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
+  { items: [{ href: '/dasbor', label: 'Dasbor', icon: LayoutDashboard }] },
+  {
+    label: 'Transaksi',
+    items: [
+      { href: '/penjualan', label: 'Penjualan', icon: FileOutput },
+      { href: '/pembelian', label: 'Pembelian', icon: FileInput },
+      { href: '/pembayaran', label: 'Pembayaran', icon: Wallet },
+      { href: '/jurnal', label: 'Jurnal', icon: NotebookPen },
+      { href: '/kontak', label: 'Kontak', icon: Contact },
+    ],
+  },
+  {
+    label: 'Pembukuan',
+    items: [
+      { href: '/buku-besar', label: 'Buku Besar', icon: BookOpen },
+      { href: '/laporan', label: 'Laporan', icon: FileText },
+      { href: '/bank', label: 'Bank', icon: Landmark },
+      { href: '/tutup-buku', label: 'Tutup Buku', icon: Lock },
+    ],
+  },
+  { label: 'Pajak', items: [{ href: '/pajak', label: 'Pajak', icon: Receipt }] },
+  {
+    label: 'Administrasi',
+    items: [
+      { href: '/audit', label: 'Jejak Audit', icon: ScrollText },
+      { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
+      { href: '/bantuan', label: 'Bantuan', icon: CircleHelp },
+    ],
+  },
 ];
 
 function Brand() {
@@ -61,9 +91,12 @@ function Brand() {
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigasi utama">
+    <nav aria-label="Navigasi utama" className="space-y-4">
+      {NAV.map((group, gi) => (
+      <div key={gi}>
+      {group.label && <h2 className="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{group.label}</h2>}
       <ul className="space-y-0.5">
-        {NAV.map(({ href, label, icon: Icon }) => {
+        {group.items.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/');
           return (
             <li key={href}>
@@ -83,6 +116,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           );
         })}
       </ul>
+      </div>
+      ))}
     </nav>
   );
 }
@@ -107,12 +142,75 @@ function CompanySwitcher() {
           <DropdownMenuLabel>Ganti perusahaan</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={company.id} onValueChange={(v) => setCompanyId(String(v))}>
             {companies.map((c) => (
-              <DropdownMenuRadioItem key={c.id} value={c.id}>
+              <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
                 {c.name}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/perusahaan" />}>
+          <Building2 /> Kelola perusahaan
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/mulai" />}>
+          <Plus /> Tambah perusahaan
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function NotificationBell() {
+  const unread = notices.filter((n) => !n.read);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={`Notifikasi, ${unread.length} belum dibaca`}>
+        <Bell className="size-5 text-muted-foreground" aria-hidden />
+        {unread.length > 0 && (
+          <span className="num absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground" aria-hidden>
+            {unread.length}
+          </span>
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Notifikasi</DropdownMenuLabel>
+          {notices.slice(0, 4).map((n) => (
+            <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
+              <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
+              <span className="min-w-0">
+                <span className={cn('block text-sm', !n.read && 'font-medium')}>{n.title}</span>
+                <span className="num block text-xs text-muted-foreground">{dateTime(n.at)}</span>
+              </span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/notifikasi" />} className="justify-center text-primary">
+          Lihat semua notifikasi
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function UserMenu() {
+  const { actorName } = useDemo();
+  const initials = actorName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold hover:bg-muted" aria-label={`Akun ${actorName}`}>
+        {initials}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{actorName}</DropdownMenuLabel>
+          <DropdownMenuItem render={<Link href="/profil" />}><UserRound /> Profil akun</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/perusahaan" />}><Building2 /> Perusahaan</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/bantuan" />}><CircleHelp /> Bantuan</DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem render={<Link href="/" />}><LogOut /> Keluar</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -128,10 +226,10 @@ function RoleSwitcher() {
         aria-label={`Kontrol demo, peran aktif ${label}. Ganti peran`}
       >
         <span className="rounded-sm bg-warning px-1.5 py-px text-[11px] font-semibold text-white">Demo</span>
-        <UserRound className="size-4 text-muted-foreground" aria-hidden />
+        <UserRound className="hidden size-4 text-muted-foreground sm:block" aria-hidden />
         <span className="hidden sm:inline">{actorName}</span>
         <span className="font-medium">{label}</span>
-        <ChevronsUpDown className="size-3.5 text-muted-foreground" aria-hidden />
+        <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
@@ -140,7 +238,7 @@ function RoleSwitcher() {
           </DropdownMenuLabel>
           <DropdownMenuRadioGroup value={role} onValueChange={(v) => setRole(v as RoleId)}>
             {roles.map((r) => (
-              <DropdownMenuRadioItem key={r.id} value={r.id} className="items-start py-1.5">
+              <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick className="items-start py-1.5">
                 <span>
                   <span className="block font-medium">{r.label}</span>
                   <span className="block text-xs text-muted-foreground">{r.can}</span>
@@ -163,7 +261,8 @@ function PeriodIndicator() {
       aria-label={`Periode aktif ${period(company.activePeriod)}, ${periodLocked ? 'terkunci' : 'terbuka'}`}
     >
       {periodLocked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
-      <span className="font-medium whitespace-nowrap">{period(company.activePeriod)}</span>
+      <span className="font-medium whitespace-nowrap sm:hidden">{period(company.activePeriod).replace('Desember', 'Des')}</span>
+      <span className="hidden font-medium whitespace-nowrap sm:inline">{period(company.activePeriod)}</span>
       <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? 'Terkunci' : 'Terbuka'}</span>
     </Link>
   );
@@ -171,7 +270,7 @@ function PeriodIndicator() {
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex h-full flex-col gap-5 p-3">
+    <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
       <Brand />
       <CompanySwitcher />
       <NavLinks onNavigate={onNavigate} />
@@ -211,8 +310,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Menu className="size-5" aria-hidden />
           </button>
           <PeriodIndicator />
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <RoleSwitcher />
+            <NotificationBell />
+            <UserMenu />
           </div>
         </header>
         <main id="konten" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">

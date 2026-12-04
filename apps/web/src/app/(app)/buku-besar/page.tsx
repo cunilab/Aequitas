@@ -9,6 +9,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Choice } from '@/components/choice';
 import { EntrySheet } from '@/components/entry-views';
 import { EmptyState, NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { ExportButtons } from '@/app/(app)/laporan/report-frame';
 import { accounts, ledgerLines, partyById, type JournalEntry } from '@/lib/demo-data';
 import { date, num } from '@/lib/format';
 import { ledgerNav } from './nav';
@@ -110,7 +111,7 @@ function Ledger() {
 export default function LedgerPage() {
   return (
     <>
-      <PageHeader title="Buku Besar" description="Baris dari entri yang sudah diposting, urut tanggal. Klik baris untuk memeriksa entrinya." />
+      <PageHeader title="Buku Besar" actions={<ExportButtons what="buku besar" />} description="Baris dari entri yang sudah diposting, urut tanggal. Klik baris untuk memeriksa entrinya." />
       <SubNav items={ledgerNav} />
       <NoDataYet>
         <Suspense>

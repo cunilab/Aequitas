@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function ReportsIndex() {
-  redirect('/laporan/laba-rugi');
+  redirect('/laporan/posisi-keuangan');
 }

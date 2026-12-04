@@ -3,12 +3,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ComponentType, ReactNode } from 'react';
-import { Inbox } from 'lucide-react';
+import { Inbox, ShieldAlert } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useDemo } from './demo-context';
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+/** Small header badge for screens that belong to a later PRD phase. */
+export function PhaseBadge({ phase }: { phase: 2 | 3 }) {
+  return (
+    <Pill tone="muted" className="border-dashed align-middle">
+      Fase {phase}
+    </Pill>
+  );
+}
+
+export function PageHeader({ title, description, actions, back, phase }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; phase?: 2 | 3 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
@@ -17,7 +26,10 @@ export function PageHeader({ title, description, actions, back }: { title: strin
             ‹ {back.label}
           </Link>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+        <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-2xl font-semibold tracking-tight text-balance">
+          {title}
+          {phase && <PhaseBadge phase={phase} />}
+        </h1>
         {description && <p className="mt-1 max-w-[70ch] text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -164,5 +176,64 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
         );
       })}
     </nav>
+  );
+}
+
+/** Whole-screen permission refusal for the demo role (the real check lives in apps/api). */
+export function Denied({ reason, children }: { reason: string; children?: ReactNode }) {
+  return (
+    <div className="rounded-lg border bg-card">
+      <EmptyState icon={ShieldAlert} title="Anda tidak punya akses ke halaman ini">
+        {reason} {children}
+      </EmptyState>
+    </div>
+  );
+}
+
+/** Segmented filter (aria-pressed buttons), same look as the journal status filter. */
+export function Segmented<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string; count?: number }[] }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex flex-wrap rounded-md border bg-card p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={cn('rounded-[5px] px-3 py-1.5 text-sm text-muted-foreground', value === o.id && 'bg-secondary font-medium text-foreground')}
+        >
+          {o.label}
+          {o.count !== undefined && <span className="num ml-1.5 text-xs text-muted-foreground">{o.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const DOC_STATUS: Record<'draft' | 'posted' | 'partial' | 'paid' | 'voided', [string, Tone]> = {
+  draft: ['Draf', 'warning'],
+  posted: ['Diposting', 'neutral'],
+  partial: ['Dibayar sebagian', 'neutral'],
+  paid: ['Lunas', 'accent'],
+  voided: ['Dibatalkan', 'muted'],
+};
+
+export function DocStatusPill({ status }: { status: keyof typeof DOC_STATUS }) {
+  const [label, tone] = DOC_STATUS[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+/** Inline notice band (warning / info / danger) used above forms and details. */
+export function Notice({ tone = 'warning', icon: Icon, children, className }: { tone?: 'warning' | 'info' | 'danger'; icon?: ComponentType<{ className?: string }>; children: ReactNode; className?: string }) {
+  const styles = {
+    warning: 'border-warning/30 bg-warning-soft text-warning',
+    info: 'border-primary/20 bg-accent text-accent-foreground',
+    danger: 'border-destructive/30 bg-danger-soft text-destructive',
+  }[tone];
+  return (
+    <div className={cn('flex items-start gap-2.5 rounded-lg border px-4 py-3 text-sm', styles, className)}>
+      {Icon && <Icon className="mt-0.5 size-4 shrink-0" />}
+      <div className="min-w-0">{children}</div>
+    </div>
   );
 }

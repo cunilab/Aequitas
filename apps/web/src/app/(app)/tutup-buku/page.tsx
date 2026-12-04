@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { AlertTriangle, CheckCircle2, Circle, Lock, LockOpen } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
+import { ConfirmAction } from '@/components/confirm';
 import { Field, GuardedButton, NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { drafts } from '@/lib/demo-data';
 
@@ -86,9 +87,21 @@ export default function PeriodClosePage() {
                     {tried && !reason.trim() && <p id="alasan-galat" className="text-xs text-destructive">Tulis alasan sebelum membuka periode.</p>}
                   </Field>
                 )}
-                <GuardedButton type="submit" variant={periodLocked ? 'outline' : 'default'} allowed={allowed}>
-                  {periodLocked ? 'Buka kembali Desember 2026' : 'Kunci Desember 2026'}
-                </GuardedButton>
+                {periodLocked ? (
+                  <GuardedButton type="submit" variant="outline" allowed={allowed}>Buka kembali Desember 2026</GuardedButton>
+                ) : (
+                  <ConfirmAction
+                    allowed={allowed}
+                    label="Kunci Desember 2026"
+                    title="Kunci periode Desember 2026?"
+                    description="Posting baru bertanggal Desember akan ditolak. Draf tetap bisa disusun. Kunci bisa dibuka kembali oleh Penutup Buku dengan alasan tertulis."
+                    confirmLabel="Kunci periode"
+                    onConfirm={() => {
+                      setPeriodLocked(true);
+                      toast('Prototipe: data tidak disimpan', { description: 'Periode dikunci untuk sesi demo ini. Coba posting draf.' });
+                    }}
+                  />
+                )}
               </form>
             </Panel>
 

@@ -18,6 +18,7 @@ const SOURCE: Record<string, string> = {
   tagihan_pembelian: 'Tagihan pembelian',
   pembayaran: 'Pembayaran',
   setoran_ppn: 'Setoran PPN',
+  pembalikan: 'Pembalikan',
 };
 
 const FILTERS = [

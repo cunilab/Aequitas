@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { ExportButtons } from '@/app/(app)/laporan/report-frame';
 import { trialBalance } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { ledgerNav } from '../nav';
@@ -13,7 +14,7 @@ const tb = trialBalance();
 export default function TrialBalancePage() {
   return (
     <>
-      <PageHeader title="Buku Besar" description="Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan." />
+      <PageHeader title="Buku Besar" actions={<ExportButtons what="neraca saldo" />} description="Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan." />
       <SubNav items={ledgerNav} />
       <NoDataYet>
         <div className="rounded-lg border bg-card">
