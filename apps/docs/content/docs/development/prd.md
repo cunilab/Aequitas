@@ -1,8 +1,8 @@
 ---
 title: Product Requirements (PRD)
-description: Product requirements with current VAT and PKP decisions.
+description: Source document, imported as-is.
 ---
-> **Decisions 2026-12-04:** Blocker proposals P-01 (posting), P-02 (tenant isolation) and P-03 (tax-document lifecycle, pending tax-specialist confirmation) are approved, and the store is Cloudflare D1. Where this document conflicts with [Blocker Proposals](/docs/development/blocker-proposals) or the [Decision Register](/docs/development/decision-register), those pages win. This document has not yet been rewritten to match.
+> **Decisions 2026-12-04:** Blocker proposals P-01 (posting), P-02 (tenant isolation) and P-03 (tax-document lifecycle, pending tax-specialist confirmation) are approved, and the store is Cloudflare D1. The Decision Register also records D-17 (PKP registration), D-23 (language and routes), and D-24 (VAT settlement). Where this document conflicts with [Blocker Proposals](/docs/development/blocker-proposals) or the [Decision Register](/docs/development/decision-register), those pages win. This document has not yet been rewritten to match.
 
 CUNILAB ECOSYSTEM · PRODUCT DECISION SPECIFICATION 
 
@@ -97,7 +97,7 @@ These roles are a control for a shared ledger. They are not a statutory chart of
 |---|---|---|
 |Preparer|Manage parties; draft manual journals, invoices,<br>vendor bills, payments, reversals, and input-VAT<br>credit transfers; discard own unposted drafts;<br>record Coretax numbers and statuses; match bank<br>worksheet lines|Post to the ledger, lock or reopen a<br>period, change accounts or effective-<br>dated settings|
 |Reviewer|Post a draft journal, invoice, vendor bill, payment,<br>reversal, or input-VAT credit transfer that another<br>person drafted|Post a draft they created (unless<br>solo_operatoris enabled), lock or<br>reopen a period, change accounts or<br>settings|
-|Closer|Lock and reopen a monthly period; reconcile and post the VAT settlement under P-03|Post user-drafted entries (unless also<br>holding<br>Reviewerand not the drafter),<br>change accounts or effective-dated<br>settings|
+|Closer|Lock and reopen a monthly period; generate the<br>system-proposed VAT settlement draft from posted<br>VAT lines and post it|Post user-drafted entries (unless also<br>holding<br>Reviewerand not the drafter),<br>change accounts or effective-dated<br>settings|
 
 
 
@@ -128,7 +128,7 @@ Day in the life of one sale:
 
 4. Codex and Libra show the posted lines. Veritas reads the same lines. 
 
-5. For a VAT return period, the Closer reconciles the settlement proposal to the Coretax draft SPT. After obtaining documented treatment for open items and matching the filed SPT and receipt, the Closer posts the settlement and locks the month in Sigillum. See P-03.
+5. At month end, if the company is a PKP in that month, the closer generates the system-proposed VAT settlement from posted VAT lines ( drafted_by is empty because the lines come from the ledger), posts it, and locks the month in Sigillum. 
 
 6. Vestigium already has a row for the draft, the post, the settlement, and the lock. 
 
@@ -206,7 +206,7 @@ Earnings. The income statement sums income and expense lines in the requested da
 
 company.fiscal_year_start_month : net income − expense strictly before the start of the as_of fiscal year renders as Saldo laba (retained earnings), and net income − expense from the start of that fiscal year through as_of renders as Laba tahun berjalan (current-year earnings). That split keeps Assets = Liabilities + Equity true across fiscal year boundaries without a monthly or year-end closing journal. A stored earnings balance is not kept. A formal year-end transfer journal into a posted retained-earnings account can be added later outside the three phases below. 
 
-VAT settlement is a balanced journal based on the reconciled SPT proposal under P-03. The Closer posts after documenting open-item treatment and verifying the filed SPT and receipt. Prior payments are reconciled before posting. Phase 1 has no VAT accounts or settlement.
+VAT settlement is neither of those. It is an ordinary balanced journal that clears output VAT against creditable input VAT and cash. The app proposes the draft from posted VAT accounts; the closer posts it. It does not post itself. Phase 1 has no VAT accounts, so it has no settlement. 
 
 Aequitas Product Requirements · Founder Review (3 December 2026) 
 
@@ -310,7 +310,7 @@ Page 9 of 24
 
 DJP's corporate PKP page, published and updated 20 November 2026: an entrepreneur who supplies taxable goods or taxable services must be confirmed as a PKP, except a small entrepreneur whose limit the Minister sets (gross turnover threshold stated as above Rp4,800,000,000, with an exception read for gold-jewelry entrepreneurs). Confirmation is by application or ex officio, and a small entrepreneur may opt in. 
 
-Enter `pkp_registration` from official company evidence with status (`non_pkp` or `pkp`), exact `sppkp_effective_date` and a separate `first_collection_masa` when applicable. Review earlier taxable supplies and affected returns after late or official registration under D-17. Keep pre-registration purchases out of ordinary input credit. Where UU PPN Art. 9(9a) applies, use 80% of output VAT that should have been collected before registration. The app leaves status unset until confirmed and does not switch it based on turnover.
+That threshold is context; the app does not auto-switch PKP status from turnover and does not encode the gold-jewelry exception until loaded as its own rule row. pkp_registration is entered explicitly with status ( non_pkp or pkp ) and effective_masa (first day of the tax month). A supply dated before effective_masa cannot carry output VAT. A non-PKP purchase is recorded at gross cost with no input-VAT asset. Charging VAT without confirmation, and failing to charge it after confirmation, are both wrong. Decision D1 asks which the first company is. 
 
 ### 9.3 The one VAT rule that is confirmed 
 
@@ -338,13 +338,31 @@ Page 10 of 24
 
 Both divisions produce exact whole rupiah only when harga_jual_idr is a multiple of 300 (the least common multiple of 12 and 100). Amounts such as 12,000,000 and 2,400,000 divide evenly; common commercial prices such as 10,000,000 leave a remainder ( 110,000,000 / 12 ). 
 
-Apply half-up rounding in whole Rupiah for ordinary positive single-line documents under P-03. Post the commercial amount at the tax point, including accrued VAT when faktur evidence is pending. When Coretax amounts arrive, compare them with the posted amount and record any difference as a reviewed adjustment. Keep the original journal. XML export for multi-line, discounted or negative documents awaits consultant question #7.
+No DJP or Coretax rounding rule was read on this pass, so Aequitas does not invent a rounding direction: 
 
-Worked checks: a sale of Rp12,000,000 has DPP 11,000,000, VAT 1,320,000 and receivables 13,320,000. A sale of Rp10,000,000 has DPP 9,166,667, VAT 1,100,000 and receivables 11,100,000. Revenue stays at the selling price.
+1. On a local draft ( draft_local ), if harga_jual_idr is a multiple of 300, the app fills exact dpp_idr and ppn_idr . Otherwise, VAT stays uncomputed until the Coretax document exists. 
+
+2. To post a PKP VAT line ( issued_in_coretax or approved ), dpp_idr and ppn_idr are entered from the Coretax document and checked in integer arithmetic so each lies strictly within 1 rupiah of the rule's exact fraction: 
+
+|dpp_idr × 12 − harga_jual_idr × 11| < 12 |ppn_idr × 100 − dpp_idr × 12| < 100 
+
+When harga_jual_idr divides evenly by 300, only the exact integer figures pass (an off-by-1 error yields difference 12 or 100 and fails). When division leaves a remainder, either 1-rupiah rounding direction issued by Coretax passes, while an unissued guess or typo outside 1 rupiah is rejected. The user cannot tick "luxury" or "special base" by hand. A posted VAT line stores harga_jual_idr , dpp_idr , ppn_idr , and tax_rule_id . Revenue is always credited for harga_jual_idr . 
+
+Worked check: harga_jual_idr 12,000,000 (multiple of 300) yields exact DPP 11,000,000, PPN 1,320,000, revenue credit 12,000,000, and customer receivable 13,320,000. For harga_jual_idr 10,000,000, local draft calculation declines to guess; once issued_in_coretax , Coretax figures such as DPP 9,166,667 and PPN 1,100,000 satisfy both bounds ( |110,000,004 − 110,000,000| = 4 < 12 and |110,000,000 − 110,000,004| = 4 < 100 ) and post with revenue credited for 10,000,000. 
 
 ### 9.4 Input VAT 
 
-Follow P-03 for the ordinary input-credit queue. Post pending VAT to `ppn_masukan_held` and exclude it from settlement. Eligible credits transfer to `ppn_masukan` on reviewer approval with evidence and a valid claim masa. Resolve non-creditable amounts to cost. Keep pre-registration purchases out of this queue and apply any deemed credit under D-17.
+PMK 131's summary says input VAT on taxable purchases may be credited under the tax rules, without listing exclusions or the crediting window. Until that list is loaded: 
+
+- If a PKP vendor bill or purchase posts while its faktur_masukan is issued_in_coretax (not yet approved ) or has creditable = false , input VAT debits ppn_masukan_held . 
+
+- When a preparer later marks that faktur_masukan as approved under a rule with creditable = true , the app drafts a reclassification entry (debit ppn_masukan , credit ppn_masukan_held , source_type = tax_credit_approval , source_id = tax_document.id ) for a reviewer to post 
+
+- in an open period. 
+
+- If the faktur_masukan is already approved and creditable = true when the purchase itself posts (as in section 12), the purchase debits ppn_masukan directly. 
+
+- Anything remaining in ppn_masukan_held stays out of the monthly VAT settlement draft. A nonPKP has neither account and books gross cost. 
 
 Aequitas Product Requirements · Founder Review (3 December 2026) 
 
@@ -378,9 +396,15 @@ Aequitas Product Requirements · Founder Review (3 December 2026)
 
 Page 12 of 24 
 
-- Record Coretax numbers from official evidence. Keep tax-document snapshots and lifecycle events under P-03.
+- tax_document.coretax_number is nullable. Status moves draft_local → issued_in_coretax 
 
-- Post commercial sales and purchases at their accounting or tax point as applicable. Accrue output VAT at the tax point and track missing or pending faktur evidence in the reconciliation.
+- → approved , or to rejected or cancelled . 
+
+- Aequitas never generates a tax-invoice serial or withholding-slip number. A user types or pastes the number Coretax returned. 
+
+- A PKP customer invoice or PKP vendor bill may be drafted locally while its linked faktur_keluaran or faktur_masukan is draft_local , but the invoice or bill stays unposted to 
+
+- the ledger until the tax document reaches issued_in_coretax (or approved ), producing one combined journal entry per supply or purchase as shown in section 12. 
 
 - e-Bupot follows the same boundary: the books store the withholding amount and the Coretax reference. 
 
@@ -398,7 +422,7 @@ Aequitas Product Requirements · Founder Review (3 December 2026)
 
 Page 13 of 24 
 
-company(id, legal_name, legal_form, npwp16, nitku, language, currency, fiscal_year_start_month, framework, framework_effective_from, solo_operator) legal_form: pt | cv | firma | perseroan_perorangan | koperasi | orang_pribadi framework: emkm | ep | sak_indonesia language default id; currency default IDR; solo_operator default false pkp_registration(id, company_id, status, sppkp_effective_date, first_collection_masa, ended_on) status: non_pkp | pkp bookkeeping_permission(id, company_id, kind, coretax_ref, effective_from) tax_rule(id, source_url, effective_from, effective_to, kind, base_num, base_den, rate_num, rate_den, creditable_allowed, predicate) first row only: pmk131-ordinary, kind ppn, base 11/12, rate 12/100, predicate luxury = false and separate_nilai_lain = false, effective_from 2025-01-01, source the PMK 131 JDIH URL account(id, company_id, code, name_id, kind, parent_id, is_group, active) kind: asset | liability | equity | income | expense party(id, company_id, code, name, kind, npwp16, nitku, active) kind: customer | vendor | both tax_document(id, company_id, kind, party_id, document_date, masa_year, masa_month, coretax_number, coretax_status, tax_rule_id, harga_jual_idr, dpp_idr, tax_idr, creditable) kind: faktur_keluaran | faktur_masukan | bupot_issued | bupot_received coretax_status: draft_local | issued_in_coretax | approved | rejected | cancelled creditable default false invoice(id, company_id, kind, party_id, document_number, document_date, due_date, subtotal_idr, tax_document_id, total_idr, status) kind: customer_invoice (phase 1) | vendor_bill (phase 2) status: draft | posted | voided | discarded payment(id, company_id, direction, invoice_id, party_id, payment_date, cash_account_id, cash_amount_idr, withheld_tax_amount_idr, tax_document_id, status) direction: inbound | outbound status: draft | posted | voided | discarded journal_entry(id, company_id, entry_date, period_year, period_month, status, memo, source_type, source_id, idempotency_key, reversal_of_entry_id, drafted_by, posted_by, posted_at) status: draft | posted | discarded source_type: manual | customer_invoice | vendor_bill | payment | tax_credit_approval | vat_settlement | reversal journal_line(id, company_id, journal_entry_id, line_no, account_id, party_id, tax_document_id, debit_idr, credit_idr, memo) debit_idr and credit_idr are 64-bit integers ≥ 0; exactly one is > 0
+company(id, legal_name, legal_form, npwp16, nitku, language, currency, fiscal_year_start_month, framework, framework_effective_from, solo_operator) legal_form: pt | cv | firma | perseroan_perorangan | koperasi | orang_pribadi framework: emkm | ep | sak_indonesia language default id; currency default IDR; solo_operator default false pkp_registration(id, company_id, status, effective_masa, ended_on) status: non_pkp | pkp bookkeeping_permission(id, company_id, kind, coretax_ref, effective_from) tax_rule(id, source_url, effective_from, effective_to, kind, base_num, base_den, rate_num, rate_den, creditable_allowed, predicate) first row only: pmk131-ordinary, kind ppn, base 11/12, rate 12/100, predicate luxury = false and separate_nilai_lain = false, effective_from 2025-01-01, source the PMK 131 JDIH URL account(id, company_id, code, name_id, kind, parent_id, is_group, active) kind: asset | liability | equity | income | expense party(id, company_id, code, name, kind, npwp16, nitku, active) kind: customer | vendor | both tax_document(id, company_id, kind, party_id, document_date, masa_year, masa_month, coretax_number, coretax_status, tax_rule_id, harga_jual_idr, dpp_idr, tax_idr, creditable) kind: faktur_keluaran | faktur_masukan | bupot_issued | bupot_received coretax_status: draft_local | issued_in_coretax | approved | rejected | cancelled creditable default false invoice(id, company_id, kind, party_id, document_number, document_date, due_date, subtotal_idr, tax_document_id, total_idr, status) kind: customer_invoice (phase 1) | vendor_bill (phase 2) status: draft | posted | voided | discarded payment(id, company_id, direction, invoice_id, party_id, payment_date, cash_account_id, cash_amount_idr, withheld_tax_amount_idr, tax_document_id, status) direction: inbound | outbound status: draft | posted | voided | discarded journal_entry(id, company_id, entry_date, period_year, period_month, status, memo, source_type, source_id, idempotency_key, reversal_of_entry_id, drafted_by, posted_by, posted_at) status: draft | posted | discarded source_type: manual | customer_invoice | vendor_bill | payment | tax_credit_approval | vat_settlement | reversal journal_line(id, company_id, journal_entry_id, line_no, account_id, party_id, tax_document_id, debit_idr, credit_idr, memo) debit_idr and credit_idr are 64-bit integers ≥ 0; exactly one is > 0 
 
 Aequitas Product Requirements · Founder Review (3 December 2026) 
 
@@ -512,7 +536,7 @@ Gross 5,000,000. e-Bupot PPh 21 = 200,000. Net cash 4,800,000.
 
 ### 12.6 VAT settlement 
 
-For this fixture’s cutoff, the illustrated return has output VAT 1,320,000 and input VAT 660,000 + 264,000 = 924,000. The journal records a payment instruction of 396,000. Verify the validated receipt and payment allocation before marking the amount paid. Both VAT accounts in this fixture end at zero.
+Output VAT 1,320,000. Creditable input VAT 660,000 + 264,000 = 924,000. Cash paid 396,000. Both VAT accounts end at zero. 
 
 |Account|Debit|Credit|
 |---|---|---|
@@ -654,13 +678,17 @@ can lock/reopen and cannot change PKP. An admin without Reviewer cannot post. An
 
 1. pmk131-ordinary on harga_jual_idr 12,000,000 stores exact DPP 11,000,000 and PPN 1,320,000, and credits revenue 12,000,000. 
 
-2. An ordinary positive single-line sale for 10,000,000 accrues DPP 9,166,667 and VAT 1,100,000 without waiting for the faktur. A later difference produces one reviewed adjustment under P-03.
+2. harga_jual_idr 10,000,000 under pmk131-ordinary does not auto-fill VAT while draft_local ; once issued_in_coretax , Coretax figures within 1 rupiah of the rational formula 
 
-3. An item flagged luxury, or flagged as a separate nilai lain object, cannot use pmk131-ordinary .
+(such as DPP 9,166,667 and PPN 1,100,000) post cleanly, while DPP 9,166,600 or PPN 1,200,000 is rejected. 
 
-4. Late or official registration requires earlier supplies and affected returns to be reviewed before assigning VAT treatment. Keep both the SPPKP effective date and the first collection masa.
+3. An item flagged luxury, or flagged as a separate nilai lain object, cannot use pmk131-ordinary . 
 
-5. Pending ordinary input VAT remains in `ppn_masukan_held` and out of settlement. Require evidence, a reviewer decision and an eligible claim masa before transfer. Pre-registration purchases stay out of the queue.
+4. A non-PKP company, or a supply dated before effective_masa , cannot post output VAT or an output tax invoice. 
+
+5. Input VAT posted while faktur_masukan is unapproved or creditable = false stays in ppn_masukan_held , is excluded from VAT settlement, and moves to ppn_masukan only after a 
+
+reviewer posts the tax_credit_approval transfer entry. 
 
 Aequitas Product Requirements · Founder Review (3 December 2026) 
 
@@ -714,7 +742,7 @@ The scaffold declares @opennextjs/cloudflare for both Next.js apps and worker fo
 
 - Phase 1: Whole-rupiah double entry, Indonesian chart of accounts, parties, journal, ledger, trial balance, EMKM three statements (with comparative column, Saldo laba / Laba tahun berjalan split, and structured notes), multi-role memberships across the five roles, append-only audit, monthly period lock/reopen, permanent no-delete on posted records, customer invoice, linked customer payment, linked reversals, manual journal, and non-posting bank worksheet. No tax invoice and no VAT accounts. 
 
-- Phase 2: SPPKP effective date and first collection masa, pmk131-ordinary integer VAT, vendor bills, tax-document evidence, input-credit review under D-17/P-03, reconciled VAT settlement posted by the Closer, and payroll and vendor journals accepting e-Bupot amounts or loaded rule IDs. Confirm the first company’s PKP status before enabling.
+- Phase 2: PKP effective date, pmk131-ordinary integer VAT rule, vendor bills, tax-document register with Coretax numbers typed or pasted, ppn_masukan_held and reviewed credit-approval transfers, closer-posted VAT settlement draft, payroll and vendor journals accepting e-Bupot amounts or loaded rule IDs, and non-PKP enforcement. Blocked until D1 is answered. 
 
 - Phase 3: SAK EP five-statement pack over the same ledger after bab 6 and bab 7 are read far enough to name lines, plus dated final-tax eligibility records only after PP 20/2026 articles are loaded per legal form. 
 
@@ -730,7 +758,7 @@ Page 22 of 24
 
 |ID|Question|Recommendation|Blocks|
 |---|---|---|---|
-|D1|Is the first company already a<br>PKP?|Use the company evidence and record the exact SPPKP effective date and first collection masa separately. Review earlier supplies on late or official registration under D-17.|Phase 2|
+|D1|Is the first company already a<br>PKP?|Do not default. Yes charges VAT from<br>effective_masa ; No books gross purchases<br>and forbids output VAT.|Phase 2|
 |D2|Allow an optional<br>solo_operatorcompany<br>override when a company has<br>only one finance employee?|Keep<br>solo_operator = falseby default.<br>Multi-role membership already lets a two-person<br>team separate drafting from posting. Allow an<br>Admin -toggled, audited override only if single-<br>person operation is needed.|Phase 1 roles|
 |D3|Monthly period rows, or one<br>locked_throughdate?|Monthly rows, matching the Indonesian monthly<br>taxmasafrom the first schema.|Phase 1 schema|
 |D4|React Hook Form or TanStack<br>Form?|Either works with<br>shadcn/ui . Pick before<br>building the first accounting form.|First accounting<br>form|

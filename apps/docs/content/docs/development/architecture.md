@@ -2,7 +2,7 @@
 title: Technical Architecture
 description: Source document, imported as-is.
 ---
-> **Decisions 2026-12-04:** Blocker proposals P-01 (posting), P-02 (tenant isolation) and P-03 (tax-document lifecycle, pending tax-specialist confirmation) are approved, and the store is Cloudflare D1. Where this document conflicts with [Blocker Proposals](/docs/development/blocker-proposals) or the [Decision Register](/docs/development/decision-register), those pages win. This document has not yet been rewritten to match.
+> **Decisions 2026-12-04:** Blocker proposals P-01 (posting), P-02 (tenant isolation) and P-03 (tax-document lifecycle, pending tax-specialist confirmation) are approved, and the store is Cloudflare D1. The Decision Register also records D-17 (PKP registration), D-23 (language and routes), and D-24 (VAT settlement). Where this document conflicts with [Blocker Proposals](/docs/development/blocker-proposals) or the [Decision Register](/docs/development/decision-register), those pages win. This document has not yet been rewritten to match.
 
 CUNILAB ECOSYSTEM · CONSOLIDATED MASTER ENGINEERING BLUEPRINT 
 
@@ -194,7 +194,7 @@ January to post an audit adjustment assigns a new ledger_seq without altering pr
 
 alter closed history. 
 
-   - Tax rates, PKP status, and SAK frameworks use non-overlapping effective-dated rows ( effective_from .. effective_to ). PKP registration stores the exact SPPKP effective date and first collection masa separately under D-17. VAT settlement uses the open-item records, evidence and versioned source assignments in P-03.
+   - Tax rates, PKP status, and SAK frameworks use non-overlapping effective-dated rows ( effective_from .. effective_to ). 
 
    - Mutable drafts and master records carry row_version INTEGER NOT NULL DEFAULT 1 ; updates check WHERE id = ?1 AND row_version = ?2 to return 409 Conflict instead of silently overwriting concurrent edits. 
 
