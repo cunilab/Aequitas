@@ -1,0 +1,93 @@
+---
+title: Match the bank statement
+description: Compare the statement with posted cash, review CSV or manual rows, and account for timing differences without posting from the worksheet.
+---
+
+Use **Bank** → **Rekonsiliasi** (Reconciliation) to explain the difference between a statement closing balance and the posted balance of the same cash account. Do this before closing the month. The worksheet records matches and timing differences. Accounting entries are posted through their own workflows.
+
+## Before you start [#before-you-start]
+
+Select the right company, bank account and cutoff date. Obtain the original statement and check the posted ledger through the same date. The demo uses PT Nusantara Solusi Persada, BCA Giro and 31 December 2026. A **Penyusun** (Preparer) enters or uploads and reviews statement rows. An **Auditor** can read the worksheet. A **Peninjau** (Reviewer) posts any separately drafted accounting entry under normal journal controls.
+
+## Steps [#steps]
+
+1. Open **Bank** at `/bank`, on **Rekonsiliasi**. Compare **Saldo menurut rekening koran** (Balance per bank statement) with **Saldo Kas di buku besar** (Cash balance in the ledger). Open a linked number in **Dicocokkan** (Matched) to check the posted cash line. A **Belum di bank** (Not yet on the statement) item is book-side activity still outstanding at the statement cutoff.
+
+   ![Reconciliation showing Rp 12.584.000 per bank, a Rp 396.000 payment in transit, and Rp 12.188.000 in the ledger](/guide/g2/g2-bank-workbook.webp)
+2. To enter a missing statement row by hand, choose **Catat manual** (Enter manually) at `/bank/catat`. For the separate bank-fee example, enter 31 December 2026, **Uang keluar** (Money out), `BIAYA ADM`, and Rp 50.000. Select **Tambah ke kertas kerja** (Add to worksheet). Check for an existing statement row before adding one.
+
+   ![Manual statement row for Rp 50.000 in outgoing bank fees](/guide/g2/g2-bank-manual.webp)
+3. For a file, open **Unggah CSV** (Upload CSV) at `/bank/unggah`. Export the statement as CSV from your bank and arrange its columns using the format under **Pilih file CSV mutasi rekening** (Choose statement CSV). Use the sample shown by **Gunakan contoh mutasi-bca-desember-2026.csv** (Use the December BCA sample) as a template reference. This preview opens a sample inline. To prepare your own file, use the header and example from the table below.
+
+   ![CSV chooser with the displayed columns, file limit and sample action](/guide/g2/g2-bank-csv-source.webp)
+4. In **2. Tinjau baris** (Review rows), open the suggested journal and compare the company, bank account, signed amount and date. Enter or confirm a match only after you can trace both sides to the same transaction. Correct invalid source rows and use **Ganti file** (Change file) to preview the corrected file. **Simpan ke kertas kerja** (Save to worksheet) accepts readable rows and skips invalid ones. If you return with corrections, check what was already saved to avoid duplicate worksheet rows. The demo shows fixed sample rows for any selected file, and uses toasts to simulate saving.
+
+   ![CSV preview with matched rows, a draft-only fee and the invalid date row](/guide/g2/g2-bank-csv.webp)
+5. Review all remaining differences. If a posted payment clears after the cutoff, keep it as a timing item until the next statement. If the bank shows a real fee or interest that is absent from the books, look for an existing draft before preparing a journal. Hand off that draft for review and posting. Check the ledger and match again after it posts.
+
+## Form fields [#form-fields]
+
+| Field | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Pilih file CSV mutasi rekening** | File containing statement rows | Yes for upload | CSV. The screen displays a 5 MB limit. The preview does not validate file size or parse the selected bytes. | `mutasi-bca-desember-2026.csv` |
+| CSV columns `tanggal,uraian,jumlah` | Date, bank narrative, and signed amount | Yes on each accepted row | Valid date in DD/MM/YYYY, bank text, signed whole Rupiah with no thousands separators. Outflow is negative. | `31/12/2026,BIAYA ADM,-50000` |
+| **Tanggal** (Date) | Date of the statement row | Yes for manual entry | Valid calendar date from the statement. | 31 December 2026 |
+| **Arah** (Direction) | Whether cash entered or left the bank | Yes for manual entry | Choose **Uang masuk** (Money in) or **Uang keluar**. | **Uang keluar** |
+| **Uraian bank** (Bank narrative) | Wording carried on the statement | Use when provided | Short text from the statement. | `BIAYA ADM` |
+| **Jumlah (Rp)** (Amount) | Size of the cash movement | Yes for manual entry | Positive whole Rupiah for the amount. **Arah** supplies the sign. | Rp 50.000 |
+| Match selection | Links a statement row to the corresponding cash line | For a verified match | Same company, same bank account, plausible date and matching amount and direction. The prototype shows suggestions and pre-matched links, with no interactive match editor. | Match the Rp 396.000 payment to JE-2026-1206 once it clears. |
+
+Use these two lines as the CSV layout reference.
+
+```csv
+tanggal,uraian,jumlah
+31/12/2026,BIAYA ADM,-50000
+```
+
+## What happens in the books [#books]
+
+The posted VAT payment is still outstanding at the bank cutoff. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 payment in transit = **Saldo bank disesuaikan** (Adjusted bank balance) Rp 12.188.000. That equals the ledger balance of Rp 12.188.000. The difference is Rp 0. This payment is already in the journal and requires no second posting when the bank shows it.
+
+In the separate fee scenario, **Hanya draf** identifies the existing Rp 50.000 draft JE-2026-1208-DRF. Review it before posting. If no draft or posted entry exists for a confirmed fee, create a general journal. A worksheet row or match adds Rp 0 to the ledger.
+
+| If the confirmed fee is missing from the posted books | Debit | Credit |
+| --- | ---: | ---: |
+| 5-1030 **Beban administrasi bank** (Bank fees) | Rp 50.000 | Rp 0 |
+| 1-1010 **Kas** (Cash) | Rp 0 | Rp 50.000 |
+| Total | Rp 50.000 | Rp 50.000 |
+
+The posted fee lowers cash and profit by Rp 50.000. Use the actual statement and cutoff for the updated reconciliation. The CSV example includes the fee separately from the fixed worksheet example.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Bank statement reconciliation and separate bookkeeping
+  S["Bank statement rows"] --> W["Review in the reconciliation worksheet"]
+  L["Posted cash lines"] --> W
+  W --> M["Match the verified transaction"]
+  W --> T["Carry an outstanding item to the next statement"]
+  W --> G["Review or draft a missing book entry separately"]
+  G --> P["Reviewer posts the journal"]
+  P --> L
+```
+
+- **Cocok** (Match) in **Usulan** (Suggestion) shows a candidate journal in the upload preview. Review it before accepting. A number under **Dicocokkan** on the worksheet opens the posted journal for a matched row.
+- **Hanya draf** (Draft only) indicates a candidate that has no posted cash line yet.
+- **Belum di bank** means the company posted it but the bank has not included it through the selected cutoff.
+- **Tidak terbaca** (Unreadable) marks an invalid row. It will be skipped if other rows are saved.
+
+## Common errors [#errors]
+
+- **Tanggal tidak valid (32/12/2026). Perbaiki di file lalu unggah ulang.** Use the correct date from the original statement and save the file again in the displayed layout. The preview also flags the count of unreadable rows. The fixed demo sample always shows its bad row.
+- **Auditor hanya dapat membaca.** Ask a **Penyusun** with access to the same company to add or import rows.
+
+  ![Manual bank worksheet form with the add action disabled for an Auditor](/guide/g2/g2-bank-auditor.webp)
+- Bank and ledger still differ. Verify the account and cutoffs, look for cleared items missing from one side, and check for duplicated rows and drafts. Do not treat a draft as a match to posted cash.
+- If the sample appears after choosing your file, you are viewing the prototype's fixed preview. Confirm actual imported rows before relying on a worksheet.
+
+## Related pages [#related]
+
+- [Buku Besar in the glossary](/docs/user-guide/glossary#b) and [Kas in the glossary](/docs/user-guide/glossary#k).
+- [How the numbers work · VAT settlement](/docs/user-guide/how-the-numbers-work#vat-settlement) and [Period close](/docs/user-guide/how-the-numbers-work#period-close-and-reopen).
+- [Trace posted cash](/docs/user-guide/ledger-and-trial-balance), [Draft a missing journal](/docs/user-guide/journals), and [Lock or reopen a period](/docs/user-guide/period-close-and-audit).

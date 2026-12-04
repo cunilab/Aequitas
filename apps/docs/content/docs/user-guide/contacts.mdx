@@ -1,0 +1,99 @@
+---
+title: Set up customers and suppliers
+description: Record a contact's identity and trace its invoices, bills, payments, and outstanding balances.
+---
+
+Use **Kontak** (Contacts) before you issue a sales invoice, enter a supplier bill, or allocate a payment. One party can buy from you and sell to you. Keep one contact for that party in each company and assign both roles if appropriate.
+
+## Before you start [#before-you-start]
+
+Confirm the active company. In the examples it is PT Nusantara Solusi Persada. A **Penyusun** (Preparer) manages contacts. An **Auditor** can read them. Have the party's registered name, tax ID, and supporting documents at hand. Ask the contact for the business location identifier if it applies to the transaction. Search first to see whether the party already exists.
+
+## Steps [#steps]
+
+1. Open **Kontak** at `/kontak`. Enter a name or identifier in **Cari nama, NPWP atau NIK** (Search by name, NPWP or NIK). Select **Pemasok** (Suppliers) to find CV Sumber Makmur. Use **Pelanggan** (Customers) to find PT Cahaya Abadi Teknik. **Piutang (Rp)** (Receivables) shows what a customer owes you and **Utang (Rp)** (Payables) what you owe a supplier.
+
+   ![Supplier filter showing CV Sumber Makmur and its Rp 6.660.000 payable](/guide/g2/g2-contacts-suppliers.webp)
+2. Select **Tambah kontak** (Add contact) to open **Kontak baru** (New contact). Enter the registered identity, choose the contact type and tax status, and copy its applicable identifier. The example shows the existing demo party PT Cahaya Abadi Teknik. Use its existing record if you find it in the list. Choose **Simpan kontak** (Save contact) when adding a new party.
+
+   ![New contact form filled with the demo company's PKP customer identity](/guide/g2/g2-contacts-new.webp)
+3. Open a saved name. In **Faktur penjualan** (Sales invoices), open INV-2026-0001 for PT Cahaya Abadi Teknik. In **Tagihan pembelian** (Purchase bills), open BILL-2026-0001 for CV Sumber Makmur. In **Pembayaran** (Payments), open PAY-2026-0002 for PT Cahaya Abadi Teknik and check its **Draf** (Draft) status. The tabs show related documents and can be empty when the party has no documents of that kind.
+
+   ![Sales invoices tab for PT Cahaya Abadi Teknik](/guide/g2/g2-contacts-sales.webp)
+
+   ![Purchase bills tab for CV Sumber Makmur](/guide/g2/g2-contacts-bills.webp)
+
+   ![Payments tab for PT Cahaya Abadi Teknik with its draft receipt](/guide/g2/g2-contacts-payments.webp)
+4. Choose **Ubah** (Edit) to open **Ubah kontak** (Edit contact). For **Bukan PKP** (Not VAT registered) individual buyers who use NIK, the ID choice exposes **NIK**, as on the Toko Sari Rejeki demo. Check the details and choose **Simpan perubahan** (Save changes). Posted journals and frozen tax documents keep their historical identity information. The prototype simulates saving with a toast.
+
+   ![Edit form for the Toko Sari Rejeki demo contact with NIK selected](/guide/g2/g2-contacts-edit.webp)
+
+## Form fields [#form-fields]
+
+| Field | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Cari nama, NPWP atau NIK** | Search by name, taxpayer ID or population ID | No | Text. The preview searches the displayed identity text. Try the recorded spacing or the name. | Cahaya |
+| **Saring jenis kontak** (Filter by contact type) | Limits the list | No | **Semua** (All), **Pelanggan**, or **Pemasok**. A dual-role contact appears under both roles. | **Pemasok** |
+| **Nama lengkap sesuai NPWP** (Registered full name) | Legal name for the party | Yes | Nonblank text after trimming. Blank gives **Nama wajib diisi.** | PT Cahaya Abadi Teknik |
+| **Jenis kontak** (Contact type) | Party's business roles | Yes | One choice, **Pelanggan**, **Pemasok**, or **Pelanggan dan pemasok** (Customer and supplier). | **Pelanggan dan pemasok** |
+| **Status PKP** (VAT registration status) | Recorded status from the party's evidence | Yes | **Pengusaha Kena Pajak (PKP)** (VAT-registered business) requires the NPWP option. Choose **Bukan PKP** when applicable. | **Pengusaha Kena Pajak (PKP)** |
+| **Nomor identitas pajak** (Tax identity number) | Selects the type of ID to enter | Yes | **NPWP 16 digit** (16-digit taxpayer ID) or **NIK (orang pribadi)** (Population ID for an individual). Use NIK for an applicable individual non-PKP buyer. | **NPWP 16 digit** |
+| **NPWP** | Taxpayer identity | When NPWP is selected | Exactly 16 digits, ignoring display spaces. The preview counts digits and shows the count if it differs. Copy the evidence. | `0712 3456 7890 1234` |
+| **NIK** | Individual's population identity | When NIK is selected | Exactly 16 digits, ignoring display spaces. Check the original ID. | `0000 0000 0000 0001` (fictional) |
+| **NITKU** | Identifies the taxpayer's business location | When applicable to an NPWP contact | Copy the supplied text and preserve leading zeros. The preview has no format check. | `0712345678901234000000` |
+| **Alamat sesuai NPWP** (Registered address) | Address for the contact's records | When available | Multiline text from the evidence. | Jl. Industri Raya No. 12, Cikarang, Bekasi |
+| **Email penagihan** (Billing email) | Address for invoices or billing correspondence | No | A valid email if supplied. The preview has no custom email error. | `billing@example.com` |
+| **Faktur penjualan**, **Tagihan pembelian**, **Pembayaran** | Switches the document list on contact detail | No | Select one tab. Opening a document leaves its accounting status unchanged. | **Pembayaran** |
+
+## What happens in the books [#books]
+
+Adding or editing a contact posts Rp 0. In the demo, PT Cahaya Abadi Teknik's Rp 12.000.000 sale and Rp 1.320.000 output VAT give a receivable of Rp 13.320.000. The receipt is still a draft, so Rp 13.320.000 − Rp 0 posted allocation = Rp 13.320.000 outstanding.
+
+| Document and account | Debit | Credit |
+| --- | ---: | ---: |
+| INV-2026-0001 · **Piutang usaha** (Trade receivables), PT Cahaya Abadi Teknik | Rp 13.320.000 | Rp 0 |
+| INV-2026-0001 · **Pendapatan** (Revenue) | Rp 0 | Rp 12.000.000 |
+| INV-2026-0001 · **Utang PPN keluaran** (Output VAT payable) | Rp 0 | Rp 1.320.000 |
+| Sales total | Rp 13.320.000 | Rp 13.320.000 |
+| BILL-2026-0001 · **Persediaan** (Inventory) | Rp 6.000.000 | Rp 0 |
+| BILL-2026-0001 · **PPN masukan ditangguhkan** (Held input VAT) | Rp 660.000 | Rp 0 |
+| BILL-2026-0001 · **Utang usaha** (Trade payables), CV Sumber Makmur | Rp 0 | Rp 6.660.000 |
+| Bill total | Rp 6.660.000 | Rp 6.660.000 |
+
+CV Sumber Makmur has Rp 6.660.000 outstanding from Rp 6.000.000 plus Rp 660.000 VAT. The bill lines above apply the approved workflow at initial posting. They hold input VAT until the credit is separately approved. The demo's linked journal places the VAT directly in **PPN masukan** (Input VAT). A reviewed transfer to that account leaves the supplier payable unchanged.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart LR
+  accTitle: How documents and payments affect a contact balance
+  C["Contact"] --> S["Sales invoices or purchase bills"]
+  S --> P["Posted payment allocations"]
+  S --> B["Outstanding balance"]
+  P --> B
+```
+
+- **Pelanggan**, **Pemasok** and **Pelanggan & pemasok** (Customer and supplier, in the list and detail) identify where the party can be used.
+- **PKP** and **Bukan PKP** describe the contact's recorded VAT registration. Input VAT credit still needs eligible use, supporting evidence and an approved credit decision.
+- **Draf** in a document tab means the document or payment has yet to post. **Diposting** (Posted) means a journal entered the ledger. Review the payment allocation to see how much it settled.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+If the party cannot substantiate the identifier or location to put on a tax document, or the purchase's eligibility for input VAT credit is unclear, confirm which evidence the transaction requires before recording the tax decision.
+</Callout>
+
+## Common errors [#errors]
+
+- **Tidak ada kontak yang cocok** (No matching contacts). Use **Hapus filter** (Clear filters), shorten the search, and check the active company before creating another record.
+
+  ![Empty contact search with the clear filter action](/guide/g2/g2-contacts-empty.webp)
+- **NPWP harus 16 digit. Sekarang 15 digit.** Compare with the registration evidence and restore the missing digit. If **NIK** shows a similar error, check the individual's identity document. If **Nama wajib diisi.** appears, enter the registered name.
+
+  ![NPWP validation showing a 15-digit value where 16 digits are required](/guide/g2/g2-contacts-invalid.webp)
+- **Kontak PKP harus memakai NPWP, bukan NIK.** If the party's evidence confirms PKP status, choose **NPWP 16 digit** and copy that identifier.
+- The add or edit action is missing. Check the company and ask a **Penyusun** to update the contact. A read-only member can follow the linked documents.
+
+## Related pages [#related]
+
+- [NPWP, NIK and NITKU in the glossary](/docs/user-guide/glossary#n).
+- [How the numbers work · Input VAT credit window](/docs/user-guide/how-the-numbers-work#input-vat-credit-window).
+- [Draft a sales invoice](/docs/user-guide/create-sales-invoice), [Record a purchase bill](/docs/user-guide/purchase-bills), and [Trace payments](/docs/user-guide/payment-history).

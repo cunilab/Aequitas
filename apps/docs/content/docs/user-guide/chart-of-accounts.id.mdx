@@ -1,0 +1,73 @@
+---
+title: Membaca dan mengelola bagan akun
+description: Temukan kode akun, baca status dan saldonya, serta pahami dampak penonaktifan akun.
+---
+
+Buka **Pengaturan** → **Bagan akun** saat perlu menentukan kode untuk jurnal, memeriksa akun yang masuk ke laporan, atau menghentikan posting baru ke akun yang sudah tidak dipakai. Semua pelanggan dan pemasok memakai bagan akun yang sama. Saldo masing-masing pihak berasal dari dokumen dan pembayaran yang ditautkan.
+
+## Sebelum mulai [#before-you-start]
+
+Pastikan perusahaan yang aktif adalah PT Nusantara Solusi Persada saat mengikuti contoh. Kode dan saldo akun berlaku untuk perusahaan tersebut. Anggota yang memiliki akses ke buku dapat membacanya, termasuk **Auditor** dengan akses baca saja. **Admin** mengelola bagan akun. Pengganti peran pada tangkapan layar hanya tersedia dalam demo.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Bagan akun** di `/pengaturan/akun`. Tabel membagi akun menjadi **Aset**, **Liabilitas**, **Ekuitas**, **Pendapatan**, dan **Beban**. Cocokkan **Kode** dan **Nama akun** untuk mengenali akun yang akan dipakai. **Kelompok** menunjukkan tempat akun tersebut dikelompokkan. **Saldo (Rp)** berasal dari baris jurnal yang sudah diposting.
+
+   ![Bagan akun menurut jenis dengan tombol Tambah akun yang aktif untuk Admin](/guide/g2/g2-accounts-admin.webp)
+2. Di bagian **Beban**, bandingkan **Beban administrasi bank** berkode 5-1030 dan berstatus **Aktif** dengan **Beban lain-lain** berkode 5-1090 dan berstatus **Nonaktif**. Gunakan 5-1030 untuk biaya bank. Akun tersebut dapat dipakai pada baris jurnal dan berada di kelompok **Beban usaha**.
+
+   ![Baris akun beban yang memperlihatkan akun biaya administrasi bank aktif dan beban lain-lain nonaktif](/guide/g2/g2-accounts-status.webp)
+3. Sebelum Admin membuat akun, periksa apakah sudah ada akun dengan fungsi yang sama, lalu tentukan jenis dan kelompok induknya. Sebelum menonaktifkan akun, tentukan akun pengganti untuk transaksi berikutnya dan tinjau draf yang masih memakai kode lama. Tombol **Tambah akun** di prototipe menampilkan pesan singkat. Formulir akun dan tombol penonaktifan belum tersedia di prototipe.
+
+   ![Tampilan Auditor dengan tombol Tambah akun nonaktif dan keterangan akses baca saja](/guide/g2/g2-accounts-auditor.webp)
+
+## Isian formulir [#form-fields]
+
+Kolom pada tabel hanya bisa dibaca dan tidak ada penyaring. Berikut informasi yang diperlukan Admin untuk pengaturan akun sesuai aturan yang disetujui.
+
+| Informasi akun | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| Kode | Rujukan tetap dalam perusahaan | Ya | Teks unik di perusahaan ini. Periksa apakah kode sudah dipakai. | 5-1030 |
+| Nama dalam bahasa Indonesia | Nama yang muncul di pembukuan | Ya | Teks bahasa Indonesia yang tidak kosong dan menjelaskan fungsi akun. | Beban administrasi bank |
+| Jenis | Klasifikasi utama untuk laporan | Ya | Pilih salah satu dari lima jenis di tabel. | Beban |
+| Induk | Kelompok tempat akun berada | Jika berlaku | Gunakan kelompok dari bagan perusahaan yang aktif. | Beban usaha |
+| Penanda kelompok | Menandai judul yang menaungi akun di bawahnya | Ya | Aktif untuk kelompok, tidak aktif untuk akun yang menerima posting. | Tidak aktif untuk 5-1030 |
+| Penanda aktif | Menentukan apakah akun dapat menerima posting baru | Ya | Aktif atau nonaktif. Posting memerlukan akun aktif yang dapat dipilih untuk baris jurnal. | Aktif untuk 5-1030 |
+
+## Dampak pada pembukuan [#books]
+
+Menambah atau menonaktifkan akun mengubah pengaturan, dengan dampak Rp 0 pada buku besar. Jika Peninjau memposting contoh biaya bank Rp 150.000, beban naik dan saldo rekening bank turun.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| 5-1030 **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| 1-1010 **Kas** | Rp 0 | Rp 150.000 |
+| Jumlah | Rp 150.000 | Rp 150.000 |
+
+Jika Admin kemudian menonaktifkan 5-1030, baris Rp 150.000 yang sudah diposting tetap ada di buku besar bersama rincian akun saat posting. Akun nonaktif 5-1090 pada gambar bersaldo nol dalam demo. Akun nonaktif bisa memiliki saldo dari transaksi lama.
+
+## Status [#statuses]
+
+```mermaid
+flowchart LR
+  accTitle: Alur dari kelompok akun sampai saldo buku besar
+  G["Kelompok"] --> A["Akun yang menerima posting"]
+  A --> J["Baris jurnal yang diposting"]
+  J --> L["Saldo buku besar"]
+```
+
+- **Aktif** membuka posting baru jika akun tersebut menerima baris jurnal. Kelompok berfungsi untuk menata akun dan tidak menerima baris jurnal langsung.
+- **Nonaktif** menolak posting baru ke akun tersebut. Baris lama beserta salinan informasi akunnya tetap dapat dibaca.
+
+## Kendala umum [#errors]
+
+- **Auditor hanya dapat membaca.** Minta **Admin** perusahaan melakukan perubahan akun.
+- **Hanya Admin yang dapat melakukan ini.** Periksa perusahaan yang aktif dan keanggotaan dengan peran Admin. Peran orang yang sama bisa berbeda di perusahaan lain.
+- Pilihan pada formulir jurnal bertanda **(nonaktif)** tidak bisa dipilih. Cocokkan kode dengan bukti transaksi dan gunakan akun aktif yang sesuai. Jika draf lama memakai kode nonaktif, tinjau dan perbarui draf sebelum meminta posting.
+- **Prototipe: data tidak disimpan** dengan pesan **Formulir akun baru akan dibuka.** menandai simulasi. Tabel akun tetap menampilkan data demo.
+
+## Halaman terkait [#related]
+
+- [Akun dan Bagan akun di glosarium](/docs/id/user-guide/glossary#b).
+- [Cara angka dihitung · Pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry).
+- [Membuat dan mengoreksi jurnal](/docs/id/user-guide/journals), [Memeriksa buku besar dan neraca saldo](/docs/id/user-guide/ledger-and-trial-balance), dan [Mengatur peran](/docs/id/user-guide/users-and-roles).
