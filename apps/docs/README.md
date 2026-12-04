@@ -20,3 +20,7 @@ pnpm --filter @aequitas/docs exec node scripts/capture-guide-shots.mjs
 ```
 
 Set `GUIDE_BASE_URL` for a different prototype URL. Pass screenshot names after the script to capture a subset, for example `node scripts/capture-guide-shots.mjs sign-in dashboard` from `apps/docs`. Add entries to `scripts/guide-shots.json` with a unique filename stem, a route and an exact visible heading. Set `mobile` to also capture at 390×900. Desktop captures are 1440×900. The script writes compressed WebP images to `public/guide/`. In MDX, link to them under `/docs/guide/`.
+
+The group lists are `scripts/guide-shots.g1.json`, `scripts/guide-shots.g2.json`, `scripts/guide-shots.g3.json`, and `scripts/guide-shots.g4.json`.
+Interactive states (dialogs, errors, and role switches) were captured with temporary per-group scripts and are not reproduced by the shared script.
+For the static routes, run `pnpm --filter @aequitas/docs exec node scripts/capture-guide-shots.mjs` from the repository root. The shared script reads `scripts/guide-shots.json`.
