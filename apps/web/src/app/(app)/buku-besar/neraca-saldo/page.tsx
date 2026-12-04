@@ -1,0 +1,58 @@
+'use client';
+
+import Link from 'next/link';
+import { CheckCircle2 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { trialBalance } from '@/lib/demo-data';
+import { num, rp } from '@/lib/format';
+import { ledgerNav } from '../nav';
+
+const tb = trialBalance();
+
+export default function TrialBalancePage() {
+  return (
+    <>
+      <PageHeader title="Buku Besar" description="Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan." />
+      <SubNav items={ledgerNav} />
+      <NoDataYet>
+        <div className="rounded-lg border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-28 pl-5">Kode</TableHead>
+                <TableHead>Akun</TableHead>
+                <TableHead className="w-48 text-right">Debit (Rp)</TableHead>
+                <TableHead className="w-48 pr-5 text-right">Kredit (Rp)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {tb.rows.map((r) => (
+                <TableRow key={r.account.code}>
+                  <TableCell className="num pl-5 text-muted-foreground">{r.account.code}</TableCell>
+                  <TableCell>
+                    <Link href={`/buku-besar?akun=${r.account.code}`} className="hover:underline">{r.account.name}</Link>
+                  </TableCell>
+                  <TableCell className="num text-right">{r.debit ? num(r.debit) : ''}</TableCell>
+                  <TableCell className="num pr-5 text-right">{r.credit ? num(r.credit) : ''}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell className="pl-5" />
+                <TableCell className="font-medium">Jumlah</TableCell>
+                <TableCell className="num text-right font-semibold">{num(tb.debit)}</TableCell>
+                <TableCell className="num pr-5 text-right font-semibold">{num(tb.credit)}</TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+          <p className="flex items-center gap-2 border-t bg-accent px-5 py-3 text-sm text-accent-foreground" role="status">
+            <CheckCircle2 className="size-4" aria-hidden />
+            Debit {rp(tb.debit)} sama dengan kredit {rp(tb.credit)}. PPN keluaran dan PPN masukan sudah disetor sehingga bersaldo nol.
+          </p>
+        </div>
+      </NoDataYet>
+    </>
+  );
+}
