@@ -1,0 +1,99 @@
+---
+title: Menyiapkan pelanggan dan pemasok
+description: Catat identitas kontak dan telusuri faktur, tagihan, pembayaran, serta saldo yang masih terbuka.
+---
+
+Gunakan **Kontak** sebelum membuat faktur penjualan, mencatat tagihan pemasok, atau mengalokasikan pembayaran. Satu pihak bisa membeli dari perusahaan Anda sekaligus memasok barang atau jasa. Buat satu kontak untuk pihak tersebut di setiap perusahaan dan pilih kedua peran jika sesuai.
+
+## Sebelum mulai [#before-you-start]
+
+Periksa perusahaan yang aktif. Contoh memakai PT Nusantara Solusi Persada. **Penyusun** mengelola kontak dan **Auditor** bisa membacanya. Siapkan nama terdaftar, nomor identitas pajak, dan dokumen pendukung. Jika identitas tempat kegiatan usaha diperlukan untuk transaksi, mintalah kepada kontak yang bersangkutan. Cari dulu untuk memastikan kontak belum tercatat.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Kontak** di `/kontak`. Ketik nama atau nomor identitas pada **Cari nama, NPWP atau NIK**. Pilih **Pemasok** untuk menemukan CV Sumber Makmur. Pilih **Pelanggan** untuk menemukan PT Cahaya Abadi Teknik. Kolom **Piutang (Rp)** menunjukkan jumlah yang masih harus dibayar pelanggan kepada Anda. Kolom **Utang (Rp)** menunjukkan jumlah yang masih harus Anda bayar kepada pemasok.
+
+   ![Saringan pemasok memperlihatkan CV Sumber Makmur dengan utang Rp 6.660.000](/guide/g2/g2-contacts-suppliers.webp)
+2. Pilih **Tambah kontak** untuk membuka **Kontak baru**. Isi identitas terdaftar, pilih jenis kontak dan status PKP, lalu salin nomor identitas yang sesuai. Contoh memakai PT Cahaya Abadi Teknik, kontak yang sudah tersedia di demo. Jika menemukan nama yang sama dalam daftar, buka kontak tersebut. Pilih **Simpan kontak** saat menambahkan pihak baru.
+
+   ![Formulir kontak baru berisi identitas pelanggan PKP dari data demo](/guide/g2/g2-contacts-new.webp)
+3. Buka nama yang sudah tersimpan. Pada **Faktur penjualan**, buka INV-2026-0001 untuk PT Cahaya Abadi Teknik. Pada **Tagihan pembelian**, buka BILL-2026-0001 untuk CV Sumber Makmur. Pada **Pembayaran**, buka PAY-2026-0002 untuk PT Cahaya Abadi Teknik dan periksa status **Draf**. Tab bisa kosong jika belum ada dokumen dengan jenis tersebut.
+
+   ![Tab Faktur penjualan untuk PT Cahaya Abadi Teknik](/guide/g2/g2-contacts-sales.webp)
+
+   ![Tab Tagihan pembelian untuk CV Sumber Makmur](/guide/g2/g2-contacts-bills.webp)
+
+   ![Tab Pembayaran untuk PT Cahaya Abadi Teknik dengan penerimaan yang masih berupa draf](/guide/g2/g2-contacts-payments.webp)
+4. Pilih **Ubah** untuk membuka **Ubah kontak**. Untuk pembeli orang pribadi berstatus **Bukan PKP** yang memakai NIK, pilihan identitas menampilkan isian **NIK**, seperti pada kontak demo Toko Sari Rejeki. Periksa data lalu pilih **Simpan perubahan**. Jurnal yang sudah diposting dan dokumen pajak yang sudah dibakukan menyimpan data identitas pada saat pencatatan. Prototipe menampilkan pesan singkat sebagai simulasi penyimpanan.
+
+   ![Formulir ubah kontak demo Toko Sari Rejeki dengan pilihan NIK](/guide/g2/g2-contacts-edit.webp)
+
+## Isian formulir [#form-fields]
+
+| Isian | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Cari nama, NPWP atau NIK** | Mencari nama atau nomor identitas | Tidak | Teks. Prototipe mencari teks identitas seperti yang ditampilkan. Gunakan spasi yang sama atau cari dengan nama. | Cahaya |
+| **Saring jenis kontak** | Membatasi hasil daftar | Tidak | **Semua**, **Pelanggan**, atau **Pemasok**. Kontak berperan ganda muncul pada kedua saringan. | **Pemasok** |
+| **Nama lengkap sesuai NPWP** | Nama resmi pihak terkait | Ya | Isi teks yang tidak kosong setelah spasi di awal dan akhir diabaikan. Jika kosong, muncul **Nama wajib diisi.** | PT Cahaya Abadi Teknik |
+| **Jenis kontak** | Peran pihak dalam transaksi | Ya | Pilih **Pelanggan**, **Pemasok**, atau **Pelanggan dan pemasok**. | **Pelanggan dan pemasok** |
+| **Status PKP** | Status pengukuhan sesuai bukti | Ya | **Pengusaha Kena Pajak (PKP)** wajib memakai NPWP. Pilih **Bukan PKP** jika sesuai dengan bukti. | **Pengusaha Kena Pajak (PKP)** |
+| **Nomor identitas pajak** | Menentukan jenis identitas yang dimasukkan | Ya | **NPWP 16 digit** atau **NIK (orang pribadi)**. Gunakan NIK untuk pembeli orang pribadi bukan PKP yang memang memakai NIK. | **NPWP 16 digit** |
+| **NPWP** | Nomor identitas wajib pajak | Jika memilih NPWP | Tepat 16 digit dengan mengabaikan spasi tampilan. Prototipe menghitung digit dan menunjukkan jumlahnya jika berbeda. Salin dari bukti. | `0712 3456 7890 1234` |
+| **NIK** | Nomor identitas penduduk | Jika memilih NIK | Tepat 16 digit dengan mengabaikan spasi tampilan. Cocokkan dengan dokumen identitas. | `0000 0000 0000 0001` (fiktif) |
+| **NITKU** | Identitas tempat kegiatan usaha wajib pajak | Jika berlaku untuk kontak ber-NPWP | Salin teks yang diberikan dan pertahankan angka nol di depan. Prototipe belum memeriksa formatnya. | `0712345678901234000000` |
+| **Alamat sesuai NPWP** | Alamat terdaftar untuk pencatatan | Jika tersedia | Teks beberapa baris sesuai bukti. | Jl. Industri Raya No. 12, Cikarang, Bekasi |
+| **Email penagihan** | Alamat pengiriman faktur atau pesan penagihan | Tidak | Gunakan alamat email yang valid jika diisi. Prototipe tidak menampilkan galat email khusus. | `billing@example.com` |
+| **Faktur penjualan**, **Tagihan pembelian**, **Pembayaran** | Mengganti daftar dokumen pada rincian kontak | Tidak | Pilih satu tab. Membuka dokumen tidak mengubah status pembukuannya. | **Pembayaran** |
+
+## Dampak pada pembukuan [#books]
+
+Menambah atau mengubah kontak berdampak Rp 0 pada buku besar. Pada demo, penjualan Rp 12.000.000 dan PPN keluaran Rp 1.320.000 kepada PT Cahaya Abadi Teknik menghasilkan piutang Rp 13.320.000. Penerimaannya masih draf, sehingga Rp 13.320.000 − Rp 0 alokasi yang sudah diposting = Rp 13.320.000 piutang terbuka.
+
+| Dokumen dan akun | Debit | Kredit |
+| --- | ---: | ---: |
+| INV-2026-0001 · **Piutang usaha**, PT Cahaya Abadi Teknik | Rp 13.320.000 | Rp 0 |
+| INV-2026-0001 · **Pendapatan** | Rp 0 | Rp 12.000.000 |
+| INV-2026-0001 · **Utang PPN keluaran** | Rp 0 | Rp 1.320.000 |
+| Jumlah penjualan | Rp 13.320.000 | Rp 13.320.000 |
+| BILL-2026-0001 · **Persediaan** | Rp 6.000.000 | Rp 0 |
+| BILL-2026-0001 · **PPN masukan ditangguhkan** | Rp 660.000 | Rp 0 |
+| BILL-2026-0001 · **Utang usaha**, CV Sumber Makmur | Rp 0 | Rp 6.660.000 |
+| Jumlah tagihan | Rp 6.660.000 | Rp 6.660.000 |
+
+Utang terbuka kepada CV Sumber Makmur sebesar Rp 6.660.000 berasal dari Rp 6.000.000 ditambah PPN Rp 660.000. Baris tagihan di atas mengikuti aturan saat posting awal. PPN masukan ditampung di akun sementara sampai pengkreditan disetujui secara terpisah. Jurnal terkait pada demo mencatat PPN langsung ke **PPN masukan**. Pemindahan ke akun itu setelah ditinjau tidak mengubah utang kepada pemasok.
+
+## Status [#statuses]
+
+```mermaid
+flowchart LR
+  accTitle: Pengaruh dokumen dan pembayaran pada saldo kontak
+  C["Kontak"] --> S["Faktur penjualan atau tagihan pembelian"]
+  S --> P["Alokasi pembayaran yang diposting"]
+  S --> B["Saldo belum lunas"]
+  P --> B
+```
+
+- **Pelanggan**, **Pemasok**, dan **Pelanggan & pemasok** pada daftar dan rincian menunjukkan transaksi yang dapat memakai kontak tersebut.
+- **PKP** dan **Bukan PKP** menunjukkan status pengukuhan yang dicatat. Pengkreditan PPN masukan tetap memerlukan penggunaan yang memenuhi syarat, bukti pendukung, dan persetujuan pengkreditan.
+- **Draf** pada tab dokumen berarti dokumen atau pembayaran belum diposting. **Diposting** berarti jurnal sudah masuk ke buku besar. Periksa alokasi pembayaran untuk melihat jumlah yang sudah diselesaikan.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Jika kontak belum bisa memberikan bukti identitas atau lokasi yang harus dicantumkan pada dokumen pajak, atau kelayakan pengkreditan PPN masukan masih belum jelas, pastikan bukti yang diperlukan untuk transaksi tersebut sebelum mencatat keputusan pajak.
+</Callout>
+
+## Kendala umum [#errors]
+
+- **Tidak ada kontak yang cocok.** Pilih **Hapus filter**, coba kata pencarian yang lebih pendek, dan periksa perusahaan yang aktif sebelum membuat kontak baru.
+
+  ![Pencarian kontak tanpa hasil dengan tombol Hapus filter](/guide/g2/g2-contacts-empty.webp)
+- **NPWP harus 16 digit. Sekarang 15 digit.** Cocokkan dengan bukti pendaftaran dan masukkan digit yang terlewat. Jika muncul galat serupa pada **NIK**, periksa dokumen identitasnya. Jika muncul **Nama wajib diisi.**, isi nama terdaftar.
+
+  ![Validasi NPWP menunjukkan bahwa data berisi 15 digit sementara yang diperlukan 16 digit](/guide/g2/g2-contacts-invalid.webp)
+- **Kontak PKP harus memakai NPWP, bukan NIK.** Jika bukti menunjukkan pihak tersebut berstatus PKP, pilih **NPWP 16 digit** dan salin nomornya.
+- Tombol untuk menambah atau mengubah kontak tidak terlihat. Periksa perusahaan yang aktif dan minta **Penyusun** memperbarui kontak. Anggota dengan akses baca dapat membuka dokumen terkait.
+
+## Halaman terkait [#related]
+
+- [NPWP, NIK, dan NITKU di glosarium](/docs/id/user-guide/glossary#n).
+- [Cara angka dihitung · Batas waktu pengkreditan PPN masukan](/docs/id/user-guide/how-the-numbers-work#input-vat-credit-window).
+- [Membuat draf faktur penjualan](/docs/id/user-guide/create-sales-invoice), [Mencatat tagihan pembelian](/docs/id/user-guide/purchase-bills), dan [Menelusuri pembayaran](/docs/id/user-guide/payment-history).

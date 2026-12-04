@@ -1,0 +1,101 @@
+---
+title: Draft, post, discard, and reverse a journal
+description: Record a manual entry, hand it to a reviewer, and correct it through a linked reversal.
+---
+
+Use **Jurnal umum** (General journal) for entries such as bank fees and corrections. Start invoices, bills and their settlements in **Penjualan** (Sales), **Pembelian** (Purchases), and **Pembayaran** (Payments) so the journal stays linked to the document and its party. For payroll, use the separate **Gaji (PPh 21)** (Payroll) tab where available.
+
+## Before you start [#before-you-start]
+
+Confirm the active company and find evidence for the date, amount, and accounts. The worked example uses PT Nusantara Solusi Persada and 31 December 2026. A **Penyusun** (Preparer) makes or discards their own draft. A different person with **Peninjau** (Reviewer) posts it. When the company has one finance worker, an **Admin** can enable the audited self-approval setting with a reason. The user then needs both roles, and each self-approved post is marked in the audit trail. The demo role switch represents different users.
+
+Check the accounting month. A lock permits drafting and blocks posting into that month. Keep the source date accurate and have the **Penutup Buku** (Closer) resolve the posting period if it is locked.
+
+## Steps [#steps]
+
+1. Open **Jurnal** (Journal) at `/jurnal`. Choose **Draf** (Drafts) or **Diposting** (Posted) or keep **Semua** (All). Search by number, description, or party and click the number. The existing bank fee JE-2026-1208-DRF is a Rp 50.000 draft in the demo. The worked form below uses the separate Rp 150.000 example.
+
+   ![Journal register filtered to drafts, including the existing bank fee](/guide/g2/g2-journals-filter.webp)
+2. Select **Buat jurnal** (Create journal) → **Jurnal umum**. Use **Tanggal** (Date) and **Keterangan** (Description) to record the date and explain the event. In **Baris jurnal** (Journal lines), select 5-1030 **Beban administrasi bank** (Bank fees) and enter debit Rp 150.000. Select 1-1010 **Kas** (Cash) and enter credit Rp 150.000. Use **Tambah baris** (Add row) as needed and check the **Seimbang** (Balanced) message.
+
+   ![General journal with a Rp 150.000 debit and a matching Rp 150.000 credit](/guide/g2/g2-journals-form.webp)
+3. Select **Simpan draf** (Save draft). The draft contributes Rp 0 to the ledger, including when the period is locked. **Batal** (Cancel) leaves the form. The prototype shows a toast for saving and uses fixed entries in the list.
+
+   ![Draft form for locked December with Simpan draf still available](/guide/g2/g2-journals-locked.webp)
+4. The reviewer opens the draft, compares the evidence, account codes, amounts, date and creator, then selects **Posting entri** (Post entry) and confirms **Posting** (Post). The confirmation screenshot uses the draft for PT Lintas Niaga Sejahtera. Once posted, verify the number and **Riwayat** (History). If confirmation is interrupted, reopen the same draft or retry the exact posting with the same data. An exact retry returns the existing committed result. A stale draft needs a fresh review.
+
+   ![Same-creator draft with Posting entri disabled and the reason displayed](/guide/g2/g2-journals-maker.webp)
+
+   ![Posting confirmation explaining that the entry becomes permanent](/guide/g2/g2-journals-post.webp)
+5. When abandoning your own unposted draft, choose **Buang draf** (Discard draft) and confirm. The draft leaves the working list and remains in the audit history. The demo shows the action even where a different user may own the draft. The approved workflow limits discard to the drafter.
+
+   ![Discard draft confirmation with the audit-history explanation](/guide/g2/g2-journals-discard.webp)
+6. For a posted mistake, open the original and choose **Buat entri pembalik** (Create reversing entry). Enter the reason and choose **Buat draf pembalik** (Create reversal draft). The screenshot shows the action on the opening capital entry as a navigation example. For the bank fee, review the swapped lines below and have the reviewer post the linked reversal draft in an authorized open period. For an invoice or bill, first reverse any active linked payments, then reverse the original. Use a new commercial document ID if the voided source needs a replacement.
+
+   ![Posted journal with its lines, history and reversal action](/guide/g2/g2-journals-posted.webp)
+
+   ![Reversal confirmation with an audit reason field](/guide/g2/g2-journals-reverse.webp)
+
+## Form fields [#form-fields]
+
+| Field | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Saring status** (Filter by status) | Restricts the list | No | **Semua**, **Draf**, or **Diposting**. | **Draf** |
+| **Cari jurnal** (Search journals) | Finds number, description or party | No | Text. The search box displays **Cari nomor, keterangan, pihak** (Search number, description, party). | JE-2026-1208-DRF |
+| **Tanggal** | Accounting date | Yes at posting | Valid calendar date in the applicable company period. Posting needs an open month. | 31 December 2026 |
+| **Keterangan** | Explains the transaction and helps trace the evidence | Fill for each entry | Multiline text. The preview supplies a default and does not check the memo. | Biaya administrasi bank Desember |
+| **Akun** (Account), accessible as **Akun baris** with a number | Account used for one row | Yes on each line | Active posting account for the selected company. Commercial receivable and payable lines require the party and the associated document workflow. | 5-1030 and 1-1010 |
+| **Debit (Rp)** and **Kredit (Rp)** (Debit and credit), accessible as **Debit baris** and **Kredit baris** with a number | Two sides of each row | One positive side per line | Whole Rupiah. Leave the other side blank or zero. At least two lines, equal totals. | Row 1 Rp 150.000 debit, row 2 Rp 150.000 credit |
+| **Alasan (dicatat di jejak audit)** (Reason recorded in audit trail) | Why the posted entry needs correction | Yes for reversal | The preview requires at least 5 characters after trimming. Explain the specific error. | Biaya bank tercatat dua kali |
+| Reversal accounting date | Period affected by the new entry | Yes at posting | Use the authorized open accounting date. The demo dialog provides only the reason field. | An authorized date in the next open month |
+
+The approved journal also allows a line memo, party and tax-document link where applicable. The manual prototype form has no controls for those details. Journal detail shows **Tanggal entri** (Entry date), **Pihak** (Party), **NPWP pihak** (Party taxpayer ID), **NITKU**, **Dokumen pajak** (Tax document), **Periode** (Period) and linked reversals as read-only facts.
+
+## What happens in the books [#books]
+
+| Entry | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| Original fee | 5-1030 **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| Original fee | 1-1010 **Kas** | Rp 0 | Rp 150.000 |
+| Original total | | Rp 150.000 | Rp 150.000 |
+| Linked reversal | 1-1010 **Kas** | Rp 150.000 | Rp 0 |
+| Linked reversal | 5-1030 **Beban administrasi bank** | Rp 0 | Rp 150.000 |
+| Reversal total | | Rp 150.000 | Rp 150.000 |
+
+Posting the fee lowers cash and profit by Rp 150.000. After posting the reversal, the net effect of the pair is Rp 150.000 − Rp 150.000 = Rp 0 in each account across both entries. If posted in different months, each month shows the entries dated to that month.
+
+## Statuses [#statuses]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Draft, posting, discard and reversal
+  state "Draft" as D
+  state "Discarded draft" as X
+  state "Posted original" as P
+  state "Posted original and linked posted reversal" as R
+  [*] --> D
+  D --> X: Drafter discards
+  D --> P: Reviewer posts in an open month
+  P --> R: Reviewer posts the linked reversal
+```
+
+- **Draf** can be reviewed and corrected before posting. A discarded draft is permanent in the audit history and excluded from ledger and reports.
+- **Diposting** is permanent. **Membalik entri** (Reverses entry) and **Dibalik oleh** (Reversed by) link both posted entries. The original retains **Diposting**. An original can have one posted reversal. A reversal itself cannot be reversed.
+
+## Common errors [#errors]
+
+- **Tidak ada jurnal yang cocok** (No matching journals). Choose **Hapus filter** (Clear filters) and check the journal number or party.
+
+  ![Journal list with no results and the clear filter action](/guide/g2/g2-journals-empty.webp)
+- **Pilih akun untuk setiap baris.** Choose an active account for every row. **Setiap baris harus berisi debit atau kredit, tidak keduanya dan tidak kosong.** Leave exactly one positive amount per row.
+- **Debit dan kredit belum seimbang. Selisih Rp 50.000.** In the example, Rp 150.000 debit − Rp 100.000 credit = Rp 50.000. Check the source. If it confirms Rp 150.000, correct the credit to Rp 150.000.
+
+  ![Validation showing Rp 150.000 debit, Rp 100.000 credit, and a Rp 50.000 gap](/guide/g2/g2-journals-invalid.webp)
+- **Anda menyusun draf ini.** Have a different reviewer post. If **Periode Desember 2026 terkunci.** appears, keep the draft and ask the Closer about reopening or an authorized adjustment date. The prototype also disables starting a reversal when the period is locked. The approved lock applies when posting, including when posting a reversal.
+- **Tulis alasan minimal 5 karakter.** Enter a reason specific to the correction. If the original already has a posted reversal or is itself a reversal, open the linked entries and review their history.
+
+## Related pages [#related]
+
+- [Draf and Diposting in the glossary](/docs/user-guide/glossary#d), [Pembalikan in the glossary](/docs/user-guide/glossary#p).
+- [How the numbers work · Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle).
+- [Record payroll](/docs/user-guide/payroll-journal), [Check the ledger](/docs/user-guide/ledger-and-trial-balance), and [Lock or reopen a period](/docs/user-guide/period-close-and-audit).

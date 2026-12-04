@@ -1,0 +1,80 @@
+---
+title: Mencatat gaji dari e-Bupot
+description: Gunakan bukti gaji bruto dan potongan untuk menyusun jurnal gaji dan menelusuri utang pajak sampai disetor.
+---
+
+Gunakan **Gaji (PPh 21)** untuk mencatat pembayaran gaji dan potongan pajak yang sebenarnya. Aequitas memakai nominal yang Anda salin dari bukti penggajian dan Coretax. Lakukan penghitungan potongan di luar Aequitas dan gunakan penandatangan yang berwenang untuk bukti di Coretax.
+
+## Sebelum mulai [#before-you-start]
+
+Periksa perusahaan yang aktif. Siapkan ringkasan gaji yang telah disetujui, bukti transfer bank, dan nomor e-Bupot terkait. Pada demo, PT Nusantara Solusi Persada membayar gaji bulan Desember pada 25 Desember 2026. **Penyusun** menyiapkan draf. **Peninjau** yang berbeda memeriksa dan mempostingnya di periode terbuka, dengan pengecualian persetujuan sendiri yang diizinkan dan diaudit. Pastikan akun bank dan gaji aktif.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Jurnal** → **Buat jurnal** di `/jurnal/baru` dan pilih **Gaji (PPh 21)**. Masukkan tanggal pembayaran sesuai bukti gaji.
+2. Salin **Nomor e-Bupot 21** dari Coretax. Masukkan gaji bruto Rp 5.000.000 dan potongan sesuai bukti Rp 200.000 untuk contoh demo. Cocokkan hasil gaji bersih Rp 4.800.000 dengan bukti transfer.
+
+   ![Formulir gaji dengan nomor e-Bupot 2612A0000031 dan pratinjau jurnal yang seimbang sebesar Rp 5.000.000](/guide/g2/g2-payroll-form.webp)
+3. Cocokkan **Jurnal yang akan dibuat** dengan ketiga baris di bawah. Pilih **Simpan draf**. Sebelum posting, Peninjau mencocokkan bukti, tanggal, dan akun. Untuk melihat jurnal gaji demo yang sudah diposting, buka JE-2026-1205 lalu ikuti tautan **Dokumen pajak** ke BP-2026-0002.
+4. Telusuri kewajiban pemotongan, bukti potong Coretax, penyetoran, dan pelaporan secara terpisah. Gaji pada demo diposting pada 25 Desember 2026. Bukti potong tertaut mencatat persetujuan DJP pada 26 Desember 2026. Jika bukti terlambat, akui transaksi pada saat kewajiban timbul sesuai ketentuannya dan tautkan bukti yang sebenarnya ketika tersedia. Formulir gaji di prototipe meminta nomor bukti potong dan belum menyediakan pilihan bukti menyusul. Bawa kasus keterlambatan bukti ke Peninjau. Pertahankan tanggal dan nominal sesuai bukti. Terbitkan dan telusuri bukti melalui [alur bukti potong, setor, dan lapor](/docs/id/user-guide/withholding-and-filing).
+
+## Isian formulir [#form-fields]
+
+| Isian | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Tanggal pembayaran gaji** | Tanggal gaji dibayarkan | Ya untuk alur pembayaran ini | Tanggal kalender yang valid dan didukung bukti gaji. Periode tanggal pembukuan harus terbuka saat posting. | 25 Desember 2026 |
+| **Nomor e-Bupot 21** | Rujukan bukti potong elektronik | Wajib di prototipe | Salin nomor sebenarnya. Prototipe meminta minimal 8 karakter berupa huruf, angka atau garis bawah. Pemeriksaan format tidak membuktikan penerimaan di Coretax. | `2612A0000031` |
+| **Gaji bruto (Rp)** | Beban gaji sebelum potongan pajak karyawan | Ya | Rupiah utuh positif. Prototipe belum memiliki validasi tersendiri untuk bruto nol. | Rp 5.000.000 |
+| **PPh 21 sesuai e-Bupot (Rp)** | Potongan yang benar-benar dikenakan | Jika berlaku | Rupiah utuh dari nol sampai sebesar bruto. Isi nol jika bukti penggajian yang disetujui menunjukkan tidak ada potongan. | Rp 200.000 |
+| **Jurnal yang akan dibuat** | Menampilkan akun, debit, kredit, dan gaji bersih hasil perhitungan | Baca saja | Cocokkan dengan ringkasan gaji yang disetujui dan bukti bank. | Gaji bersih Rp 4.800.000 |
+
+## Dampak pada pembukuan [#books]
+
+Draf berdampak Rp 0 pada buku besar. Untuk JE-2026-1205, Rp 5.000.000 − Rp 200.000 = Rp 4.800.000. Posting mencatat beban gaji, kas yang dibayarkan kepada karyawan, dan potongan pajak yang masih harus disetor.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| 5-1020 **Beban gaji** | Rp 5.000.000 | Rp 0 |
+| 2-1030 **Utang PPh 21** | Rp 0 | Rp 200.000 |
+| 1-1010 **Kas**, ditampilkan sebagai **Kas (gaji bersih)** pada pratinjau | Rp 0 | Rp 4.800.000 |
+| Jumlah | Rp 5.000.000 | Rp 5.000.000 |
+
+Saat seluruh potongan disetor, jurnal setoran tersendiri mendebit **Utang PPh 21** Rp 200.000 dan mengkredit **Kas** Rp 200.000. Utang PPh 21 untuk gaji ini menjadi Rp 200.000 − Rp 200.000 = Rp 0, sementara beban gaji tetap Rp 5.000.000.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Bukti gaji, posting, dan penyelesaian utang PPh 21
+  E["Bukti penggajian dan Coretax"] --> D["Draf jurnal gaji"]
+  D --> P["Peninjau memposting"]
+  P --> L["Utang PPh 21"]
+  L --> S["Bukti setoran dan pelaporan terpisah"]
+```
+
+- **Draf** menunggu pemeriksaan dan posting. Beban gaji, arus kas, dan utang pajak belum masuk ke buku.
+- **Diposting** berarti pembayaran dan kewajiban sudah dicatat. Status jurnal, bukti potong, setoran, dan pelaporan berdiri sendiri. Buka bukti yang tertaut untuk setiap langkah.
+
+## Kendala umum [#errors]
+
+- **Isi nomor e-Bupot 21 dari Coretax.** Salin nomor lengkap dari Coretax. Teks contoh di kotak isian hanya petunjuk. Jika bukti belum tersedia, ikuti alur pemeriksaan di atas.
+
+  ![Validasi gaji untuk nomor e-Bupot yang terlalu pendek disertai petunjuk sumbernya](/guide/g2/g2-payroll-evidence.webp)
+- **PPh 21 tidak boleh melebihi gaji bruto.** Contoh memasukkan Rp 5.100.000 untuk bruto Rp 5.000.000, sehingga potongan melebihi bruto Rp 100.000. Periksa apakah angka potongan dan bruto berasal dari penggajian yang sama. Setelah dikonfirmasi, kembalikan potongan menjadi Rp 200.000. Abaikan angka gaji bersih pada pratinjau yang keliru sampai isian lolos pemeriksaan.
+
+  ![Validasi ketika PPh 21 Rp 5.100.000 melebihi gaji bruto Rp 5.000.000](/guide/g2/g2-payroll-overgross.webp)
+- Jika posting tertolak, periksa peran Peninjau, penyusun draf, dan bulan pembukuan. Simpan draf agar bisa dibuka oleh Peninjau yang berwenang.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan cara menentukan potongan dan waktunya jika bukti terlambat, masa pajak perlu dikoreksi, atau hasil perhitungan berbeda dari ringkasan gaji.
+</Callout>
+
+## Tahap ketersediaan [#phase]
+
+Lencana **Fase 2** menandai alur gaji. Aequitas menerima nominal PPh 21 dari bukti. Penghitungan PPh 21 dan tabel tarif efektif rata-rata (TER) berada di luar alur aplikasi.
+
+## Halaman terkait [#related]
+
+- [Bukti potong dan e-Bupot di glosarium](/docs/id/user-guide/glossary#b).
+- [Cara angka dihitung · Pemotongan PPh saat pembayaran](/docs/id/user-guide/how-the-numbers-work#withholding-on-payments) dan [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle).
+- [Menyusun dan memposting jurnal](/docs/id/user-guide/journals) serta [Menelusuri bukti potong, setor, dan tenggat pelaporan](/docs/id/user-guide/withholding-and-filing).
