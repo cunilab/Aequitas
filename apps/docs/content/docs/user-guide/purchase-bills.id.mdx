@@ -1,0 +1,107 @@
+---
+title: Mencatat dan meninjau tagihan pembelian
+description: Catat utang pemasok dan telusuri bukti PPN hingga keputusan pengkreditan.
+---
+
+Gunakan **Pembelian** saat perusahaan menerima barang atau jasa dan mempunyai utang kepada pemasok. Catat tagihan pemasok walaupun dokumen PPN masih diperiksa. Gunakan alur pembayaran ketika dana berpindah.
+
+## Sebelum mulai [#before-you-start]
+
+- Pilih perusahaan penerima barang atau jasa. Periksa kontak dan status PKP pemasok, status PKP perusahaan Anda yang berlaku, bukti pembelian dan penerimaan, serta tagihan resmi pemasok.
+- Siapkan faktur pajak pemasok atau catat bukti yang belum lengkap. Periksa identitas pembeli, penggunaan untuk usaha, nominal PPN, dan masa faktur sebelum mengajukan pengkreditan.
+- **Penyusun** membuat draf. **Peninjau** yang berbeda memposting pada periode pembukuan terbuka dan meninjau perlakuan PPN masukan. **Auditor** dapat membaca.
+
+## Membuat dan meninjau tagihan [#steps]
+
+1. Buka **Pembelian** lalu pilih **Catat tagihan**. Pada **Catat tagihan pembelian**, pilih CV Sumber Makmur. Salin nomor, tanggal, dan syarat pembayaran dari tagihan. Isi **Harga jual (Rp)** Rp 6.000.000 sebelum PPN dan **PPN sesuai faktur (Rp)** Rp 660.000 sesuai bukti pemasok.
+2. Di **Faktur masukan**, pilih status sesuai informasi dari Coretax atau pemasok. Untuk **Terbit di Coretax, belum disetujui**, isi nomor yang sebenarnya jika tersedia. Formulir contoh bertanggal 31 Desember. Tagihan demo yang sudah diposting bertanggal 10 Desember dan memiliki faktur lain yang sudah disetujui.
+
+   ![Tagihan baru CV Sumber Makmur dengan PPN Rp 660.000 yang masih menunggu persetujuan DJP](/guide/g3/g3-bill-pending.webp)
+
+3. Pilih **Belum menerima faktur** jika dokumennya memang belum tiba. Simpan bukti PPN yang ditagihkan dan minta faktur pajak kepada pemasok. Isian nomor akan hilang. PPN dari pemasok PKP masih ditangguhkan. Untuk pemasok non-PKP, isian PPN tidak aktif dan panel faktur tidak tampil. Daftar pemasok demo belum memuat pemasok non-PKP.
+
+   ![Pilihan belum menerima faktur dan PPN Rp 660.000 yang ditangguhkan pada pratinjau jurnal](/guide/g3/g3-bill-missing.webp)
+
+4. Periksa **Jurnal yang akan dibuat**. Cocokkan debit dengan jenis pembelian. Gunakan akun persediaan, aset lain, atau beban yang sesuai. Pratinjau memakai persediaan. Pilih **Simpan draf tagihan** atau **Batal** untuk keluar. Prototipe menyimulasikan penyimpanan dan belum memiliki draf pembelian pada daftar.
+5. Cari draf lewat **Saring status**. Sebagai peninjau, buka tagihan, pilih **Posting tagihan** dan konfirmasikan **Posting** setelah memeriksa utang serta perlakuan PPN. Gunakan **Buang draf** jika draf tidak diperlukan. Lihat BILL-2026-0001 sebagai contoh hasil posting. Periksa **Jurnal terkait**, **Pelunasan**, dan tautan **Faktur masukan**. Jika masih ada sisa utang, **Bayar tagihan** membuka alur pembayaran pemasok.
+
+   ![Daftar pembelian dengan tagihan CV Sumber Makmur yang masih terbuka dan tagihan konsultan yang lunas](/guide/g3/g3-bills-list.webp)
+
+   ![BILL-2026-0001 telah diposting, masih terutang, dan PPN masukannya sudah ditinjau](/guide/g3/g3-bills-posted.webp)
+
+6. Untuk membatalkan tagihan yang sudah diposting, posting pembalik untuk setiap pembayaran aktif terlebih dahulu. Pilih **Batalkan tagihan**, isi alasan audit, lalu pilih **Buat pembalik**. Peninjau memeriksa bukti pajak dan memposting jurnal pembalik pada periode terbuka yang diizinkan. Setelah pembalik diposting, tagihan asal tetap batal. Buat tagihan baru jika diperlukan pengganti.
+
+   ![Konfirmasi pembalikan tagihan pembelian dengan isian alasan audit](/guide/g3/g3-bill-void.webp)
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring status** | Tagihan yang ditampilkan | Opsional | Pilih **Semua**, **Draf**, **Diposting**, **Dibayar sebagian**, **Lunas**, atau **Dibatalkan**. | Diposting |
+| **Pemasok** | Badan atau orang yang akan dibayar | Ya | Pilih pemasok yang sesuai dari perusahaan aktif. Jika kosong, muncul **Pilih pemasok.** | CV Sumber Makmur |
+| **Nomor tagihan dari pemasok** | Referensi tagihan komersial pemasok | Ya untuk penelusuran | Salin teks dari tagihan. Periksa apakah nomor sudah pernah dicatat. Prototipe belum memvalidasi referensi. | SM/INV/2026/1231 |
+| **Tanggal tagihan** | Tanggal pada tagihan pemasok | Ya | Tanggal kalender yang sah. Periksa tanggal pembukuan secara terpisah jika diperlukan. | 31 Desember 2026 |
+| **Jatuh tempo** | Batas pembayaran pemasok | Bila dicantumkan | Tanggal kalender yang sesuai dengan tagihan. Periksa perjanjian jika tanggalnya tampak tidak sesuai. | 30 Januari 2027 |
+| **Harga jual (Rp)** | Nilai pembelian sebelum PPN | Ya | Rupiah bulat positif. Cocokkan dengan tagihan komersial. Prototipe masih menerima isian kosong atau nol. | 6.000.000 |
+| **PPN sesuai faktur (Rp)** | PPN yang ditagihkan pemasok | Jika berlaku | Rupiah bulat sesuai bukti pemasok. Aplikasi tidak menghitung ulang PPN pemasok. Isian nonaktif untuk pemasok non-PKP. | 660.000 |
+| **Status faktur di Coretax** | Keadaan dokumen pajak dari pemasok | Untuk pemasok PKP | Pilih **Disetujui DJP (nomor sudah ada)**, **Terbit di Coretax, belum disetujui**, atau **Belum menerima faktur**. Tinjau kelayakan kredit secara terpisah, termasuk setelah DJP menyetujui faktur. | Terbit di Coretax, belum disetujui |
+| **Nomor faktur** | Nomor resmi faktur pajak pemasok | Jika faktur pemasok PKP sudah ada | Prototipe meminta 14–17 digit untuk faktur terbit atau disetujui. Pertahankan angka nol di depannya. | 04002600000000 |
+| **Alasan (dicatat di jejak audit)** | Alasan membalik tagihan yang sudah diposting | Saat membatalkan | Jelaskan bukti dalam teks. Prototipe meminta minimal lima karakter setelah spasi di awal dan akhir diabaikan. | Tagihan pemasok tercatat dua kali. |
+| **NPWP**, **Nomor dari pemasok**, **Jurnal**, **Uraian**, **DPP 11/12 (Rp)**, **PPN 12% (Rp)**, **Total utang**, **Sisa** | Rincian tagihan dan pelunasan | Hanya tampilan | Cocokkan tanggal, identitas, bukti pemasok, dan nominal. Periksa status pengkreditan di samping status persetujuan DJP. | BILL-2026-0001 · sisa Rp 6.660.000 |
+| **Total**, **Dilunasi (kas + potongan)**, **Sisa** | Rincian pada **Pelunasan** | Hanya tampilan | Cocokkan alokasi yang sudah diposting dan sisa utang. | Total Rp 6.660.000, lunas Rp 0, dan sisa Rp 6.660.000 |
+
+## Dampak pada pembukuan [#accounting]
+
+Jika PPN masih menunggu peninjauan saat tagihan diposting, pembelian persediaan dari CV Sumber Makmur menimbulkan utang Rp 6.660.000 dan PPN ditangguhkan. Setelah kredit PPN pembeli disetujui untuk masa yang dipilih, peninjau memposting pemindahan tersendiri. BILL-2026-0001 di demo memperlihatkan kondisi ketika kelayakan kredit sudah disetujui sebelum tagihan diposting.
+
+| Peristiwa | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| Posting tagihan dengan PPN tertunda | 1-1030 **Persediaan** | Rp 6.000.000 | — |
+| Posting tagihan dengan PPN tertunda | 1-1050 **PPN masukan ditangguhkan** | Rp 660.000 | — |
+| Posting tagihan dengan PPN tertunda | 2-1010 **Utang usaha** | — | Rp 6.660.000 |
+| Setujui kredit dan posting pemindahan | 1-1040 **PPN masukan** | Rp 660.000 | — |
+| Setujui kredit dan posting pemindahan | 1-1050 **PPN masukan ditangguhkan** | — | Rp 660.000 |
+
+Total debit tagihan Rp 6.660.000. Kedua sisi jurnal pemindahan mencatat Rp 660.000. Utang pemasok tetap Rp 6.660.000 hingga dilunasi. Jika PPN tidak dapat dikreditkan, jurnal pemindahan yang sudah ditinjau mendebit beban atau biaya perolehan aset yang sesuai dan mengkredit PPN yang ditangguhkan sebesar Rp 660.000. Harga perolehan persediaan dalam contoh itu menjadi Rp 6.660.000. Pembeli non-PKP memasukkan PPN dari pemasok ke harga perolehan sejak awal.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Tagihan pembelian, pelunasan, dan peninjauan PPN masukan
+  A["Draf tagihan"] --> B["Peninjau memposting persediaan atau beban dan utang"]
+  B --> C["Utang terbuka, dibayar sebagian, atau lunas sesuai alokasi yang diposting"]
+  C --> D["Balik pembayaran aktif lalu posting pembalik tagihan"]
+  B --> E["Tangguhkan PPN masukan selama peninjauan pembeli"]
+  E --> F["Setujui kredit dengan bukti lalu posting pemindahan"]
+  E --> G["Pindahkan PPN yang tidak dapat dikreditkan ke biaya"]
+```
+
+- **Draf** berdampak Rp 0 pada pembukuan. **Diposting** berarti tagihan sudah menjadi utang dan belum dibayar. **Dibayar sebagian** dan **Lunas** mengikuti alokasi yang sudah diposting. **Dibatalkan** berarti jurnal pembalik yang diposting membatalkan tagihan secara permanen.
+- **Menunggu**, **Dapat dikreditkan**, dan **Tidak dapat dikreditkan** adalah keputusan kredit dari sisi pembeli dan terpisah dari status dokumen di DJP. PPN yang ditangguhkan belum masuk perhitungan penyelesaian PPN masa. Catat masa faktur, masa pengkreditan, alasan, bukti, dan peninjau pada alur kredit. Untuk faktur Desember 2026, batas normalnya Maret 2027, meski faktur dikirim belakangan oleh pemasok. [Panduan DJP tentang batas waktu pengkreditan](https://pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax).
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa bukti kelayakan dan perlakuan PPN untuk faktur terlambat, kedaluwarsa, batal, penggunaan campuran, atau sebelum pengukuhan PKP sebelum mengkreditkan PPN atau memposting pemindahan ke biaya.
+</Callout>
+
+## Kesalahan umum [#errors]
+
+- **Salin nomor faktur dari Coretax (14 sampai 17 digit).** Gunakan nomor faktur pajak. Nomor tagihan komersial pemasok diisi di kolom tersendiri. Jika faktur belum diterima, pilih status yang sesuai.
+
+  ![Isian tiga digit ditandai sebagai nomor faktur yang tidak valid](/guide/g3/g3-bill-error.webp)
+
+- Faktur yang sudah disetujui tampak langsung dikreditkan di formulir sebelum pembeli meninjau. Biarkan PPN berstatus menunggu sampai peninjau mengonfirmasi kelayakan dan buktinya. Periksa pemindahan di panduan [PPN masukan](/docs/id/user-guide/input-vat).
+- Filter **Draf** kosong. Pilih **Tampilkan semua**, periksa perusahaan aktif, atau simpan draf baru. Daftar demo tidak memuat draf pembelian.
+
+  ![Daftar pembelian dengan filter Draf yang tidak memuat satu pun draf](/guide/g3/g3-bills-draft-empty.webp)
+
+- Pembatalan nonaktif. BILL-2026-0002 menunjukkan pengaman ketika ada pembayaran aktif yang sudah diposting. Posting pembalik pembayarannya lebih dulu.
+
+  ![Tagihan pemasok lunas tidak dapat dibatalkan karena masih memiliki pembayaran yang diposting](/guide/g3/g3-bills-void-denied.webp)
+
+## Fase dan panduan terkait [#related]
+
+Lencana **Fase 2** menandai Pembelian sebagai alur fase kedua. Langkah dalam demo adalah pratinjau.
+
+- [Membayar tagihan pemasok](/docs/id/user-guide/pay-supplier) · [Menelusuri dan membalik pembayaran](/docs/id/user-guide/payment-history)
+- [Peninjauan PPN masukan](/docs/id/user-guide/input-vat) · [Batas waktu pengkreditan](/docs/id/user-guide/how-the-numbers-work#input-vat-credit-window) · [PPN masukan ditangguhkan dalam glosarium](/docs/id/user-guide/glossary#p)

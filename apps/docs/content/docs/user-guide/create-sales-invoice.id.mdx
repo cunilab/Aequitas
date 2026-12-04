@@ -1,0 +1,87 @@
+---
+title: Membuat draf faktur penjualan
+description: Catat harga jual, tanggal penyerahan, dan PPN sebelum faktur diserahkan untuk ditinjau.
+---
+
+Gunakan **Faktur penjualan baru** saat pelanggan berutang atas barang yang sudah diserahkan atau jasa yang sudah menjadi hak tagih perusahaan. Faktur penjualan mencatat jumlah yang harus dibayar pelanggan. **Faktur pajak** adalah dokumen perpajakan tersendiri.
+
+## Sebelum mulai [#before-you-start]
+
+- Pilih perusahaan yang melakukan penjualan. Periksa [status PKP](/docs/id/user-guide/glossary#pkp) yang berlaku pada titik pajaknya. Status PKP pelanggan tidak menentukan PPN penjual.
+- Siapkan kontak pelanggan, bukti penyerahan barang atau penyelesaian jasa, harga sebelum **PPN**, dan syarat pembayaran. Perhitungan di bawah berlaku untuk penjualan biasa satu baris. Jika ada uang muka atau pekerjaan bertahap, konfirmasikan perlakuannya sebelum mengisi tanggal atau mengakui pendapatan.
+- **Penyusun** dapat menyimpan draf. **Peninjau** memeriksa dan mempostingnya sesuai aturan persetujuan perusahaan. **Auditor** dapat membaca. Pastikan periode pembukuan terbuka saat jurnal akan diposting.
+
+## Membuat draf [#steps]
+
+1. Buka **Penjualan** → **Buat faktur**. Pada **Pelanggan**, pilih PT Cahaya Abadi Teknik. Catat barang atau jasa di **Uraian barang atau jasa**.
+
+   ![Formulir penjualan PT Cahaya Abadi Teknik dengan harga sebelum PPN Rp 12.000.000](/guide/g3/g3-sale-pkp.webp)
+
+2. Isi **Tanggal penyerahan (titik pajak)**, lalu **Jatuh tempo**. Untuk contoh jasa, isi 20 Desember 2026 dan 20 Januari 2027. Jatuh tempo menunjukkan batas pembayaran pelanggan. Gunakan titik pajak yang sebenarnya untuk memeriksa status PKP dan masa PPN.
+3. Isi **Harga jual (Rp)** sebesar Rp 10.000.000 sebelum PPN. Pada **Faktur**, periksa **DPP (11/12)** Rp 9.166.667, **PPN 12%** Rp 1.100.000, dan **Piutang pelanggan** Rp 11.100.000. Jika muncul petunjuk tentang kelipatan Rp 300, ikuti kaidah pembulatan pada tabel di bawah.
+
+   ![Harga Rp 10.000.000 dengan petunjuk pembulatan, DPP Rp 9.166.667 dan piutang Rp 11.100.000](/guide/g3/g3-sale-rounding.webp)
+
+4. Jika penjual belum berstatus PKP pada tanggal tersebut, pastikan DPP dan PPN bertanda **Tidak berlaku** dan harga Rp 10.000.000 menjadi seluruh piutang. Tangkapan layar memakai perusahaan non-PKP di demo, CV Sinar Mandiri Jaya. Saat mencatat transaksi sungguhan, pilih pelanggan milik perusahaan yang sedang aktif.
+
+   ![Harga yang sama di perusahaan demo non-PKP, dengan piutang Rp 10.000.000 tanpa PPN](/guide/g3/g3-sale-non-pkp.webp)
+
+5. Cocokkan akun dan nominal di **Jurnal yang akan dibuat**. Pilih **Simpan draf faktur**, lalu minta peninjau membukanya di **Penjualan**. Pilih **Batal** untuk keluar dari formulir. Prototipe menyimulasikan penyimpanan. Angkanya untuk latihan.
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Pelanggan** | Pihak yang harus membayar | Ya | Pilih pelanggan yang sesuai dari perusahaan aktif. Jika kosong, muncul **Pilih pelanggan.** | PT Cahaya Abadi Teknik |
+| **Uraian barang atau jasa** | Barang yang diserahkan atau jasa yang selesai | Ya untuk penelusuran | Teks sesuai pesanan dan bukti penyerahan. Prototipe menerima uraian kosong. | Jasa konsultasi Desember |
+| **Tanggal penyerahan (titik pajak)** | Tanggal penyerahan atau titik pajak yang sebenarnya | Ya | Tanggal kalender yang sah. Periksa riwayat status PKP dan aturan yang berlaku. Prototipe memakai status perusahaan saat ini. | 20 Desember 2026 |
+| **Jatuh tempo** | Batas pembayaran pelanggan | Ya | Tanggal kalender pada atau setelah penyerahan. Prototipe menolak tanggal yang lebih awal. | 20 Januari 2027 |
+| **Harga jual (Rp)** | Harga sebelum PPN | Ya | Rupiah bulat positif. Ketik angka sesuai kesepakatan. Harga nol atau kosong memicu pesan kesalahan. | 10.000.000 |
+| **DPP (11/12)** · **PPN 12%** · **Piutang pelanggan** | Dasar pajak, PPN, dan total tagihan | Dihitung | Untuk contoh biasa, bulatkan DPP lebih dulu, lalu PPN. Pecahan Rp 0,50 ke atas dibulatkan naik. Pemeriksaan selisih kurang dari Rp 1 dipakai saat menyalin nominal dari bukti yang disetujui. Selisih yang sudah ditinjau dicatat lewat penyesuaian tersendiri. | Rp 9.166.667 · Rp 1.100.000 · Rp 11.100.000 |
+
+## Dampak pada pembukuan [#accounting]
+
+Penyimpanan **Draf** berdampak Rp 0 pada buku besar. Dalam contoh ini, pekerjaan selesai dan menjadi hak tagih pada 20 Desember tanpa uang muka. Setelah faktur diposting, PT Nusantara Solusi Persada mencatat:
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| 1-1020 **Piutang usaha** | Rp 11.100.000 | — |
+| 4-1010 **Pendapatan** | — | Rp 10.000.000 |
+| 2-1020 **Utang PPN keluaran** | — | Rp 1.100.000 |
+| Total | Rp 11.100.000 | Rp 11.100.000 |
+
+Untuk penjualan yang sama oleh perusahaan non-PKP, debit piutang dan kredit pendapatan masing-masing Rp 10.000.000, tanpa baris PPN. Bagi penjual PKP, PPN keluaran terutang sejak titik pajak meski bukti Coretax belum tersedia. Jika PPN yang disetujui berbeda, peninjau memposting selisih pada piutang usaha dan utang PPN keluaran. Jurnal awal tetap tercatat.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Dari penyerahan hingga posting faktur dan bukti Coretax
+  A["Barang diserahkan atau pendapatan jasa diperoleh"] --> B["Draf faktur penjualan"]
+  B --> C["Peninjau memposting piutang, pendapatan, dan PPN yang berlaku"]
+  C --> D["Piutang pelanggan terbuka"]
+  C --> E["Penjualan PKP melacak faktur pajak dan bukti Coretax secara terpisah"]
+```
+
+- **Draf** berarti faktur menunggu peninjauan.
+- **Diposting** berarti faktur dan jurnal sudah tercatat. Pelunasan dapat dialokasikan ke piutang tersebut.
+- Periksa status faktur pajak di **Pajak**. Catat nomor resmi dan bukti dari Coretax saat tersedia.
+
+## Kesalahan umum [#errors]
+
+- **Jatuh tempo tidak boleh sebelum tanggal penyerahan.** Periksa perjanjian serta bukti penyerahan, lalu isi batas pembayaran yang benar.
+- **Harga jual harus lebih dari Rp 0.** Isi harga sebelum PPN dalam Rupiah bulat positif.
+
+  ![Formulir menolak harga kosong dan jatuh tempo sebelum tanggal penyerahan](/guide/g3/g3-sale-error.webp)
+
+- Perlakuan PPN berbeda dari perkiraan. Periksa perusahaan aktif dan tanggal mulai berlakunya status PKP. Pada contoh Rp 10.000.000, prototipe menampilkan petunjuk tentang Coretax dan kelipatan Rp 300. Gunakan hasil pembulatan di atas saat posting, lalu cocokkan dengan bukti yang disetujui dan catat selisih lewat penyesuaian yang ditinjau.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa titik pajak untuk uang muka atau pekerjaan bertahap, aturan PPN untuk penyerahan khusus, dan tahap perhitungan Coretax untuk diskon serta banyak baris. Kasus ini perlu ditinjau di luar alur penjualan biasa satu baris.
+</Callout>
+
+## Panduan terkait [#related]
+
+- [Meninjau dan memposting faktur penjualan](/docs/id/user-guide/manage-sales-invoices)
+- [Kontak pelanggan](/docs/id/user-guide/contacts) · [Dokumen pajak dan Coretax](/docs/id/user-guide/tax-documents)
+- [Perhitungan PPN](/docs/id/user-guide/how-the-numbers-work#vat-calculation) · [Saat terutang dan tanggal faktur pajak](/docs/id/user-guide/how-the-numbers-work#tax-point-and-faktur-dates) · [DPP dalam glosarium](/docs/id/user-guide/glossary#d)

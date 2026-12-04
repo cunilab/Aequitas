@@ -1,0 +1,103 @@
+---
+title: Trace payments and remaining balances
+description: Follow a payment to its journal, withholding slip, allocated invoices, and remaining balances.
+---
+
+Use **Pembayaran** (Payments) to investigate an incoming or outgoing payment, check whether it posted, or find out why a document still has a balance. Start with either the payment number or the link from the invoice or bill.
+
+## Before you start [#before-you-start]
+
+- Select the company that made or received the payment. Have the bank evidence, payment number or document number, and any withholding evidence.
+- An **Auditor** can read. A **Penyusun** (Preparer) can draft or discard if authorized. A different **Peninjau** (Reviewer) posts in an open period unless the company has authorized audited self-approval. A **Penutup Buku** (Closer) handles reopening when needed.
+
+## Follow an allocation [#steps]
+
+1. In **Saring pembayaran** (Filter payments), choose **Diterima** (Received) for customer money or **Dibayar** (Paid out) for supplier payments. **Draf** (Draft) shows payments waiting for posting, in either direction. The document ID appears under the payment's **Nomor** (Number).
+
+   ![Received payments filter showing Cahaya's draft receipt PAY-2026-0002](/guide/g3/g3-payments-in.webp)
+
+   ![Paid-out filter showing Arunika's posted payment PAY-2026-0001](/guide/g3/g3-payments-out.webp)
+
+2. Open PAY-2026-0002. Check **Kas** (Cash) of Rp 13.080.000, **PPh 23 dipotong** (PPh 23 withheld) of Rp 240.000 and **Dilunasi** (Settled amount) of Rp 13.320.000. **Alokasi** (Allocations) links to INV-2026-0001. Compare **Total dokumen (Rp)** (Document total) and **Dialokasikan (Rp)** (Amount allocated). Since the payment is a draft, its settled figure is a proposal.
+
+   ![Draft receipt with linked invoice, journal lines and the recorded customer withholding slip](/guide/g3/g3-payment-draft.webp)
+
+3. Follow the invoice link and compare the invoice's paid and remaining amounts with the allocation. Follow **Bukti potong diterima** (Withholding slip received) for the customer's evidence. PAY-2026-0001 shows **Bukti potong dibuat** (Withholding slip issued) with the status **Diunggah, menunggu** (Uploaded, pending). The supplier payment is already posted. Its slip status is a separate follow-up.
+
+   ![Posted supplier payment with its bill allocation and uploaded withholding slip awaiting approval](/guide/g3/g3-payment-posted.webp)
+
+4. Review **Jurnal terkait** (Linked journal). Choose **Posting pembayaran** (Post payment) on an authorized draft, check the settlement in the confirmation, then select **Posting** (Post). To abandon an unposted draft, choose **Buang draf** (Discard draft) and confirm. After posting, check the invoice or bill and **Dokumen belum lunas** (Open documents) for the balance. Prototype actions simulate posting and discard.
+
+   ![Confirmation to post the Cahaya receipt for Rp 13.320.000 including withholding](/guide/g3/g3-payment-post.webp)
+
+## Reverse an incorrect posted payment [#reverse]
+
+1. Open the posted payment, confirm its allocations and select **Balik pembayaran** (Reverse payment).
+2. Explain the reason in **Alasan (dicatat di jejak audit)** (Reason recorded in the audit trail) and choose **Buat draf pembalik** (Create reversal draft). For example, record that it was allocated to the wrong invoice. Use the journal's linked reversal to trace the original and correcting entries. This demo shows the original journal and reversal confirmation. It has no completed payment reversal fixture.
+
+   ![Reverse payment dialog with the audit reason and create reversal draft action](/guide/g3/g3-payment-reverse.webp)
+
+3. The reviewer checks the accounting date, original lines and allocations, then posts in an open period. An exact linked reversal removes the original allocations from the active settlement totals. To void the original commercial invoice or bill, reverse every active payment allocation first. Check the evidence in **Pajak** (Tax) before correcting any associated slip.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+If the payment being corrected has a slip that was issued, deposited or reported, confirm the Coretax correction and the evidence required for the relevant tax period.
+</Callout>
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Saring pembayaran** | Which payments to show | Optional | Choose **Semua** (All), **Diterima**, **Dibayar**, or **Draf**. It affects the display only. | Diterima |
+| **Tanggal** (Date), **Nomor**, **Pihak** (Party), **Arah** (Direction), **Status** (Status) | Payment identification in the list | Display only | Compare the date, ID, party and direction to the remittance or bank evidence. | 31 December 2026 · PAY-2026-0002 · Diterima |
+| **Kas (Rp)** (Cash), **Dipotong (Rp)** (Withheld), **Dilunasi (Rp)** (Settled) | Cash, tax, and total settlement | Display only | Whole Rupiah. The settled total equals the cash plus withholding. | Rp 13.080.000 + Rp 240.000 = Rp 13.320.000 |
+| **Pihak**, **Tanggal**, **Akun kas** (Cash account), **Kas**, **PPh 23 dipotong** or **Pajak dipotong** (Tax withheld), **Dilunasi** | Detail amounts and payment account | Display only | Check account and values against the bank and slip. | PT Cahaya Abadi Teknik · 1-1010 Kas |
+| **Dokumen** (Document), **Total dokumen (Rp)**, **Dialokasikan (Rp)** | Per-document allocation | Display only | The first figure is the original face value. The second figure is the amount assigned by this payment. Open the document to see its current remaining balance. | INV-2026-0001 · Rp 13.320.000 total and allocated on the draft |
+| **Alasan (dicatat di jejak audit)** | Why the original payment needs reversal | Yes to draft reversal | Write a reason. The preview requires at least five trimmed characters. | Pembayaran dialokasikan ke faktur yang salah. |
+
+## What happens in the books [#accounting]
+
+A draft subtracts Rp 0 from the open invoice balance. If a Rp 5.000.000 cash-only receipt were posted against the Rp 13.320.000 Cahaya invoice, Rp 8.320.000 would remain. Posting an exact linked reversal would restore the balance to Rp 13.320.000, assuming no other posted payment.
+
+| Event | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| Post the hypothetical receipt | 1-1010 **Kas** | Rp 5.000.000 | — |
+| Post the hypothetical receipt | 1-1020 **Piutang usaha** (Trade receivables) | — | Rp 5.000.000 |
+| Post its reversal | 1-1020 **Piutang usaha** | Rp 5.000.000 | — |
+| Post its reversal | 1-1010 **Kas** | — | Rp 5.000.000 |
+
+Both entries balance and stay in the ledger. The cash example uses a different amount from the demo draft, which proposes full settlement including PPh 23.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Payment status and resulting open balance
+  A["Draft payment"] --> B["Discarded draft or posted payment"]
+  B -->|Posted| C["Active allocations reduce document balance"]
+  C --> D["Remaining balance appears in open documents"]
+  C --> E["Posted linked reversal restores the allocated balance"]
+  E --> D
+```
+
+- **Diterima** and **Dibayar** indicate direction.
+- **Draf** means proposed. **Diposting** means it affects the books and its active allocations reduce the open balance.
+- After a posted reversal the two linked journals remain and the reversed allocation no longer counts toward settlement.
+
+## Common errors [#errors]
+
+- A draft shows **Dilunasi** of Rp 13.320.000 while the invoice still has Rp 13.320.000 due. Check **Status**. Only a posted, unreversed allocation reduces the invoice.
+- **Tulis alasan minimal 5 karakter.** (Enter a reason of at least five characters.) Describe the correction in the reversal dialog.
+
+  ![Payment reversal blocked by the missing audit reason](/guide/g3/g3-payment-reverse-error.webp)
+
+- Posting is blocked by the accounting lock or permissions. Verify the selected company and ask the authorized reviewer or closer. The approved rule limits the period lock to posting. The prototype also disables **Balik pembayaran** while locked, even though that action would create a draft.
+
+  ![Posted payment with the reversal draft action disabled during the locked demo period](/guide/g3/g3-payment-locked.webp)
+
+- The filter or company has no records. Use **Tampilkan semua** (Show all) for an empty filter and confirm that the payment belongs to the active company. If the expected posting result is unclear, reopen its existing payment number before retrying.
+
+## Related pages [#related]
+
+- [Receive a customer payment](/docs/user-guide/receive-payment) · [Pay a supplier bill](/docs/user-guide/pay-supplier)
+- [Open documents and financial reports](/docs/user-guide/financial-reports) · [Close and audit](/docs/user-guide/period-close-and-audit)
+- [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) · [Withholding and filing](/docs/user-guide/withholding-and-filing) · [Reversals in the glossary](/docs/user-guide/glossary#p)

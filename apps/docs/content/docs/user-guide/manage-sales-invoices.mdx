@@ -1,0 +1,124 @@
+---
+title: Review, post, and correct sales invoices
+description: Check sales invoice status, post a reviewed draft, and reverse a posted invoice when needed.
+---
+
+Use **Penjualan** (Sales) to decide which invoices still need posting, which customers still owe money, and which records have already been voided. Open the invoice number to see the journal, tax document and payment links together.
+
+## Before you start [#before-you-start]
+
+- Confirm the active company. Bring the delivery evidence, agreed price, payment terms and any records of Coretax activity or customer payments.
+- A **Penyusun** (Preparer) prepares the draft. A different **Peninjau** (Reviewer) posts in an open month. The audited self-approval exception requires both roles and company authorization. An **Auditor** can inspect records.
+- For a correction, check for active posted allocations before drafting a reversal. Save proof of the reason and ask the reviewer to check the accounting date. Where the original month is closed, use an authorized open date or have the **Penutup Buku** (Closer) reopen the appropriate month with a reason.
+
+## Review and post [#steps]
+
+1. In **Saring status** (Filter by status), start with **Semua** (All), then choose **Draf** (Draft) to find work awaiting posting. **Piutang terbuka** (Open receivables) is the sum still due on posted, unvoided invoices. The demo has Rp 13.320.000 open.
+
+   ![Sales list with the draft, posted and voided invoices and Rp 13.320.000 open](/guide/g3/g3-sales-list.webp)
+
+2. Open draft INV-2026-0002. Verify customer, delivery date, due date, the Rp 6.000.000 price and Rp 660.000 VAT in **Rincian** (Details). Compare with **Jurnal terkait** (Linked journal). Use **Buang draf** (Discard draft) for a draft you no longer need, then confirm the discard. The audit record is retained.
+
+   ![Draft invoice INV-2026-0002 with the linked journal and VAT document still pending](/guide/g3/g3-sales-draft.webp)
+
+3. As the reviewer, choose **Posting faktur** (Post invoice). Check the document number and the amounts in the confirmation dialog. Choose **Posting** (Post) and check the posted journal. Missing **Faktur pajak** (VAT invoice) evidence is followed up in **Pajak** (Tax), while output VAT is recognized at the tax point. If posting times out, reopen the same invoice and check its status before retrying the same post.
+
+   ![Posting confirmation for draft INV-2026-0002](/guide/g3/g3-sales-post.webp)
+
+4. Open posted INV-2026-0001. In **Pelunasan** (Settlement), compare **Total** (Total billed), **Dilunasi (kas + potongan)** (Settled, cash plus withholding) and **Sisa** (Remaining). Check **Pembayaran** (Payments) for draft PAY-2026-0002. Its full proposed allocation still leaves Rp 13.320.000 outstanding in the demo. Open the VAT invoice link FK-2026-0001 to check DJP evidence.
+
+   ![Posted invoice INV-2026-0001 with open balance, draft payment note and a separate VAT invoice link](/guide/g3/g3-sales-posted.webp)
+
+## Correct a posted invoice [#corrections]
+
+1. Check whether the commercial transaction needs correcting or the error is confined to the tax document. A tax-document correction follows the tax workflow for the actual error. An actual cancellation or return needs commercial evidence and any applicable tax evidence.
+2. If an active posted payment is linked, draft and post its reversal first. Open the original sales invoice and choose **Batalkan faktur** (Void invoice). Enter **Alasan (dicatat di jejak audit)** (Reason recorded in the audit trail) and choose **Buat pembalik** (Create reversal) to prepare the linked draft.
+
+   ![Invoice void confirmation with the audit reason field filled in](/guide/g3/g3-sales-void.webp)
+
+3. Have the reviewer post the exact opposite of the original journal on an authorized, open accounting date. The invoice becomes **Dibatalkan** (Voided) after posting the reversal. Open demo INV-2026-0003 to see journal JE-2026-1210 and the retained original. For a replacement bill to the customer, create a fresh invoice number. The prototype offers a full reversal. Work with your reviewer if only part of a sale is being returned.
+
+   ![Voided invoice INV-2026-0003 linking to its posted reversal and retaining the original record](/guide/g3/g3-sales-voided.webp)
+
+<Callout title="Confirm with your tax consultant" type="warn">
+For replacement, cancellation or return, confirm the Coretax procedure, reporting period and customer-side evidence. The prototype's void dialog gives a generic cancellation prompt. Use the Coretax procedure for the underlying event.
+</Callout>
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Saring status** | Which invoice state to display | Optional | Choose **Semua**, **Draf**, **Diposting** (Posted), **Dibayar sebagian** (Partly paid), **Lunas** (Paid), or **Dibatalkan**. | Draf |
+| **Alasan (dicatat di jejak audit)** | Why the posted source needs reversal | Yes for reversal | Plain text. The preview requires at least five characters after trimming. | Harga pada faktur salah. |
+| **Pelanggan** (Customer), **NPWP** (Taxpayer ID), **Tanggal penyerahan** (Delivery date), **Jatuh tempo** (Due date), **Jurnal** (Journal) | Counterparty and source facts | Display only | Verify against the customer, terms and source evidence. Journal and contact links open their records. | PT Cahaya Abadi Teknik · JE-2026-1202 |
+| **Uraian** (Description), **Harga jual (Rp)** (Selling price), **DPP 11/12 (Rp)** (Tax base), **PPN 12% (Rp)** (VAT), **Total piutang** (Total receivable) | Invoiced description and amounts | Display only | Read whole Rupiah and compare the sum of selling price and VAT to the total. | Rp 12.000.000 + Rp 1.320.000 = Rp 13.320.000 |
+
+Reversal posting requires an authorized accounting date. The confirmation form has no date or partial correction amount field.
+
+## What happens in the books [#accounting]
+
+Posted INV-2026-0001 uses JE-2026-1202. For a hypothetical Rp 5.000.000 cash-only payment, the separate payment journal debits cash and credits receivables by that amount. The receivable becomes Rp 13.320.000 − Rp 5.000.000 = Rp 8.320.000.
+
+| Event | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| Post invoice | 1-1020 **Piutang usaha** (Trade receivables) | Rp 13.320.000 | — |
+| Post invoice | 4-1010 **Pendapatan** (Revenue) | — | Rp 12.000.000 |
+| Post invoice | 2-1020 **Utang PPN keluaran** (Output VAT liability) | — | Rp 1.320.000 |
+| Post example receipt | 1-1010 **Kas** (Cash) | Rp 5.000.000 | — |
+| Post example receipt | 1-1020 **Piutang usaha** | — | Rp 5.000.000 |
+| Void INV-2026-0003 (separate demo sale) | 4-1010 **Pendapatan** | Rp 3.000.000 | — |
+| Void INV-2026-0003 | 2-1020 **Utang PPN keluaran** | Rp 330.000 | — |
+| Void INV-2026-0003 | 1-1020 **Piutang usaha** | — | Rp 3.330.000 |
+
+Debits and credits match in each journal. For INV-2026-0003, Rp 3.000.000 + Rp 330.000 = Rp 3.330.000, so the reversal offsets the original in full.
+
+## Statuses [#statuses]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Sales invoice states and effects of payment and reversal
+  state "Draft" as D
+  state "Posted, unpaid" as P
+  state "Partly paid" as H
+  state "Paid" as L
+  state "Voided" as V
+  state "Discarded" as X
+  [*] --> D
+  D --> X: Discard draft
+  D --> P: Post invoice
+  P --> H: Post partial payment
+  P --> L: Post full payment
+  H --> L: Post remaining payment
+  L --> H: Reverse part of posted settlements
+  H --> P: Reverse all active payments
+  L --> P: Reverse all active payments
+  P --> V: Post reversal with no active payments
+```
+
+| Status | What it means |
+| --- | --- |
+| **Draf** | No posted sale, VAT or receivable yet. |
+| **Diposting** | Open receivable with no active posted allocations. |
+| **Dibayar sebagian** | Posted allocations cover part of the balance. |
+| **Lunas** | Active posted allocations cover the full balance. |
+| **Dibatalkan** | The original remains permanently void with a linked posted reversal. |
+
+## Common errors [#errors]
+
+- **Lunas** shows an empty state in the demo. Choose **Tampilkan semua** (Show all). The Cahaya payment is still a draft.
+
+  ![Paid filter empty because the customer receipt is still a draft](/guide/g3/g3-sales-empty.webp)
+
+- **Auditor hanya dapat membaca.** (Auditor has read-only access.) Ask an authorized reviewer to post. If you made the draft and self-approval is off, send it to a different reviewer. A locked month also blocks the post.
+
+  ![Auditor viewing an invoice draft with posting and discard disabled](/guide/g3/g3-sales-denied.webp)
+
+- **Ada pembayaran diposting untuk dokumen ini. Balik pembayarannya dulu sebelum membatalkan.** (Reverse the posted payment first.) Use the same protection shown on the demo's paid supplier bill. The demo sales invoice links only to a draft receipt.
+
+  ![The same void protection on the paid purchase bill, with the posted payment linked](/guide/g3/g3-bills-void-denied.webp)
+
+## Related pages [#related]
+
+- [Draft a sales invoice](/docs/user-guide/create-sales-invoice) · [Trace or reverse payments](/docs/user-guide/payment-history)
+- [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) · [Voiding in the glossary](/docs/user-guide/glossary#d)
+- [Tax document corrections](/docs/user-guide/tax-documents) · [Reopen an accounting period](/docs/user-guide/period-close-and-audit)

@@ -1,0 +1,103 @@
+---
+title: Menelusuri pembayaran dan sisa tagihan
+description: Telusuri pembayaran, jurnal, bukti potong, alokasi dokumen, dan sisa tagihan.
+---
+
+Gunakan **Pembayaran** untuk memeriksa dana masuk atau keluar, memastikan transaksi sudah diposting, atau mencari penyebab tagihan masih bersaldo. Mulai dari nomor pembayaran atau tautan pada faktur dan tagihan.
+
+## Sebelum mulai [#before-you-start]
+
+- Pilih perusahaan yang menerima atau mengeluarkan dana. Siapkan bukti bank, nomor pembayaran atau nomor dokumen, dan bukti pemotongan jika ada.
+- **Auditor** dapat membaca. **Penyusun** yang berwenang dapat membuat atau membuang draf. **Peninjau** yang berbeda memposting pada periode terbuka kecuali persetujuan sendiri telah diizinkan dan diaudit. **Penutup Buku** menangani pembukaan kembali periode bila diperlukan.
+
+## Menelusuri alokasi [#steps]
+
+1. Di **Saring pembayaran**, pilih **Diterima** untuk dana masuk dari pelanggan atau **Dibayar** untuk pembayaran ke pemasok. **Draf** menampilkan pembayaran yang menunggu posting untuk kedua arah. ID dokumen tampil di bawah **Nomor** pembayaran.
+
+   ![Filter Diterima menampilkan draf penerimaan dari Cahaya dengan nomor PAY-2026-0002](/guide/g3/g3-payments-in.webp)
+
+   ![Filter Dibayar menampilkan pembayaran Arunika PAY-2026-0001 yang diposting](/guide/g3/g3-payments-out.webp)
+
+2. Buka PAY-2026-0002. Periksa **Kas** Rp 13.080.000, **PPh 23 dipotong** Rp 240.000, dan **Dilunasi** Rp 13.320.000. **Alokasi** menautkan ke INV-2026-0001. Bandingkan **Total dokumen (Rp)** dengan **Dialokasikan (Rp)**. Karena pembayaran masih draf, jumlah pelunasannya masih usulan.
+
+   ![Draf penerimaan dengan tautan faktur, baris jurnal, dan bukti potong pelanggan](/guide/g3/g3-payment-draft.webp)
+
+3. Buka tautan faktur dan cocokkan jumlah yang lunas serta sisanya dengan alokasi. Buka **Bukti potong diterima** untuk melihat bukti dari pelanggan. PAY-2026-0001 menampilkan **Bukti potong dibuat** dengan status **Diunggah, menunggu**. Pembayaran pemasoknya sudah diposting. Bukti potong masih perlu ditindaklanjuti secara terpisah.
+
+   ![Pembayaran pemasok yang diposting dengan alokasi tagihan dan bukti potong yang sudah diunggah](/guide/g3/g3-payment-posted.webp)
+
+4. Periksa **Jurnal terkait**. Pada draf yang berwenang Anda posting, pilih **Posting pembayaran**, cek pelunasan di dialog, lalu pilih **Posting**. Jika draf tidak diperlukan, pilih **Buang draf** dan konfirmasikan. Setelah posting, periksa sisa pada faktur atau tagihan serta **Dokumen belum lunas**. Tindakan posting dan membuang draf di prototipe merupakan simulasi.
+
+   ![Konfirmasi posting penerimaan Cahaya Rp 13.320.000 termasuk potongan](/guide/g3/g3-payment-post.webp)
+
+## Membalik pembayaran yang sudah diposting [#reverse]
+
+1. Buka pembayaran yang sudah diposting, periksa alokasinya, lalu pilih **Balik pembayaran**.
+2. Jelaskan alasan pada **Alasan (dicatat di jejak audit)** dan pilih **Buat draf pembalik**. Misalnya, tulis bahwa pembayaran dialokasikan ke faktur yang salah. Gunakan tautan pembalikan pada jurnal untuk menelusuri catatan asal dan koreksinya. Demo memperlihatkan jurnal asal dan dialog pembalikan. Belum ada contoh pembalik pembayaran yang sudah diposting.
+
+   ![Dialog pembalikan pembayaran dengan isian alasan audit dan tombol membuat draf pembalik](/guide/g3/g3-payment-reverse.webp)
+
+3. Peninjau memeriksa tanggal pembukuan, baris jurnal asal, dan alokasi, lalu memposting di periode terbuka. Pembalik yang sama persis mengeluarkan alokasi asal dari jumlah pelunasan aktif. Untuk membatalkan faktur atau tagihan komersial asal, balik semua pembayaran aktif terlebih dahulu. Periksa bukti di **Pajak** sebelum mengoreksi bukti potong terkait.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Jika pembayaran yang dikoreksi sudah memiliki bukti potong, setoran, atau laporan, periksa prosedur pembetulan di Coretax dan bukti yang diperlukan untuk masa pajak terkait.
+</Callout>
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring pembayaran** | Pembayaran yang tampil | Opsional | Pilih **Semua**, **Diterima**, **Dibayar**, atau **Draf**. Filter hanya mengubah tampilan. | Diterima |
+| **Tanggal**, **Nomor**, **Pihak**, **Arah**, **Status** | Identitas pembayaran di daftar | Hanya tampilan | Cocokkan tanggal, ID, pihak, dan arah dengan bukti pembayaran atau bank. | 31 Desember 2026 · PAY-2026-0002 · Diterima |
+| **Kas (Rp)**, **Dipotong (Rp)**, **Dilunasi (Rp)** | Kas, pajak, dan total pelunasan | Hanya tampilan | Rupiah bulat. Total pelunasan sama dengan kas ditambah potongan. | Rp 13.080.000 + Rp 240.000 = Rp 13.320.000 |
+| **Pihak**, **Tanggal**, **Akun kas**, **Kas**, **PPh 23 dipotong** atau **Pajak dipotong**, **Dilunasi** | Rincian nominal dan akun pembayaran | Hanya tampilan | Cocokkan akun dan nominal dengan bukti bank dan bukti potong. | PT Cahaya Abadi Teknik · 1-1010 Kas |
+| **Dokumen**, **Total dokumen (Rp)**, **Dialokasikan (Rp)** | Alokasi ke tiap dokumen | Hanya tampilan | Angka pertama adalah nilai asal dokumen. Angka kedua adalah jumlah yang dialokasikan dari pembayaran ini. Buka dokumen untuk melihat sisa terkini. | INV-2026-0001 · Rp 13.320.000 sebagai total dan alokasi draf |
+| **Alasan (dicatat di jejak audit)** | Alasan pembayaran harus dibalik | Ya untuk membuat draf pembalik | Tuliskan alasan. Prototipe meminta minimal lima karakter setelah spasi awal dan akhir diabaikan. | Pembayaran dialokasikan ke faktur yang salah. |
+
+## Dampak pada pembukuan [#accounting]
+
+Draf mengurangi saldo faktur terbuka sebesar Rp 0. Jika penerimaan tunai Rp 5.000.000 tanpa potongan diposting ke faktur Cahaya senilai Rp 13.320.000, sisanya Rp 8.320.000. Jika pembalik yang sama persis kemudian diposting, saldo kembali menjadi Rp 13.320.000, selama tidak ada pembayaran lain yang diposting.
+
+| Peristiwa | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| Posting contoh penerimaan | 1-1010 **Kas** | Rp 5.000.000 | — |
+| Posting contoh penerimaan | 1-1020 **Piutang usaha** | — | Rp 5.000.000 |
+| Posting pembaliknya | 1-1020 **Piutang usaha** | Rp 5.000.000 | — |
+| Posting pembaliknya | 1-1010 **Kas** | — | Rp 5.000.000 |
+
+Kedua jurnal seimbang dan tetap tercatat. Nominal contoh tunai berbeda dari draf demo, yang mengusulkan pelunasan penuh dengan potongan PPh 23.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Status pembayaran dan dampaknya pada saldo terbuka
+  A["Draf pembayaran"] --> B["Draf dibuang atau pembayaran diposting"]
+  B -->|Diposting| C["Alokasi aktif mengurangi saldo dokumen"]
+  C --> D["Sisa tampil pada dokumen belum lunas"]
+  C --> E["Posting pembalik mengembalikan saldo yang dialokasikan"]
+  E --> D
+```
+
+- **Diterima** dan **Dibayar** menunjukkan arah dana.
+- **Draf** menunjukkan usulan. **Diposting** berarti sudah memengaruhi pembukuan dan alokasi aktifnya mengurangi saldo terbuka.
+- Setelah pembalik diposting, kedua jurnal yang tertaut tetap tercatat dan alokasi yang dibalik keluar dari perhitungan pelunasan.
+
+## Kesalahan umum [#errors]
+
+- Draf menampilkan **Dilunasi** Rp 13.320.000 sementara sisa faktur masih Rp 13.320.000. Periksa **Status**. Hanya alokasi yang sudah diposting dan masih aktif yang mengurangi sisa faktur.
+- **Tulis alasan minimal 5 karakter.** Jelaskan alasan koreksi pada dialog pembalikan.
+
+  ![Pembalikan pembayaran tertahan karena alasan audit belum diisi](/guide/g3/g3-payment-reverse-error.webp)
+
+- Posting ditolak karena periode terkunci atau hak akses. Periksa perusahaan yang dipilih dan hubungi peninjau atau penutup buku yang berwenang. Sesuai aturan, penguncian periode hanya berlaku untuk posting. Prototipe juga menonaktifkan **Balik pembayaran** ketika periode terkunci, meski tindakan ini membuat draf.
+
+  ![Pembayaran yang diposting dengan tindakan membuat draf pembalik nonaktif ketika periode demo terkunci](/guide/g3/g3-payment-locked.webp)
+
+- Filter atau perusahaan tidak memiliki catatan. Pilih **Tampilkan semua** jika hasil filter kosong, lalu pastikan pembayaran milik perusahaan yang aktif. Jika hasil posting belum jelas, buka kembali nomor pembayaran yang sama sebelum mencoba ulang.
+
+## Panduan terkait [#related]
+
+- [Menerima pembayaran pelanggan](/docs/id/user-guide/receive-payment) · [Membayar tagihan pemasok](/docs/id/user-guide/pay-supplier)
+- [Dokumen belum lunas dan laporan keuangan](/docs/id/user-guide/financial-reports) · [Penutupan buku dan audit](/docs/id/user-guide/period-close-and-audit)
+- [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle) · [Pemotongan dan pelaporan](/docs/id/user-guide/withholding-and-filing) · [Pembalikan dalam glosarium](/docs/id/user-guide/glossary#p)
