@@ -1,0 +1,93 @@
+---
+title: Meninjau dan mengkreditkan PPN masukan
+description: Periksa bukti pemasok, pindahkan PPN yang layak dikreditkan, dan selesaikan saldo yang masuk biaya.
+---
+
+Gunakan **Pajak** → **PPN masukan** untuk memeriksa PPN dari pemasok, mengetahui nilai yang masih ada di akun **PPN masukan ditangguhkan**, dan menentukan nilai yang dapat dimasukkan ke SPT Masa PPN. Periksa **Antrean PPN masukan** sebelum penyelesaian PPN tiap masa dan menjelang berakhirnya batas pengkreditan.
+
+## Sebelum memulai [#before-you-start]
+
+Cek status PKP pembeli pada saat yang relevan dan buka pembukuan perusahaan yang tepat. Siapkan tagihan, faktur pemasok yang disetujui DJP, identitas pembeli yang benar, dan bukti pemakaian untuk usaha. Periksa jurnal sumber dan akun tempat PPN dicatat. **Penyusun** memeriksa bukti dan menyiapkan pemindahan. **Peninjau** menyetujui keputusan pengkreditan berdasarkan bukti lalu memposting pemindahan pada periode buku yang terbuka. **Auditor** dapat melihat catatan. Persetujuan DJP atas faktur pemasok adalah salah satu pemeriksaan sebelum pembeli mengambil keputusan.
+
+## Meninjau, menetapkan status, dan memindahkan saldo [#steps]
+
+1. Buka **PPN masukan** dan pilih **Menunggu**. Bandingkan **Tanggal faktur**, **Coretax**, **Kredit**, **Dikreditkan di**, dan **Batas kredit**. Dalam demo PT Nusantara Solusi Persada, antrean menunggu kosong. Tombol **Siapkan pemindahan** dinonaktifkan.
+
+   ![Antrean menunggu kosong dengan tombol pemindahan dinonaktifkan dan alasannya](/guide/g4/g4-input-pending.webp)
+
+2. Pilih **Dapat dikreditkan** dan buka FM-2026-0001, faktur Rp 660.000 dari CV Sumber Makmur. Buka **Jurnal terkait** atau BILL-2026-0001 di **Pembelian**. Pada contoh yang diposting, Peninjau sudah menyetujui pengkreditan pada Desember sehingga pembelian langsung menggunakan akun **PPN masukan**. Rentang Desember hingga Maret terlihat di detail pajak dan antrean.
+
+   ![Faktur yang dapat dikreditkan, masa pengkreditan Desember, dan batas Maret](/guide/g4/g4-input-eligible.webp)
+
+   ![Tagihan BILL-2026-0001 sudah diposting dan tertaut ke bukti PPN masukan](/guide/g4/g4-input-bill.webp)
+
+3. Untuk faktur yang belum disetujui atau ditinjau, periksa akun penangguhan di jurnal sumber. Di prototipe, buka **Catat tagihan pembelian** untuk melihat contoh. Pemasok dan status persetujuan bawaan menghasilkan PPN ditangguhkan Rp 660.000 pada pratinjau jurnal. Formulir ini membuat contoh draf baru dan tidak mengubah BILL-2026-0001.
+
+   ![Tagihan pembelian baru dengan PPN masukan ditangguhkan dan utang Rp 6.660.000](/guide/g4/g4-input-held-bill.webp)
+
+4. Dalam alur **Persetujuan pengkreditan** yang disetujui, catat masa faktur, masa pengkreditan, alasan, dan bukti. Setelah faktur disetujui DJP, periksa identitas pembeli, pemakaian untuk usaha, serta aturan yang berlaku. Untuk faktur Desember, Februari 2027 masih dalam rentang biasa Desember 2026 hingga Maret 2027. Minta Peninjau memposting satu pemindahan dari akun penangguhan dan cocokkan ke SPT Masa Februari. Jika tidak layak atau lewat batas biasa, siapkan pemindahan yang ditinjau ke beban atau harga perolehan aset untuk menyelesaikan saldo tertahan. Tombol pemindahan pada demo dinonaktifkan dan belum menampilkan formulir klaim maupun pratinjau jurnal pemindahan. Jurnal yang disetujui dirinci di bawah.
+
+## Isian formulir [#form-fields]
+
+| Label atau data yang diperlukan | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring status pengkreditan** | Penyaring antrean | Opsional | Pilih **Menunggu**, **Dapat dikreditkan**, atau **Tidak dapat dikreditkan**. Penyaring hanya mengubah tampilan daftar. | **Menunggu** |
+| Masa faktur | Awal rentang pengkreditan biasa | Ya | YYYY-MM dari tanggal faktur. Cocokkan dengan faktur yang disetujui. | 2026-12 |
+| Masa pengkreditan | Masa SPT yang memuat kredit | Saat mengkreditkan | YYYY-MM dalam batas yang berlaku. Pastikan belum pernah dikreditkan dan cocokkan dengan SPT. | 2027-02, paling lambat 2027-03 untuk contoh ini |
+| Alasan penetapan | Alasan PPN dapat dikreditkan atau masuk biaya | Ya saat mengambil keputusan | Teks singkat dan spesifik yang mengacu pada bukti. | Persediaan untuk penjualan kena pajak, identitas pembeli sudah diperiksa |
+| Bukti | Dasar keputusan pembeli | Ya | Faktur yang disetujui dan cocok dengan identitas pembeli, pembelian, dan tujuan usaha. Simpan bukti SPT untuk klaim. | Faktur pemasok 04002600004417, BILL-2026-0001 |
+
+Empat data terakhir menjelaskan alur yang disetujui. Panel **Persetujuan pengkreditan** pada prototipe menampilkan petunjuk. Identitas Peninjau tercatat otomatis dari keanggotaan aktif.
+
+## Dampak pada pembukuan [#books]
+
+Pada contoh penangguhan, CV Sumber Makmur menagih Rp 6.000.000 untuk persediaan ditambah PPN Rp 660.000. Tagihan yang diposting menimbulkan utang usaha Rp 6.660.000. Pilih satu pemindahan sesuai hasil peninjauan.
+
+| Jurnal | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| Pembelian | **Persediaan** | Rp 6.000.000 | Rp 0 |
+| Pembelian | **PPN masukan ditangguhkan** | Rp 660.000 | Rp 0 |
+| Pembelian | **Utang usaha** | Rp 0 | Rp 6.660.000 |
+| Pengkreditan Februari | **PPN masukan** | Rp 660.000 | Rp 0 |
+| Pengkreditan Februari | **PPN masukan ditangguhkan** | Rp 0 | Rp 660.000 |
+| Alternatif bila tidak dapat dikreditkan dan barang masih berupa persediaan | **Persediaan** | Rp 660.000 | Rp 0 |
+| Alternatif bila tidak dapat dikreditkan | **PPN masukan ditangguhkan** | Rp 0 | Rp 660.000 |
+
+Jurnal pembelian seimbang Rp 6.660.000 per sisi. Masing-masing jurnal pemindahan seimbang Rp 660.000 per sisi. Jika PPN dipindahkan ke persediaan, harga perolehan menjadi Rp 6.660.000. Untuk pembelian lain, gunakan akun beban awal atau akun harga perolehan aset yang sesuai. Jika Peninjau menyetujui pengkreditan sebelum tagihan diposting, Rp 660.000 langsung masuk **PPN masukan** dan tidak ada saldo tertahan untuk dipindahkan. Penyelesaian PPN hanya memasukkan PPN yang layak dan dikreditkan untuk masa bersangkutan.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Peninjauan dan pemindahan PPN masukan
+  P["Menunggu di akun PPN masukan ditangguhkan"]
+  P -->|"Faktur disetujui, penggunaan memenuhi syarat, masih dalam batas"| C["Dapat dikreditkan"]
+  C --> T["Posting pemindahan ke PPN masukan untuk masa pengkreditan"]
+  P -->|"Tidak memenuhi syarat atau melewati batas biasa"| N["Tidak dapat dikreditkan atau lewat batas"]
+  N --> E["Posting pemindahan ke beban atau harga perolehan aset"]
+```
+
+- **Menunggu** menahan PPN di akun sementara sampai ada keputusan yang didukung bukti.
+- **Dapat dikreditkan** mencatat persetujuan pembeli. Periksa posting pemindahan atau posting langsung serta masa pengkreditan yang sebenarnya.
+- **Tidak dapat dikreditkan** memindahkan nilai ke biaya melalui jurnal yang ditinjau. Faktur tertahan yang lewat batas perlu ditindaklanjuti meski masih tampil sebagai **Menunggu**.
+
+## Masalah umum dan cara mengatasinya [#common-errors]
+
+- **Tidak ada PPN masukan yang tertahan** atau **Tidak ada faktur pada status ini**. Periksa perusahaan aktif dan penyaring. Telusuri jurnal sumber jika seharusnya ada saldo yang tertahan.
+- **Tidak ada faktur tertahan untuk disetujui.** Pada demo, tindakan dinonaktifkan. Dalam alur yang disetujui, cari saldo tertahan dan buktinya sebelum meminta pemindahan. Jangan memindahkan kembali nilai yang sudah berada di **PPN masukan**.
+- Draf pembelian menampilkan faktur pemasok yang disetujui dan langsung memasukkan PPN ke **PPN masukan**. Pastikan pembeli sudah meninjau kelayakan. Dalam alur yang disetujui, PPN tetap ditangguhkan sampai peninjauan selesai.
+- **Batas kredit** di prototipe berfungsi sebagai pengingat. Dalam alur yang disetujui, rentang biasa dihitung dari masa faktur, termasuk bila faktur terlambat dikirim pemasok.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa bukti untuk penggunaan campuran, pembelian sebelum pengukuhan PKP, faktur yang dibatalkan, dan pengkreditan yang lewat batas. Tanyakan apakah pembetulan SPT tersedia sebelum menganggap nilai lewat batas masih dapat dikreditkan. Antrean biasa menyelesaikan saldo lewat batas melalui pemindahan ke biaya yang ditinjau.
+</Callout>
+
+**Fase 2** menandai **PPN masukan** dan layar tagihan pembelian yang ditampilkan di sini.
+
+## Halaman terkait [#related]
+
+- [PPN masukan dan PPN masukan ditangguhkan dalam glosarium](/docs/id/user-guide/glossary#p)
+- [Batas waktu pengkreditan PPN masukan](/docs/id/user-guide/how-the-numbers-work#input-vat-credit-window)
+- [Mencatat dan meninjau tagihan pembelian](/docs/id/user-guide/purchase-bills)
+- [Memeriksa PPN masa](/docs/id/user-guide/vat-month-end)
+- [Keterangan DJP tentang batas pengkreditan tiga masa berikutnya](https://www.pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax)
