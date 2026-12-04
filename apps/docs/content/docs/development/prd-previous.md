@@ -1,6 +1,6 @@
 ---
-title: Product Requirements (previous version)
-description: Source document, imported as-is.
+title: "Product Requirements (previous version, archived)"
+description: "Archived: superseded by prd.md. Kept for history only."
 ---
 
 # Aequitas product requirements
