@@ -33,7 +33,7 @@ export default function AcceptInvitePage() {
         </Field>
         <div className="flex flex-wrap gap-3">
           <Button type="submit" className="h-10">Terima undangan</Button>
-          <Button type="button" variant="ghost" className="h-10" onClick={() => router.push('/masuk')}>Tolak</Button>
+          <Button type="button" variant="ghost" className="h-10" onClick={() => router.push('/login')}>Tolak</Button>
         </div>
       </form>
     </div>

@@ -9,10 +9,10 @@ import { cn } from '@/lib/utils';
 import { useDemo } from './demo-context';
 
 /** Small header badge for screens that belong to a later PRD phase. */
-export function PhaseBadge({ phase }: { phase: 2 | 3 }) {
+export function PhaseBadge({ phase, label }: { phase: 2 | 3; label?: string }) {
   return (
     <Pill tone="muted" className="border-dashed align-middle">
-      Fase {phase}
+      {label ?? `Fase ${phase}`}
     </Pill>
   );
 }

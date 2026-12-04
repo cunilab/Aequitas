@@ -28,7 +28,7 @@ export default function SignUpPage() {
         <Field label="Kata sandi" htmlFor="sandi" hint={!tried ? 'Minimal 12 karakter.' : undefined}><Input id="sandi" type="password" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} aria-invalid={tried && errors.pw ? true : undefined} className="h-10" />{err('pw')}</Field>
         <Button type="submit" className="h-10 w-full">Daftar</Button>
       </form>
-      <p className="mt-6 text-sm text-muted-foreground">Sudah punya akun? <Link href="/masuk" className="text-primary hover:underline">Masuk</Link></p>
+      <p className="mt-6 text-sm text-muted-foreground">Sudah punya akun? <Link href="/login" className="text-primary hover:underline">Masuk</Link></p>
     </div>
   );
 }

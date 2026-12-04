@@ -7,7 +7,7 @@ import { useDemo } from './demo-context';
 import { invoiceStatus, PaymentTable } from './doc-views';
 import { EntryLinesTable } from './entry-views';
 import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './kit';
-import { CreditBadge, DjpBadge } from '@/app/(app)/pajak/tracks';
+import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/pajak/tracks';
 import { entryById, invoiceById, partyById, payments, settledOf, taxDocById } from '@/lib/demo-data';
 import { date, num, period, rp } from '@/lib/format';
 

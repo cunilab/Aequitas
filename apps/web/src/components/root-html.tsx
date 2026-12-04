@@ -1,9 +1,8 @@
-import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { IBM_Plex_Sans } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import './globals.css';
+import '@/app/globals.css';
 
 const plex = IBM_Plex_Sans({
   subsets: ['latin'],
@@ -11,14 +10,10 @@ const plex = IBM_Plex_Sans({
   variable: '--font-plex',
 });
 
-export const metadata: Metadata = {
-  title: 'Aequitas — Pembukuan',
-  description: 'Prototipe tampilan Aequitas',
-};
-
-export default function RootLayout({ children }: { children: ReactNode }) {
+/** Shared <html> shell for the two root layouts: (id) for Indonesian routes, en for English. */
+export function RootHtml({ lang, children }: { lang: 'id' | 'en'; children: ReactNode }) {
   return (
-    <html lang="id" className={plex.variable}>
+    <html lang={lang} className={plex.variable}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <TooltipProvider>{children}</TooltipProvider>
         <Toaster theme="light" position="bottom-right" />

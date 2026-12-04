@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, Table
 import { Choice } from '@/components/choice';
 import { EntrySheet } from '@/components/entry-views';
 import { EmptyState, NoDataYet, PageHeader, SubNav } from '@/components/kit';
-import { ExportButtons } from '@/app/(app)/laporan/report-frame';
+import { ExportButtons } from '@/app/(id)/(app)/laporan/report-frame';
 import { accounts, ledgerLines, partyById, type JournalEntry } from '@/lib/demo-data';
 import { date, num } from '@/lib/format';
 import { ledgerNav } from './nav';

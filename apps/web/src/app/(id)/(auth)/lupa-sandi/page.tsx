@@ -18,7 +18,7 @@ export default function ForgotPasswordPage() {
         <div className="mx-auto mb-4 w-fit rounded-full border bg-card p-3"><MailCheck className="size-5 text-primary" aria-hidden /></div>
         <h1 className="text-2xl font-semibold tracking-tight">Periksa email Anda</h1>
         <p className="mt-2 text-sm text-muted-foreground">Bila {email} terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Tautan berlaku 30 menit.</p>
-        <Link href="/masuk" className="mt-6 inline-block text-sm text-primary hover:underline">Kembali ke halaman masuk</Link>
+        <Link href="/login" className="mt-6 inline-block text-sm text-primary hover:underline">Kembali ke halaman masuk</Link>
       </div>
     );
   return (
@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
         </Field>
         <Button type="submit" className="h-10 w-full">Kirim tautan</Button>
       </form>
-      <p className="mt-6 text-sm"><Link href="/masuk" className="text-primary hover:underline">Kembali ke halaman masuk</Link></p>
+      <p className="mt-6 text-sm"><Link href="/login" className="text-primary hover:underline">Kembali ke halaman masuk</Link></p>
     </div>
   );
 }

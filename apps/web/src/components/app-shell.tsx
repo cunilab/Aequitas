@@ -210,7 +210,7 @@ function UserMenu() {
           <DropdownMenuItem render={<Link href="/bantuan" />}><CircleHelp /> Bantuan</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/" />}><LogOut /> Keluar</DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/login" />}><LogOut /> Keluar</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoDataYet, PageHeader, SubNav } from '@/components/kit';
-import { ExportButtons } from '@/app/(app)/laporan/report-frame';
+import { ExportButtons } from '@/app/(id)/(app)/laporan/report-frame';
 import { trialBalance } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { ledgerNav } from '../nav';

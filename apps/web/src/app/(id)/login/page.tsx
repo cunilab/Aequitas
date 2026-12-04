@@ -62,7 +62,7 @@ export default function LandingPage() {
             <Button type="submit" className="h-10 w-full">Masuk</Button>
           </form>
           <p className="mt-5 text-sm text-muted-foreground">
-            Belum punya akun? <Link href="/daftar" className="text-primary hover:underline">Daftar</Link>
+            Belum punya akun? <Link href="/register" className="text-primary hover:underline">Daftar</Link>
             <span className="mx-2" aria-hidden>·</span>
             <Link href="/undangan" className="text-primary hover:underline">Punya undangan?</Link>
           </p>
