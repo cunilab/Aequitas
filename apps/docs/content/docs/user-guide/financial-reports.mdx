@@ -1,0 +1,105 @@
+---
+title: Read EMKM statements and open documents
+description: Read the three EMKM statements, explain their figures in the notes, and reconcile unpaid items.
+---
+
+Use **Laporan** (Reports) to check a company's financial position on a date, see revenue and expenses over a period, and explain significant items in the notes. In an eligible SAK EMKM company, the reporting pack contains the position statement, income statement and notes. The open-document report supports receivable and payable checks before close.
+
+## Before you start [#before-you-start]
+
+Confirm the active company, its reporting-framework eligibility and effective date, and the reporting cutoff. Ask the **Peninjau** (Reviewer) to check posting and corrections. Reconcile the bank worksheet, trial balance and open documents against supporting records. A company member with read access, including **Auditor**, can view these reports. In the preview, **Penyusun** (Preparer) or **Peninjau** can edit notes. Use PT Nusantara Solusi Persada and December 2026 to follow the examples.
+
+## Read and prepare the reports [#steps]
+
+1. Open **Laporan** at `/laporan`. It opens **Posisi keuangan** (Financial position). Verify the company and **Periode** (Period). Read the result as of 31 December 2026. Compare **Jumlah aset** (Total assets) of Rp 31.508.000 with **Jumlah liabilitas dan ekuitas** (Total liabilities and equity) of Rp 31.508.000. Under **Ekuitas** (Equity), **Saldo laba** (Retained earnings) covers earlier fiscal years and **Laba tahun berjalan** (Current-year earnings) covers the current fiscal year to the reporting date.
+
+   ![Financial position with the December and November columns and asset balances](/guide/g4/g4-report-position.webp)
+
+   ![Financial position totals showing liabilities, equity, retained earnings and current-year profit](/guide/g4/g4-report-position-totals.webp)
+
+2. Open **Laba rugi** (Income statement). Read the date range, 1 to 31 December 2026, and check **Pendapatan usaha** (Operating revenue), **Jumlah beban** (Total expenses) and the profit total. Under **Kolom komparatif** (Comparative column), keep **Periode sebelumnya (Nov 2026)** (Previous period) to see the prior period. November shows Rp 0 in the demo, whose bookkeeping starts in December. For an actual report, verify comparable dates and available prior figures, including information needed to understand the comparison. The position statement compares period-end dates. The income statement compares the immediately preceding range of the same number of months.
+
+   ![December income statement and November comparative, with Rp 4.600.000 December profit](/guide/g4/g4-report-profit.webp)
+
+3. Open **Catatan (CALK)** (Notes to the financial statements). Check the prefilled company identity, period, accounting basis, Rupiah and policies. If source settings are wrong, have the authorized person correct those settings. Write the applicable plain-text disclosures for the period. For **Kas** (Cash), explain the Rp 396.000 VAT payment already posted and still in transit at the bank cutoff. In **Piutang usaha** (Trade receivables), check the customer, amount and due date against the open-document list. Document relevant events after the reporting date under **Peristiwa setelah periode pelaporan** (Events after the reporting period). Use **Tambah bagian** (Add section) when another disclosure is needed. Select **Simpan pengungkapan** (Save disclosures) after review. The preview simulates the save.
+
+   ![Notes header, company identity and structured accounting basis](/guide/g4/g4-report-notes.webp)
+
+   ![Editable disclosures on cash, trade receivables and events after the reporting period](/guide/g4/g4-report-disclosure.webp)
+
+4. Open **Dokumen belum lunas** (Open documents). Match each original document, party, **Jatuh tempo** (Due date), ageing and **Sisa (Rp)** (Remaining amount). In the demo, INV-2026-0001 for PT Cahaya Abadi Teknik shows Rp 13.320.000 receivable. BILL-2026-0001 for CV Sumber Makmur shows Rp 6.660.000 payable. Both are **Belum jatuh tempo** (Not yet due) as of 31 December. Confirm that each total matches its general-ledger account. Use the document link to trace payments and reversals.
+
+   ![Open customer and supplier documents with remaining amounts and ledger ties](/guide/g4/g4-report-docs.webp)
+
+5. Verify the company, cutoff, comparative and notes before exporting. **PDF** is for review and distribution and **XLSX** is for a spreadsheet copy. In the prototype, each export button displays a sample message.
+
+   ![Open-document report with export controls and the prototype PDF message](/guide/g4/g4-report-export.webp)
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Periode** | Controls the statement cutoff or range | Yes where shown | Choose a reporting period. Use its end date for position and its full range for profit. The preview provides one month. | **Desember 2026** |
+| **Kolom komparatif** | Controls comparative display | Optional in preview | **Periode sebelumnya (Nov 2026)** or **Tanpa komparatif** (Without comparative). Include the applicable comparative information for a complete EMKM pack. | **Periode sebelumnya (Nov 2026)** |
+| **Kerangka pelaporan** (Reporting framework) | Shows the company framework and available pack | Read-only | **SAK EMKM** is active for the eligible example. **SAK EP** is disabled and marked **Segera hadir** (Coming soon). | **SAK EMKM** |
+| **Kas** | Cash explanation | When applicable | Plain text tied to cutoff and bank reconciliation. Check the amounts against posted cash and the bank statement. | Rp 12.188.000 posted cash, with a Rp 396.000 payment in transit |
+| **Piutang usaha** | Receivable explanation | When applicable | Plain text backed by the open invoice and receivable balance. Check due date and any adjustment described. | PT Cahaya Abadi Teknik, Rp 13.320.000, due 5 January 2027 |
+| **Peristiwa setelah periode pelaporan** | Relevant events after cutoff | When applicable | Plain text. Include the event date and material effect if known. | Describe bank clearance in January of the Rp 396.000 payment, if the statement verifies it |
+| **Pengungkapan lain** (Other disclosure) | Text of a section added with **Tambah bagian** | When needed | Plain text, attributable to the relevant period and supporting records. The preview creates a fixed section title. | Inventory consists of cables and network devices carried at acquisition cost |
+
+The structured CALK header and open-document columns are read-only. The preview uses a fixed cutoff for the open-document list and CALK.
+
+## What happens in the books [#books]
+
+Reports, disclosures and exports have Rp 0 direct journal effect. For example, the sale behind the report contributes these posted lines.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| **Piutang usaha** | Rp 13.320.000 | Rp 0 |
+| **Pendapatan usaha** | Rp 0 | Rp 12.000.000 |
+| **Utang PPN keluaran** (Output VAT liability) | Rp 0 | Rp 1.320.000 |
+| Total | Rp 13.320.000 | Rp 13.320.000 |
+
+- **Position:** Rp 12.188.000 cash + Rp 13.320.000 receivables + Rp 6.000.000 inventory = Rp 31.508.000 assets. Rp 6.660.000 trade payables + Rp 48.000 PPh 23 + Rp 200.000 PPh 21 = Rp 6.908.000 liabilities. Rp 20.000.000 paid-in capital + Rp 0 retained earnings + Rp 4.600.000 current-year profit = Rp 24.600.000 equity. Liabilities plus equity also equal Rp 31.508.000.
+- **Profit:** Rp 12.000.000 revenue − (Rp 2.400.000 service expense + Rp 5.000.000 wages) = Rp 4.600.000. With the first month in December and a January fiscal year start, earlier-year retained earnings are Rp 0 in the demo. The fiscal-year split derives from posted lines each time.
+- **Open documents:** As of the report date, each posted total is reduced by unreversed posted allocations up to that cutoff. The draft receipt in the demo reduces the Rp 13.320.000 balance by Rp 0. A later posted Rp 5.000.000 allocation would leave Rp 8.320.000 on a report including that payment.
+
+## Statuses and sources [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Where figures in the reports come from
+  P["Posted journal lines through the cutoff"] --> B["Financial position at cutoff"]
+  P --> I["Income statement for selected range"]
+  P --> N["Notes with company settings and the user's disclosures"]
+  D["Posted invoices and bills"] --> O["Open documents and amounts due"]
+  A["Unreversed posted allocations through cutoff"] --> O
+```
+
+**Draf** (Draft) entries have no report effect. **Diposting** (Posted) entries and posted reversals affect the relevant reporting period. The open-document report includes unpaid posted documents and documents **Dibayar sebagian** (Partially paid). **Lunas** (Paid) has no remaining amount. **Dibatalkan** (Voided) leaves history without an open balance.
+
+## Common errors and recovery [#common-errors]
+
+- **CV Sinar Mandiri Jaya belum punya transaksi** (No transactions for this company yet). Check the company and mode of entry. If this is a new company, use **Buat jurnal pertama** (Create first journal) to draft a supported opening transaction and arrange posting.
+- A report or comparative looks wrong. Confirm the date range and settings, then trace the figures to the ledger. Check drafts, reversals, allocations and the presence of earlier-period records. A balanced trial balance is one check.
+- Notes are read-only. Verify the membership. An **Auditor** can view CALK, and authorized preparers and reviewers can write its disclosures.
+- **Prototipe: data tidak disimpan** (Prototype: data is not saved) after **PDF**, **XLSX**, or **Simpan pengungkapan**. This confirms a simulated action. Expect a file or persisted disclosure only in a working release.
+
+![Empty report for the second demo company, with the create-first-journal action](/guide/g4/g4-report-empty.webp)
+
+![Auditor view with disclosure fields and save action disabled](/guide/g4/g4-report-denied.webp)
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm EMKM eligibility and comparative presentation with your accountant, and verify the effective framework before relying on these reports for formal use. Confirm the tax treatment of material disclosures as needed.
+</Callout>
+
+EMKM reporting starts in Phase 1. The disabled **SAK EP** framework is planned for Phase 3 after the standard is implemented.
+
+## Related pages [#related]
+
+- [Glossary for CALK and reporting terms](/docs/user-guide/glossary#c)
+- [IAI requirements for the complete EMKM statements and comparatives](https://www.iaiglobal.or.id/v03/files/file_sak/emkm/files/basic-html/page20.html)
+- [Double entry and balance checks](/docs/user-guide/how-the-numbers-work#double-entry)
+- [Trace posted entries and check trial balance](/docs/user-guide/ledger-and-trial-balance)
+- [Trace payments and remaining balances](/docs/user-guide/payment-history)
+- [Lock or reopen a period](/docs/user-guide/period-close-and-audit)

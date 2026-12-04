@@ -1,0 +1,105 @@
+---
+title: Membaca laporan EMKM dan dokumen belum lunas
+description: Baca tiga laporan EMKM, jelaskan angkanya dalam catatan, dan cocokkan dokumen yang belum lunas.
+---
+
+Gunakan **Laporan** untuk memeriksa posisi keuangan pada suatu tanggal, melihat pendapatan dan beban dalam satu rentang, serta menjelaskan informasi penting dalam catatan. Bagi perusahaan yang memenuhi syarat SAK EMKM, paketnya terdiri dari laporan posisi keuangan, laporan laba rugi, dan catatan. Laporan dokumen belum lunas membantu mencocokkan piutang dan utang sebelum tutup buku.
+
+## Sebelum memulai [#before-you-start]
+
+Pastikan perusahaan aktif, kelayakan dan tanggal berlaku kerangka pelaporan, serta tanggal akhir laporan. Minta **Peninjau** memastikan posting dan koreksi yang diperlukan sudah lengkap. Cocokkan rekonsiliasi bank, neraca saldo, dan dokumen belum lunas dengan bukti. Anggota yang memiliki akses baca, termasuk **Auditor**, dapat melihat laporan. Pada prototipe, **Penyusun** atau **Peninjau** dapat menyunting catatan. Gunakan PT Nusantara Solusi Persada dan Desember 2026 untuk mengikuti contoh.
+
+## Membaca dan menyiapkan laporan [#steps]
+
+1. Buka **Laporan** di `/laporan`. Halaman awalnya **Posisi keuangan**. Pastikan perusahaan dan **Periode** sesuai. Baca saldo per 31 Desember 2026. Bandingkan **Jumlah aset** Rp 31.508.000 dengan **Jumlah liabilitas dan ekuitas** Rp 31.508.000. Pada **Ekuitas**, **Saldo laba** mencakup hasil tahun buku terdahulu dan **Laba tahun berjalan** mencakup hasil tahun buku berjalan sampai tanggal laporan.
+
+   ![Posisi keuangan dengan kolom Desember dan November beserta saldo aset](/guide/g4/g4-report-position.webp)
+
+   ![Jumlah liabilitas dan ekuitas, saldo laba, serta laba tahun berjalan pada laporan posisi keuangan](/guide/g4/g4-report-position-totals.webp)
+
+2. Buka **Laba rugi**. Periksa rentang tanggal 1 hingga 31 Desember 2026, lalu baca **Pendapatan usaha**, **Jumlah beban**, dan laba. Di **Kolom komparatif**, gunakan **Periode sebelumnya (Nov 2026)** untuk melihat pembanding. November bernilai Rp 0 pada demo karena pembukuan dimulai pada Desember. Untuk laporan sebenarnya, periksa tanggal pembanding dan angka sebelumnya yang tersedia, termasuk informasi yang diperlukan untuk memahami pembanding tersebut. Posisi keuangan membandingkan tanggal akhir periode. Laba rugi membandingkan rentang sebelumnya dengan jumlah bulan yang sama.
+
+   ![Laporan laba rugi Desember dan komparatif November dengan laba Desember Rp 4.600.000](/guide/g4/g4-report-profit.webp)
+
+3. Buka **Catatan (CALK)**. Periksa identitas perusahaan, periode, dasar akuntansi, Rupiah, dan kebijakan yang terisi otomatis. Jika data sumber salah, minta petugas berwenang memperbaiki pengaturan. Isi pengungkapan yang berlaku untuk periode tersebut dengan teks biasa. Pada **Kas**, jelaskan setoran PPN Rp 396.000 yang sudah diposting tetapi masih dalam perjalanan pada tanggal rekening koran. Di **Piutang usaha**, cocokkan pelanggan, nominal, dan jatuh tempo dengan daftar dokumen belum lunas. Catat peristiwa yang relevan pada **Peristiwa setelah periode pelaporan**. Gunakan **Tambah bagian** bila diperlukan, lalu pilih **Simpan pengungkapan** setelah diperiksa. Penyimpanan pada prototipe bersifat simulasi.
+
+   ![Kepala CALK, identitas perusahaan, dan dasar penyusunan terstruktur](/guide/g4/g4-report-notes.webp)
+
+   ![Isian pengungkapan kas, piutang usaha, dan peristiwa setelah periode pelaporan](/guide/g4/g4-report-disclosure.webp)
+
+4. Buka **Dokumen belum lunas**. Cocokkan dokumen asal, pihak, **Jatuh tempo**, umur, dan **Sisa (Rp)**. Pada demo, INV-2026-0001 milik PT Cahaya Abadi Teknik menunjukkan piutang Rp 13.320.000. BILL-2026-0001 dari CV Sumber Makmur menunjukkan utang Rp 6.660.000. Keduanya berstatus **Belum jatuh tempo** per 31 Desember. Pastikan setiap jumlah cocok dengan akun buku besar. Buka tautan dokumen untuk menelusuri pembayaran dan pembalikan.
+
+   ![Dokumen pelanggan dan pemasok belum lunas beserta sisa dan pencocokan buku besar](/guide/g4/g4-report-docs.webp)
+
+5. Periksa perusahaan, tanggal akhir, komparatif, dan catatan sebelum mengekspor. Gunakan **PDF** untuk peninjauan dan pembagian, serta **XLSX** untuk salinan lembar kerja. Pada prototipe, setiap tombol menampilkan pesan simulasi.
+
+   ![Laporan dokumen belum lunas dengan tombol ekspor dan pesan simulasi PDF](/guide/g4/g4-report-export.webp)
+
+## Isian formulir [#form-fields]
+
+| Label | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Periode** | Menentukan tanggal akhir atau rentang laporan | Ya jika tampil | Pilih periode. Gunakan tanggal akhir untuk posisi keuangan dan rentang penuh untuk laba rugi. Prototipe menyediakan satu bulan. | **Desember 2026** |
+| **Kolom komparatif** | Mengatur tampilan pembanding | Opsional pada prototipe | **Periode sebelumnya (Nov 2026)** atau **Tanpa komparatif**. Sertakan pembanding yang berlaku untuk paket EMKM lengkap. | **Periode sebelumnya (Nov 2026)** |
+| **Kerangka pelaporan** | Menunjukkan kerangka perusahaan dan paket yang tersedia | Hanya lihat | **SAK EMKM** aktif untuk contoh yang memenuhi syarat. **SAK EP** dinonaktifkan dan bertanda **Segera hadir**. | **SAK EMKM** |
+| **Kas** | Penjelasan saldo kas | Jika berlaku | Teks biasa yang merujuk tanggal akhir dan rekonsiliasi bank. Cocokkan dengan saldo kas terposting dan rekening koran. | Saldo kas Rp 12.188.000, setoran Rp 396.000 masih dalam perjalanan |
+| **Piutang usaha** | Penjelasan piutang | Jika berlaku | Teks biasa berdasarkan faktur terbuka dan saldo piutang. Periksa jatuh tempo dan penyesuaian yang disebutkan. | PT Cahaya Abadi Teknik, Rp 13.320.000, jatuh tempo 5 Januari 2027 |
+| **Peristiwa setelah periode pelaporan** | Peristiwa relevan setelah tanggal laporan | Jika berlaku | Teks biasa. Sebutkan tanggal peristiwa dan dampak material jika diketahui. | Jelaskan pencairan setoran Rp 396.000 pada Januari jika sesuai rekening koran |
+| **Pengungkapan lain** | Isi bagian yang ditambahkan lewat **Tambah bagian** | Jika diperlukan | Teks biasa sesuai periode dan bukti. Judul bagian pada prototipe sudah ditetapkan. | Persediaan kabel dan perangkat jaringan dicatat sebesar harga perolehan |
+
+Kepala CALK yang terstruktur dan kolom dokumen belum lunas hanya dapat dilihat. Tanggal akhir untuk CALK dan dokumen belum lunas tetap pada prototipe.
+
+## Dampak pada pembukuan [#books]
+
+Membuka laporan, menyimpan pengungkapan, atau mengekspor berdampak Rp 0 langsung pada jurnal. Berikut contoh jurnal penjualan yang menjadi bagian dari laporan.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| **Piutang usaha** | Rp 13.320.000 | Rp 0 |
+| **Pendapatan usaha** | Rp 0 | Rp 12.000.000 |
+| **Utang PPN keluaran** | Rp 0 | Rp 1.320.000 |
+| Jumlah | Rp 13.320.000 | Rp 13.320.000 |
+
+- **Posisi:** Kas Rp 12.188.000 + piutang Rp 13.320.000 + persediaan Rp 6.000.000 = aset Rp 31.508.000. Utang usaha Rp 6.660.000 + PPh 23 Rp 48.000 + PPh 21 Rp 200.000 = liabilitas Rp 6.908.000. Modal disetor Rp 20.000.000 + saldo laba Rp 0 + laba tahun berjalan Rp 4.600.000 = ekuitas Rp 24.600.000. Jumlah liabilitas dan ekuitas juga Rp 31.508.000.
+- **Laba:** Pendapatan Rp 12.000.000 − (beban jasa Rp 2.400.000 + beban gaji Rp 5.000.000) = Rp 4.600.000. Karena bulan pertama pembukuan adalah Desember dan tahun buku mulai Januari, saldo laba dari tahun terdahulu bernilai Rp 0 pada demo. Pemisahan menurut tahun buku selalu dihitung dari jurnal terposting.
+- **Dokumen belum lunas:** Nilai terposting dikurangi alokasi pembayaran terposting yang belum dibalik hingga tanggal laporan. Draf penerimaan pada demo mengurangi piutang Rp 13.320.000 sebesar Rp 0. Alokasi Rp 5.000.000 yang diposting kemudian akan menyisakan Rp 8.320.000 pada laporan yang mencakup pembayaran itu.
+
+## Status dan sumber angka [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Asal angka laporan
+  P["Baris jurnal terposting hingga tanggal laporan"] --> B["Posisi keuangan pada tanggal laporan"]
+  P --> I["Laba rugi untuk rentang terpilih"]
+  P --> N["Catatan dari pengaturan perusahaan dan pengungkapan pengguna"]
+  D["Faktur dan tagihan terposting"] --> O["Dokumen belum lunas dan sisa tagihan"]
+  A["Alokasi terposting yang belum dibalik hingga tanggal laporan"] --> O
+```
+
+Entri **Draf** belum memengaruhi laporan. Entri **Diposting** dan pembalikan yang diposting memengaruhi periode terkait. Daftar dokumen belum lunas mencakup dokumen terposting yang belum dibayar atau **Dibayar sebagian**. **Lunas** tidak memiliki sisa tagihan. **Dibatalkan** tetap ada di riwayat tanpa saldo terbuka.
+
+## Masalah umum dan cara mengatasinya [#common-errors]
+
+- **CV Sinar Mandiri Jaya belum punya transaksi**. Periksa perusahaan dan cara pencatatan. Untuk perusahaan baru, gunakan **Buat jurnal pertama** untuk menyiapkan transaksi awal yang sesuai dan urus posting.
+- Angka laporan atau pembanding keliru. Periksa rentang tanggal dan pengaturan, lalu telusuri ke buku besar. Periksa draf, pembalikan, alokasi, dan ketersediaan catatan periode sebelumnya. Neraca saldo yang seimbang merupakan salah satu pemeriksaan.
+- Catatan hanya dapat dilihat. Periksa keanggotaan. **Auditor** dapat membaca CALK. Penyusun dan Peninjau yang berwenang dapat mengisi pengungkapan.
+- **Prototipe: data tidak disimpan** setelah **PDF**, **XLSX**, atau **Simpan pengungkapan**. Pesan tersebut menandakan simulasi. Berkas unduhan atau pengungkapan yang tersimpan tersedia saat fitur sebenarnya berfungsi.
+
+![Laporan kosong untuk perusahaan demo kedua dengan tombol membuat jurnal pertama](/guide/g4/g4-report-empty.webp)
+
+![Tampilan Auditor dengan isian pengungkapan dan tombol simpan dinonaktifkan](/guide/g4/g4-report-denied.webp)
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan kelayakan EMKM dan penyajian komparatif bersama akuntan Anda. Periksa kerangka yang berlaku sebelum memakai laporan untuk keperluan resmi dan konfirmasikan perlakuan pajak atas pengungkapan material bila perlu.
+</Callout>
+
+Pelaporan EMKM tersedia mulai Fase 1. Pilihan **SAK EP** direncanakan untuk Fase 3 setelah standar tersebut diterapkan.
+
+## Halaman terkait [#related]
+
+- [Glosarium CALK dan istilah pelaporan](/docs/id/user-guide/glossary#c)
+- [Ketentuan IAI tentang paket laporan lengkap dan komparatif SAK EMKM](https://www.iaiglobal.or.id/v03/files/file_sak/emkm/files/basic-html/page20.html)
+- [Pembukuan berpasangan dan pemeriksaan saldo](/docs/id/user-guide/how-the-numbers-work#double-entry)
+- [Menelusuri jurnal dan memeriksa neraca saldo](/docs/id/user-guide/ledger-and-trial-balance)
+- [Menelusuri pembayaran dan sisa tagihan](/docs/id/user-guide/payment-history)
+- [Mengunci atau membuka kembali periode](/docs/id/user-guide/period-close-and-audit)
