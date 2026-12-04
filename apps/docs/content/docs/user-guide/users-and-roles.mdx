@@ -1,0 +1,108 @@
+---
+title: Invite users and set permissions
+description: Manage company memberships, assign the five roles, and record any approval override for a one-person team.
+---
+
+Use **Pengaturan** (Settings) → **Pengguna & peran** (Users & roles) at `/pengaturan/pengguna` to invite a colleague, see who has access, or change a member's responsibilities. One person can have one membership per company and several compatible roles within that membership.
+
+## Before you start [#before-you-start]
+
+Open the correct company and use an active **Admin** (Administrator) membership. Have the invitee's work email and a list of the actions they need to perform. Decide which person will prepare drafts and who will post them. The **Demo** switcher lets you try sample roles. Actual permission comes from your company's membership and is checked for each action.
+
+## Choose roles [#roles]
+
+| Role | Work this role performs | Example |
+| --- | --- | --- |
+| **Penyusun** (Preparer) | Drafts entries, invoices and payments, maintains contacts, records external tax evidence, and works on bank matching. Can discard their own unposted drafts. | Siti Rahmawati prepares a draft bank fee. |
+| **Peninjau** (Reviewer) | Reviews and posts eligible drafts created by another person. | Budi Santoso posts Siti's approved draft. |
+| **Penutup Buku** (Closer) | Locks or reopens the month and posts the system-proposed VAT settlement when eligible. | Rina Wijaya locks December after review. |
+| **Admin** (Administrator) | Manages the company chart, members, effective settings, and the optional self-approval rule. | Andi Pratama sets up memberships. |
+| **Auditor** (Auditor) | Reads books, source and tax records, bank worksheets, and the audit trail. This role stands alone and is read-only. | Dewi Lestari reviews the books. |
+
+Roles combine within a company. A Reviewer can draft if that membership also includes Preparer. A Closer needs Reviewer authority to post an ordinary user-drafted journal. An Admin needs the corresponding bookkeeping role to draft or post. With two people, one can prepare while the other holds Reviewer, Closer, and Admin.
+
+```mermaid
+flowchart TD
+  A["Admin assigns company roles"] --> B["Preparer makes a draft"]
+  B --> C["A different Reviewer checks and posts"]
+  C --> D["Closer reviews and locks the month"]
+  C --> E["Posted books and audit trail"]
+  E --> F["Auditor reads"]
+```
+
+## Invite someone [#invite]
+
+1. In **Anggota** (Members), check for an existing membership or pending invitation before creating a new one.
+
+   ![Admin view of members, assigned roles, and a pending invitation](/guide/g1/g1-users.webp)
+
+2. Select **Undang pengguna** (Invite user). Enter **Email** (Email address) and choose one or more roles under **Peran (boleh lebih dari satu)** (Roles, multiple allowed). The figure shows a new Preparer invitation to an example address. For an Auditor, leave only the **Auditor** checkbox selected.
+
+   ![Invite dialog with budi@example.com and Penyusun selected](/guide/g1/g1-users-invite.webp)
+
+3. Select **Kirim undangan** (Send invitation) or **Batal** (Cancel). The dialog states that invitations are valid for seven days. Ask the recipient to verify the company, email and roles before [accepting](/docs/user-guide/sign-in#invitation). Use **Kirim ulang** (Resend) on a pending row if the recipient needs another link. In the preview, send and resend are simulated.
+
+## Change a member's roles [#change-roles]
+
+1. From the correct row in **Anggota**, choose **Ubah peran** (Edit roles). Check the member's name and current assignments.
+
+   ![Edit roles dialog for Budi Santoso, who has Penyusun and Peninjau](/guide/g1/g1-users-edit.webp)
+
+2. Select the roles they still need and choose **Simpan peran** (Save roles). Keep at least one role selected. Role changes take effect for subsequent requests and are recorded in **Jejak Audit** (Audit Trail). The preview simulates this save, and its role-switching control remains independent of the member list.
+
+## Allow self-approval for a one-person finance team [#self-approval]
+
+1. In **Persetujuan sendiri** (Self-approval), keep the setting off while a separate person can post. For a one-person finance team, confirm the member holds both **Penyusun** and **Peninjau**. An Admin can switch on **Izinkan Peninjau memposting draf yang ia susun sendiri** (Allow a reviewer to post their own drafts).
+2. In **Aktifkan persetujuan sendiri?** (Enable self-approval?), enter **Alasan (dicatat di jejak audit)** (Reason, recorded in the audit trail), such as “Hanya satu staf keuangan sejak Januari.” Select **Aktifkan** (Enable) to confirm. The change is audited, and each post by its own drafter is flagged in the audit trail.
+
+   ![Confirmation for enabling self-approval, with a filled audit reason](/guide/g1/g1-users-override.webp)
+
+3. When a separate reviewer becomes available, the Admin turns off the setting. The approved rule requires a reason for both changes. The preview asks for a reason only when enabling the switch and applies the change for the demo session.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Email** | Address of the colleague receiving the invitation | Yes, when inviting | Valid email format. Check it belongs to the intended person. | `budi@example.com` |
+| **Penyusun**, **Peninjau**, **Penutup Buku**, **Admin**, **Auditor** | Roles granted through the company membership | At least one, for invite and edit | Checkboxes. **Auditor** can only be selected alone. | **Peninjau** and **Penutup Buku** |
+| **Izinkan Peninjau memposting draf yang ia susun sendiri** | Company-wide self-approval override | Optional | Admin-only on/off switch. Starts off. With it on, a member still needs both drafting and posting rights for self-approval. | On for a one-person finance team |
+| **Alasan (dicatat di jejak audit)** | Reason for changing self-approval | Yes on enable and disable under the approved rule | Nonblank explanatory text. The preview requires at least five trimmed characters when enabling. | Hanya satu staf keuangan sejak Januari. |
+
+**Nama** (Name), **Email**, **Peran** (Roles), and the invitation date in **Anggota** are read-only row information.
+
+## What happens in the books [#in-the-books]
+
+Invitations and changes to roles or approval settings create no debit or credit. To see the effect of an authorized post, use the guide's Rp 150.000 bank-fee example for PT Nusantara Solusi Persada. This is a worked example using the demo chart. The dashboard separately shows Budi's Rp 50.000 fee draft.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| `5-1030` **Beban administrasi bank** (Bank administration expense) | Rp 150.000 | Rp 0 |
+| `1-1010` **Kas** (Cash) | Rp 0 | Rp 150.000 |
+| Total | Rp 150.000 | Rp 150.000 |
+
+Siti prepares the fee, Budi reviews and posts it, and Rina locks December once the checks are complete. Posting increases bank expense by Rp 150.000 and reduces cash and profit by Rp 150.000. Locking the month adds no journal. If the same qualified member drafts and posts this fee under the override, the amounts are identical and the post is marked as self-approved.
+
+## Statuses [#states]
+
+- **Menunggu diterima** (Waiting for acceptance) marks an invitation that has yet to become an active membership. After acceptance, the person's name and roles appear in **Anggota**.
+- Self-approval starts off. When enabled for the company, eligible members may post their own drafts, and the audit trail distinguishes each such post.
+- A draft remains unposted until a permitted review and posting action succeeds. A role change or a lock can affect whether a later posting is allowed.
+
+## Common errors [#common-errors]
+
+- **Anda tidak punya akses ke halaman ini** (You don't have access to this page). Confirm the company and ask its Admin to review your membership. The page is restricted to Admin, including when a member has read-only Auditor access to other records.
+
+  ![Permission-denied state on Users and roles while trying the Auditor demo role](/guide/g1/g1-users-denied.webp)
+
+- **Masukkan alamat email yang valid.** (Enter a valid email address.) Correct the invitation address. **Pilih minimal satu peran.** (Choose at least one role.) Choose the minimum role set the user needs.
+- **Auditor hanya membaca dan tidak bisa digabung dengan peran lain.** (Auditor is read-only and cannot be combined with other roles.) Clear the other roles to give read-only access, or clear **Auditor** and assign the appropriate working roles.
+
+  ![Validation error when Auditor and Penyusun are selected together](/guide/g1/g1-users-role-error.webp)
+
+- **Tulis alasan minimal 5 karakter.** (Enter a reason of at least five characters.) Give a specific reason for the override. When a reviewer is blocked from posting their own draft, send it to a different Reviewer while the setting is off.
+
+## Related pages [#related]
+
+- [Accept an invitation](/docs/user-guide/sign-in#invitation) and [Switch companies and read the dashboard](/docs/user-guide/companies-and-dashboard)
+- [Glossary entries for Jejak Audit](/docs/user-guide/glossary#j) and [posted and draft entries](/docs/user-guide/glossary#d)
+- [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) and [Period close and reopen](/docs/user-guide/how-the-numbers-work#period-close-and-reopen)

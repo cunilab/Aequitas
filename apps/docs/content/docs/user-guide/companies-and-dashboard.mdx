@@ -1,0 +1,102 @@
+---
+title: Switch companies and read the dashboard
+description: Open the right company's books, read posted balances and draft queues, and follow notifications.
+---
+
+Use **Perusahaan** (Companies) to choose which books to open. Use **Dasbor** (Dashboard) to see the selected company's posted figures, drafts needing attention, and recent journal activity. **Notifikasi** (Notifications) links to tasks and events for follow-up.
+
+## Before you start [#before-you-start]
+
+Sign in with an active membership in the company you want to open. Memberships and roles apply separately in each company. Before creating, posting, or exporting anything, check the active company name and accounting period. Dashboard figures and alerts can be read with the appropriate membership. Posting requires a **Peninjau** (Reviewer) with permission for the draft.
+
+## Choose a company [#switch-company]
+
+1. Open **Perusahaan** from the account menu or select **Kelola perusahaan** (Manage companies) under **Ganti perusahaan** (Switch company). Each card shows **Status pajak** (Tax status), **Kerangka** (Framework), and **Periode aktif** (Active period). **Aktif** (Active) marks the current company.
+
+   ![Company list with PT Nusantara Solusi Persada active and CV Sinar Mandiri Jaya available to open](/guide/g1/g1-companies.webp)
+
+2. Select **Buka dasbor** (Open dashboard) on the active card or **Beralih ke perusahaan ini** (Switch to this company) on another card. You can also choose the company by name in the sidebar switcher. On a phone, use **Buka menu** (Open menu) to reveal the sidebar.
+
+   ![Mobile dashboard with the navigation drawer and company switcher open](/guide/g1/g1-dashboard-menu-mobile.webp)
+
+3. Check the company name in the dashboard subtitle. In the demo, PT Nusantara Solusi Persada has posted transactions. CV Sinar Mandiri Jaya shows **CV Sinar Mandiri Jaya belum punya transaksi** (CV Sinar Mandiri Jaya has no transactions yet) and the **Buat jurnal pertama** (Create first journal) action. To start a separate set of books, use **Tambah perusahaan** (Add company), then follow [company setup](/docs/user-guide/company-setup). If you need access to an existing company, ask its Admin for an invitation.
+
+   ![The empty dashboard for CV Sinar Mandiri Jaya after switching companies](/guide/g1/g1-dashboard-empty.webp)
+
+```mermaid
+flowchart TD
+  A["One signed-in account"] --> B["Membership in PT Nusantara Solusi Persada"]
+  A --> C["Membership in CV Sinar Mandiri Jaya"]
+  B --> D["PT books and PT permissions"]
+  C --> E["CV books and CV permissions"]
+```
+
+## Read the dashboard and follow up [#read-dashboard]
+
+1. From **Dasbor**, read **Posisi keuangan per 31 Des 2026** (Financial position as of 31 December 2026) in the PT example. **Aset** (Assets) of Rp 31.508.000 equals **Liabilitas** (Liabilities) of Rp 6.908.000 plus **Ekuitas** (Equity) of Rp 24.600.000. The active period indicator shows **Terbuka** (Open) or **Terkunci** (Locked). Scroll down on mobile to see the activity panels.
+
+   ![PT dashboard showing December assets, liabilities, equity, and the posting queue](/guide/g1/g1-dashboard.webp)
+
+   ![Mobile version of the PT dashboard with the financial position cards stacked vertically](/guide/g1/g1-dashboard-mobile.webp)
+
+2. In **Menunggu posting** (Waiting to post), use **Periksa** (Inspect) to examine a draft's source and lines. An authorized reviewer can use **Posting** (Post), double-check the record in the confirmation dialog, then confirm or select **Batal** (Cancel). The preview simulates this action. **Buat jurnal** (Create journal) opens the draft form.
+
+   ![Confirmation dialog before posting the selected draft journal](/guide/g1/g1-dashboard-post-dialog.webp)
+
+3. In **Perlu perhatian** (Needs attention), follow the link to the underlying tax or bank record. In **Jurnal terakhir diposting** (Latest posted journals), open a row for the journal details or use **Lihat semua jurnal** (See all journals) for the full list. Read the tax record and its evidence before acting on a tax reminder.
+
+## Open notifications [#notifications]
+
+1. Select the bell in the header for a short **Notifikasi** list. Open the linked record directly or choose **Lihat semua notifikasi** (See all notifications).
+
+   ![Header bell menu with recent notifications and a link to the full list](/guide/g1/g1-dashboard-bell.webp)
+
+2. On the full list, use **Saring notifikasi** (Filter notifications) and choose **Semua** (All) or **Belum dibaca** (Unread). Check the title, timestamp, and company before opening the record. The PT preview has three unread items, including the waiting payment draft. **Tandai semua dibaca** (Mark all read) shows a simulated action in the preview.
+
+   ![Full notifications page filtered to three unread items for the PT](/guide/g1/g1-notices-unread.webp)
+
+3. **Tidak ada notifikasi** (No notifications) is the empty state on the full list for the demo CV. In the preview, the header bell still shows the PT's fixed sample items after a switch. Use the full list and verify the company named on the destination before acting.
+
+   ![The CV's full notifications page with an empty list](/guide/g1/g1-notices-empty.webp)
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Ganti perusahaan** | Selects your active books | Required to switch | Choose a company from your active memberships. The app checks your membership for company actions. | PT Nusantara Solusi Persada |
+| **Saring notifikasi** | Filters the notification list | Optional | One choice, **Semua** or **Belum dibaca**. | **Belum dibaca** |
+
+The dashboard's figures, period indicator, and links are displays or actions. The posting confirmation uses the selected draft and offers no editable amount.
+
+## What happens in the books [#in-the-books]
+
+Switching, inspecting, and reading notifications generate no journal lines. An explicit authorized post changes the ledger. For example, the PT's own bank-fee draft `JE-2026-1208-DRF` shows the following proposed posting:
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| `5-1030` **Beban administrasi bank** (Bank administration expense) | Rp 50.000 | Rp 0 |
+| `1-1010` **Kas** (Cash) | Rp 0 | Rp 50.000 |
+| Total | Rp 50.000 | Rp 50.000 |
+
+The posted PT cash balance shown is Rp 12.188.000. If this fee were posted, all else equal, cash would fall to Rp 12.138.000 and profit to Rp 4.550.000 from Rp 4.600.000. The draft leaves both figures as shown.
+
+## Statuses [#states]
+
+- **Aktif** identifies the company whose records you are viewing. The chosen company determines which memberships, books, and exports you may access.
+- **Menunggu posting** lists drafts that have yet to affect the ledger. **Jurnal terakhir diposting** shows entries already in the books.
+- **Terbuka** allows eligible posting. **Terkunci** keeps drafts available and blocks new posting dated in that month until an authorized reopening.
+- **Belum dibaca** flags a notification for follow-up. The read state is an inbox status. The linked journal or tax record has its own status.
+
+## Common errors [#common-errors]
+
+- **Anda menyusun draf ini. Draf harus diposting oleh orang lain (persetujuan sendiri nonaktif).** (You made this draft. Another person must post it while self-approval is off.) Send it to a different authorized **Peninjau**. The demo shows this on Budi's bank-fee draft.
+- **Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.** (December 2026 is locked. Posting is blocked until it is reopened.) Confirm the accounting date and follow the authorized [reopen process](/docs/user-guide/period-close-and-audit) if the post belongs in that month.
+- If a link leads to **Halaman tidak ditemukan** (Page not found), check the active company and document number. If the company is missing from the switcher, ask its Admin to check your membership.
+- The header's **Demo** control swaps sample actors and roles. Actual roles come from the active company membership. Ask its Admin to review your access when you need a role change.
+
+## Related pages [#related]
+
+- [Invite users and set permissions](/docs/user-guide/users-and-roles) and [Manage your profile and find help](/docs/user-guide/account-help)
+- [Read EMKM statements and open documents](/docs/user-guide/financial-reports)
+- [Glossary entries for Aset](/docs/user-guide/glossary#a) and [Ekuitas](/docs/user-guide/glossary#e-1), and the [double-entry example](/docs/user-guide/how-the-numbers-work#double-entry)
+- [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle)

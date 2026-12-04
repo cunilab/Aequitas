@@ -1,0 +1,100 @@
+---
+title: Mengisi saldo awal
+description: Bawa saldo ke Aequitas, periksa isian manual atau CSV, lalu tinjau jurnal pembuka yang diposting.
+---
+
+Gunakan **Saldo awal** pada akhir **Siapkan perusahaan** di `/mulai` untuk membawa saldo ke Aequitas pada satu tanggal peralihan. Contoh PT Nusantara Solusi Persada memakai kas dan modal disetor awal pada 1 Desember 2026. Untuk perusahaan yang sudah berjalan, gunakan saldo buku lama yang sudah dicocokkan beserta rincian tagihan yang masih terbuka pada saat peralihan.
+
+## Sebelum mulai [#before-you-start]
+
+- Pastikan perusahaan, bulan mulai pembukuan, dan bagan akun sudah benar. Simpan neraca saldo tepat sebelum peralihan beserta bukti pendukungnya. Untuk perusahaan baru, siapkan bukti transaksi pembuka, misalnya mutasi bank untuk setoran modal.
+- Untuk perusahaan yang sudah berjalan, catat setiap faktur pelanggan dan tagihan pemasok yang belum lunas pada tanggal peralihan. Simpan nama pihak, nomor referensi dan tanggal dokumen sumber, serta sisa tagihan masing-masing. Setelah memperhitungkan pembayaran sebelumnya, cocokkan jumlah rincian piutang dengan **Piutang usaha**, serta jumlah rincian utang dengan **Utang usaha**. Saldo akun pengendali saja belum menunjukkan pelanggan mana yang perlu ditagih atau pemasok mana yang perlu dibayar.
+- Minta **Penyusun** yang berwenang menyiapkan draf pembuka dan **Peninjau** yang berbeda mempostingnya pada bulan yang ditetapkan dan masih terbuka. Jika persetujuan sendiri yang diaudit berlaku di perusahaan Anda, ikuti [aturan persetujuan sendiri](/docs/id/user-guide/users-and-roles#self-approval).
+
+## Isi saldo secara manual [#manual]
+
+1. Selesaikan lima langkah pertama [penyiapan perusahaan](/docs/id/user-guide/company-setup). Di **Saldo awal**, pilih **Isi manual**. Cari baris berdasarkan kode pada kolom **Akun**. Pada baris **Kas** dengan kode `1-1010`, masukkan Rp 20.000.000 pada kolom **Debit (Rp)**. Biarkan sisi kredit bernilai nol.
+
+   ![Saldo awal dengan debit Rp 20.000.000 pada baris Kas](/guide/g1/g1-opening-cash.webp)
+
+2. Gulir tabel hingga terlihat **Modal disetor**, kode `3-1010`. Masukkan Rp 20.000.000 pada **Kredit (Rp)** dengan debit nol. Pastikan kedua total menunjukkan Rp 20.000.000 dengan keterangan **Seimbang**. Cocokkan setiap baris dengan bukti sumber sebelum melanjutkan. Masukkan angka bulat tanpa tanda minus atau pecahan. Demo membuang karakter selain digit dan hanya memeriksa keseimbangan total, jadi periksa juga bahwa satu baris bernilai hanya punya satu sisi yang terisi.
+
+   ![Modal disetor dikredit Rp 20.000.000 dan jumlah debit sama dengan kredit](/guide/g1/g1-opening-balanced.webp)
+
+3. Periksa tanggal peralihan dan rincian pelanggan serta pemasok. Panduan penyiapan di demo menampilkan baris contoh tetap untuk aset, liabilitas, dan ekuitas. Kolom pihak dan rincian dokumen belum tersedia. Dalam migrasi yang sebenarnya, bawa rincian dokumen ke alur saldo awal yang disetujui perusahaan dan cocokkan totalnya sebelum posting. Jurnal manual biasa ke akun pengendali piutang atau utang tidak bisa menggantikan dokumen terbuka tersebut.
+
+## Siapkan dan periksa CSV [#csv]
+
+1. Pilih **Unggah CSV**, lalu **Unduh templat**. Gunakan kepala kolom `kode_akun,debit,kredit` dan satu baris per akun. Masukkan Rupiah bulat tanpa pemisah ribuan dan angka nol di sisi yang tidak digunakan. Salin kode akun persis seperti pada bagan akun perusahaan.
+
+   ```csv
+   kode_akun,debit,kredit
+   1-1010,20000000,0
+   3-1010,0,20000000
+   ```
+
+2. Dalam alur unggah, gunakan **Seret file CSV ke sini, atau pilih file**. Cocokkan baris yang lolos pemeriksaan dan kedua total dengan neraca saldo serta rincian dokumen terbuka. Jika ada kode tak dikenal, nilai tidak valid, baris akun ganda, atau selisih, perbaiki file sumber, lalu unggah ulang. Jika muncul kode `1-9999`, telusuri akun yang sebenarnya dan ganti dengan kode yang valid.
+
+   ![Tab CSV saldo awal dengan kolom templat dan contoh galat untuk kode akun 1-9999](/guide/g1/g1-opening-csv.webp)
+
+3. Demo hanya menampilkan keterangan templat dan satu contoh galat tetap. **Unduh templat** menyimulasikan pengunduhan dan area unggah belum membaca file. Gunakan contoh CSV di atas untuk memahami formatnya. Alur impor yang disetujui memeriksa file dan menyiapkan draf pembuka untuk ditinjau dan diposting secara terpisah.
+
+## Ajukan dan posting jurnal pembuka [#post]
+
+1. Jika angka sudah benar, pilih **Buat perusahaan**. Dalam alur yang disetujui, langkah ini menyiapkan jurnal pembuka untuk ditinjau. Demo menampilkan **Prototipe: data tidak disimpan** dan membuka dasbor contoh.
+2. Di **Jurnal**, cari draf pembuka berdasarkan tanggal dan keterangan. Sebelum memilih **Posting**, Peninjau harus memeriksa perusahaan, tanggal, dokumen pendukung, sisi serta nilai setiap baris, dan rincian akun pengendali bila ada. Posting memerlukan periode terbuka. Contoh jurnal yang sudah diposting adalah `JE-2026-1201`.
+3. Di **Buku Besar** dan **Neraca saldo** awal, cocokkan saldo yang sudah diposting dengan data peralihan. Pada contoh, tepat setelah pembukaan dan sebelum transaksi berikutnya, **Kas** bersaldo debit Rp 20.000.000 dan **Modal disetor** bersaldo kredit Rp 20.000.000. Pastikan sumber pembukanya diposting satu kali. Jika baru menemukan kesalahan setelah posting, ikuti [cara mengoreksi jurnal](/docs/id/user-guide/journals).
+
+```mermaid
+flowchart TD
+  A["Buku lama atau bukti transaksi pembuka"] --> B["Saldo peralihan dan dokumen terbuka"]
+  B --> C["Periksa akun dan nilai"]
+  C --> D["Draf jurnal pembuka"]
+  D --> E["Peninjau memposting di periode terbuka"]
+  E --> F["Cocokkan neraca saldo awal"]
+```
+
+## Kolom formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Isi manual** / **Unggah CSV** | Cara mengisi saldo awal | Pilih satu | Tab. **Isi manual** terbuka saat pertama kali masuk. | **Isi manual** |
+| **Akun** | Kode dan nama akun perusahaan pada baris manual | Ya untuk setiap baris bernilai | Gunakan baris yang sesuai. Hanya akun aktif yang menerima posting yang valid. Demo menampilkan baris neraca contoh yang tetap. | `1-1010` **Kas** |
+| **Debit (Rp)** | Nilai di sisi debit | Wajib pada baris debit | Rupiah bulat tanpa nilai negatif. Biarkan kredit kosong atau nol dan cocokkan angka dengan bukti. | `20.000.000` pada **Kas** |
+| **Kredit (Rp)** | Nilai di sisi kredit | Wajib pada baris kredit | Rupiah bulat tanpa nilai negatif. Biarkan debit kosong atau nol. Jumlah kredit harus sama dengan jumlah debit. | `20.000.000` pada **Modal disetor** |
+| **Seret file CSV ke sini, atau pilih file** | File saldo awal | Ya untuk alur CSV | CSV berisi `kode_akun,debit,kredit`, satu baris per akun, nilai Rupiah bulat, kode aktif yang valid, dan total seimbang. Demo hanya menampilkan contoh pemeriksaan. | `1-1010,20000000,0` |
+| Rincian piutang atau utang per dokumen | Bukti pendukung saldo akun pengendali | Jika masih ada faktur atau tagihan terbuka | Catat pihak di perusahaan yang sama, referensi dokumen, tanggal, dan sisa tagihan yang tidak negatif. Kolom rincian belum ada di demo. | Faktur pelanggan yang belum lunas dibawa sebesar sisanya |
+
+## Dampak pada pembukuan [#in-the-books]
+
+Draf pembuka belum mengubah buku besar. Setelah diposting, jurnal pertama pada contoh adalah sebagai berikut.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| `1-1010` **Kas** | Rp 20.000.000 | Rp 0 |
+| `3-1010` **Modal disetor** | Rp 0 | Rp 20.000.000 |
+| Jumlah | Rp 20.000.000 | Rp 20.000.000 |
+
+Aset dan ekuitas masing-masing naik Rp 20.000.000. Jurnal ini tidak mencatat pendapatan, beban, atau PPN.
+
+## Status [#states]
+
+- **Seimbang** berarti jumlah debit dan kredit di layar sudah sama. Periksa akun, nilai, dan dokumen pendukung secara terpisah.
+- **Draf** siap ditinjau dan belum masuk buku besar. File yang belum valid atau belum seimbang harus dibetulkan sebelum dipakai.
+- **Diposting** berarti jurnal sudah masuk buku besar dan laporan. Saat bulan terkunci, draf masih bisa dibuat. Posting ke bulan tersebut menunggu pembukaan kembali oleh pihak yang berwenang.
+
+## Kendala yang sering muncul [#common-errors]
+
+- **Saldo awal belum seimbang. Selisih Rp 50.000.** Jika debit kas Rp 20.000.000 dan kredit Rp 19.950.000, selisihnya Rp 20.000.000 − Rp 19.950.000 = Rp 50.000. Betulkan sesuai dokumen pendukung.
+
+  ![Peringatan saldo awal dengan debit Rp 20.000.000, kredit Rp 19.950.000, dan selisih Rp 50.000](/guide/g1/g1-opening-unbalanced.webp)
+
+- Jika kode pada baris CSV tidak ditemukan, periksa bagan akun perusahaan aktif, perbaiki baris tersebut, lalu periksa kembali seluruh file. Jika jumlah piutang atau utang berbeda dari rincian dokumen terbuka, telusuri dokumen yang terlewat atau tercatat ganda sebelum posting.
+- Jika proses peninjauan menolak posting, periksa keanggotaan Peninjau, siapa yang membuat draf, dan apakah bulan pembukuan masih terbuka.
+
+## Halaman terkait [#related]
+
+- [Menyiapkan perusahaan](/docs/id/user-guide/company-setup) dan [Membaca dan mengelola bagan akun](/docs/id/user-guide/chart-of-accounts)
+- [Glosarium Debit dan Draf](/docs/id/user-guide/glossary#d), [Kas dan Kredit](/docs/id/user-guide/glossary#k), serta [Neraca saldo](/docs/id/user-guide/glossary#n)
+- [Pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry) dan [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle)
+- [Menelusuri jurnal dan memeriksa neraca saldo](/docs/id/user-guide/ledger-and-trial-balance)

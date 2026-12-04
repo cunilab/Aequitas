@@ -1,0 +1,108 @@
+---
+title: Mengundang pengguna dan mengatur peran
+description: Kelola keanggotaan, berikan salah satu atau beberapa dari lima peran, dan catat persetujuan sendiri bila staf keuangan hanya satu orang.
+---
+
+Gunakan **Pengaturan** → **Pengguna & peran** di `/pengaturan/pengguna` untuk mengundang rekan, melihat siapa yang mendapat akses, atau mengubah tanggung jawab anggota. Setiap orang punya satu keanggotaan di setiap perusahaan. Beberapa peran yang bisa digabung dapat diberikan dalam satu keanggotaan.
+
+## Sebelum mulai [#before-you-start]
+
+Buka perusahaan yang benar dan pastikan keanggotaan **Admin** Anda masih aktif. Siapkan email kerja orang yang akan diundang dan tentukan tindakan apa saja yang perlu ia lakukan. Tentukan siapa yang menyusun draf dan siapa yang memposting. Pengalih **Demo** hanya untuk mencoba peran contoh. Aplikasi memeriksa izin dari keanggotaan perusahaan setiap kali Anda mengambil tindakan.
+
+## Pilih peran [#roles]
+
+| Peran | Pekerjaan yang dapat dilakukan | Contoh |
+| --- | --- | --- |
+| **Penyusun** | Menyusun draf jurnal, faktur, dan pembayaran, mengelola kontak, mencatat bukti pajak dari luar aplikasi, serta mencocokkan mutasi bank. Dapat membuang draf sendiri yang belum diposting. | Siti Rahmawati membuat draf biaya bank. |
+| **Peninjau** | Memeriksa dan memposting draf yang memenuhi syarat dan dibuat oleh orang lain. | Budi Santoso memposting draf Siti yang sudah diperiksa. |
+| **Penutup Buku** | Mengunci atau membuka kembali bulan pembukuan, dan memposting usulan jurnal penyelesaian PPN dari sistem jika syaratnya terpenuhi. | Rina Wijaya mengunci Desember setelah peninjauan. |
+| **Admin** | Mengelola bagan akun, anggota, pengaturan dengan tanggal berlaku, dan pilihan persetujuan sendiri. | Andi Pratama mengatur keanggotaan. |
+| **Auditor** | Membaca buku, dokumen sumber dan pajak, lembar kerja bank, serta jejak audit. Peran ini berdiri sendiri dan hanya bisa membaca. | Dewi Lestari meninjau pembukuan. |
+
+Peran dalam satu perusahaan berlaku bersamaan. Peninjau dapat membuat draf jika ia juga memegang peran Penyusun. Penutup Buku perlu peran Peninjau untuk memposting jurnal biasa yang disusun pengguna. Admin memerlukan peran pembukuan yang sesuai untuk menyusun atau memposting. Jika hanya ada dua orang, satu orang bisa menjadi Penyusun, sementara satu lagi memegang peran Peninjau, Penutup Buku, dan Admin.
+
+```mermaid
+flowchart TD
+  A["Admin menetapkan peran di perusahaan"] --> B["Penyusun menyiapkan draf"]
+  B --> C["Peninjau lain memeriksa dan memposting"]
+  C --> D["Penutup Buku memeriksa dan mengunci bulan"]
+  C --> E["Buku besar dan jejak audit"]
+  E --> F["Auditor membaca"]
+```
+
+## Undang pengguna [#invite]
+
+1. Pada **Anggota**, periksa apakah orang tersebut sudah menjadi anggota atau masih punya undangan yang menunggu sebelum membuat undangan baru.
+
+   ![Tampilan Admin yang memperlihatkan anggota, peran masing-masing, dan undangan yang masih menunggu](/guide/g1/g1-users.webp)
+
+2. Pilih **Undang pengguna**. Isi **Email** dan centang satu atau beberapa pilihan pada **Peran (boleh lebih dari satu)**. Tangkapan layar memperlihatkan undangan untuk Penyusun baru dengan alamat contoh. Untuk akses Auditor, centang **Auditor** saja.
+
+   ![Dialog undangan dengan email budi@example.com dan pilihan Penyusun yang dicentang](/guide/g1/g1-users-invite.webp)
+
+3. Pilih **Kirim undangan** atau **Batal**. Dialog menyebutkan bahwa undangan berlaku tujuh hari. Minta penerima memeriksa perusahaan, email, dan perannya sebelum [menerima undangan](/docs/id/user-guide/sign-in#invitation). Gunakan **Kirim ulang** pada baris undangan yang masih menunggu jika penerima perlu tautan baru. Demo hanya menyimulasikan pengiriman.
+
+## Ubah peran anggota [#change-roles]
+
+1. Di baris anggota yang benar pada **Anggota**, pilih **Ubah peran**. Periksa nama dan peran anggota tersebut.
+
+   ![Dialog peran Budi Santoso yang memperlihatkan Penyusun dan Peninjau tercentang](/guide/g1/g1-users-edit.webp)
+
+2. Pilih peran yang masih diperlukan lalu pilih **Simpan peran**. Sisakan setidaknya satu peran. Perubahan berlaku pada permintaan berikutnya dan dicatat di **Jejak Audit**. Demo hanya menyimulasikan penyimpanan. Kontrol pengalih peran demo terpisah dari daftar anggota.
+
+## Izinkan persetujuan sendiri jika staf keuangan hanya satu [#self-approval]
+
+1. Pada **Persetujuan sendiri**, biarkan pengaturan nonaktif selama ada orang lain yang bisa memposting. Jika staf keuangan hanya satu, pastikan ia memegang **Penyusun** dan **Peninjau**. Admin dapat menyalakan **Izinkan Peninjau memposting draf yang ia susun sendiri**.
+2. Di dialog **Aktifkan persetujuan sendiri?**, isi **Alasan (dicatat di jejak audit)**, misalnya “Hanya satu staf keuangan sejak Januari.” Pilih **Aktifkan** untuk mengonfirmasi. Perubahan pengaturan dicatat dan setiap posting oleh penyusun drafnya sendiri diberi tanda di jejak audit.
+
+   ![Dialog konfirmasi pengaktifan persetujuan sendiri dengan alasan audit yang sudah diisi](/guide/g1/g1-users-override.webp)
+
+3. Ketika sudah ada Peninjau lain, Admin menonaktifkan pengaturan. Aturan yang disetujui meminta alasan saat mengaktifkan dan menonaktifkan. Demo hanya meminta alasan saat mengaktifkan, dan perubahannya berlaku selama sesi demo.
+
+## Kolom formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Email** | Alamat rekan yang menerima undangan | Ya, saat mengundang | Format email valid. Pastikan alamatnya milik orang yang dituju. | `budi@example.com` |
+| **Penyusun**, **Peninjau**, **Penutup Buku**, **Admin**, **Auditor** | Peran yang diberikan lewat keanggotaan perusahaan | Minimal satu, saat mengundang atau mengubah | Kotak centang. **Auditor** hanya boleh dipilih sendiri. | **Peninjau** dan **Penutup Buku** |
+| **Izinkan Peninjau memposting draf yang ia susun sendiri** | Pengecualian persetujuan sendiri untuk perusahaan | Opsional | Sakelar khusus Admin, awalnya nonaktif. Jika aktif, anggota tetap perlu izin menyusun dan memposting untuk menyetujui drafnya sendiri. | Aktif untuk staf keuangan satu orang |
+| **Alasan (dicatat di jejak audit)** | Alasan perubahan persetujuan sendiri | Ya untuk pengaktifan dan penonaktifan menurut aturan yang disetujui | Teks alasan yang tidak kosong. Demo meminta minimal lima karakter setelah spasi di awal dan akhir dibuang saat mengaktifkan. | Hanya satu staf keuangan sejak Januari. |
+
+**Nama**, **Email**, **Peran**, dan tanggal undangan di daftar **Anggota** hanya bisa dibaca.
+
+## Dampak pada pembukuan [#in-the-books]
+
+Undangan, perubahan peran, dan perubahan persetujuan tidak menghasilkan debit atau kredit. Untuk melihat dampak posting oleh pihak berwenang, gunakan contoh biaya bank Rp 150.000 untuk PT Nusantara Solusi Persada. Contoh ini memakai bagan akun demo. Dasbor menampilkan draf biaya bank Budi dengan nilai Rp 50.000 sebagai transaksi terpisah.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| `5-1030` **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| `1-1010` **Kas** | Rp 0 | Rp 150.000 |
+| Jumlah | Rp 150.000 | Rp 150.000 |
+
+Siti menyusun draf, Budi memeriksa dan memposting, lalu Rina mengunci Desember setelah pemeriksaan selesai. Posting menambah beban bank Rp 150.000, serta mengurangi kas dan laba masing-masing Rp 150.000. Penguncian bulan tidak menambah jurnal. Jika seorang anggota yang berwenang menyusun sekaligus memposting drafnya sendiri saat pengecualian aktif, angkanya sama dan posting tersebut ditandai sebagai persetujuan sendiri.
+
+## Status [#states]
+
+- **Menunggu diterima** berarti undangan belum menjadi keanggotaan aktif. Setelah diterima, nama dan peran orang tersebut muncul di **Anggota**.
+- Persetujuan sendiri awalnya nonaktif. Saat diaktifkan untuk perusahaan, anggota yang berwenang boleh memposting drafnya sendiri. Jejak audit menandai setiap posting tersebut.
+- Draf belum masuk buku besar sampai peninjauan dan posting berhasil dilakukan oleh pihak yang berwenang. Perubahan peran atau penguncian periode dapat memengaruhi izin posting berikutnya.
+
+## Kendala yang sering muncul [#common-errors]
+
+- **Anda tidak punya akses ke halaman ini**. Pastikan perusahaan yang dibuka benar, lalu minta Admin memeriksa keanggotaan Anda. Halaman ini khusus Admin. Auditor tetap bisa membaca catatan lain sesuai perannya.
+
+  ![Tampilan akses ditolak pada halaman pengguna dan peran ketika mencoba peran demo Auditor](/guide/g1/g1-users-denied.webp)
+
+- **Masukkan alamat email yang valid.** Betulkan alamat penerima. Jika muncul **Pilih minimal satu peran.**, pilih peran yang diperlukan pengguna.
+- **Auditor hanya membaca dan tidak bisa digabung dengan peran lain.** Hapus centang peran lain jika pengguna hanya perlu membaca, atau hapus centang **Auditor** lalu beri peran kerja yang sesuai.
+
+  ![Pesan galat ketika Auditor dan Penyusun dipilih bersamaan](/guide/g1/g1-users-role-error.webp)
+
+- **Tulis alasan minimal 5 karakter.** Isi alasan yang jelas untuk pengecualian. Jika Peninjau tidak dapat memposting draf buatannya sendiri saat persetujuan sendiri nonaktif, minta Peninjau lain untuk memposting.
+
+## Halaman terkait [#related]
+
+- [Menerima undangan](/docs/id/user-guide/sign-in#invitation) dan [Berpindah perusahaan dan membaca dasbor](/docs/id/user-guide/companies-and-dashboard)
+- [Glosarium Jejak Audit](/docs/id/user-guide/glossary#j) dan [jurnal Draf dan Diposting](/docs/id/user-guide/glossary#d)
+- [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle) dan [Mengunci dan membuka kembali periode](/docs/id/user-guide/how-the-numbers-work#period-close-and-reopen)

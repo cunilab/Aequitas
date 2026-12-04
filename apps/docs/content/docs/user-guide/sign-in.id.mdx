@@ -1,0 +1,104 @@
+---
+title: Masuk, daftar, atau terima undangan
+description: Masuk dengan akun yang sudah ada, siapkan perusahaan pertama, terima undangan, atau pulihkan akses lewat email.
+---
+
+Pilih **Masuk** jika sudah punya akun, **Daftar** jika akan menyiapkan perusahaan pertama, atau **Punya undangan?** jika Anda diundang untuk bekerja di pembukuan perusahaan yang sudah ada. Satu akun email bisa dipakai di beberapa perusahaan. Keanggotaan dan perannya ditetapkan oleh masing-masing perusahaan.
+
+## Sebelum mulai [#before-you-start]
+
+Siapkan akses ke kotak masuk email kerja. Jika diundang, periksa alamat penerima, nama perusahaan, dan peran yang diberikan **Admin** perusahaan. Jika akan menyiapkan perusahaan sendiri, siapkan dokumen legal dan dokumen pajaknya sebelum [mengisi data perusahaan](/docs/id/user-guide/company-setup).
+
+Tampilan demo sudah terisi `budi@nusantarasolusi.co.id` dan `contoh-sandi`. Keduanya data contoh. **Masuk** memeriksa isian secara sederhana lalu membuka data contoh PT Nusantara Solusi Persada. Gunakan data rekaan saat mencoba demo.
+
+## Masuk dengan akun yang sudah ada [#sign-in]
+
+1. Buka **Masuk ke pembukuan** dari halaman depan aplikasi `/` atau dari `/masuk`. Keduanya menampilkan formulir yang sama.
+
+   ![Halaman masuk di ponsel dengan email demo dan kata sandi yang disamarkan](/guide/g1/g1-sign-in-mobile.webp)
+
+   ![Formulir yang sama di /masuk pada layar komputer, berdampingan dengan contoh jurnal pembuka](/guide/g1/g1-sign-in-alias.webp)
+
+2. Masukkan **Email** dan **Kata sandi**. Karakter kata sandi disamarkan saat diketik.
+3. Pilih **Masuk**. Buka perusahaan tempat Anda akan bekerja dan periksa nama perusahaan yang aktif. Tampilan demo langsung membuka **Dasbor**.
+
+   ![Halaman depan di layar komputer dengan data masuk demo dan contoh jurnal pembuka](/guide/g1/g1-sign-in.webp)
+
+## Daftar untuk menyiapkan perusahaan pertama [#register]
+
+1. Dari halaman masuk, pilih **Daftar**. Judul halamannya **Buat akun**.
+2. Isi **Nama lengkap**, **Email kerja**, dan **Kata sandi**. Gunakan kata sandi minimal 12 karakter.
+
+   ![Contoh formulir pendaftaran berisi nama dan email rekaan serta kata sandi yang disamarkan](/guide/g1/g1-register.webp)
+
+3. Pilih **Daftar**, lalu lanjutkan di **Siapkan perusahaan**. Misalnya, pendiri mendaftar untuk menyiapkan PT Nusantara Solusi Persada. Staf pembukuan kemudian bergabung lewat undangan dari Admin perusahaan yang sama. Staf tersebut mendapat keanggotaan di pembukuan yang sudah disiapkan pendiri.
+
+## Terima undangan perusahaan [#invitation]
+
+1. Buka tautan yang dikirim Admin perusahaan. Di demo, tautan **Punya undangan?** membuka undangan contoh di `/undangan`.
+2. Periksa nama pengundang, nama perusahaan, **Email**, **Peran**, dan **Berlaku sampai**. Dalam contoh ini, Andi Pratama mengundang `fajar@nusantarasolusi.co.id` sebagai **Penyusun** sampai 5 Januari 2027. Penyusun menyiapkan draf untuk diposting oleh Peninjau.
+
+   ![Undangan dari Andi Pratama untuk PT Nusantara Solusi Persada, lengkap dengan email, peran, dan masa berlaku](/guide/g1/g1-invitation.webp)
+
+3. Untuk alur akun baru seperti pada contoh, isi **Buat kata sandi**, lalu pilih **Terima undangan**. Buka dasbor perusahaan yang mengundang Anda. Jika undangan tidak Anda kenali atau datanya keliru, pilih **Tolak** dan konfirmasi ke Admin. Tombol tolak pada demo mengembalikan Anda ke halaman masuk.
+
+## Pulihkan akses lewat email [#recover-access]
+
+1. Dari halaman masuk, pilih **Lupa kata sandi?**. Masukkan **Email** yang dipakai untuk akun Anda.
+
+   ![Formulir pemulihan kata sandi sebelum tautan diminta](/guide/g1/g1-reset.webp)
+
+2. Pilih **Kirim tautan**. Halaman **Periksa email Anda** memberi jawaban umum untuk setiap alamat yang formatnya valid. Jika email terdaftar, pesannya menyatakan bahwa tautan berlaku 30 menit. Di demo, hanya pesan ini yang ditampilkan. Pengiriman email, token pemulihan, dan halaman buat kata sandi baru berada di luar cakupan demo.
+
+   ![Pesan umum untuk memeriksa email setelah formulir pemulihan dikirim](/guide/g1/g1-reset-sent.webp)
+
+3. Pada alur sebenarnya, buka tautan dari kotak masuk. Jika pesan belum datang, periksa kembali alamat yang dimasukkan dan folder spam. Saat siap masuk kembali, pilih **Kembali ke halaman masuk**.
+
+## Kolom formulir [#form-fields]
+
+| Layar dan label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| Masuk · **Email** | Alamat yang terhubung ke akun | Ya | Alamat email. Demo memeriksa bahwa isian tidak kosong dan memuat `@`. | `siti@example.com` |
+| Masuk · **Kata sandi** | Kata sandi akun saat ini | Ya | Kata sandi yang sudah dibuat. Isian disamarkan. Demo hanya memeriksa bahwa kolom terisi. | `••••••••••••` |
+| Daftar · **Nama lengkap** | Nama yang akan ditampilkan | Ya | Teks yang berisi sedikitnya satu karakter selain spasi. | Siti Rahmawati |
+| Daftar · **Email kerja** | Alamat untuk akun baru | Ya | Alamat dan domain mengikuti format email. | `siti@example.com` |
+| Daftar · **Kata sandi** | Kata sandi pertama | Ya | Minimal 12 karakter. Isian disamarkan. | `••••••••••••••••` |
+| Pemulihan · **Email** | Alamat tujuan tautan pemulihan | Ya | Format email valid. Jawaban yang ditampilkan bersifat umum. | `siti@example.com` |
+| Undangan · **Email**, **Peran**, **Berlaku sampai** | Penerima, tugas yang diberikan, dan masa berlaku | Periksa sebelum menerima | Informasi pada undangan hanya bisa dibaca. | `fajar@nusantarasolusi.co.id`, **Penyusun**, 5 Januari 2027 |
+| Undangan · **Buat kata sandi** | Kata sandi pertama untuk akun undangan pada contoh | Ya pada demo | Minimal 12 karakter. Isian disamarkan. | `••••••••••••••••` |
+
+## Dampak pada pembukuan [#in-the-books]
+
+Masuk, mendaftar, menerima undangan, dan meminta pemulihan tidak menghasilkan debit atau kredit. Penyiapan perusahaan dan jurnal pembuka dilakukan pada langkah terpisah.
+
+## Status akses dan undangan [#states]
+
+```mermaid
+flowchart TD
+  A["Sudah punya akun"] --> D["Masuk"]
+  B["Pendiri baru"] --> E["Daftar"]
+  C["Rekan yang diundang"] --> F["Periksa dan terima undangan"]
+  D --> G["Buka perusahaan tempat Anda menjadi anggota"]
+  E --> H["Siapkan perusahaan pertama"]
+  F --> G
+```
+
+Undangan berstatus menunggu sampai diterima. Setelah diterima, pengguna mendapat akses lewat keanggotaan. Jika undangan kedaluwarsa atau keliru, minta Admin mengirim ulang ke alamat yang benar dengan peran yang sesuai. Pesan pemulihan menjaga kerahasiaan status pendaftaran akun.
+
+## Kendala yang sering muncul [#common-errors]
+
+- **Isi email dan kata sandi.** Lengkapi kedua kolom untuk masuk.
+- **Email atau kata sandi salah. Periksa lalu coba lagi.** Di demo, pesan ini muncul jika email tidak memuat `@`. Untuk akun sebenarnya, periksa alamat dan gunakan pemulihan kata sandi bila perlu.
+
+  ![Peringatan pada formulir masuk setelah email tanpa tanda at dikirim](/guide/g1/g1-sign-in-error.webp)
+
+- **Nama wajib diisi.** Masukkan nama di formulir pendaftaran. Jika muncul **Masukkan email yang valid.**, periksa alamat, spasi, dan kemungkinan salah ketik.
+- **Kata sandi minimal 12 karakter.** Gunakan kata sandi yang lebih panjang saat mendaftar atau menerima undangan. Formulir undangan juga menunjukkan jumlah karakter yang sudah dimasukkan.
+- Jika undangan ditujukan ke orang lain atau nama perusahaan maupun perannya tidak sesuai, minta Admin memperbaikinya sebelum Anda melanjutkan.
+
+## Halaman terkait [#related]
+
+- [Menyiapkan perusahaan](/docs/id/user-guide/company-setup)
+- [Berpindah perusahaan dan membaca dasbor](/docs/id/user-guide/companies-and-dashboard)
+- [Mengundang pengguna dan mengatur peran](/docs/id/user-guide/users-and-roles)
+- [Mengelola profil dan mencari bantuan](/docs/id/user-guide/account-help)
