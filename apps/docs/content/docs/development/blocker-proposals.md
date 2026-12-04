@@ -4,7 +4,7 @@ description: "Approved rules for D-01 to D-03: posting, tenant isolation, tax-do
 ---
 
 
-**Status: APPROVED by the owner on 2026-12-04. P-03 tax treatment is pending tax-specialist confirmation. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
+**Status: APPROVED by the owner on 2026-12-04. P-03 was revised on 2026-12-04 after the accounting & tax research (output VAT is due at the tax point); its open legal points are numbered consultant questions. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
 
 These proposals use Rust crates/core validation and the workers-rs API, an IDR-only whole-Rupiah MVP, and one ledger of record. They preserve the permanent posted ledger and reversal rules in prd.md:138–174; tax functionality stays in Phase 2 (prd.md:742–744). They do not select a store, ORM, auth provider, or statutory rounding policy.
 
@@ -163,85 +163,138 @@ Verify PRAGMA foreign_keys returns 1 on the chosen adapter; do not disable it fo
 
 ## P-03 Tax-document lifecycle and accruals (resolves D-03)
 
+**Revised 4 December 2026 after accounting-tax-research.md.** The first version booked output VAT to a holding account and left it out of tax due until a faktur was issued (old P-03 at blocker-proposals.md:181,183). Research finding D says that is wrong: output VAT is owed from the **tax point** (when the supply happens, or earlier if paid in advance), not from when the faktur is issued (PP 44/2022 Art. 23; accounting-tax-research.md:59–61,146). This revision fixes that and applies findings A, B, C, E and I. Legal points the research could not settle are marked **consultant question #N**, matching the numbered list at accounting-tax-research.md:262–274.
+
 ### Immutable facts, append-only events
 
-The mutable lifecycle at prd.md:398–400 conflicts with the non-draft UPDATE prohibition at prd.md:442; commercial posting is also delayed until issuance at prd.md:404–406. **Changes prd.md:398–406,424,442:** separate immutable tax_document facts from lifecycle events and remove issuance as a prerequisite for commercial accrual.
+The PRD lets a tax document's status change in place (prd.md:398–401), but also forbids UPDATE on non-draft rows (prd.md:442), and it holds back commercial posting until the faktur is issued (prd.md:404–407). **Changes prd.md:398–407,424,442:** keep tax-document facts immutable, record every lifecycle step as an appended event, and stop using issuance as a gate for any ledger posting.
 
-- Edit working tax drafts in the control plane. At export or recording an externally issued document, create an immutable tax_documents snapshot: tenant, kind, commercial source ID, party/identity snapshots, business/document date, tax period, price, DPP/tax amounts if known, rule ID and export fingerprint. Never update/delete that snapshot. Revised facts require a new document ID; exported snapshots are never overwritten.
-- Append tax_document_events(id, company_id, tax_document_id, event_no, state, actor_membership_id, occurred_at, effective_date, coretax_number, creditable, reason, evidence_ref, replacement_document_id, idempotency_key, payload_sha256). Current status is the highest event_no, never a mutable fact column. Coretax-assigned number and issuance/approval evidence enter through events; do not fabricate a number (prd.md:402).
-- Allowed transitions: initial draft_local; draft_local → issued_in_coretax, rejected or cancelled; issued_in_coretax → approved, rejected, cancelled or replaced; approved → cancelled or replaced; rejected → replaced; cancelled and replaced are terminal. Export records immutable bytes/fingerprint but does not itself advance issuance status. No approved → rejected shortcut: record cancellation/replacement evidence.
-- Replacement links exactly one new document of the same tenant, kind and commercial source. Rejected-document replacement may start draft_local; replacing an issued/approved document requires the successor already issued. The successor must not already replace another document; prohibit cycles and multiple successors. Capture official replacement linkage when applicable — **verify with tax specialist**.
-- A rejected draft is corrected through a new snapshot, not silently resubmitted with altered facts. Coretax-returned amounts differing from an export snapshot likewise require a new snapshot linked to the failed/superseded attempt.
-- A preparer records evidence; a reviewer posts any resulting accounting transfer under P-01. An event never directly inserts ledger lines. A pending required transfer stays visible and blocks the affected tax settlement until reviewed; the lifecycle event itself may still be recorded when the accounting period is locked.
+- Working drafts are edited in the control plane. On export, or when recording a document issued outside Aequitas, create an immutable `tax_documents` snapshot: tenant, kind (`faktur_keluaran`, `faktur_masukan`, `bupot_issued`, `bupot_received`), commercial source ID, party/NPWP/NITKU snapshots, `tax_point_date`, `faktur_date` (the date printed on the document, null until known), `invoice_masa`, price, DPP/tax amounts, rule ID, export fingerprint, and optional `retry_of_document_id` / `replaces_document_id`. Snapshots are never updated or deleted; a revised fact needs a new document ID.
+- `tax_point_date` comes from the commercial source: delivery of goods, completion/recognition of a service fee, or an earlier advance or stage payment (PP 44/2022 Art. 23(1)–(5); finding A, accounting-tax-research.md:59–61). It is separate from `faktur_date`. Which advance and staged-work cases move the tax point earlier: **consultant question #2**.
+- `tax_document_events` stores one row per step, each in one of four **tracks**. The current value of each track is its latest event; facts never change.
+  - `review` (internal): `prepared → reviewed`. A reviewer checked our own data. This is not DJP acceptance.
+  - `djp` (Coretax): `exported → submitted → djp_approved | djp_rejected`, and later `djp_approved → cancelled | replaced`. The view exposes `submitted_at` and `approved_at` (DJP acceptance and serial number) as separate columns (finding B, accounting-tax-research.md:73–83,91).
+  - `credit` (buyer side, `faktur_masukan` only): `pending → creditable | non_creditable`. This is our decision as the buyer; DJP acceptance is necessary for it but not sufficient (finding C, accounting-tax-research.md:102).
+  - `report` (return): `reported`, which carries `reported_masa`, the tax-return period that actually contains the document.
+- The Coretax serial number and its evidence arrive only through events; never invent a number (prd.md:403). Export stores immutable bytes and a fingerprint, but it is not submission and not approval.
+- A preparer records events. A reviewer posts any resulting journal under P-01. An event never inserts ledger lines directly. An event may be recorded in a locked accounting period; only a journal it requires needs an open period, or a Closer-authorized adjustment date.
 
-### Commercial accrual and tax recognition
+### Four different "undo" cases (finding B, accounting-tax-research.md:89–95)
 
-**Changes prd.md:404–406:** post the invoice/bill on the date the underlying sale/purchase is recognized, irrespective of faktur status; recognize revenue/expense or the relevant asset and AR/AP once. This follows the completed-work boundary at prd.md:190; the specific recognition and tax-period treatment below are proposed assumptions — **verify with tax specialist**.
+| Case | What happened | Tax-document handling | Ledger effect |
+|---|---|---|---|
+| Rejected-submission retry | DJP rejected the upload, so no faktur exists yet. | New snapshot with `retry_of_document_id`; resubmit. Not a replacement. | None. Output VAT has been owed since the tax point anyway. |
+| Statutory replacement (pengganti) | An accepted faktur needs correcting. | New snapshot with `replaces_document_id`. The predecessor gets a `replaced` event. The successor is reported in the original period. | None if amounts are unchanged. Otherwise one reviewed delta entry (see below). |
+| Cancellation (pembatalan) | An accepted faktur is withdrawn, e.g. wrong buyer, but the sale is real. | `cancelled` event. A new document for the correct buyer is still required. | None. The sale and its output VAT stay. Cancelling a document is not proof that the sale went away. |
+| Commercial reversal / return | The sale really did not happen, or goods came back. | Return or cancellation evidence, per **consultant question #4**. | A reviewed commercial adjustment (P-01 reversal or credit note) reduces revenue, AR and output VAT together. |
 
-- Before output faktur issuance, book contractual VAT to ppn_keluaran_held, not settlement-eligible ppn_keluaran. On evidenced issuance, a reviewed transfer debits held and credits output VAT for the issued amount. If issuance predates commercial posting, use output VAT directly and mark that effect satisfied by the commercial journal; do not also transfer it.
-- Input VAT starts in ppn_masukan_held until both issued and approved with explicit creditability evidence; issuance alone does not make it creditable. Then debit ppn_masukan and credit held. Already approved/creditable bills can use input VAT directly, retaining prd.md:356–364. Eligibility, crediting window, and which evidence establishes approval are assumptions — **verify with tax specialist**.
-- Holding accounts are excluded from VAT settlement. Tax period comes from documentary/rule evidence, never automatically from the receipt/upload month; an applicable locked accounting period requires a Closer decision to reopen or use an explicitly authorized adjustment date. Issuance in January is not proof that December supply belongs in January's tax return — **verify with tax specialist**.
-- **Changes prd.md:342,348,680–682:** for pre-issuance commercial accrual, accept a reviewer-confirmed whole-Rupiah contractual VAT amount into holding even when price is not a multiple of 300. Keep DPP uncomputed and label this “commercial accrual; not issued VAT”; do not auto-generate an official XML amount from it. Statutory DPP/PPN still require issued evidence and the integer bounds at prd.md:344–350. This provisional-accrual treatment requires approval — **verify with tax specialist**.
-- Reject/cancel does not undo a real sale or payable. Before any tax recognition, leave contractual tax in holding pending resolution. After recognition, draft a reviewed compensating transfer returning output VAT or credited input VAT to holding, linked to the terminal event; do not rewrite or remove the earlier lines. If no replacement will follow, a reviewer-approved commercial adjustment handles customer refund/receivable reduction or nonrecoverable purchase cost; no automatic revenue reversal or write-off. Tax cancellation consequences and nonrecoverability treatment — **verify with tax specialist**.
-- Replacement releases the old tax effect and recognizes the new one exactly once; it never reposts revenue/expense or the full AR/AP. Different issued amounts require an explicit reviewed delta against the contractual receivable/payable or cost, with evidence; they cannot silently change the original commercial total.
-- Serialize tax-effect posting against the commercial source and latest event version. Use one source document per effect, source_type = tax_issuance / tax_credit_approval / tax_status_adjustment and source_id = event ID, with P-01 permanent uniqueness. Track the current effective tax document per commercial source as a versioned control reference; monetary position is always derived from posted lines. A superseded effect draft cannot post. Replacement is allowed only after prior required effects are posted/compensated or explicitly proved unnecessary.
-- Preserve the no-reversal-of-reversal rule: tax compensations are new reviewed status-adjustment entries, not an attempt to reverse a reversal. Amounts equal the still-recognized effect determined from the ledger, not the document's original tax amount blindly.
+There is no automatic "move VAT back to holding" rule for any of these cases. Exact Coretax steps, correction periods and buyer-side actions for each case are **consultant question #4**.
 
-### Withholding XML order
+### Output VAT: a liability from the tax point
 
-**Changes brd.md:79:** withholding XML is generated from a validated, version-frozen bill/payment draft: draft → export → record external issuance → reviewer posts the withholding-bearing transaction. Export does not require a posted bill/payment and has no ledger effect, removing the circular prerequisite with prd.md:188,408. Editing exported draft inputs invalidates that export; changed issued facts require replacement evidence before posting.
+**Changes prd.md:404–407 and old P-03 :181,183:** post the customer invoice at the tax point, whatever state the faktur is in, with output VAT going straight to `ppn_keluaran`.
 
-A commercial bill can accrue first without its later payment/withholding event; the issued slip gates only the withholding-bearing event, not the underlying expense/AP recognition. Customer receipts with withholding retain the linked bupot_received requirement and never reduce revenue (prd.md:188,376). Whether external issuance can precede the relevant payment, and the legal withholding recognition date, are assumptions — **verify with tax specialist**.
+- **Drop `ppn_keluaran_held`.** Research D allows a holding account only if it stays a liability that is counted in tax due. A sub-account that behaves exactly like `ppn_keluaran` adds nothing, and it invites the old mistake of leaving it out of the tax total. Whether the faktur is missing is a paperwork status on the document, not a ledger account.
+- The due-tax reconciliation for a period includes **every** output-VAT line whose `tax_point_date` falls in that period, whether or not it has a faktur. Lines whose `faktur_date` or `reported_masa` falls in a different period appear as exceptions (late-dated faktur, missing faktur, not yet approved). The settlement draft cannot post until the Closer resolves each exception with evidence. Approving this journal: **consultant question #2**.
+- A faktur created late can bring a fine of 1% of DPP, and one created more than three months late can be invalid for the buyer's input credit (finding A, accounting-tax-research.md:63–65). Show this as a warning. Post the fine only when it is assessed.
+- When the approved faktur's DPP/PPN differs from the posted amount (for example, a rounding stage, see below), a reviewed `tax_amount_adjustment` entry posts the difference between AR and `ppn_keluaran`, using source = the event ID and P-01 permanent uniqueness. A posted commercial total is never rewritten.
+- One commercial source per faktur is a product restriction in the MVP. Combined monthly faktur, advances and staged invoices show an explicit "not supported" message rather than being mapped silently (finding B, accounting-tax-research.md:93).
 
-### December sale / January faktur
+### Input VAT: a pending queue with a credit window (finding C, accounting-tax-research.md:102–114)
 
-prd.md:330 specifies “base ratio 11/12 and rate ratio 12/100”; prd.md:350 supplies the Rp10,000,000 example with issued DPP Rp9,166,667 and PPN Rp1,100,000. The net sale therefore remains Rp10,000,000; this is not a claim that 11% is a separate statutory rate.
+**Changes prd.md:355–365 and old P-03 :182:** `ppn_masukan_held` stays, but now as a temporary review queue, never a permanent asset.
 
-Assume completed work on 20 December, a contractual Rp1,100,000 tax accrual, no payment, and an evidenced faktur on 5 January with those amounts. January reclassification is illustrative accounting timing, not a filing-period ruling — **verify with tax specialist**.
+- A PKP purchase posts its VAT to `ppn_masukan_held` with credit state `pending`, unless the reviewer has already marked it `creditable` with evidence, in which case it posts to `ppn_masukan`.
+- Store `invoice_masa` (the faktur month), `last_credit_masa` = invoice_masa + 3 periods, `claimed_masa`, reason, evidence and reviewer. A December invoice can be credited in December through March. The date we received or uploaded it does not restart the window (UU PPN Art. 9(9)).
+- `pending → creditable` needs `djp_approved`, the correct buyer identity, and a business purpose. One reviewed transfer then debits `ppn_masukan` and credits held, with `claimed_masa ≤ last_credit_masa`.
+- `pending → non_creditable` (known non-creditable): one reviewed transfer debits the purchase's expense or asset cost account and credits held. A pending item past `last_credit_masa` becomes an overdue exception that must be resolved this way.
+- Only `ppn_masukan` claimed in a period enters that period's settlement. Held items never do. Which evidence proves eligibility, and how expired, cancelled, mixed-use and pre-registration VAT are treated: **consultant question #3**.
+
+### Withholding: posting is not gated by the slip (finding E, accounting-tax-research.md:173–177)
+
+**Changes brd.md:79, prd.md:375–379,409 and old P-03 :192–194:** five separate steps, each with its own evidence:
+
+1. **Economic posting** at the withholding trigger: payment, availability for payment, or due date, whichever the rule says. Payer side: debit expense gross, credit AP net, credit `utang_pph23` (or 4(2)/21). Recipient side, at receipt: debit cash and `pph23_dibayar_dimuka`, credit AR. Revenue is never reduced (prd.md:377).
+2. **Withholding obligation**: the liability above, linked to its `tax_rule_id`.
+3. **Slip issuance**: a `bupot_issued` document, signed by the taxpayer's authorized signer in Coretax (PER-12/PJ/2026). For `bupot_received`, a missing slip is a `pending` evidence flag, not a reason to leave the payment unposted.
+4. **Deposit**: a payment journal debiting `utang_pph23` and crediting cash, due by the 15th of the next month.
+5. **Filing**: a `reported` event with `reported_masa`, due by the 20th (PMK 81/2024 Arts. 94, 171).
+
+XML is generated from the posted transaction, has no ledger effect, and is never a posting prerequisite. This removes the circular dependency at prd.md:188,408. Reconcile liabilities against slips, then deposits, then filed returns. Specific PPh 23/4(2)/21 objects, trigger dates and slip deadlines: **consultant question #5**. Final-tax (4(2), 0.5%) amounts use separate accounts from creditable PPh 23; final-tax eligibility is **consultant question #6**.
+
+### Rounding (finding I, accounting-tax-research.md:228–238)
+
+**Changes prd.md:341–351 and old P-03 :184:** round whole-Rupiah DPP and PPN half-up (PER-11/PJ/2025 Art. 129(2)–(3)). For a single-line, positive, ordinary document: DPP = half_up(price × 11/12), then PPN = half_up(DPP × 12/100). Rp10,000,000 gives DPP 9,166,667 and PPN 1,100,000. Keep the prd.md:347 bounds as a check on typed-in amounts.
+
+The research did not settle whether rounding happens per line or on the header total, nor how discounts or negative corrections are handled. So **XML export is blocked for multi-line, discounted and negative documents** until official fixtures match (**consultant question #7**). Those invoices still post their output VAT, computed on the document total, and any difference from the approved faktur goes through `tax_amount_adjustment`. The reviewer-entered "contractual VAT" exception (old P-03 :184) is withdrawn.
+
+### December service, January faktur (finding D, accounting-tax-research.md:128–146)
+
+The example is an ordinary taxable service by a PKP seller: Rp10,000,000, completed and earned on 20 December, no advance payment, and VAT of Rp1,100,000 (DPP 9,166,667). Revenue stays at the selling price (prd.md:329).
+
+**Case 1: faktur dated 20 December, submitted and approved on 5 January.** This faktur belongs to the December return, and the January approval alone does not make it late.
 
 | Entry/date | Account | Debit (Rp) | Credit (Rp) |
 |---|---|---:|---:|
-| Commercial sale, 20 Dec | Piutang usaha | 11,100,000 | 0 |
-| Commercial sale, 20 Dec | Pendapatan | 0 | 10,000,000 |
-| Commercial sale, 20 Dec | ppn_keluaran_held | 0 | 1,100,000 |
-| Issuance transfer, 5 Jan | ppn_keluaran_held | 1,100,000 | 0 |
-| Issuance transfer, 5 Jan | ppn_keluaran | 0 | 1,100,000 |
+| Sale at tax point, 20 Dec | Piutang usaha | 11,100,000 | 0 |
+| Sale at tax point, 20 Dec | Pendapatan | 0 | 10,000,000 |
+| Sale at tax point, 20 Dec | PPN Keluaran | 0 | 1,100,000 |
+| December settlement (illustrative; no input VAT), 31 Dec | PPN Keluaran | 1,100,000 | 0 |
+| December settlement (illustrative; no input VAT), 31 Dec | Utang PPN | 0 | 1,100,000 |
 
-December contains revenue Rp10,000,000 and AR Rp11,100,000; January adds neither. Each entry balances. Official DPP is metadata on the immutable issued snapshot, not revenue.
+The 5 January approval is an event only (`approved_at` = 5 Jan, `faktur_date` = 20 Dec, `reported_masa` = December), so January gets no journal.
+
+**Case 2: faktur actually dated 5 January (late-dated).** The tax point is still December. PER-11 Art. 60(1) puts the faktur's reporting in its creation month, January.
+
+| Entry/date | Account | Debit (Rp) | Credit (Rp) |
+|---|---|---:|---:|
+| Sale at tax point, 20 Dec | Piutang usaha | 11,100,000 | 0 |
+| Sale at tax point, 20 Dec | Pendapatan | 0 | 10,000,000 |
+| Sale at tax point, 20 Dec | PPN Keluaran | 0 | 1,100,000 |
+| 5 Jan | (no journal; event only) | 0 | 0 |
+
+December's due-tax reconciliation includes the Rp1,100,000 and flags the line as "late-dated faktur: tax point December, faktur January". The Closer cannot post December's settlement until they record, with evidence, which period pays it and what correction is filed. The system never creates a second liability in January, and it shows a warning about a possible 1% DPP fine. The filing and correction steps are **consultant question #1**.
+
+In both cases December holds revenue of Rp10,000,000, AR of Rp11,100,000 and an output-VAT liability of Rp1,100,000, and every entry balances. The precise journal treatment is rated Likely (accounting-tax-research.md:137) and needs the company accountant's approval (**consultant question #2**).
 
 ### On D1/SQLite
 
-Create tax_document_events as STRICT with PRIMARY KEY(id), UNIQUE(company_id,id), UNIQUE(company_id,tax_document_id,event_no), UNIQUE(company_id,idempotency_key), CHECK(event_no>0), a CHECK listing the six states above, and composite FKs to tax_documents, replacement tax_documents and memberships. Add UNIQUE(company_id,replacement_document_id) WHERE replacement_document_id IS NOT NULL to prevent two predecessors claiming one successor. Give the source control reference UNIQUE(company_id,source_type,source_id) and a row_version.
+`tax_documents` is STRICT, with UNIQUE(company_id,id), CHECKs on kind and on whole-Rupiah amounts, and composite FKs for tenant, source, party, `retry_of_document_id` and `replaces_document_id` (P-02). `tax_document_events` is STRICT with PRIMARY KEY(id), UNIQUE(company_id,id), UNIQUE(company_id,tax_document_id,event_no), UNIQUE(company_id,idempotency_key), CHECK(event_no>0), CHECK(track IN ('review','djp','credit','report')), a CHECK on (track, state) pairs, an `event_at` field (the external date of the step) separate from `recorded_at`, nullable `reported_masa`/`claimed_masa`, and composite FKs to documents and memberships.
 
-For example, the event uniqueness and replacement reservation are ordinary SQLite indexes:
 ~~~sql
-CREATE UNIQUE INDEX uq_tax_event_tenant ON tax_document_events(company_id,id);
 CREATE UNIQUE INDEX uq_tax_event_order
   ON tax_document_events(company_id,tax_document_id,event_no);
 CREATE UNIQUE INDEX uq_tax_event_retry
   ON tax_document_events(company_id,idempotency_key);
 CREATE UNIQUE INDEX uq_tax_successor
-  ON tax_document_events(company_id,replacement_document_id)
-  WHERE replacement_document_id IS NOT NULL;
+  ON tax_documents(company_id,replaces_document_id)
+  WHERE replaces_document_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_tax_retry_successor
+  ON tax_documents(company_id,retry_of_document_id)
+  WHERE retry_of_document_id IS NOT NULL;
 CREATE TRIGGER tax_event_no_update BEFORE UPDATE ON tax_document_events
 BEGIN SELECT RAISE(ABORT, 'immutable tax event'); END;
 CREATE TRIGGER tax_event_no_delete BEFORE DELETE ON tax_document_events
 BEGIN SELECT RAISE(ABORT, 'immutable tax event'); END;
 ~~~
-Use either these indexes or the equivalent UNIQUE table constraints above, not both.
+Use either these indexes or the equivalent UNIQUE table constraints, not both. Add matching UPDATE/DELETE abort triggers on `tax_documents`.
 
-The event batch asserts expected latest event_no, the exact allowed transition, evidence requirements, same-source replacement and acyclicity using P-01's failing CHECK pattern before inserting event_no+1 and audit event. Initial event requires no predecessor; all later events require the expected predecessor. UPDATE/DELETE triggers RAISE(ABORT) on tax facts and events. Tax posting separately asserts that this event is still the applicable event and its source/effect is not already satisfied, then uses P-01's atomic posting contract. Never use a partial-index subquery to derive “latest” or “active” tax status.
+The event batch checks, using P-01's failing-CHECK pattern, that the expected latest event_no is unchanged, that the transition is allowed within its track, that the required evidence is present, and that a replacement has the same source and no cycle. Only then does it insert event_no+1 and the audit event. A view `tax_document_status` derives `submitted_at`, `approved_at`, the DJP state, the credit state and `reported_masa` from the latest event per track, using ordinary SELECTs inside the batch and never a partial-index subquery. Tax-effect journals (`tax_credit_transfer`, `tax_noncreditable_transfer`, `tax_amount_adjustment`) use source_id = event ID, P-01 permanent source uniqueness, and P-01's atomic posting contract. Output-VAT reconciliation is a query over posted `ppn_keluaran` lines grouped by `tax_point_date` month and joined to the document status. It never reads a "held" balance.
 
 ### Acceptance tests
 
-1. Given the December/January example, when commercial posting precedes issuance, then December revenue/AR exist exactly as above and January only reclassifies Rp1,100,000; held output VAT is absent from settlement.
-2. Given Rp10,000,000 with no faktur, when posting the approved contractual accrual, then no official DPP is invented; issued DPP 9,166,667/PPN 1,100,000 passes the PRD bounds and the invalid figures in prd.md:682 fail.
-3. Given immutable facts and an issued event, when approval arrives, then a new event appears without changing facts; duplicate event keys replay, changed payloads conflict, and stale/concurrent illegal transitions fail.
-4. Given an unapproved input faktur, when issuance occurs, then input VAT remains held; approval plus creditability permits one reviewed transfer, never two under concurrent submissions.
-5. Given rejection/cancellation before or after recognition, when processed, then revenue/AP survive, necessary compensating drafts are visible, and pending adjustments block settlement; no posted row is edited.
-6. Given an issued replacement, when applied twice or concurrently with an old transfer draft, then only the current chain produces effects, old recognized tax is compensated once, new tax is recognized once, and revenue/expense is unchanged.
-7. Given a locked required period, when recording cancellation or late issuance, then evidence is retained but journal posting fails until an authorized date/reopen is supplied; no silent backdating occurs.
-8. Given a withholding draft, when exported before posting, then XML can be produced without ledger effects; issued evidence permits review/post, while edited exports, missing references and duplicate post attempts cannot double-recognize withholding.
+1. Given the Case 1 example, when the invoice posts on 20 Dec with no faktur, then December has revenue 10,000,000, AR 11,100,000 and `ppn_keluaran` 1,100,000, December's due-tax reconciliation includes 1,100,000, and the 5 Jan approval adds an event but no journal.
+2. Given Case 2, when `faktur_date` = 5 Jan is recorded, then December's reconciliation still includes 1,100,000, the line is flagged late-dated, December's settlement is blocked until the Closer resolves it, and no January liability is created.
+3. Given an invoice with no faktur at period end, when the settlement draft is built, then the VAT is included and listed as a missing-faktur exception. Missing paperwork never lowers tax due.
+4. Given a rejected submission, when it is retried, then a new snapshot linked by `retry_of_document_id` is created and no ledger line changes. A second retry of the same predecessor fails on `uq_tax_retry_successor`.
+5. Given an approved faktur, when it is replaced with equal amounts, then there is no journal. With different amounts, exactly one reviewed `tax_amount_adjustment` posts, even under concurrent submits.
+6. Given a wrong-buyer cancellation, then revenue, AR and output VAT are unchanged and a new-document task is shown. Given a real return, then only a reviewed commercial adjustment reduces revenue, AR and VAT.
+7. Given a December input faktur that is still pending, then it stays in held and out of settlement. `creditable` with `claimed_masa` ≤ March posts one transfer. A `claimed_masa` of April fails. `non_creditable` moves the amount to cost.
+8. Given an internal `reviewed` event without `djp_approved`, when a credit transfer is attempted, then it fails. DJP approval alone also cannot set `creditable` without a reviewer decision.
+9. Given a vendor payment with PPh 23 and no slip yet, then the payment posts its liability. The slip, deposit and `reported` events attach later, and the reconciliation lists any liability that has no slip, deposit or filing.
+10. Given Rp10,000,000 on one line, then the export gives DPP 9,166,667 and PPN 1,100,000 (half-up). A multi-line or negative document posts, but its XML export is refused.
+11. Given immutable facts, when an event arrives, then the facts are unchanged. A duplicate idempotency key replays the earlier result, a changed payload conflicts, and stale or illegal transitions fail.
+12. Given a locked period, when a late approval or cancellation is recorded, then the event is kept, but any journal it requires fails until an authorized date or reopen is supplied. Nothing is backdated silently.
 
 ## Impact on other docs
 
