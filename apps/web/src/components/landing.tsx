@@ -249,7 +249,7 @@ export function Landing({ lang }: { lang: Lang }) {
 
   return (
     <>
-      <a href="#konten" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm">
         {lang === 'id' ? 'Langsung ke konten' : 'Skip to content'}
       </a>
       <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/75">
@@ -260,10 +260,10 @@ export function Landing({ lang }: { lang: Lang }) {
           </Link>
           <nav aria-label={t.nav.menu} className="hidden lg:block">
             <ul className="flex gap-5 text-sm text-muted-foreground">
-              <li><a href="#fitur" className="hover:text-foreground">{t.nav.features}</a></li>
-              <li><a href="#cara-kerja" className="hover:text-foreground">{t.nav.how}</a></li>
-              <li><a href="#pajak" className="hover:text-foreground">{t.nav.tax}</a></li>
-              <li><a href="#tanya-jawab" className="hover:text-foreground">{t.nav.faq}</a></li>
+              <li><a href="#features" className="hover:text-foreground">{t.nav.features}</a></li>
+              <li><a href="#how-it-works" className="hover:text-foreground">{t.nav.how}</a></li>
+              <li><a href="#tax" className="hover:text-foreground">{t.nav.tax}</a></li>
+              <li><a href="#faq" className="hover:text-foreground">{t.nav.faq}</a></li>
               <li><a href={DOCS_URL} className="hover:text-foreground">{t.nav.docs}</a></li>
             </ul>
           </nav>
@@ -275,9 +275,9 @@ export function Landing({ lang }: { lang: Lang }) {
         </div>
       </header>
 
-      <main id="konten" className="flex-1">
-        <section aria-labelledby="judul" className={`${section} pt-14 pb-12 sm:pt-20 sm:pb-16`}>
-          <h1 id="judul" className="max-w-[20ch] text-[2rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.1]">
+      <main id="content" className="flex-1">
+        <section aria-labelledby="title" className={`${section} pt-14 pb-12 sm:pt-20 sm:pb-16`}>
+          <h1 id="title" className="max-w-[20ch] text-[2rem] leading-[1.15] font-semibold tracking-tight text-balance sm:text-5xl sm:leading-[1.1]">
             {t.hero.title}
           </h1>
           <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{t.hero.body}</p>
@@ -293,9 +293,9 @@ export function Landing({ lang }: { lang: Lang }) {
           </figure>
         </section>
 
-        <section id="fitur" aria-labelledby="fitur-judul" className="scroll-mt-16 border-t bg-card">
+        <section id="features" aria-labelledby="features-title" className="scroll-mt-16 border-t bg-card">
           <div className={`${section} py-16 sm:py-20`}>
-            <h2 id="fitur-judul" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.features.title}</h2>
+            <h2 id="features-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.features.title}</h2>
             <p className="mt-3 max-w-[60ch] text-muted-foreground">{t.features.intro}</p>
             <ul className="mt-10 grid gap-x-10 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
               {t.features.items.map(({ icon: Icon, title, body }) => (
@@ -309,9 +309,9 @@ export function Landing({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section id="cara-kerja" aria-labelledby="cara-judul" className="scroll-mt-16 border-t">
+        <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 border-t">
           <div className={`${section} py-16 sm:py-20`}>
-            <h2 id="cara-judul" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.how.title}</h2>
+            <h2 id="how-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.how.title}</h2>
             <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
               {t.how.steps.map((step, i) => (
                 <li key={step.title} className="relative">
@@ -327,9 +327,9 @@ export function Landing({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section id="pajak" aria-labelledby="pajak-judul" className="scroll-mt-16 border-t bg-card">
+        <section id="tax" aria-labelledby="tax-title" className="scroll-mt-16 border-t bg-card">
           <div className={`${section} py-16 sm:py-20`}>
-            <h2 id="pajak-judul" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.tax.title}</h2>
+            <h2 id="tax-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.tax.title}</h2>
             <p className="mt-3 max-w-[68ch] leading-relaxed text-muted-foreground">{t.tax.intro}</p>
             <table className="mt-10 w-full text-sm">
               <thead className="sr-only md:not-sr-only">
@@ -361,9 +361,9 @@ export function Landing({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section id="tanya-jawab" aria-labelledby="faq-judul" className="scroll-mt-16 border-t">
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 border-t">
           <div className={`${section} grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16`}>
-            <h2 id="faq-judul" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.faq.title}</h2>
+            <h2 id="faq-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.faq.title}</h2>
             <div className="divide-y border-y">
               {t.faq.items.map((f) => (
                 <details key={f.q} className="group">
@@ -378,10 +378,10 @@ export function Landing({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section aria-labelledby="cta-judul" className="border-t bg-primary text-primary-foreground">
+        <section aria-labelledby="cta-title" className="border-t bg-primary text-primary-foreground">
           <div className={`${section} flex flex-col items-start gap-6 py-14 md:flex-row md:items-center md:justify-between`}>
             <div>
-              <h2 id="cta-judul" className="text-2xl font-semibold tracking-tight">{t.cta.title}</h2>
+              <h2 id="cta-title" className="text-2xl font-semibold tracking-tight">{t.cta.title}</h2>
               <p className="mt-2 max-w-[56ch] text-primary-foreground/85">{t.cta.body}</p>
             </div>
             <div className="flex flex-wrap gap-3">

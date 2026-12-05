@@ -45,40 +45,40 @@ import { dateTime, period } from '@/lib/format';
 import { useDemo } from './demo-context';
 
 const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
-  { items: [{ href: '/dasbor', label: 'Dasbor', icon: LayoutDashboard }] },
+  { items: [{ href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard }] },
   {
     label: 'Transaksi',
     items: [
-      { href: '/penjualan', label: 'Penjualan', icon: FileOutput },
-      { href: '/pembelian', label: 'Pembelian', icon: FileInput },
-      { href: '/pembayaran', label: 'Pembayaran', icon: Wallet },
-      { href: '/jurnal', label: 'Jurnal', icon: NotebookPen },
-      { href: '/kontak', label: 'Kontak', icon: Contact },
+      { href: '/sales', label: 'Penjualan', icon: FileOutput },
+      { href: '/purchases', label: 'Pembelian', icon: FileInput },
+      { href: '/payments', label: 'Pembayaran', icon: Wallet },
+      { href: '/journal', label: 'Jurnal', icon: NotebookPen },
+      { href: '/contacts', label: 'Kontak', icon: Contact },
     ],
   },
   {
     label: 'Pembukuan',
     items: [
-      { href: '/buku-besar', label: 'Buku Besar', icon: BookOpen },
-      { href: '/laporan', label: 'Laporan', icon: FileText },
+      { href: '/ledger', label: 'Buku Besar', icon: BookOpen },
+      { href: '/reports', label: 'Laporan', icon: FileText },
       { href: '/bank', label: 'Bank', icon: Landmark },
-      { href: '/tutup-buku', label: 'Tutup Buku', icon: Lock },
+      { href: '/period-close', label: 'Tutup Buku', icon: Lock },
     ],
   },
-  { label: 'Pajak', items: [{ href: '/pajak', label: 'Pajak', icon: Receipt }] },
+  { label: 'Pajak', items: [{ href: '/tax', label: 'Pajak', icon: Receipt }] },
   {
     label: 'Administrasi',
     items: [
       { href: '/audit', label: 'Jejak Audit', icon: ScrollText },
-      { href: '/pengaturan', label: 'Pengaturan', icon: Settings },
-      { href: '/bantuan', label: 'Bantuan', icon: CircleHelp },
+      { href: '/settings', label: 'Pengaturan', icon: Settings },
+      { href: '/help', label: 'Bantuan', icon: CircleHelp },
     ],
   },
 ];
 
 function Brand() {
   return (
-    <Link href="/dasbor" className="flex items-center gap-2.5 px-2 py-1 text-[15px] font-semibold tracking-tight">
+    <Link href="/dashboard" className="flex items-center gap-2.5 px-2 py-1 text-[15px] font-semibold tracking-tight">
       <svg viewBox="0 0 24 24" className="size-6 text-primary" aria-hidden>
         <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
@@ -149,10 +149,10 @@ function CompanySwitcher() {
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/perusahaan" />}>
+        <DropdownMenuItem render={<Link href="/companies" />}>
           <Building2 /> Kelola perusahaan
         </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/mulai" />}>
+        <DropdownMenuItem render={<Link href="/onboarding" />}>
           <Plus /> Tambah perusahaan
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -186,7 +186,7 @@ function NotificationBell() {
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/notifikasi" />} className="justify-center text-primary">
+        <DropdownMenuItem render={<Link href="/notifications" />} className="justify-center text-primary">
           Lihat semua notifikasi
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -205,9 +205,9 @@ function UserMenu() {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{actorName}</DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/profil" />}><UserRound /> Profil akun</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/perusahaan" />}><Building2 /> Perusahaan</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/bantuan" />}><CircleHelp /> Bantuan</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> Profil akun</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> Perusahaan</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> Bantuan</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/login" />}><LogOut /> Keluar</DropdownMenuItem>
@@ -256,7 +256,7 @@ function PeriodIndicator() {
   const { company, periodLocked } = useDemo();
   return (
     <Link
-      href="/tutup-buku"
+      href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
       aria-label={`Periode aktif ${period(company.activePeriod)}, ${periodLocked ? 'terkunci' : 'terbuka'}`}
     >
@@ -285,7 +285,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex min-h-screen">
-      <a href="#konten" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
         Lewati ke konten
       </a>
       <aside className="hidden w-60 shrink-0 border-r bg-sidebar lg:block">
@@ -316,7 +316,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main id="konten" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
           {children}
         </main>
       </div>

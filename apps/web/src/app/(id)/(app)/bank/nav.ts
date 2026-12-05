@@ -1,5 +1,5 @@
 export const bankNav = [
   { href: '/bank', label: 'Rekonsiliasi' },
-  { href: '/bank/unggah', label: 'Unggah CSV' },
-  { href: '/bank/catat', label: 'Catat manual' },
+  { href: '/bank/upload', label: 'Unggah CSV' },
+  { href: '/bank/record', label: 'Catat manual' },
 ];

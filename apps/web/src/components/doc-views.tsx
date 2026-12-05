@@ -13,7 +13,7 @@ export function invoiceStatus(inv: Invoice): Invoice['status'] {
   return settled >= inv.total ? 'paid' : settled > 0 ? 'partial' : 'posted';
 }
 
-const docHref = (inv: Invoice) => (inv.kind === 'penjualan' ? `/penjualan/${inv.id}` : `/pembelian/${inv.id}`);
+const docHref = (inv: Invoice) => (inv.kind === 'sales' ? `/sales/${inv.id}` : `/purchases/${inv.id}`);
 
 export function InvoiceTable({ rows, showParty = true }: { rows: Invoice[]; showParty?: boolean }) {
   return (
@@ -23,7 +23,7 @@ export function InvoiceTable({ rows, showParty = true }: { rows: Invoice[]; show
           <TableRow>
             <TableHead className="w-28 pl-5">Tanggal</TableHead>
             <TableHead className="w-40">Nomor</TableHead>
-            {showParty && <TableHead>{rows[0]?.kind === 'pembelian' ? 'Pemasok' : 'Pelanggan'}</TableHead>}
+            {showParty && <TableHead>{rows[0]?.kind === 'purchases' ? 'Pemasok' : 'Pelanggan'}</TableHead>}
             <TableHead className="w-28">Jatuh tempo</TableHead>
             <TableHead className="w-36">Status</TableHead>
             <TableHead className="text-right">Total (Rp)</TableHead>
@@ -81,11 +81,11 @@ export function PaymentTable({ rows, showParty = true }: { rows: Payment[]; show
             <TableRow key={p.id} className="relative">
               <TableCell className="num pl-5 text-muted-foreground">{date(p.date)}</TableCell>
               <TableCell className="num">
-                <Link href={`/pembayaran/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.id}</Link>
+                <Link href={`/payments/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.id}</Link>
                 <span className="block text-xs text-muted-foreground">{p.allocations.map((a) => a.invoiceId).join(', ')}</span>
               </TableCell>
               {showParty && <TableCell className="max-w-[28ch] truncate">{partyById(p.partyId)?.name}</TableCell>}
-              <TableCell className="text-muted-foreground">{p.direction === 'masuk' ? 'Diterima' : 'Dibayar'}</TableCell>
+              <TableCell className="text-muted-foreground">{p.direction === 'in' ? 'Diterima' : 'Dibayar'}</TableCell>
               <TableCell>{p.status === 'posted' ? <Pill tone="accent">Diposting</Pill> : <Pill tone="warning">Draf</Pill>}</TableCell>
               <TableCell className="num text-right">{num(p.cash)}</TableCell>
               <TableCell className="num text-right">{p.withheld ? num(p.withheld) : '—'}</TableCell>

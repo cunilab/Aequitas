@@ -57,9 +57,9 @@ export function ConfirmAction({
           </AlertDialogHeader>
           {needReason && (
             <div className="space-y-1.5">
-              <label htmlFor="alasan-konfirmasi" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
+              <label htmlFor="confirm-reason" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
               <Textarea
-                id="alasan-konfirmasi"
+                id="confirm-reason"
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

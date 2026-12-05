@@ -14,7 +14,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </Link>
         <span className="ml-auto text-xs text-muted-foreground">Prototipe tampilan. Tidak ada yang disimpan.</span>
       </header>
-      <main id="konten" className="flex flex-1 justify-center px-4 py-10 sm:py-16">{children}</main>
+      <main id="content" className="flex flex-1 justify-center px-4 py-10 sm:py-16">{children}</main>
     </div>
   );
 }

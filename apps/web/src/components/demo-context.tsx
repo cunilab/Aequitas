@@ -27,17 +27,17 @@ interface Demo {
 const DemoContext = createContext<Demo | null>(null);
 
 const WHO_CAN: Record<Action, RoleId[]> = {
-  draft: ['penyusun', 'peninjau'],
-  post: ['peninjau'],
-  lock: ['penutup'],
+  draft: ['preparer', 'reviewer'],
+  post: ['reviewer'],
+  lock: ['closer'],
   settings: ['admin'],
-  tax: ['penyusun', 'peninjau'],
+  tax: ['preparer', 'reviewer'],
 };
 
 export function DemoProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [companyId, setCompanyId] = useState(companies[0].id);
-  const [role, setRole] = useState<RoleId>('peninjau');
+  const [role, setRole] = useState<RoleId>('reviewer');
   const [selfApproval, setSelfApproval] = useState(false);
   const [periodLocked, setPeriodLocked] = useState(false);
   const actor = actors.find((a) => a.role === role)!;

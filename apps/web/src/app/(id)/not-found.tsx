@@ -9,7 +9,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-[46ch] text-sm text-muted-foreground">
         Alamat ini tidak ada, atau entri yang Anda cari tidak ada di perusahaan ini. Periksa nomor entri lalu coba lagi.
       </p>
-      <Link href="/dasbor" className={buttonVariants({ className: 'mt-6 h-9 px-3.5' })}>
+      <Link href="/dashboard" className={buttonVariants({ className: 'mt-6 h-9 px-3.5' })}>
         Kembali ke dasbor
       </Link>
     </main>

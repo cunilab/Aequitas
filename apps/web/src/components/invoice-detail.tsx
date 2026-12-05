@@ -7,15 +7,15 @@ import { useDemo } from './demo-context';
 import { invoiceStatus, PaymentTable } from './doc-views';
 import { EntryLinesTable } from './entry-views';
 import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './kit';
-import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/pajak/tracks';
+import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
 import { entryById, invoiceById, partyById, payments, settledOf, taxDocById } from '@/lib/demo-data';
 import { date, num, period, rp } from '@/lib/format';
 
 export function InvoiceDetail({ id }: { id: string }) {
   const { can, fakeSave } = useDemo();
   const inv = invoiceById(id)!;
-  const sale = inv.kind === 'penjualan';
-  const base = sale ? '/penjualan' : '/pembelian';
+  const sale = inv.kind === 'sales';
+  const base = sale ? '/sales' : '/purchases';
   const party = partyById(inv.partyId)!;
   const entry = entryById(inv.entryId)!;
   const tax = inv.taxDocId ? taxDocById(inv.taxDocId) : undefined;
@@ -41,17 +41,17 @@ export function InvoiceDetail({ id }: { id: string }) {
 
       {status === 'voided' && (
         <Notice tone="info" icon={Info} className="mb-6">
-          Dibatalkan dengan entri pembalik <Link href={`/jurnal/${inv.reversedBy}`} className="num font-medium underline">{inv.reversedBy}</Link>. Alasan: {inv.voidReason}. Entri asli tetap tercatat; pendapatan dan PPN-nya bernilai nol setelah dibalik.
+          Dibatalkan dengan entri pembalik <Link href={`/journal/${inv.reversedBy}`} className="num font-medium underline">{inv.reversedBy}</Link>. Alasan: {inv.voidReason}. Entri asli tetap tercatat; pendapatan dan PPN-nya bernilai nol setelah dibalik.
         </Notice>
       )}
       {status === 'draft' && sale && (
         <Notice tone="info" icon={Info} className="mb-6">
-          Memposting faktur ini mengakui pendapatan {rp(inv.subtotal)} dan PPN keluaran {rp(inv.ppn)} pada {date(inv.date)}. Pembayaran nanti tidak menambah pendapatan lagi.
+          Memposting faktur ini mengakui pendapatan {rp(inv.subtotal)} dan PPN keluaran {rp(inv.vat)} pada {date(inv.date)}. Pembayaran nanti tidak menambah pendapatan lagi.
         </Notice>
       )}
       {tax?.flag && (
         <Notice icon={AlertTriangle} className="mb-6">
-          {tax.flag} <Link href={`/pajak/${tax.id}`} className="font-medium underline">Buka dokumen pajak</Link>
+          {tax.flag} <Link href={`/tax/${tax.id}`} className="font-medium underline">Buka dokumen pajak</Link>
         </Notice>
       )}
 
@@ -60,12 +60,12 @@ export function InvoiceDetail({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: sale ? 'Pelanggan' : 'Pemasok', value: <Link href={`/kontak/${party.id}`} className="text-primary hover:underline">{party.name}</Link> },
+                { label: sale ? 'Pelanggan' : 'Pemasok', value: <Link href={`/contacts/${party.id}`} className="text-primary hover:underline">{party.name}</Link> },
                 { label: 'NPWP', value: <span className="num">{party.npwp}</span> },
                 { label: sale ? 'Tanggal penyerahan' : 'Tanggal tagihan', value: <span className="num">{date(inv.date)}</span> },
                 { label: 'Jatuh tempo', value: <span className="num">{date(inv.dueDate)}</span> },
                 ...(inv.reference ? [{ label: 'Nomor dari pemasok', value: <span className="num">{inv.reference}</span> }] : []),
-                { label: 'Jurnal', value: <Link href={`/jurnal/${entry.id}`} className="num text-primary hover:underline">{entry.id}</Link> },
+                { label: 'Jurnal', value: <Link href={`/journal/${entry.id}`} className="num text-primary hover:underline">{entry.id}</Link> },
               ]}
             />
           </Panel>
@@ -86,7 +86,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                     <td className="py-2.5 pl-5">{inv.description}</td>
                     <td className="num px-3 text-right">{num(inv.subtotal)}</td>
                     <td className="num px-3 text-right">{num(inv.dpp)}</td>
-                    <td className="num pr-5 text-right">{num(inv.ppn)}</td>
+                    <td className="num pr-5 text-right">{num(inv.vat)}</td>
                   </tr>
                 </tbody>
                 <tfoot>
@@ -103,7 +103,7 @@ export function InvoiceDetail({ id }: { id: string }) {
             <EntryLinesTable entry={entry} />
           </Panel>
 
-          <Panel title="Pembayaran" flush action={sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/pembayaran/terima" className="h-8">Terima pembayaran</LinkButton> : !sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/pembayaran/bayar" className="h-8">Bayar tagihan</LinkButton> : undefined}>
+          <Panel title="Pembayaran" flush action={sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/receive" className="h-8">Terima pembayaran</LinkButton> : !sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/pay" className="h-8">Bayar tagihan</LinkButton> : undefined}>
             {pays.length ? <PaymentTable rows={pays} showParty={false} /> : <p className="px-5 py-6 text-center text-sm text-muted-foreground">Belum ada pembayaran untuk dokumen ini.</p>}
           </Panel>
         </div>
@@ -124,7 +124,7 @@ export function InvoiceDetail({ id }: { id: string }) {
           {tax && (
             <Panel title={sale ? 'Faktur pajak' : 'Faktur masukan'}>
               <div className="space-y-3 text-sm">
-                <Link href={`/pajak/${tax.id}`} className="num block font-medium text-primary hover:underline">{tax.id}</Link>
+                <Link href={`/tax/${tax.id}`} className="num block font-medium text-primary hover:underline">{tax.id}</Link>
                 <div className="flex flex-wrap gap-2"><DjpBadge doc={tax} />{!sale && <CreditBadge doc={tax} />}</div>
                 <p className="text-xs text-muted-foreground">
                   {tax.coretaxNumber ? `Nomor Coretax ${tax.coretaxNumber}.` : 'Nomor faktur belum dicatat dari Coretax.'} Status Coretax tidak menghalangi posting jurnal.
@@ -141,7 +141,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                   allowed={can('post', entry)}
                   label={sale ? 'Posting faktur' : 'Posting tagihan'}
                   title={`Posting ${inv.id}?`}
-                  description={sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.ppn)} diakui pada ${date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`}
+                  description={sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.vat)} diakui pada ${date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`}
                   confirmLabel="Posting"
                   onConfirm={() => fakeSave(base, `${inv.id} dan jurnal ${entry.id} akan diposting.`)}
                 />

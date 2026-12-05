@@ -63,7 +63,7 @@ export default function BankPage() {
                     <TableCell className="max-w-[24ch] truncate">{l.description}</TableCell>
                     <TableCell className="num text-right">{num(l.amount)}</TableCell>
                     <TableCell className="pr-5">
-                      <Link href={`/jurnal/${l.matchedEntryId}`} className="num text-sm text-primary hover:underline">{l.matchedEntryId}</Link>
+                      <Link href={`/journal/${l.matchedEntryId}`} className="num text-sm text-primary hover:underline">{l.matchedEntryId}</Link>
                     </TableCell>
                   </TableRow>
                 ))}

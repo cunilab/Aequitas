@@ -83,11 +83,11 @@ export function EntrySheet({ entry, onClose }: { entry: JournalEntry | null; onC
               <EntryLinesTable entry={entry} />
             </div>
             <div className="flex gap-2 px-5 py-5">
-              <Link href={`/jurnal/${entry.id}`} className={buttonVariants({ className: 'h-9 px-3.5' })} onClick={onClose}>
+              <Link href={`/journal/${entry.id}`} className={buttonVariants({ className: 'h-9 px-3.5' })} onClick={onClose}>
                 Buka detail entri
               </Link>
               {entry.taxDocId && (
-                <Link href={`/pajak/${entry.taxDocId}`} className={buttonVariants({ variant: 'outline', className: 'h-9 px-3.5' })} onClick={onClose}>
+                <Link href={`/tax/${entry.taxDocId}`} className={buttonVariants({ variant: 'outline', className: 'h-9 px-3.5' })} onClick={onClose}>
                   Dokumen pajak {entry.taxDocId}
                 </Link>
               )}

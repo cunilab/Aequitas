@@ -39,7 +39,7 @@ export default function LandingPage() {
               e.preventDefault();
               if (!email.trim() || !pw) return setError('Isi email dan kata sandi.');
               if (!email.includes('@')) return setError('Email atau kata sandi salah. Periksa lalu coba lagi.');
-              router.push('/dasbor');
+              router.push('/dashboard');
             }}
           >
             {error && (
@@ -54,17 +54,17 @@ export default function LandingPage() {
             </div>
             <div className="space-y-1.5">
               <div className="flex items-baseline justify-between">
-                <label htmlFor="sandi" className="text-sm font-medium">Kata sandi</label>
-                <Link href="/lupa-sandi" className="text-xs text-primary hover:underline">Lupa kata sandi?</Link>
+                <label htmlFor="password" className="text-sm font-medium">Kata sandi</label>
+                <Link href="/forgot-password" className="text-xs text-primary hover:underline">Lupa kata sandi?</Link>
               </div>
-              <Input id="sandi" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={error ? true : undefined} className="h-10" />
+              <Input id="password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={error ? true : undefined} className="h-10" />
             </div>
             <Button type="submit" className="h-10 w-full">Masuk</Button>
           </form>
           <p className="mt-5 text-sm text-muted-foreground">
             Belum punya akun? <Link href="/register" className="text-primary hover:underline">Daftar</Link>
             <span className="mx-2" aria-hidden>·</span>
-            <Link href="/undangan" className="text-primary hover:underline">Punya undangan?</Link>
+            <Link href="/invitation" className="text-primary hover:underline">Punya undangan?</Link>
           </p>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Ini prototipe tampilan. Tidak ada akun sungguhan; tombol Masuk langsung membuka data contoh PT Nusantara Solusi Persada.

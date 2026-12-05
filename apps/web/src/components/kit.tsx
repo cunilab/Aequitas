@@ -97,7 +97,7 @@ export function NoDataYet({ children }: { children: ReactNode }) {
       <EmptyState
         title={`${company.name} belum punya transaksi`}
         action={
-          <Link href="/jurnal/baru" className={buttonVariants()}>
+          <Link href="/journal/new" className={buttonVariants()}>
             Buat jurnal pertama
           </Link>
         }
