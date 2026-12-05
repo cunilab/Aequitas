@@ -1,0 +1,60 @@
+---
+title: Memeriksa perubahan aturan pajak
+description: Baca aturan yang berlaku, tinjau draf terdampak, dan rekonsiliasi aturan khusus perusahaan saat aturan resmi terbit.
+---
+
+Aequitas mengelola **Pustaka aturan pajak**. Pustaka ini menyimpan versi tarif, cara hitung, kode, dan tenggat beserta tanggal berlaku dan sumber resminya. Perusahaan Anda memakai versi yang sesuai dengan data perusahaan dan tanggal yang menjadi dasar perhitungan. Label fase dan keterangan pada aturan menunjukkan perhitungan yang tersedia di Aequitas dan kasus yang perlu ditangani secara manual.
+
+## Baca aturan yang berlaku [#read-the-rule]
+
+1. Buka **Pengaturan** → **Pajak & PKP** (`/settings/tax`), lalu cari **Aturan yang berlaku**. Gunakan tanggal yang relevan dengan catatan Anda. Periksa versi, **Mulai berlaku**, sumber, dan contoh hitungnya. Buka **Riwayat versi** untuk melihat versi terdahulu atau yang dijadwalkan.
+2. Cocokkan dua tanggal PKP dengan dokumen perusahaan: tanggal mulai berlakunya SPPKP dan masa pertama saat perusahaan wajib memungut PPN. Lihat [Menyiapkan perusahaan](/docs/id/user-guide/company-setup#existing-settings).
+3. Pada hasil pajak, pilih **Lihat dasar perhitungan**. Periksa tanggal dan peristiwa yang menjadi acuan, versi dan sumber, serta data dan hasil hitungnya. Misalnya, PPN keluaran bisa mengikuti saat terutangnya pajak, sedangkan batas pengkreditan PPN masukan dihitung dari masa faktur. Tanda **Menggunakan aturan khusus perusahaan** menunjukkan bahwa perhitungan menggunakan versi khusus perusahaan.
+
+![Aturan yang berlaku dengan versi dan tanggal mulai berlaku, serta dua tanggal PKP](/guide/config/settings-tax-rules.webp)
+![Dasar perhitungan PPN dengan versi, tanggal titik pajak, dan sumber](/guide/config/vat-calculation-basis.webp)
+
+## Baca notifikasi dan periksa draf [#review-drafts]
+
+**Aturan pajak berubah** hanya dikirim melalui **Notifikasi** di aplikasi. Pilih **Lihat perubahan** untuk melihat kapan aturan mulai berlaku, sumbernya, dan catatan perusahaan yang terdampak. Pilih **Tinjau draf** untuk membandingkan perlakuan lama dan baru pada setiap draf yang terdampak. Cocokkan data dan tanggal dengan dokumennya. Jika perubahan yang berarti membatalkan persetujuan, **Peninjau** perlu meninjau ulang draf tersebut. Catatan yang sudah diposting atau dilaporkan tetap menyimpan riwayat hitung awal. Jika masa sebelumnya terdampak, buka catatan rekonsiliasinya bersama **Penutup Buku**.
+
+![Pemberitahuan Aturan pajak berubah di dasbor dengan tombol Lihat perubahan dan Tinjau draf](/guide/config/dashboard-rule-notice.webp)
+
+## Ajukan dan setujui aturan khusus perusahaan [#emergency-rule]
+
+Gunakan **Aturan khusus perusahaan** di `/settings/tax/local-rules` jika ada bukti resmi bahwa aturan baru mengubah nilai yang didukung, sementara pustaka belum mencakup peraturan, ruang lingkup, dan tanggal tersebut. Versi lama tanpa tanggal berakhir masih bisa menyisakan celah. Hubungi tim Aequitas jika aturan yang sudah tersedia perlu dikaji ulang. Catat ketetapan khusus perusahaan sebagai hak atas perlakuan pajak tertentu dengan tanggal berlaku dan bukti. Gunakan cara manual jika metode hitungnya belum didukung.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan sumber hukum, transaksi yang terdampak, dan tanggal berlaku sebelum mengajukan aturan khusus perusahaan. Tanyakan juga cara menangani catatan yang sudah diposting atau dilaporkan.
+</Callout>
+
+1. **Pemilik bisnis** yang ditunjuk atau **Admin** membuat **Draf**. Isi alasan, nomor dan pasal peraturan, tautan resmi atau salinan arsip, ruang lingkup, **Mulai berlaku**, dan nilai yang didukung. Masukkan contoh dengan hasil yang diharapkan tepat sebelum dan sesudah tanggal perubahan. Bandingkan hitungan lama dan baru, lalu periksa draf dan masa yang sudah diposting.
+2. Ajukan versi agar statusnya menjadi **Menunggu persetujuan**. Penyusun aturan dapat memilih **Tarik pengajuan**. Perubahan pada usulan menghasilkan revisi baru dan membatalkan hasil tinjauan sebelumnya.
+3. Pemilik bisnis aktif atau **Penutup Buku** yang berbeda dari penyusun memeriksa bukti dan pratinjau. Ia dapat memilih **Kembalikan untuk diperbaiki** atau **Setujui versi** dengan autentikasi tambahan. Persetujuan berlaku untuk versi yang diperiksa.
+4. Jika tidak ada orang lain yang berwenang menyetujui, hanya pemilik bisnis yang ditunjuk yang boleh memilih **Sahkan sendiri sebagai pemilik**. Pemeriksaan dan pratinjau yang sama wajib lolos. Isi alasan persetujuan sendiri. Aequitas mencatatnya di **Jejak Audit** dan memberi tahu pemilik melalui aplikasi. Admin yang bekerja sendiri perlu meminta pemilik untuk bertindak. Persetujuan dokumen tetap mengikuti peran yang berlaku.
+5. Versi yang disetujui berstatus **Terjadwal** hingga tanggal berlaku, lalu menjadi **Berlaku**. Jika tanggalnya sudah lewat dan pustaka masih belum mencakup aturan tersebut, versi langsung berlaku. Aequitas memeriksa cakupannya kembali saat versi mulai berlaku dan saat transaksi diposting.
+
+![Draf aturan khusus dengan bukti, contoh batas, dan pratinjau tenggat lama serta baru](/guide/config/local-rules-draft.webp)
+![Aturan khusus menunggu persetujuan saat pemilik bekerja sendiri, dengan Sahkan sendiri sebagai pemilik](/guide/config/local-rules-pending.webp)
+
+```mermaid
+flowchart TD
+  accTitle: Persetujuan dan rekonsiliasi aturan khusus perusahaan
+  A["Draf"] --> B["Menunggu persetujuan"]
+  B -->|"Dikembalikan atau ditarik"| A
+  B -->|"Disetujui orang lain atau disahkan pemilik"| C["Terjadwal / Berlaku"]
+  C -->|"Aturan resmi mencakup ruang lingkup dan tanggalnya"| D["Digantikan oleh aturan resmi"]
+  D --> E["Tinjau draf"]
+  D --> F["Perlu rekonsiliasi"]
+  F --> G["Penutup Buku mencatat keputusan dan bukti"]
+```
+
+## Lakukan rekonsiliasi saat versi resmi terbit [#reconciliation]
+
+Aequitas memberi tanda **Digantikan oleh aturan resmi** pada bagian tanggal dan ruang lingkup yang sudah tercakup, termasuk versi yang masih terjadwal. Draf yang terdampak diperiksa ulang. Versi awal dan tanda aturan khusus tetap terlihat pada catatan yang sudah diposting.
+
+Penutup Buku membuka **Perlu rekonsiliasi** di `/settings/tax/reconciliation`, mengikuti tautan ke dokumen, lalu membandingkan hasil awal dengan hasil berdasarkan aturan resmi. Ikuti prosedur periode untuk penyesuaian, pembalikan, atau pembetulan pelaporan. Pilih **Selesaikan rekonsiliasi** untuk mencatat hasil, bukti, dan koreksi terkait jika ada.
+
+Lihat [Mengunci atau membuka periode](/docs/id/user-guide/period-close-and-audit) dan [Riwayat catatan dan ekspor lengkap](/docs/id/user-guide/record-history-and-exports).
+
+![Selisih aturan resmi pada dua tenggat terposting, masing-masing tertaut ke dokumennya](/guide/config/reconciliation-difference.webp)

@@ -1,0 +1,80 @@
+---
+title: Trace posted entries and check trial balance
+description: Follow a balance to its source journal and check the net debit and credit balances before reporting.
+---
+
+Open **Buku Besar** (General Ledger) to see how a posted transaction changed an account. Open **Neraca saldo** (Trial balance) to check the closing balances across all accounts. Use both before preparing reports or locking the month.
+
+## Before you start [#before-you-start]
+
+Make sure you are in the right company and reporting period. The screenshots show PT Nusantara Solusi Persada through 31 December 2026. Anyone with read access to the books, including the **Auditor**, can inspect the rows. Keep the relevant invoice, payment, or bank evidence nearby when investigating a line.
+
+## Steps [#steps]
+
+1. Open **Buku Besar** at `/ledger`. In the **Buku besar** tab, choose **Akun** (Account) → **1-1010 Kas** (Cash). Clear the text search to see the full running **Saldo (Rp)** (Balance). On a narrow screen, scroll the table sideways to reach the amount columns.
+
+   ![Cash ledger with four lines, ending with the Rp 396.000 VAT payment and Rp 12.188.000 balance](/guide/g2/g2-ledger-cash.webp)
+
+   ![Cash ledger on a narrow screen with the account and search controls above the scrollable table](/guide/g2/g2-ledger-cash-mobile.webp)
+2. Click the row for JE-2026-1206, the December VAT payment. Read all the debit and credit lines in the side panel. Review **Disusun** (Prepared by) and **Diposting** (Posted by), then select **Buka detail entri** (Open entry details) for the history, links, and other reference information.
+
+   ![Entry panel for JE-2026-1206 showing the VAT settlement and its credit to Kas](/guide/g2/g2-ledger-entry.webp)
+3. Open **Neraca saldo** at `/ledger/trial-balance`. Check the as-of date in the heading and compare the two **Jumlah** (Total) figures. Select an account name to return to its ledger. The demo shows zero-balance accounts in the chart of accounts, while the trial balance omits them.
+4. Use **PDF** or **XLSX** for a copy of the view where downloads are available. The prototype only shows a toast to demonstrate the export action.
+
+   ![December trial balance with Rp 38.908.000 on each side and PDF and XLSX controls](/guide/g2/g2-ledger-trial.webp)
+
+## Form fields [#form-fields]
+
+| Field | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Akun** | Limits the ledger to one account | No | Choose **Semua akun** (All accounts) or a valid account with posted lines in the active company. The demo shows a running balance for one account. | **1-1010 Kas** |
+| **Cari pihak, nomor, atau keterangan** (Search party, number, or description) | Limits the visible ledger rows | No | Text. Search the journal number, party or description. Searching sums the matching rows, so clear the search for the complete running balance. | JE-2026-1206 |
+| As-of date | Last included date for the trial balance | Fixed in the preview | The heading shows 31 December 2026. There is no editable date in this preview. | 31 December 2026 |
+
+The ledger shows **Tanggal** (Date), **Nomor** (Number), **Akun**, **Keterangan** (Description), **Debit (Rp)** (Debit) and **Kredit (Rp)** (Credit) as read-only values. **Saldo (Rp)** appears when one account is selected. The trial-balance rows show **Kode** (Code), **Akun**, and the two balance columns.
+
+## What happens in the books [#books]
+
+Opening, filtering, and exporting the views create Rp 0 in journals. Follow these four posted lines in **Kas**. Each is the cash line of a balanced entry.
+
+| Journal | Cash debit | Cash credit | Running cash balance |
+| --- | ---: | ---: | ---: |
+| JE-2026-1201 · opening capital | Rp 20.000.000 | Rp 0 | Rp 20.000.000 |
+| JE-2026-1204 · supplier payment | Rp 0 | Rp 2.616.000 | Rp 17.384.000 |
+| JE-2026-1205 · net wages | Rp 0 | Rp 4.800.000 | Rp 12.584.000 |
+| JE-2026-1206 · VAT payment | Rp 0 | Rp 396.000 | Rp 12.188.000 |
+| Cash activity total | Rp 20.000.000 | Rp 7.812.000 | Rp 12.188.000 |
+
+In JE-2026-1206, the demo combines settlement and payment. It debits **Utang PPN keluaran** (Output VAT payable) Rp 1.320.000 and credits **PPN masukan** (Input VAT) Rp 924.000 and **Kas** Rp 396.000. The credits add to Rp 1.320.000. Where settlement precedes payment, the settlement credits VAT payable for Rp 396.000 and a later payment debits that payable and credits **Kas** for Rp 396.000.
+
+The trial balance carries cash's net debit, Rp 20.000.000 − Rp 7.812.000 = Rp 12.188.000. Its debit balances total Rp 12.188.000 cash + Rp 13.320.000 receivables + Rp 6.000.000 inventory + Rp 2.400.000 service expense + Rp 5.000.000 wages = Rp 38.908.000. Its credit balances total Rp 6.660.000 trade payables + Rp 200.000 PPh 21 payable + Rp 48.000 PPh 23 payable + Rp 20.000.000 capital + Rp 12.000.000 revenue = Rp 38.908.000.
+
+If a Rp 150.000 bank fee is debited to **Beban jasa** (Service expense) and credited to **Kas**, both sides still match. Compare the account to the bank evidence and use a linked reversal and a new correct fee entry if the wrong entry already posted.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: From posted journal lines to financial statements
+  J["Posted journal lines"] --> L["General ledger by account"]
+  L --> T["Trial balance as of the cutoff date"]
+  T --> F["Financial statements"]
+```
+
+**Diposting** (Posted) lines contribute to balances, including any separately posted reversals. Drafts and discarded entries are excluded. Equal debit and credit totals confirm arithmetic balance. Review the accounts, timing and evidence for completeness.
+
+## Common errors [#errors]
+
+- **Tidak ada baris yang cocok** (No matching rows). Select **Hapus filter** (Clear filters) and check the company, account and search. The demo's JE-2026-1208-DRF is still a draft, so even an exact search produces no ledger row. Open **Jurnal** (Journal) to find it.
+
+  ![Ledger search for a draft entry with no results and the clear filter action](/guide/g2/g2-ledger-empty.webp)
+- The balance changes while searching. Clear **Cari pihak, nomor, atau keterangan**. In the demo, a running balance after a text search sums only the visible lines. The full cash balance comes from all posted cash lines through the date.
+- An account is missing from **Neraca saldo**. Check the chart and ledger for a zero net balance. PPN input and output accounts in the demo clear through settlement.
+- Totals agree but a figure looks wrong. Open the original journal, review both sides against the source, and check for a missing or duplicated transaction. Never alter a posted line.
+
+## Related pages [#related]
+
+- [Buku Besar in the glossary](/docs/user-guide/glossary#b), [Neraca saldo in the glossary](/docs/user-guide/glossary#n).
+- [How the numbers work · Double entry](/docs/user-guide/how-the-numbers-work#double-entry) and [VAT settlement](/docs/user-guide/how-the-numbers-work#vat-settlement).
+- [Match the bank statement](/docs/user-guide/bank-reconciliation), [Correct a posted journal](/docs/user-guide/journals), and [Read the financial reports](/docs/user-guide/financial-reports).

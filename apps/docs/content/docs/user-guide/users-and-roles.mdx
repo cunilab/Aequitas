@@ -1,0 +1,129 @@
+---
+title: Manage company access
+description: Request logins, manage roles and sessions, and transfer company ownership.
+---
+
+The account request and ownership controls described here are planned for subscriber accounts.
+
+Use **Pengaturan** (Settings) → **Pengguna & peran** (Users & roles) at `/settings/users` to request logins, see who has access, or change a member's responsibilities. One person can have one membership per company and several compatible roles within that membership.
+
+## Before you start [#before-you-start]
+
+Open the correct company and use an active **Admin** (Administrator) membership. One Admin is designated **Pemilik bisnis** (Business owner). Only the owner can request logins, grant support access, transfer ownership or download a full export. Have the work email and roles the new member needs. Decide which person will prepare drafts and who will post them. The **Demo** switcher lets you try sample roles. Actual permission comes from your company's membership and is checked for each action.
+
+## Choose roles [#roles]
+
+| Role | Work this role performs | Example |
+| --- | --- | --- |
+| **Penyusun** (Preparer) | Drafts entries, invoices and payments, maintains contacts, records external tax evidence, and works on bank matching. Can discard their own unposted drafts. | Siti Rahmawati prepares a draft bank fee. |
+| **Peninjau** (Reviewer) | Reviews and posts eligible drafts created by another person. | Budi Santoso posts Siti's approved draft. |
+| **Penutup Buku** (Closer) | Locks or reopens the month and posts the system-proposed VAT settlement when eligible. | Rina Wijaya locks December after review. |
+| **Admin** | Manages the company chart, members, effective settings, and the optional self-approval rule. | Andi Pratama reviews member roles. |
+| **Auditor** (Auditor) | Reads books, source and tax records, bank worksheets, and the audit trail. This role stands alone and is read-only. | Dewi Lestari reviews the books. |
+
+Roles combine within a company. A Reviewer can draft if that membership also includes Preparer. A Closer needs Reviewer authority to post an ordinary user-drafted journal. An Admin needs the corresponding bookkeeping role to draft or post. With two people, one can prepare while the other holds Reviewer, Closer, and Admin.
+
+```mermaid
+flowchart TD
+  A["Admin assigns company roles"] --> B["Preparer makes a draft"]
+  B --> C["A different Reviewer checks and posts"]
+  C --> D["Closer reviews and locks the month"]
+  C --> E["Posted books and audit trail"]
+  E --> F["Auditor reads"]
+```
+
+The designated owner and **Admin** can draft, submit and withdraw their own pending **Aturan khusus perusahaan**. A different active owner or **Penutup Buku** can approve or return it. The Closer needs Admin authority to draft. If no other eligible approver exists, only the designated owner can self-approve after the required checks. The **Peninjau** reviews affected transaction drafts. See [Check tax rule changes](/docs/user-guide/tax-rule-changes#emergency-rule).
+
+## Request a new login [#invite]
+
+1. Check **Anggota** (Members) for an existing membership and any open request. In this example, 6 of 8 seats are in use. The counter shows active named logins against the subscription limit. Deactivating a login frees a seat. Active Auditor logins count until pricing is settled.
+2. As the owner, choose **Minta akun baru** (Request new account). Enter the work email, requested roles and purpose. The form says each active account, including an Auditor, uses one seat, and that an invitation can be accepted only while a seat is free. **Harga segera hadir** (Pricing coming soon) remains on the company page.
+3. Track the request on the same page or in **Notifikasi** (Notifications) at `/notifications`. The Aequitas team alone creates logins and issues activation links. The recipient [activates their account or accepts the membership](/docs/user-guide/sign-in#invitation) using that link. Capacity is checked when the invitation is accepted. With no free seat, it cannot be accepted and the page shows **Kursi penuh** (Seats full) until a seat is freed or the operator raises **Batas kursi baru** (New seat limit).
+
+| Status | Meaning |
+| --- | --- |
+| **Menunggu** (Pending) | Aequitas still needs to review the request. |
+| **Dipenuhi** (Fulfilled) | Aequitas issued the link. The recipient still needs to activate or accept if they have yet to do so. |
+| **Ditolak** (Declined) | Aequitas declined the request with a reason. |
+| **Ditarik** (Withdrawn) | The owner withdrew the request before it was fulfilled. |
+
+![Members table with 6 of 8 seats in use and current sessions](/guide/saas/users-members-seats.webp)
+![New-account request with the seat notice and request statuses](/guide/saas/users-account-request.webp)
+
+## Change a member's roles [#change-roles]
+
+Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assign the compatible roles, enter a reason and choose **Simpan peran** (Save roles). Keep at least one role and assign **Auditor** on its own. Access changes end affected sessions and appear in **Jejak Audit** (Audit Trail). Other Admins can manage ordinary member roles within their permissions. They cannot change the owner's access, designate an owner or elevate themselves.
+
+![Role editor for Budi Santoso with an audit reason](/guide/saas/users-role-editor.webp)
+
+## Deactivate, reactivate or revoke a session [#sessions]
+
+- Choose **Nonaktifkan** (Deactivate) and enter a reason to end a member's access to this company. Only that company's context ends. Historical attribution and access to other companies remain.
+- To give access again, choose **Aktifkan kembali** (Reactivate), select roles and give a reason. Reactivation checks that a seat is free. The member signs in again.
+- The owner sees and can revoke only this company's contexts on `/settings/users`, never activity at another company. The **Sesi di perusahaan ini** (Session in this company) column shows device or browser, last sign-in, approximate location and status. Choose **Cabut sesi** (Revoke session) to end that company's context and give a reason. Revocations appear in the audit trail. Each user sees their own single session and recent sign-ins at `/profile`.
+
+![Owner view of member sessions with the revoke action open](/guide/saas/users-session-revoke.webp)
+
+## Transfer ownership [#transfer]
+
+1. As the current owner, open the company detail at `/companies/[id]` and choose **Alihkan kepemilikan** (Transfer ownership). Select an active member, enter a reason and verify again with **Autentikasi dua langkah** (Two-step authentication).
+2. The successor chooses **Terima kepemilikan** (Accept ownership) and confirms with two-step authentication. The owner can choose **Batalkan alih** (Cancel transfer) before that. The successor becomes the designated Admin owner. Existing support grants are revoked. The outgoing membership is deactivated by default.
+3. Until a successor accepts, the sole owner cannot be deactivated or demoted. Transfer without the current owner's consent is unsupported. When the owner is unavailable or there's a dispute, it is handled manually outside the app.
+
+![Ownership-transfer confirmation for Budi Santoso](/guide/saas/company-ownership-transfer.webp)
+
+## Allow self-approval for a one-person finance team [#self-approval]
+
+1. In **Persetujuan sendiri** (Self-approval), keep the setting off while a separate person can post. For a one-person finance team, confirm the member holds both **Penyusun** and **Peninjau**. An Admin can switch on **Izinkan Peninjau memposting draf yang ia susun sendiri** (Allow a reviewer to post their own drafts).
+2. In **Aktifkan persetujuan sendiri?** (Enable self-approval?), enter **Alasan (dicatat di jejak audit)** (Reason, recorded in the audit trail), such as “Hanya satu staf keuangan sejak Januari.” Select **Aktifkan** (Enable) to confirm. The change is audited, and each post by its own drafter is flagged in the audit trail.
+
+   ![Confirmation for enabling self-approval, with a filled audit reason](/guide/g1/g1-users-override.webp)
+
+3. When a separate reviewer becomes available, the Admin turns off the setting. The approved rule requires a reason for both changes. The preview asks for a reason only when enabling the switch and applies the change for the demo session.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Email** (Email address) | Recipient work address | Yes, when requesting a login | Valid email format. Check it belongs to the intended person. | `budi@example.com` |
+| **Penyusun**, **Peninjau**, **Penutup Buku**, **Admin**, **Auditor** | Roles granted through the company membership | At least one, for a request or role change | Checkboxes. **Auditor** can only be selected alone. | **Peninjau** and **Penutup Buku** |
+| **Izinkan Peninjau memposting draf yang ia susun sendiri** | Company-wide self-approval override | Optional | Admin-only on/off switch. Starts off. With it on, a member still needs both drafting and posting rights for self-approval. | On for a one-person finance team |
+| **Alasan (dicatat di jejak audit)** | Reason for changing self-approval | Yes on enable and disable under the approved rule | Nonblank explanatory text. The preview requires at least five trimmed characters when enabling. | Hanya satu staf keuangan sejak Januari. |
+
+**Nama** (Name), **Email**, and **Peran** (Roles) in **Anggota** show current membership details.
+
+## What happens in the books [#in-the-books]
+
+Login requests and changes to roles or approval settings create no debit or credit. To see the effect of an authorized post, use the guide's Rp 150.000 bank-fee example for PT Nusantara Solusi Persada. This is a worked example using the demo chart. The dashboard separately shows Budi's Rp 50.000 fee draft.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| `5-1030` **Beban administrasi bank** (Bank administration expense) | Rp 150.000 | Rp 0 |
+| `1-1010` **Kas** (Cash) | Rp 0 | Rp 150.000 |
+| Total | Rp 150.000 | Rp 150.000 |
+
+Siti prepares the fee, Budi reviews and posts it, and Rina locks December once the checks are complete. Posting increases bank expense by Rp 150.000 and reduces cash and profit by Rp 150.000. Locking the month adds no journal. If the same qualified member drafts and posts this fee under the override, the amounts are identical and the post is marked as self-approved.
+
+## Statuses [#states]
+
+- Self-approval starts off. When enabled for the company, eligible members may post their own drafts, and the audit trail distinguishes each such post.
+- A draft remains unposted until a permitted review and posting action succeeds. A role change or a lock can affect whether a later posting is allowed.
+
+## Common errors [#common-errors]
+
+- **Anda tidak punya akses ke halaman ini** (You don't have access to this page). Confirm the company and ask its Admin to review your membership. The page is restricted to Admin, including when a member has read-only Auditor access to other records.
+
+  ![Permission-denied state on Users and roles while trying the Auditor demo role](/guide/g1/g1-users-denied.webp)
+
+- **Masukkan alamat email yang valid.** (Enter a valid email address.) Correct the requested work address. **Pilih minimal satu peran.** (Choose at least one role.) Choose the minimum role set the user needs.
+- **Auditor hanya membaca dan tidak bisa digabung dengan peran lain.** (Auditor is read-only and cannot be combined with other roles.) Clear the other roles to give read-only access, or clear **Auditor** and assign the appropriate working roles.
+
+  ![Validation when Auditor is combined with Preparer](/guide/saas/users-auditor-role-error.webp)
+
+- **Tulis alasan minimal 5 karakter.** (Enter a reason of at least five characters.) Give a specific reason for the override. When a reviewer is blocked from posting their own draft, send it to a different Reviewer while the setting is off.
+
+## Related pages [#related]
+
+- [Activate an account or accept a membership](/docs/user-guide/sign-in#invitation) and [Your companies and subscription](/docs/user-guide/companies-and-dashboard)
+- [Glossary entries for Jejak Audit](/docs/user-guide/glossary#j) and [posted and draft entries](/docs/user-guide/glossary#d)
+- [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) and [Period close and reopen](/docs/user-guide/how-the-numbers-work#period-close-and-reopen)

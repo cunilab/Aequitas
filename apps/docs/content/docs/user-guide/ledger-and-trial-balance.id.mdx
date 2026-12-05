@@ -1,0 +1,80 @@
+---
+title: Menelusuri jurnal dan memeriksa neraca saldo
+description: Telusuri saldo ke jurnal sumber dan periksa saldo bersih debit dan kredit sebelum membuat laporan.
+---
+
+Buka **Buku Besar** untuk melihat bagaimana transaksi yang sudah diposting mengubah akun. Buka **Neraca saldo** untuk memeriksa saldo akhir seluruh akun. Gunakan kedua tampilan sebelum menyusun laporan atau mengunci periode.
+
+## Sebelum mulai [#before-you-start]
+
+Pastikan perusahaan dan periode yang diperiksa sudah benar. Gambar memakai PT Nusantara Solusi Persada sampai 31 Desember 2026. Setiap anggota dengan akses baca pembukuan, termasuk **Auditor**, dapat memeriksa barisnya. Siapkan faktur, bukti pembayaran atau mutasi bank saat menelusuri transaksi.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Buku Besar** di `/ledger`. Di tab **Buku besar**, pilih **Akun** → **1-1010 Kas**. Kosongkan pencarian untuk melihat seluruh pergerakan **Saldo (Rp)**. Pada layar kecil, geser tabel ke samping untuk melihat kolom nominal.
+
+   ![Buku besar Kas berisi empat baris dan berakhir dengan pembayaran PPN Rp 396.000 serta saldo Rp 12.188.000](/guide/g2/g2-ledger-cash.webp)
+
+   ![Buku besar Kas pada layar kecil dengan pilihan akun dan pencarian di atas tabel yang dapat digeser](/guide/g2/g2-ledger-cash-mobile.webp)
+2. Klik baris JE-2026-1206 untuk pembayaran PPN Desember. Baca semua baris debit dan kredit pada panel samping. Periksa **Disusun** dan **Diposting**, lalu pilih **Buka detail entri** untuk melihat riwayat, tautan, dan rujukan lainnya.
+
+   ![Panel entri JE-2026-1206 memperlihatkan penyelesaian PPN dan kredit pada Kas](/guide/g2/g2-ledger-entry.webp)
+3. Buka **Neraca saldo** di `/ledger/trial-balance`. Periksa tanggal posisi saldo pada judul lalu bandingkan dua angka pada baris **Jumlah**. Pilih nama akun untuk kembali ke buku besarnya. Akun bersaldo nol muncul di bagan akun demo, tetapi tidak muncul di neraca saldo.
+4. Gunakan **PDF** atau **XLSX** untuk memperoleh salinan tampilan jika unduhan tersedia. Prototipe menampilkan pesan singkat sebagai simulasi ekspor.
+
+   ![Neraca saldo Desember menampilkan Rp 38.908.000 di kedua sisi dan tombol PDF serta XLSX](/guide/g2/g2-ledger-trial.webp)
+
+## Isian formulir [#form-fields]
+
+| Isian | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Akun** | Membatasi buku besar ke satu akun | Tidak | Pilih **Semua akun** atau satu akun perusahaan aktif yang memiliki baris diposting. Demo menampilkan saldo berjalan untuk satu akun. | **1-1010 Kas** |
+| **Cari pihak, nomor, atau keterangan** | Membatasi baris yang tampil | Tidak | Teks. Gunakan nomor jurnal, nama pihak atau keterangan. Pencarian menjumlahkan baris yang cocok. Kosongkan pencarian untuk melihat saldo berjalan lengkap. | JE-2026-1206 |
+| Tanggal posisi saldo | Tanggal terakhir yang dicakup neraca saldo | Tetap di pratinjau | Judul menampilkan 31 Desember 2026. Pratinjau tidak menyediakan isian untuk mengubah tanggalnya. | 31 Desember 2026 |
+
+Kolom **Tanggal**, **Nomor**, **Akun**, **Keterangan**, **Debit (Rp)**, dan **Kredit (Rp)** di buku besar hanya dapat dibaca. **Saldo (Rp)** muncul saat satu akun dipilih. Baris neraca saldo menampilkan **Kode**, **Akun**, dan kedua kolom saldo.
+
+## Dampak pada pembukuan [#books]
+
+Membuka, menyaring, atau mengekspor tampilan berdampak Rp 0 pada jurnal. Ikuti empat baris **Kas** yang sudah diposting ini. Setiap baris adalah bagian kas dari entri yang seimbang.
+
+| Jurnal | Debit kas | Kredit kas | Saldo kas berjalan |
+| --- | ---: | ---: | ---: |
+| JE-2026-1201 · setoran modal awal | Rp 20.000.000 | Rp 0 | Rp 20.000.000 |
+| JE-2026-1204 · pembayaran pemasok | Rp 0 | Rp 2.616.000 | Rp 17.384.000 |
+| JE-2026-1205 · gaji bersih | Rp 0 | Rp 4.800.000 | Rp 12.584.000 |
+| JE-2026-1206 · pembayaran PPN | Rp 0 | Rp 396.000 | Rp 12.188.000 |
+| Jumlah mutasi kas | Rp 20.000.000 | Rp 7.812.000 | Rp 12.188.000 |
+
+Pada JE-2026-1206, demo menggabungkan penyelesaian dan pembayaran. Entri mendebit **Utang PPN keluaran** Rp 1.320.000 serta mengkredit **PPN masukan** Rp 924.000 dan **Kas** Rp 396.000. Jumlah kreditnya Rp 1.320.000. Jika penyelesaian dilakukan sebelum pembayaran, entri penyelesaian mengkredit utang PPN Rp 396.000. Saat dibayar, entri terpisah mendebit utang tersebut dan mengkredit **Kas** Rp 396.000.
+
+Neraca saldo membawa saldo bersih debit Kas sebesar Rp 20.000.000 − Rp 7.812.000 = Rp 12.188.000. Jumlah saldo debitnya adalah kas Rp 12.188.000 + piutang Rp 13.320.000 + persediaan Rp 6.000.000 + beban jasa Rp 2.400.000 + beban gaji Rp 5.000.000 = Rp 38.908.000. Jumlah saldo kreditnya adalah utang usaha Rp 6.660.000 + utang PPh 21 Rp 200.000 + utang PPh 23 Rp 48.000 + modal Rp 20.000.000 + pendapatan Rp 12.000.000 = Rp 38.908.000.
+
+Jika biaya bank Rp 150.000 keliru didebit ke **Beban jasa** dan dikredit ke **Kas**, kedua sisi tetap seimbang. Cocokkan akun dengan bukti bank. Jika entri yang keliru sudah diposting, buat pembalik tertaut dan entri biaya baru yang benar.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Alur dari baris jurnal yang diposting ke laporan keuangan
+  J["Baris jurnal yang diposting"] --> L["Buku besar per akun"]
+  L --> T["Neraca saldo per tanggal batas"]
+  T --> F["Laporan keuangan"]
+```
+
+Baris **Diposting** masuk ke saldo, termasuk pembalik yang diposting sebagai entri tersendiri. Draf dan entri yang dibuang tidak ikut dihitung. Jumlah debit dan kredit yang sama mengonfirmasi bahwa hitungannya seimbang. Periksa akun, waktu pencatatan, dan bukti untuk memastikan kelengkapannya.
+
+## Kendala umum [#errors]
+
+- **Tidak ada baris yang cocok.** Pilih **Hapus filter**, lalu periksa perusahaan, akun dan kata pencarian. JE-2026-1208-DRF di demo masih draf, sehingga pencarian nomor yang tepat pun tidak menampilkan baris. Cari draf tersebut di **Jurnal**.
+
+  ![Pencarian buku besar untuk nomor draf tidak memberikan hasil dan menawarkan Hapus filter](/guide/g2/g2-ledger-empty.webp)
+- Saldo berubah saat mencari. Kosongkan **Cari pihak, nomor, atau keterangan**. Saldo berjalan setelah pencarian di demo hanya menjumlahkan baris yang ditampilkan. Saldo Kas lengkap berasal dari seluruh baris kas yang diposting sampai tanggal pemeriksaan.
+- Akun tidak muncul di **Neraca saldo**. Periksa bagan akun dan buku besar untuk memastikan saldo bersihnya nol. Akun PPN masukan dan keluaran dalam demo bersaldo nol setelah penyelesaian PPN.
+- Total seimbang tetapi ada angka yang janggal. Buka jurnal asli, cocokkan kedua sisi dengan dokumen sumber, dan cari transaksi yang terlewat atau ganda. Baris yang sudah diposting harus tetap utuh.
+
+## Halaman terkait [#related]
+
+- [Buku Besar di glosarium](/docs/id/user-guide/glossary#b) dan [Neraca saldo di glosarium](/docs/id/user-guide/glossary#n).
+- [Cara angka dihitung · Pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry) dan [Penyelesaian PPN per masa](/docs/id/user-guide/how-the-numbers-work#vat-settlement).
+- [Mencocokkan rekening koran](/docs/id/user-guide/bank-reconciliation), [Mengoreksi jurnal yang diposting](/docs/id/user-guide/journals), dan [Membaca laporan keuangan](/docs/id/user-guide/financial-reports).

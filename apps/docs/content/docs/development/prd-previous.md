@@ -1,3 +1,8 @@
+---
+title: "Product Requirements (previous version, archived)"
+description: "Archived: superseded by prd.md. Kept for history only."
+---
+
 # Aequitas product requirements
 
 Status: founder review. Date checked: 3 December 2026. This file is the decision document. It is not legal advice, not a tax return, and not a claim that any accounting feature is built or deployed.

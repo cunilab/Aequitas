@@ -1,0 +1,99 @@
+---
+title: Review and claim input VAT
+description: Review supplier evidence, move eligible VAT out of the held account, and clear non-creditable items.
+---
+
+Use **Pajak** (Tax) → **PPN masukan** (Input VAT) to review what suppliers charged, identify amounts sitting in **PPN masukan ditangguhkan** (Held input VAT), and decide what can go into a VAT return. Open **Antrean PPN masukan** (Input VAT queue) before settling each VAT period and again as the claim window approaches.
+
+## Before you start [#before-you-start]
+
+Confirm the buyer's PKP status for the relevant time and open the right company's books. Collect the bill, supplier's accepted faktur, correct buyer identity and evidence of business use. Confirm the source journal and whether the VAT is already in the eligible or held account. A **Penyusun** (Preparer) checks and prepares the transfer. A **Peninjau** (Reviewer) authorizes the credit decision with evidence and posts the transfer in an open accounting period. An **Auditor** can read. A supplier's DJP acceptance is one check in the buyer's decision.
+
+On an input VAT result, open **Lihat dasar perhitungan** to check the dated rule and source used for the credit window. Match its starting month to the accepted faktur and check the claim masa against the window. See [Check tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule).
+
+![Input VAT calculation basis with the faktur month and the three-month credit window](/guide/config/input-vat-calculation-basis.webp)
+
+## Review, classify and transfer [#steps]
+
+1. Open **PPN masukan** and select **Menunggu** (Pending). Compare **Tanggal faktur** (VAT invoice date), **Coretax**, **Kredit** (Credit), **Dikreditkan di** (Claimed in), and **Batas kredit** (Credit deadline). The PT Nusantara Solusi Persada fixture has an empty pending queue. **Siapkan pemindahan** (Prepare transfer) is guarded there.
+
+   ![Pending queue empty, with the guarded prepare-transfer button and its reason](/guide/g4/g4-input-pending.webp)
+
+2. Select **Dapat dikreditkan** (Creditable) and open FM-2026-0001, the Rp 660.000 invoice from CV Sumber Makmur. Follow **Jurnal terkait** (Related journal) or open BILL-2026-0001 in **Pembelian** (Purchases). In the posted fixture, the reviewer already approved credit in December, so its purchase posted directly to **PPN masukan**. The December-to-March window is still visible in the tax detail and queue.
+
+   ![Creditable input invoices, December claim period and March credit deadline](/guide/g4/g4-input-eligible.webp)
+
+   ![Posted bill BILL-2026-0001 with linked input VAT evidence](/guide/g4/g4-input-bill.webp)
+
+3. For an unapproved or unreviewed invoice, verify the held account on the source journal. To see that case in the prototype, open **Catat tagihan pembelian** (Record purchase bill). The default supplier and pending approval produce a held amount of Rp 660.000 in the journal preview. The preview starts a new draft and does not alter BILL-2026-0001.
+
+   ![New purchase bill showing held input VAT and the Rp 6.660.000 payable](/guide/g4/g4-input-held-bill.webp)
+
+4. Under the approved **Persetujuan pengkreditan** (Credit approval) workflow, record the VAT invoice period, claim period, reason, and evidence. After DJP acceptance, validate the buyer ID, business use and applicable rules. For a December faktur, February 2027 is inside the ordinary December 2026 to March 2027 window. Have the reviewer post one transfer from the held account and reconcile it to the February return. If ineligible or overdue, arrange a reviewed reclassification to the expense or asset cost, and clear the held balance. The demo's transfer button is disabled and provides no claim form or transfer journal preview. The journal below shows the approved entries.
+
+## Form fields [#form-fields]
+
+| Label or required record | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Saring status pengkreditan** (Filter credit status) | Queue filter | Optional | Choose **Menunggu**, **Dapat dikreditkan**, or **Tidak dapat dikreditkan** (Non-creditable). A filter changes the list only. | **Menunggu** |
+| VAT invoice period | Starts the ordinary claim window | Yes | YYYY-MM, derived from the invoice date. Compare to the approved invoice. | 2026-12 |
+| Claim period | Return in which the credit is taken | When claiming | YYYY-MM within the allowed window. Validate no prior claim and check the actual return. | 2027-02, no later than 2027-03 in this example |
+| Classification reason | Why the VAT qualifies or goes to cost | Yes for a decision | Short, specific text tied to evidence. | Stock for taxable sales, buyer ID verified |
+| Evidence | Supports the buyer's decision | Yes | Accepted VAT invoice and matching buyer ID, purchase and business purpose. Keep the relevant return evidence for the claim. | Supplier faktur 04002600004417, BILL-2026-0001 |
+
+The final four records describe the approved workflow. The preview's **Persetujuan pengkreditan** panel displays guidance. The reviewer comes from the active membership automatically.
+
+## What happens in the books [#books]
+
+For the held example, CV Sumber Makmur charges Rp 6.000.000 for inventory plus Rp 660.000 VAT. A posted bill creates Rp 6.660.000 in trade payables. Choose one later transfer according to the decision.
+
+| Entry | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| Purchase | **Persediaan** (Inventory) | Rp 6.000.000 | Rp 0 |
+| Purchase | **PPN masukan ditangguhkan** | Rp 660.000 | Rp 0 |
+| Purchase | **Utang usaha** (Trade payables) | Rp 0 | Rp 6.660.000 |
+| February claim | **PPN masukan** | Rp 660.000 | Rp 0 |
+| February claim | **PPN masukan ditangguhkan** | Rp 0 | Rp 660.000 |
+| Alternative if non-creditable, while the goods are inventory | **Persediaan** | Rp 660.000 | Rp 0 |
+| Alternative if non-creditable | **PPN masukan ditangguhkan** | Rp 0 | Rp 660.000 |
+
+The purchase balances at Rp 6.660.000 per side, and each transfer balances at Rp 660.000 per side. After the non-creditable transfer, inventory costs Rp 6.660.000 in total. Use the original expense or appropriate asset cost account for a different purchase. If the reviewer had approved credit before the bill posted, the Rp 660.000 starts in **PPN masukan** and there is no held balance to transfer. Only eligible VAT claimed for the target period enters that period's settlement.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Input VAT review and transfer
+  P["Pending in held input VAT"]
+  P -->|"Accepted invoice, eligible use and in time"| C["Creditable"]
+  C --> T["Post transfer to input VAT for the claim period"]
+  P -->|"Ineligible or ordinary window expired"| N["Non-creditable or overdue exception"]
+  N --> E["Post transfer to expense or asset cost"]
+```
+
+- **Menunggu** keeps VAT in the temporary held account until a decision is supported.
+- **Dapat dikreditkan** records the buyer's approval. Verify the posted transfer or direct posting, and the actual claim period.
+- **Tidak dapat dikreditkan** clears the amount to cost through a reviewed entry. An overdue pending item needs attention even while the queue still shows **Menunggu**.
+
+## Common errors and recovery [#common-errors]
+
+- **Tidak ada PPN masukan yang tertahan** (No input VAT held) or **Tidak ada faktur pada status ini** (No invoices in this status). Check the active company and filter, and trace the source journal if you expected a held amount.
+- **Tidak ada faktur tertahan untuk disetujui.** (No held invoice to approve.) The demo disables the action. In the approved workflow, find the open held item and evidence before requesting a transfer. Avoid transferring VAT already posted to **PPN masukan**.
+- The purchase draft shows an approved supplier faktur and sends the VAT straight to **PPN masukan**. Verify the buyer's review first. Without that review, the approved workflow keeps the amount held.
+- **Batas kredit** is a reminder in the preview. The approved workflow enforces the ordinary claim window from the invoice period, including when the supplier sends the invoice late.
+
+Keep pre-registration purchases out of the ordinary input-credit claim. Where Article 9(9a) applies, calculate the deemed input credit as 80% of output VAT that should have been collected before registration. Have the reviewer document the affected periods.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm evidence for mixed use, pre-registration purchases, cancelled invoices and expired credits. Ask whether a return correction is available before treating an overdue amount as recoverable. The ordinary queue clears overdue amounts through a reviewed cost transfer.
+</Callout>
+
+**Fase 2** (Phase 2) marks **PPN masukan** and the purchase bill screens shown here.
+
+## Related pages [#related]
+
+- [Input VAT and held input VAT in the glossary](/docs/user-guide/glossary#p)
+- [Input VAT credit window](/docs/user-guide/how-the-numbers-work#input-vat-credit-window)
+- [Draft and review purchase bills](/docs/user-guide/purchase-bills)
+- [Check monthly VAT](/docs/user-guide/vat-month-end)
+- [DJP guidance on the ordinary three-period credit window](https://www.pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax)

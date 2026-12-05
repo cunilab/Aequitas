@@ -1,0 +1,64 @@
+---
+title: Sign in and activate your account
+description: Activate an Aequitas-issued account, join another company, sign in, or recover access.
+---
+
+This page describes the upcoming account activation and sign-in workflow.
+
+The Aequitas team creates accounts for subscribers. There is no public sign-up. Use **Masuk** (Sign in) at `/login` from the landing page at `/` or `/en`. The landing page displays **Permintaan akses segera hadir** (Access requests coming soon) and **Harga segera hadir** (Pricing coming soon).
+
+## Before you start [#before-you-start]
+
+Have access to your work inbox. For a new company, the Aequitas team provisions the company and sends its business owner an activation link after payment. To join an existing company, ask its **Pemilik bisnis** (Business owner) to [request access for you](/docs/user-guide/users-and-roles#invite).
+
+## Sign in [#sign-in]
+
+1. Enter your **Email** (Email address) and **Kata sandi** (Password). If you're the business owner or an **Admin** (Administrator), set up **Autentikasi dua langkah** (Two-step authentication) at `/profile` and complete it when required.
+2. Select **Masuk**, read the warning, then select **Masuk di sini**. The warning says **Masuk di sini akan mengeluarkan sesi di perangkat lain** (Signing in here will end the session on another device). Check the company name before working in its books.
+
+![Sign-in warning that continuing ends the session on the other device](/guide/saas/login-session-warning.webp)
+
+## Activate an account or accept a company membership [#invitation]
+
+1. Open the single-use link Aequitas sends to your work inbox. **Aktifkan akun** (Activate account) opens at `/invitation`. Check the recipient address, company, assigned **Peran** (Roles) and expiry.
+2. If this is your first account, set your own password and complete activation. If you already use Aequitas, sign in with your assigned account, then confirm the company membership. You use the same identity across companies, each with its own membership and roles. A matching email alone does not grant access.
+
+![New-account activation with the assigned role and a password entered](/guide/saas/invitation-activate.webp)
+![Accept-membership screen after signing in as the invitation recipient](/guide/saas/invitation-existing-account.webp)
+
+3. Open the assigned company. If it is newly provisioned, continue with [accounting setup](/docs/user-guide/company-setup) at `/onboarding`. An unknown link shows **Tautan aktivasi tidak valid** (Activation link is not valid). A used link shows **Tautan aktivasi sudah dipakai** (Activation link already used). An expired link shows **Tautan aktivasi kedaluwarsa** (Activation link expired). While the subscription is suspended or ended, the page shows **Undangan belum bisa diterima** (Invitation cannot be accepted yet). After you sign in as the recipient, choose **Terima undangan** (Accept invitation). If no seat is free, the page shows **Kursi penuh** (Seats full) until a seat is freed or the operator raises **Batas kursi baru** (New seat limit).
+
+## One active session per login [#sessions]
+
+Every login, including staff, Auditors, Admins, owners and operators, has one authenticated device session. Company and support access are contexts of that session. When you sign in on a new device, the previous device is signed out on its next request and shows **Akun Anda masuk di perangkat lain** (Your account is signed in on another device). That replacement ends every context on the old device. You can change devices without registering them or reaching a device-change limit.
+
+![Sign-in page with the banner that this device was signed out](/guide/saas/login-other-device.webp)
+
+You and the owner of the company you are entering receive **Masuk dari perangkat baru** (Sign-in from a new device) with the device or browser, approximate location and time. The owner sees and can revoke only that company's context, never activity at another company. An operator sign-in alert goes to the operator or security contact. Check your own single session and recent sign-ins at `/profile`. Revocations appear in the audit trail. If a sign-in is unfamiliar, check your recent activity and contact the owner.
+
+![Profile session panel with the current device and recent sign-ins](/guide/saas/profile-sessions.webp)
+
+## Recover access by email [#recover-access]
+
+1. On sign-in, choose **Lupa kata sandi?** (Forgot your password?). Enter the **Email** used for the account.
+
+   ![Password recovery form before requesting a link](/guide/g1/g1-reset.webp)
+
+2. Select **Kirim tautan** (Send link). **Periksa email Anda** (Check your email) shows the same conditional result for any valid-looking address. It says that if the email is registered, a link valid for 30 minutes has been sent. The preview simulates the message. Email delivery, reset tokens, and the screen to set a new password are outside the preview.
+
+   ![Generic check-your-email message after submitting the password reset form](/guide/g1/g1-reset-sent.webp)
+
+3. In the real email flow, use the link in your inbox. Check the address you entered and the spam folder if you are waiting for the message. Select **Kembali ke halaman masuk** (Back to sign-in) when ready to sign in again.
+
+## Common errors [#common-errors]
+
+- If your email or password is rejected, check that you're using the address the activation link was issued to. Use password recovery if needed.
+- If the company or roles are unexpected, confirm them with the business owner before accepting.
+- If the company is missing after sign-in, check that your membership was accepted and is active. See the [company's subscription state](/docs/user-guide/companies-and-dashboard#subscription) if book access is restricted.
+
+## Related pages [#related]
+
+- [Set up company books](/docs/user-guide/company-setup)
+- [Open a company and check its subscription](/docs/user-guide/companies-and-dashboard)
+- [Manage company access](/docs/user-guide/users-and-roles)
+- [Manage your profile and find help](/docs/user-guide/account-help)

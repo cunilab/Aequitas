@@ -1,0 +1,115 @@
+---
+title: Set up a company
+description: Enter company identity, effective VAT registration, reporting framework, fiscal year, and chart of accounts.
+---
+
+Use **Siapkan perusahaan** (Set up a company) when opening a new set of books, including when moving an existing business to Aequitas. Use **Pengaturan** (Settings) to review an existing company's identity and configuration.
+
+## Before you start [#before-you-start]
+
+Have the company deed or equivalent registration, its NPWP and applicable NITKU, its SPPKP if VAT-registered, its fiscal-year start, and the month the books will move to Aequitas. Check eligibility for SAK EMKM as of the first bookkeeping month. Have the opening trial balance and any outstanding customer invoices and supplier bills ready for the next step.
+
+Start as the company founder or an authorized person creating the workspace. An existing company's **Admin** (Administrator) manages its settings. A **Penyusun** (Preparer) and **Peninjau** (Reviewer) handle the opening journal under the company's posting rules.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm eligibility for SAK EMKM with your accountant, any required move to SAK EP, and the effective PKP status if the registration or transition dates are unclear. Use the company's official evidence to fill in the setup.
+</Callout>
+
+## Set up the company [#set-up]
+
+1. After the Aequitas team provisions the company and you [activate your account](/docs/user-guide/sign-in#invitation), open the accounting setup wizard at `/onboarding`. Under **Profil** (Profile), enter the identity as shown on company documents. PT Nusantara Solusi Persada is the example. Select **Lanjut** (Next) after each step. Use **Kembali** (Back) to correct an earlier answer, or **Batal** (Cancel) to leave the first step.
+
+   ![Company profile step showing the demo legal name, business form, NPWP, NITKU, and registered address](/guide/g1/g1-company-profile.webp)
+
+2. Under **Status PKP** (VAT-registration status), select **Sudah PKP** (VAT-registered) if the company has been confirmed as PKP. Enter the reference in **Nomor SPPKP** (VAT registration certificate number). Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. The preview shows a month field, **Berlaku sejak masa** (Effective from tax period). In the demo, PKP status starts on 1 December 2026. Select **Belum PKP** (Not VAT-registered) if the company has yet to register.
+
+   ![VAT-registration step with Sudah PKP selected and the effective month and demo SPPKP entered](/guide/g1/g1-company-pkp.webp)
+
+   <Callout title="Confirm with your tax consultant" type="warn">
+   Confirm the first collection masa, whether earlier supplies need a return or correction, and the applicable treatment of pre-registration VAT. [PMK 164/2023, Articles 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
+
+3. Under **Kerangka** (Framework), review **SAK EMKM**. Check **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** (The company meets SAK EMKM criteria from the start of bookkeeping.) only after confirming eligibility. The effective date and eligibility govern the reports the company can generate. **SAK EP** is disabled and marked **Segera hadir** (Coming soon).
+
+   ![Eligible SAK EMKM confirmed, with SAK EP visibly unavailable](/guide/g1/g1-company-framework.webp)
+
+4. In **Tahun buku** (Fiscal year), choose **Awal tahun buku** (Fiscal-year start) and **Mulai pembukuan di Aequitas** (Start bookkeeping in Aequitas). The PT uses **Januari** (January) for the fiscal year and December 2026 for its first month in Aequitas. The first controls where earnings fall in fiscal-year reports. The second sets the opening cut-off for this workspace.
+
+   ![Fiscal-year step showing January as the fiscal-year start and December 2026 as the bookkeeping start](/guide/g1/g1-company-year.webp)
+
+5. In **Bagan akun** (Chart of accounts), choose **Dagang dan jasa umum** (General trading and services) for the broader chart, **Jasa** (Services) for a business without inventory, or **Mulai kosong** (Start empty) if you have your own chart ready. Review the account codes and names shown for the selected template. Check that the chart includes the accounts you need for opening balances.
+
+   ![Chart-of-accounts step with the service template selected and its accounts listed](/guide/g1/g1-company-chart.webp)
+
+6. Continue to **Saldo awal** (Opening balances). Prepare the entry and arrange for a reviewer to post it to the correct open period. The example starts with Rp 20.000.000 in cash and the same amount in paid-in capital. See [Enter opening balances](/docs/user-guide/opening-balances).
+
+```mermaid
+flowchart TD
+  A["Company profile"] --> B["Effective VAT-registration status"]
+  B --> C["Eligible reporting framework"]
+  C --> D["Fiscal year and start month"]
+  D --> E["Chart of accounts"]
+  E --> F["Opening balances"]
+```
+
+## Review or change existing settings [#existing-settings]
+
+1. Check the active company and go to **Pengaturan** → **Perusahaan** (`/settings`). Review **Identitas perusahaan** (Company identity), **Kerangka pelaporan** (Reporting framework), and **Status PKP**.
+
+   ![Company settings for PT Nusantara Solusi Persada in Admin view](/guide/g1/g1-company-settings.webp)
+
+2. As **Admin**, check the supported identity fields against your records before using **Simpan pengaturan** (Save settings). For an effective-dated change, record its effective date and the audit reason. The preview shows a simulated save and has no effective-date or reason fields on this screen. Other roles can review general settings with disabled edit controls.
+
+   ![Reviewer view of the settings page with a banner explaining that only Admin can make changes](/guide/g1/g1-company-settings-readonly.webp)
+
+3. Select **Kelola di Pajak & PKP** (Manage in Tax & VAT registration) to see dated VAT-registration history or plan a change using official evidence. See [Withholding and filing](/docs/user-guide/withholding-and-filing).
+
+In **Aturan yang berlaku**, check the SPPKP effective date and first collection masa separately. See [how to read the dated rules](/docs/user-guide/tax-rule-changes#read-the-rule). In **Perusahaan**, use [business defaults](/docs/user-guide/business-defaults) to review **Mulai berlaku** and **Riwayat versi** for bank fees, payment terms and numbering.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Nama sesuai akta** (Name on the deed) / **Nama perusahaan** (Company name) | Legal business name | Yes | Nonblank text matching the official record. The wizard rejects a blank name. | PT Nusantara Solusi Persada |
+| **Bentuk usaha** (Business form) | Legal form | Yes | Wizard choices are **Perseroan terbatas (PT)** (Limited liability company), **Persekutuan komanditer (CV)** (Limited partnership), **Firma** (General partnership), **Perseroan perorangan** (Single-member company), **Koperasi** (Cooperative), or **Orang pribadi** (Individual). Settings uses a text field in the preview. | **Perseroan terbatas (PT)** |
+| **NPWP badan (16 digit)** (Company tax ID) / **NPWP (16 digit)** (16-digit tax ID) | Taxpayer identifier | Yes at setup | Exactly 16 digits, excluding display spacing. Match the official record and keep leading zeroes. | `0123 4567 8901 2345` |
+| **NITKU pusat** (Head office location ID) / **NITKU (22 digit)** (22-digit location ID) | Business location identifier | When applicable | Copy as issued, with leading zeroes. The preview does not check its format. | `0123456789012345000000` |
+| **Alamat sesuai NPWP** (Registered tax address) | Company address from the tax record | When applicable | Multiline text. The preview does not validate the address. | Jl. Contoh No. 1, Jakarta |
+| **Sudah PKP** / **Belum PKP** | Effective VAT-registration status | Yes | Choose one based on company evidence. Neither is selected initially. | **Sudah PKP** |
+| SPPKP effective date (preview label **Berlaku sejak masa**) | Date the PKP status takes effect | If PKP | Copy the exact date from the letter. The preview accepts only YYYY-MM. | 1 December 2026 (preview: `2026-12`) |
+| First collection masa | First period in which VAT must be collected | If PKP | Record YYYY-MM separately from the SPPKP date. This field is unavailable in the preview. | `2026-12` if confirmed for the demo |
+| **Nomor SPPKP** | Reference on the VAT registration certificate | If PKP | Copy the official reference. The preview requires at least five characters after trimming spaces. | `S-1207/PKP/WPJ.04/KP.0303/2026` |
+| **SAK EMKM** / **SAK EP** | Reporting framework | Yes | **SAK EMKM** is the active option for eligible businesses. **SAK EP** is disabled. The settings preview displays the existing framework. | **SAK EMKM** |
+| **Perusahaan memenuhi kriteria SAK EMKM sejak awal pembukuan.** | Confirms eligibility at the bookkeeping start | Yes to proceed with SAK EMKM | Checkbox. Keep eligibility evidence and date. | Checked for the eligible demo company |
+| **Awal tahun buku** | The fiscal year's first month | Yes | One calendar month. The settings mock uses text. | **Januari** |
+| **Mulai pembukuan di Aequitas** | First bookkeeping month in this workspace | Yes | Actual cut-off month in YYYY-MM. | `2026-12` |
+| **Dagang dan jasa umum** / **Jasa** / **Mulai kosong** | Starting chart template | Yes | Choose one. The general template is selected initially. | **Jasa** |
+| **Mata uang dan bahasa buku** (Book currency and language) | Ledger currency and language | Read-only | The initial release keeps books in whole Rupiah and Indonesian. | **Rupiah (IDR), Bahasa Indonesia** |
+
+## What happens in the books [#in-the-books]
+
+Company identity, framework, tax status, fiscal year, and account choices create no journal lines. When the opening journal for 1 December 2026 is reviewed and posted, **Kas** (Cash) is debited Rp 20.000.000 and **Modal disetor** (Paid-in capital) is credited Rp 20.000.000. Debit and credit match exactly, and revenue is unaffected. Check the collection obligation for the tax point of a later sale. If the company confirms that VAT was not due on a Rp 10.000.000 sale, its total remains Rp 10.000.000.
+
+## Settings and status [#states]
+
+- **Sudah PKP** takes effect from the date on the SPPKP. In a first, partial month, only supplies from that date carry VAT. **Belum PKP** means no output VAT on sales while that status applies. A later change belongs in the dated **Pajak & PKP** (Tax & VAT registration) history.
+- **SAK EMKM** applies while the company is eligible and the selected framework is effective. **Segera hadir** marks the unavailable EP option.
+- An opening journal remains a draft until posted. Posting requires an authorized reviewer and an open accounting period.
+
+## Common errors [#common-errors]
+
+- **Nama perusahaan wajib diisi.** (Company name is required.) Copy the legal name. For **NPWP harus 16 digit.** (The tax ID must have 16 digits.) check every digit, including leading zeroes.
+- **Pilih status PKP. Aequitas tidak menebak status ini.** (Choose a VAT-registration status. Aequitas does not infer it.) Select the status from official evidence. When **Isi nomor SPPKP dari surat pengukuhan.** (Enter the SPPKP number from the registration letter.) appears, check the full certificate reference.
+
+  ![Setup validation after continuing without choosing a VAT-registration status](/guide/g1/g1-company-pkp-error.webp)
+
+- **Centang pernyataan bahwa perusahaan memenuhi kriteria SAK EMKM.** (Confirm that the company meets SAK EMKM criteria.) Check your company's eligibility before ticking the box. **Pilih bulan awal tahun buku.** (Choose the first fiscal-year month.) Check the fiscal calendar and select its first month.
+- If **Simpan pengaturan** is unavailable, check your company and request the change from its Admin.
+
+The core setup uses SAK EMKM. Dated PKP and VAT workflows are **Fase 2** (Phase 2). SAK EP is planned for **Fase 3** (Phase 3) and appears as **Segera hadir** in the setup and settings screens.
+
+## Related pages [#related]
+
+- [Glossary entries for NPWP and NITKU](/docs/user-guide/glossary#npwp), [PKP](/docs/user-guide/glossary#pkp), and [SAK EMKM](/docs/user-guide/glossary#sak-emkm)
+- [Enter opening balances](/docs/user-guide/opening-balances) and [Read and manage the chart of accounts](/docs/user-guide/chart-of-accounts)
+- [Tax point and faktur dates](/docs/user-guide/how-the-numbers-work#tax-point-and-tax-invoice-dates) and [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation)

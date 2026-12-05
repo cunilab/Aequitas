@@ -1,0 +1,124 @@
+---
+title: Menelusuri bukti potong, setor, lapor, dan kelayakan PPh final
+description: Cocokkan kewajiban pemotongan, catat bukti pembayaran tervalidasi, dan periksa pengaturan pajak berdasarkan tanggal berlaku.
+---
+
+Gunakan **Pajak** → **Bukti potong** dan **Setor & lapor** untuk mencocokkan pajak yang dipotong dengan transaksi, pembayaran ke negara, dan SPT yang dilaporkan. Buka **Pengaturan** → **Pajak & PKP** untuk melihat status dan aturan yang berlaku saat transaksi. **PPh final 0,5%** menunjukkan apakah sudah ada catatan kelayakan beserta masa berlakunya.
+
+## Sebelum memulai [#before-you-start]
+
+Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nilai dan saat pemotongan, aturan pajak yang berlaku, bukti potong, bukti setor tervalidasi, dan tanda terima SPT. **Penyusun** mencatat bukti potong dan **Peninjau** memeriksa dan memposting transaksi sumber. Penandatangan berwenang menerbitkan bukti potong di Coretax. Tentukan saat pemotongan sesuai aturan yang dimuat, misalnya saat dibayarkan, disediakan untuk dibayar, atau jatuh tempo. Pada prototipe, **Penutup Buku** mencatat bukti setor. Hanya **Admin** yang dapat mencatat perubahan PKP. **Auditor** dapat melihat catatan.
+
+## Memeriksa bukti potong, setoran, dan pelaporan [#steps]
+
+1. Buka **Bukti potong** dan pilih **Kita memotong**. Periksa BP-2026-0001, PPh 23 Desember Rp 48.000 untuk PT Arunika Konsultan. Bukti potong menunggu tanda tangan atau persetujuan di Coretax. Periksa BP-2026-0002 untuk PPh 21 Desember Rp 200.000 dari bukti penggajian. Cocokkan penandatangan, identitas pemotong dan penerima, masa pajak, dasar pemotongan bruto, pajak, dan nomor Coretax sebelum mencatat peristiwa.
+
+   ![Bukti potong Desember yang dibuat, PPh 23 Rp 48.000 dan PPh 21 Rp 200.000](/guide/g4/g4-slips-issued.webp)
+
+2. Pilih **Dipotong pihak lain**. BPM-2026-0001 menunjukkan Rp 240.000 yang dipotong PT Cahaya Abadi Teknik dengan nomor Coretax 2612B0000874. Penerimaan dari pelanggan masih berupa draf pada demo. Jika pelanggan sudah membayar namun bukti potong terlambat, catat pelunasan setelah ditinjau dan tandai bukti sebagai belum lengkap. Cocokkan kredit PPh saat bukti diterima.
+
+   ![Bukti PPh 23 diterima senilai Rp 240.000 dengan nomor Coretax dan status tinjauan tersendiri](/guide/g4/g4-slips-received.webp)
+
+3. Buka **Setor & lapor**. Periksa jenis pajak, masa, **Jumlah (Rp)**, **Setor**, dan **Lapor**. Untuk PPh 21, PPh 23, dan PPh 4(2) bulanan pada umumnya, batas setor adalah tanggal 15 bulan berikutnya dan batas lapor tanggal 20. Karena itu, PPh 23 Desember 2026 sebesar Rp 48.000 pada contoh memiliki batas 15 Januari dan 20 Januari 2027. Jika batas jatuh pada hari libur yang diakui, gunakan hari kerja berikutnya. PPh 21/26 dan Unifikasi memakai SPT yang berbeda. Pastikan SPT yang sesuai dengan jenis pajak Anda.
+
+   ![Tabel status setoran dan pelaporan PPN, PPh 21, dan PPh 23 Desember](/guide/g4/g4-deposit-list.webp)
+
+4. Setelah membayar melalui kanal resmi, buka **Catat setoran** di baris PPh 23. Salin NTPN dan tanggal setor dari bukti resmi. Catat buktinya dan posting jurnal kas tersendiri satu kali. Setelah melapor di Coretax, simpan jenis pajak, masa yang dilaporkan, nomor tanda terima, dan tanggal lapor. Catat peristiwa pelaporan jika tersedia. Formulir setoran pada prototipe menyimulasikan penyimpanan dan belum memiliki isian khusus untuk bukti pelaporan.
+
+   ![Dialog setoran PPh 23 dengan contoh NTPN dan tanggal bayar](/guide/g4/g4-deposit-dialog.webp)
+
+## Memeriksa riwayat status dan aturan [#settings]
+
+1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Catat tanggal pengukuhan pada SPPKP dan masa pertama perusahaan wajib memungut PPN. Jika pengukuhan terlambat atau dilakukan secara jabatan, periksa penyerahan kena pajak sebelumnya sebelum menyimpulkan bahwa PPN tidak terutang. Di **Aturan yang berlaku**, periksa versi, **Mulai berlaku**, sumber, contoh hitung, serta fase atau fitur yang tersedia. Pada fase tertentu, Aequitas bisa mencatat bukti meski tarifnya belum bisa dihitung otomatis. **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
+
+   ![Riwayat status PKP, dua tanggal PKP, dan awal daftar aturan yang berlaku](/guide/config/settings-tax-pkp.webp)
+
+2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, masa pertama wajib memungut PPN jika berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Simpan riwayat dan dokumentasikan pemeriksaan penyerahan sebelumnya jika pengukuhan terlambat atau dilakukan secara jabatan.
+
+   ![Dialog perubahan status PKP dengan status, masa berlaku, dan referensi surat](/guide/g4/g4-pkp-dialog.webp)
+
+   <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+   Pastikan masa pertama wajib memungut PPN, apakah penyerahan sebelumnya perlu dilaporkan atau dibetulkan, dan perlakuan PPN sebelum pengukuhan. [PMK 164/2023, Pasal 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
+
+3. Buka **PPh final 0,5%**. Demo menampilkan **Belum ada catatan kelayakan** untuk PT Nusantara Solusi Persada dan tombol **Tambah catatan** dinonaktifkan. PP 20/2026 berlaku mulai 22 April 2026. Kelompok yang dapat memenuhi syarat berdasarkan aturan baru mencakup orang pribadi, perseroan perorangan, dan koperasi. PT biasa, CV, atau firma yang memenuhi syarat dalam rezim lama dapat meneruskan sisa jangka waktunya berdasarkan ketentuan peralihan Pasal II ayat (1) huruf e. Misalnya, CV yang sebelumnya memenuhi syarat dan masih memiliki sisa masa dapat tetap memenuhi syarat dalam rentang tersebut. CV yang baru berdiri perlu memeriksa kelayakannya tanpa mengandalkan ketentuan peralihan itu. Periksa jenis wajib pajak, bukti, dan batas peredaran bruto Rp 4.800.000.000 setahun, termasuk aturan penggabungan dan pengecualian yang berlaku.
+
+   ![Halaman PPh final Fase 3 dengan tabel riwayat kelayakan kosong](/guide/g4/g4-final-empty.webp)
+
+Pilih **Lihat dasar perhitungan** pada hasil pemotongan atau pelaporan. Periksa versi dan sumber untuk peristiwa pemotongan, masa pelaporan, atau tenggatnya. Jika Aequitas mencatat nominal dari bukti, cocokkan dengan bukti potong atau tanda terima. Baca [perubahan aturan pajak](/docs/id/user-guide/tax-rule-changes#read-the-rule) untuk riwayat aturan dan notifikasi.
+
+![Dasar perhitungan setor dan lapor untuk tenggat Desember, termasuk aturan khusus yang sudah digantikan](/guide/config/pay-and-file-basis.webp)
+
+## Isian formulir [#form-fields]
+
+| Label atau data yang diperlukan | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring bukti potong** | Arah pemotongan | Opsional | Pilih **Semua**, **Kita memotong**, atau **Dipotong pihak lain**. | **Kita memotong** |
+| **NTPN (16 karakter)** | Nomor validasi penerimaan negara | Ya untuk catatan setoran | Tepat 16 huruf kapital atau angka. Prototipe mengubah huruf menjadi kapital. Salin nomor tervalidasi tanpa spasi. | A1B2C3D4E5F6G7H8, contoh fiktif |
+| **Tanggal setor** | Tanggal pada bukti pembayaran yang sah | Ya untuk catatan setoran | Tanggal kalender sesuai bukti. Periksa tanggal bawaan dan masa pajak terkait. | 14 Januari 2027, ilustrasi |
+| **Status baru** | Status PKP perusahaan berdasarkan surat | Ya | **PKP** atau **Bukan PKP (pencabutan)** sesuai surat. | **PKP** |
+| Tanggal berlaku (label prototipe **Berlaku sejak masa**) | Hari pertama status baru berlaku | Ya | Salin tanggal persis pada surat. Prototipe hanya menerima YYYY-MM. | 1 Desember 2026 (prototipe: 2026-12) |
+| Masa pertama wajib memungut PPN | Masa pertama pemungutan diwajibkan | Jika PKP | Catat terpisah berdasarkan ketentuan dan pemberitahuan yang berlaku. Kolom ini belum tersedia di prototipe. | 2026-12 jika terkonfirmasi untuk contoh |
+| **Nomor surat (SPPKP atau pencabutan)** | Dasar resmi perubahan | Ya | Salin referensi lengkap. Prototipe memerlukan minimal lima karakter setelah spasi di awal dan akhir dihapus. | S-1207/PKP/WPJ.04/KP.0303/2026 |
+| Masa SPT dan tanda terima | Bukti pelaporan | Ya untuk pelaporan | Jenis pajak, YYYY-MM, nomor tanda terima resmi, dan tanggal lapor. Simpan tanda terimanya. Isian pelaporan belum ada di prototipe. | PPh 23, 2026-12, tanda terima dan tanggal dari Coretax |
+
+Kode, nama aturan, tautan sumber, tanggal berlaku, dan ketersediaan hanya dapat dilihat. Simpan keputusan, tanggal, dan referensi resmi izin pembukuan yang dimiliki. Kolom PPh final **Mulai**, **Berakhir**, **Rezim**, **Peredaran bruto**, dan **Bukti** juga hanya dapat dilihat. Data tersebut dan bukti peredaran bruto perlu tersedia sebelum menggunakan tarif.
+
+## Dampak pada pembukuan [#books]
+
+Untuk jasa konsultasi, 2% × Rp 2.400.000 = Rp 48.000 dipotong. Total tagihan Rp 2.400.000 + PPN Rp 264.000 = Rp 2.664.000. Kas yang dibayar ke pemasok Rp 2.664.000 − Rp 48.000 = Rp 2.616.000.
+
+| Jurnal | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| JE-2026-1204 | **Beban jasa** | Rp 2.400.000 | Rp 0 |
+| JE-2026-1204 | **PPN masukan** | Rp 264.000 | Rp 0 |
+| JE-2026-1204 | **Utang PPh 23** | Rp 0 | Rp 48.000 |
+| JE-2026-1204 | **Kas** | Rp 0 | Rp 2.616.000 |
+| Setoran PPh 23 berikutnya | **Utang PPh 23** | Rp 48.000 | Rp 0 |
+| Setoran PPh 23 berikutnya | **Kas** | Rp 0 | Rp 48.000 |
+
+Transaksi seimbang Rp 2.664.000 per sisi dan setoran seimbang Rp 48.000 per sisi. Untuk BPM-2026-0001, posting penerimaan pelanggan akan mendebit **Kas** Rp 13.080.000 dan **PPh 23 dibayar dimuka** Rp 240.000, serta mengkredit **Piutang usaha** Rp 13.320.000. Penerbitan bukti potong, pencatatan bukti setor, dan pencatatan bukti lapor masing-masing berdampak Rp 0 pada jurnal.
+
+Jika perusahaan memenuhi syarat tarif 0,5% dan seluruh peredaran bruto Rp 40.000.000 dalam contoh dikenai tarif tersebut, hasilnya Rp 40.000.000 × 0,5% = Rp 200.000. Jurnal akrual tersendiri mendebit beban PPh final dan mengkredit utang PPh final masing-masing Rp 200.000. Saat dibayar, debit utang tersebut dan kredit kas masing-masing Rp 200.000. Pisahkan PPh final dari PPh 23 yang dapat dikreditkan. Dalam kasus PPh final setor sendiri tertentu, pembayaran tervalidasi dapat memenuhi kewajiban pelaporan bulanan.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Konfirmasikan objek pemotongan, saat pemotongan, batas penerbitan dan penyerahan bukti, pengecualian setor atau lapor, serta awal dan akhir kelayakan PPh final menurut PP 20/2026. Tentukan aturan dari tanggal transaksi dan bukti.
+</Callout>
+
+## Status [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Pemotongan, setoran, dan bukti lapor menurut aturan pajak yang berlaku
+  A["Status dan aturan pajak yang berlaku"] --> B["Saat pemotongan dan timbulnya utang"]
+  B --> C["Bukti potong dibuat atau diterima"]
+  B --> D["Setor dan posting jurnal pembayaran terpisah"]
+  C --> E["Laporkan SPT yang sesuai"]
+  D --> E
+  E --> F["Catat masa SPT dan tanda terima"]
+  G["Kelayakan PPh final bertanggal"] --> H["Gunakan rezim jika memenuhi syarat"]
+```
+
+- **Diunggah, menunggu** berarti bukti potong masih perlu tindakan di Coretax. **Disetujui DJP** menunjukkan status Coretax. Status bayar dan lapor tetap diperiksa tersendiri.
+- **Belum disetor** dan **Disetor** menunjukkan status pembayaran. **NTPN belum dicatat** berarti referensi pada bukti penerimaan perlu dilengkapi.
+- **Belum dilaporkan** dan **Dilaporkan** menunjukkan status SPT. Periksa masa dan tanda terima SPT meski pembayaran sudah tercatat.
+
+## Masalah umum dan cara mengatasinya [#common-errors]
+
+- **NTPN harus 16 huruf atau angka.** Salin nomor resmi, hapus spasi pemisah, dan cocokkan pembayarannya. Jangan memakai kode billing sebagai NTPN.
+- **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa tanggal berlakunya. Minta **Admin** mencatat perubahan jika tombol dinonaktifkan.
+- Bukti belum diterima atau **Aturan yang berlaku** menunjukkan bahwa perhitungannya belum tersedia. Lengkapi bukti Coretax dan catat transaksi sesuai tanggal yang menjadi acuan. Pastikan objek dan perlakuan pajaknya dengan konsultan Anda.
+
+![Galat karena NTPN hanya berisi empat karakter](/guide/g4/g4-deposit-error.webp)
+
+![Galat karena nomor surat perubahan status PKP belum diisi](/guide/g4/g4-pkp-error.webp)
+
+**Fase 2** menandai layar bukti potong serta setor dan lapor. **Fase 3** menandai kelayakan PPh final yang hanya dapat dilihat di prototipe. Riwayat pengaturan **Pajak & PKP** tidak memiliki tanda fase.
+
+## Halaman terkait [#related]
+
+- [e-Bupot dalam glosarium](/docs/id/user-guide/glossary#b) dan [NTPN dalam glosarium](/docs/id/user-guide/glossary#n)
+- [Pemotongan PPh saat pembayaran](/docs/id/user-guide/how-the-numbers-work#withholding-on-payments)
+- [Mencatat gaji dari e-Bupot](/docs/id/user-guide/payroll-journal)
+- [Menerima pembayaran pelanggan](/docs/id/user-guide/receive-payment) dan [membayar tagihan pemasok](/docs/id/user-guide/pay-supplier)
+- [PMK 81/2024 dan perubahannya](https://jdih.kemenkeu.go.id/dok/pmk-81-tahun-2024/summary) dan [PP 20/2026](https://jdih.kemenkeu.go.id/dok/pp-20-tahun-2026/summary)

@@ -1,0 +1,192 @@
+---
+title: How the numbers work
+description: Follow the Rupiah through journals, VAT, withholding, and month-end close.
+---
+
+These examples use whole Rupiah. The dots in Rp 1.100.000 mark thousands. All VAT examples assume an ordinary, non-luxury supply by a seller who is a PKP for that month, unless stated otherwise.
+
+Rates, fractions, rounding and deadlines in these examples come from effective-dated versions in **Pustaka aturan pajak**. The governing event selects the applicable version. Open **Lihat dasar perhitungan** on a tax result to see the version, date basis and source. See [Check tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule).
+
+## Double entry [#double-entry]
+
+Every posted entry has at least two lines. Each line uses an active account that accepts postings in the selected company. Enter a positive whole-Rupiah amount on one side only and zero on the other. A receivable or payable line also needs the customer or supplier. Use the commercial document workflow for invoices, bills and their payments, so Aequitas can track the outstanding balance.
+
+**Check:** total debit = total credit. To decrease a balance, use the opposite side from the one that increases it.
+
+| Account type | Increases with | Decreases with | Example account |
+| --- | --- | --- | --- |
+| **Aset** (Assets) | Debit | Credit | **Kas** (Cash) |
+| **Liabilitas** (Liabilities) | Credit | Debit | **Utang usaha** (Trade payables) |
+| **Ekuitas** (Equity) | Credit | Debit | **Modal disetor** (Paid-in capital) |
+| **Pendapatan** (Revenue) | Credit | Debit | Sales revenue |
+| **Beban** (Expenses) | Debit | Credit | **Beban administrasi bank** (Bank fees) |
+
+```mermaid
+flowchart TB
+  accTitle: Which side increases each account type
+  A[Account balance increases] --> D[Debit]
+  A --> C[Credit]
+  D --> DE[Assets and expenses]
+  C --> CE[Liabilities, equity, and revenue]
+```
+
+An owner deposits Rp 20.000.000 in the company bank account. In **Jurnal** (Journal), debit **Kas** Rp 20.000.000 and credit **Modal disetor** Rp 20.000.000. The bank balance and the owner's stake rise by the same amount.
+
+**Accounting equation:** assets = liabilities + equity. In the December demo, **Posisi keuangan** (Financial position) shows:
+
+- Assets: cash Rp 12.188.000 + receivables Rp 13.320.000 + inventory Rp 6.000.000 = **Rp 31.508.000**.
+- Liabilities: supplier payable Rp 6.660.000 + payroll withholding Rp 200.000 + service withholding Rp 48.000 = **Rp 6.908.000**.
+- Equity: paid-in capital Rp 20.000.000 + profit Rp 4.600.000 = **Rp 24.600.000**. Profit is Rp 12.000.000 revenue − Rp 2.400.000 service expense − Rp 5.000.000 payroll expense.
+- **Rp 31.508.000 = Rp 6.908.000 + Rp 24.600.000.**
+
+**Neraca saldo** (Trial balance) can balance even when a bill is missing or posted to the wrong account. Check the source document and the account as well as the amounts.
+
+## Posting lifecycle [#posting-lifecycle]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Journal posting lifecycle
+  state "Draft" as Draft
+  state "Discarded draft" as Discarded
+  state "Posted" as Posted
+  state "Original plus linked posted reversal" as Reversed
+  [*] --> Draft
+  Draft --> Discarded: Discard before posting
+  Draft --> Posted: Reviewer posts in an open month
+  Posted --> Reversed: Post a linked reversing entry
+```
+
+A **Penyusun** (Preparer) creates a **Draf** (Draft). A draft can be corrected or discarded before posting. It adds Rp 0 to the ledger and the financial reports. A different user with **Peninjau** (Reviewer) posts it. When the company needs a one-person workflow, an **Admin** (Administrator) can enable **Izinkan Peninjau memposting draf yang ia susun sendiri** (Allow reviewers to post their own drafts) with an audit reason. It starts off. The user needs both roles, and each self-approved post is marked in **Jejak Audit** (Audit Trail). The prototype role switch is a demo control.
+
+After **Diposting** (Posted), the entry and its lines are permanent. To correct one, draft a linked reversal and have it posted in an open month. Swap debit and credit on each line. The original and reversal both stay in the ledger, so a reader can see what happened and when. Reverse an original once at most. A reversal itself cannot be reversed. Reverse any active linked payments before reversing an invoice or bill. A reversed source stays void and a replacement needs a new document.
+
+**Example:** a posted Rp 150.000 bank fee debits **Beban administrasi bank** and credits **Kas**. If that fee was recorded in error, the reversal debits **Kas** Rp 150.000 and credits **Beban administrasi bank** Rp 150.000. Across both entries, the net effect on each account is Rp 150.000 − Rp 150.000 = Rp 0. A retry of the same posting returns the same result. It cannot create a second journal or reuse the source to post another one.
+
+## VAT calculation [#vat-calculation]
+
+Enter **Harga jual (Rp)** (Selling price) before VAT. **DPP (11/12)** (Tax base) shows the base used to calculate **PPN 12%** (12% VAT). The sale price is still the revenue.
+
+1. DPP = round half-up(selling price × 11 ÷ 12).
+2. VAT = round half-up(DPP × 12 ÷ 100).
+3. Customer total = selling price + VAT.
+
+Half-up means fractions below Rp 0,50 round down. Fractions of Rp 0,50 and above round up. Aequitas rounds the DPP first and then the VAT for an ordinary, positive, single-line document. Article 129 of PER-11/PJ/2025 sets the whole-Rupiah rounding rule. [PMK 131/2024](https://pajak.go.id/id/peraturan/ob1jjz41VB-131-tahun-2024) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
+
+| Selling price | DPP before → after rounding | VAT before → after rounding | Customer total |
+| ---: | ---: | ---: | ---: |
+| Rp 10.000.000 | Rp 9.166.666,666… → Rp 9.166.667 | Rp 1.100.000,04 → Rp 1.100.000 | Rp 11.100.000 |
+| Rp 6.000.000 | Rp 5.500.000 → Rp 5.500.000 | Rp 660.000 → Rp 660.000 | Rp 6.660.000 |
+
+Aequitas blocks tax XML export for multiple lines, discounts, and negative documents. An in-scope invoice still posts the VAT calculated on the document total. When approved Coretax evidence differs, a reviewer posts the difference between receivables and output VAT as a separate adjustment. The original post stays in the ledger. When checking amounts copied from an approved faktur, Aequitas checks that DPP and VAT are each less than Rp 1 from the corresponding unrounded calculation. In the Rp 10.000.000 example, the DPP difference is about Rp 0,33 (9.166.667 − 9.166.666,67) and the VAT difference is Rp 0,04 (1.100.000 against 9.166.667 × 12% = 1.100.000,04). The check catches input errors. Also check the amount against the approved document. Luxury supplies, separately regulated VAT bases, combined monthly faktur, and advance or staged invoice mapping are outside this calculation workflow.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Check which VAT rule fits the transaction and which Coretax results apply to invoice lines, discounts, half-Rupiah ties, and corrections. Aequitas accounting and tax research, findings A and I and question 7, confirms the rounding direction and identifies those calculation stages as open.
+</Callout>
+
+## Tax point and faktur dates [#tax-point-and-tax-invoice-dates]
+
+A commercial invoice shows what a customer owes. A **Faktur pajak** (VAT invoice) is the tax document. Record these dates and periods separately in **Pajak** (Tax):
+
+| Record | Meaning |
+| --- | --- |
+| Tax point | When VAT becomes due. This can be at delivery, when a service fee is recognized, or earlier if an advance or stage payment triggers it. |
+| Faktur date | The date on the VAT invoice itself. Its calendar month is the invoice's masa. |
+| Approval date | When DJP accepted the document in Coretax. Sending XML or completing internal review is a separate step. |
+| Reported masa | The month of the return where the document was actually reported. |
+
+An advance received before performing the work is normally a liability until revenue is earned. The VAT rule can trigger tax earlier.
+
+**Example:** a PKP completes a Rp 10.000.000 service on 20 December 2026 and earns the right to payment. There was no advance. On 20 December, debit **Piutang usaha** (Trade receivables) Rp 11.100.000, credit **Pendapatan** Rp 10.000.000 and credit **Utang PPN keluaran** (Output VAT liability) Rp 1.100.000. Debit = price + VAT = credit. The Rp 1.100.000 is owed from the December tax point even without a faktur. Keep it on the tax-point reconciliation until the filing or correction treatment is documented.
+
+```mermaid
+flowchart TD
+  accTitle: A December tax point and two possible faktur dates
+  D["20 Dec 2026: service earned and VAT due"]
+  D --> A["Case 1: faktur dated 20 Dec"]
+  D --> B["Case 2: faktur dated 5 Jan 2027"]
+  A --> X["DJP approval on 5 Jan; December return"]
+  B --> Y["DJP approval on 5 Jan; January document reporting"]
+  Y --> Z["December: document open item and reconcile payment"]
+```
+
+- **Case 1.** The faktur is dated 20 December. It is submitted and approved on 5 January 2027. It belongs in the December return. January approval on its own does not make it late. Record the evidence in January with no new journal. With Rp 0 creditable input VAT and no prior payments, the December proposal shows Rp 1.100.000 payable. Match the filed return and receipt before posting.
+- **Case 2.** The valid original faktur is actually dated 5 January 2027. PER-11/PJ/2025 Article 60(1) assigns it to January reporting. Keep the Rp 1.100.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. January approval adds Rp 0 to the liability. The potential fine is 1% × Rp 9.166.667 ≈ Rp 91.667, recorded only when assessed.
+
+Retry within the applicable approval deadline. If approval is unavailable, escalate before the payment and filing deadlines and document the authorized resolution. A faktur made more than three months after it was required is deemed unmade. The buyer cannot credit its VAT. Track the potential 1% DPP fine separately from VAT and reconcile any assessment separately.
+
+A statutory replacement refers back to the original reporting period. For an invoice cancelled because the transaction never occurred, correct the original reporting period. If the buyer was wrong but the sale occurred, retain the sale and issue the correct invoice. Correct each affected filed return, including the buyer’s where applicable. For an actual return, use the return date. If a later replacement incorporates that return, correct any previously reported return note so the reduction is counted once.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm the journal for your contract, tax points for advances and stages, the exact filing or correction steps in both December cases, and the evidence required for rejection, replacement, cancellation, or returns. Aequitas accounting and tax research, findings A, B, and D and questions 1, 2, and 4, distinguishes these events. [PP 44/2022, Article 23](https://pajak.go.id/en/regulations/ERlXzmG1Mz-44-tahun-2022) · [PER-11/PJ/2025](https://pajak.go.id/id/peraturan/v10R4cRjbl).
+</Callout>
+
+## Input VAT credit window [#input-vat-credit-window]
+
+**PPN masukan** (Input VAT) is VAT the supplier charged the company. The ordinary last claim month = faktur month + 3 monthly tax periods. The clock starts at the faktur month. Receipt or upload leaves that date in place. A December 2026 faktur can ordinarily be claimed from December through March 2027, subject to eligibility and evidence.
+
+```mermaid
+flowchart TD
+  accTitle: Ordinary input VAT credit window
+  D["Dec 2026: faktur month"] --> J["Jan 2027: first later month"]
+  J --> F["Feb: second later month"] --> M["Mar: third and normally last"]
+  M --> A["Apr: overdue if still pending"]
+```
+
+1. **Menunggu** (Pending). For a Rp 6.000.000 inventory purchase plus Rp 660.000 VAT, debit **Persediaan** (Inventory) Rp 6.000.000, debit **PPN masukan ditangguhkan** (Held input VAT) Rp 660.000, credit **Utang usaha** Rp 6.660.000. Pending VAT counts as Rp 0 in settlement.
+2. **Dapat dikreditkan** (Creditable). Check DJP approval, buyer identity and eligible business use. Verify the VAT has not already been included in a cost. Record the claim month, evidence and reviewer. A preparer drafts a transfer, and a reviewer posts it. Debit **PPN masukan** Rp 660.000 and credit **PPN masukan ditangguhkan** Rp 660.000. The claimed month now includes Rp 660.000 of eligible credit.
+3. **Tidak dapat dikreditkan** (Non-creditable). When confirmed, debit the appropriate expense or asset cost and credit the held account. In this example, transferring Rp 660.000 to inventory makes its cost Rp 6.660.000. Resolve held items past the ordinary deadline as exceptions. Aequitas does not keep them indefinitely in the pending balance.
+
+Keep pre-registration purchases out of the ordinary input-credit claim. Where Article 9(9a) applies, calculate the deemed input credit as 80% of output VAT that should have been collected before registration. Have the reviewer document the affected periods.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Check whether the evidence qualifies and how to handle expired, cancelled, mixed-use, or pre-registration VAT. Aequitas accounting and tax research, finding C and question 3, covers the normal window and flags the special cases. [DJP input-credit guidance](https://pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax).
+</Callout>
+
+## Withholding on payments [#withholding-on-payments]
+
+The payer keeps part of the amount due to the supplier and deposits it with the tax authority. **PPh 23** (Article 23 income tax) is 2% for qualifying services such as the example below. If the recipient has no NPWP, the rate is 100% higher (4%). **PPh 4(2)** (Article 4(2) final income tax) is generally 10% for qualifying land or building rent. Aequitas needs the applicable rule. The prototype shows the rent rule as unavailable until loaded. The rent example illustrates the bookkeeping.
+
+**Formulas:** withheld = eligible gross base × rate. Net cash = total due − withheld. Amount settled = cash + withheld. Remaining balance = document total − unreversed posted allocations. An allocation cannot exceed the remaining balance.
+
+| Example | Eligible gross base | VAT on bill | Withheld | Net cash | Total settled |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Consulting service, PPh 23 | Rp 2.400.000 | Rp 264.000 | Rp 48.000 | Rp 2.616.000 | Rp 2.664.000 |
+| Land or building rent, PPh 4(2), example without VAT | Rp 5.000.000 | Rp 0 | Rp 500.000 | Rp 4.500.000 | Rp 5.000.000 |
+
+- **Pay a posted supplier bill.** Debit **Utang usaha** Rp 2.664.000. Credit **Kas** Rp 2.616.000 and **Utang PPh 23** (Article 23 tax payable) Rp 48.000. If withholding was recognized earlier, clear only the remaining net payable on payment. For the rent example at the same trigger as payment, debit payables Rp 5.000.000, credit cash Rp 4.500.000 and credit final tax payable Rp 500.000.
+- If your company is the service provider (mirror of the example above): **Receive the service payment.** Debit cash Rp 2.616.000 and prepaid PPh 23 Rp 48.000, and credit receivables Rp 2.664.000. The revenue already recorded for the service stays Rp 2.400.000. Use a separate final-tax account for rent. The final Rp 500.000 is not a creditable PPh 23 prepayment.
+- **Record the slip.** Book the withholding when its rule triggers it. Payment, making payment available, or the due date can matter. The authorized signer issues the **Bukti potong** (Withholding slip) through Coretax. A missing slip is flagged as pending evidence, even after the payment is posted.
+- **Deposit and file.** On deposit, debit the withholding payable and credit cash for the withheld amount, such as Rp 48.000. For ordinary December withholding, deposit by 15 January and file by 20 January. If a payment or filing deadline falls on an eligible holiday, it moves to the next working day. Keep deposit and filing evidence separately.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Check the exact PPh 23, PPh 4(2), or PPh 21 object, rate, trigger, slip deadlines, and filing exceptions. For **PPh final 0,5%** (0.5% final income tax), confirm the start and end dates for company eligibility, including any transition under PP 20/2026. Aequitas accounting and tax research, finding E and questions 5 and 6, lists these checks. [PMK 81/2024](https://pajak.go.id/id/peraturan/b3vJPtqPJ3) · [PP 34/2017](https://pajak.go.id/id/peraturan/09lJ2gzlqL-34-tahun-2017) · [PP 20/2026](https://pajak.go.id/id/peraturan/2v3qBj01rD-20-tahun-2026).
+</Callout>
+
+## VAT settlement [#vat-settlement]
+
+Reconcile the proposed settlement to the Coretax draft, including applicable aggregate supplies, credits carried forward and prior payments. Refer unsupported items for manual reconciliation. Assign each effective source amount once to its reporting period and SPT version. A replacement changes the original reporting period by the difference. Match the filed SPT and receipt to the proposal and resolve differences before closing. Keep held input VAT out of the credit total. Keep unresolved output VAT on its tax-point reconciliation with an owner, deadline and filing or correction action.
+
+```mermaid
+flowchart TD
+  accTitle: VAT settlement for the month
+  A[Coretax draft and prior payments] --> C[Reconcile amounts and confirm filing treatment]
+  C --> D[Positive: VAT payable]
+  C --> E[Zero: nothing to pay or carry forward]
+  C --> F[Negative: excess credit normally carries forward]
+```
+
+In the demo, output VAT is Rp 1.320.000 and creditable input VAT is Rp 660.000 + Rp 264.000 = Rp 924.000. **VAT payable = Rp 1.320.000 − Rp 924.000 = Rp 396.000.** Debit **Utang PPN keluaran** Rp 1.320.000 and credit **PPN masukan** Rp 924.000. Credit VAT payable Rp 396.000 until payment. Paying debits that payable and credits **Kas** Rp 396.000. The demo combines settlement and the payment instruction, crediting **Kas** directly. Verify the state receipt and allocation before marking the amount paid.
+
+If due output VAT were Rp 660.000 and creditable input VAT were Rp 924.000, the difference would be −Rp 264.000. Carry forward the Rp 264.000 credit under the ordinary rule. A refund follows its own application process. [VAT law, Article 9](https://www.pajak.go.id/sites/default/files/2021-12/SDSN%20UU%20PPN%20Indo-%20dengan%20tanda%20perubahan_UU%20HPP.pdf).
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm the documented filing or correction treatment for the tax-point month, prior payment allocations, and any separate late-faktur fine with your consultant. See Aequitas accounting and tax research, questions 1, 2 and 4.
+</Callout>
+
+## Period close and reopen [#period-close-and-reopen]
+
+In **Tutup Buku** (Close Books), the Closer checks **Posisi keuangan**, **Laba rugi** (Income statement), and **Catatan (CALK)** (Notes to the financial statements) for the period. If the company is a PKP for the month, the Closer posts the VAT settlement after documenting treatment of open items and matching the filed SPT and receipt to the proposal. Review bank matches and open documents too. Then lock the month. Locked means a new journal dated in that month cannot post. Drafts and tax evidence can still be recorded. An adjustment journal needs an open period and the appropriate authorized date.
+
+If December contains Rp 20.000.000 of posted capital and is then locked, adding a December draft for a Rp 150.000 fee changes posted cash by Rp 0. If the Closer reopens December with a reason and the Reviewer posts that fee, posted cash falls by Rp 150.000. January's lock can stay as it is. Reopening and posting are separate actions in the audit trail.
+
+**Report check:** profit = posted revenue − posted expenses in the selected period. The demo's Rp 12.000.000 − Rp 7.400.000 = Rp 4.600.000. When the fiscal year changes, earlier profits roll into **Saldo laba** (Retained earnings) on the balance sheet, while profit since the fiscal year start is **Laba tahun berjalan** (Current-year earnings). The report derives both from posted journals. A monthly lock does not create a closing transfer.

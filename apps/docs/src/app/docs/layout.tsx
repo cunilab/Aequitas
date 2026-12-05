@@ -1,11 +1,7 @@
-import { docsSource } from '@/lib/docs_source';
-import { DocsLayout } from 'fumadocs-ui/layouts/docs';
+import { DocsProvider } from '@/components/docs-provider';
 import type { ReactNode } from 'react';
+import '../globals.css';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <DocsLayout tree={docsSource.getPageTree()} nav={{ title: 'Aequitas Docs' }}>
-      {children}
-    </DocsLayout>
-  );
+  return <DocsProvider>{children}</DocsProvider>;
 }

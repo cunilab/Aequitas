@@ -1,0 +1,87 @@
+---
+title: Panduan pengguna
+description: Pelajari cara mencatat transaksi, memeriksa pembukuan, dan menyiapkan penutupan bulan di Aequitas.
+---
+
+Halaman akun, langganan, dukungan, dan riwayat menjelaskan alur yang akan tersedia. Tangkapan layar demo pembukuan saat ini digunakan pada langkah lain.
+
+Panduan ini ditujukan untuk pemilik usaha, petugas pembukuan, staf keuangan, dan anggota tim baru di perusahaan kecil Indonesia. Anda bisa mulai dari sini meskipun belum pernah menyusun jurnal.
+
+## Temukan pekerjaan Anda
+
+```mermaid
+flowchart TD
+  accTitle: Peta panduan pengguna Aequitas
+  A[Siapkan perusahaan] --> B[Catat penjualan, pembelian, dan transaksi lain]
+  B --> C[Periksa dan posting]
+  C --> D[Periksa buku besar dan cocokkan mutasi bank]
+  D --> E[Tinjau pajak dan laporan keuangan]
+  E --> F[Kunci bulan]
+  G[Glosarium dan contoh hitungan] -.-> B
+  G -.-> E
+```
+
+| Pekerjaan Anda | Yang perlu diperiksa terlebih dahulu |
+| --- | --- |
+| Menyiapkan perusahaan | Pastikan nama legal, identitas pajak, kerangka pelaporan, tahun buku, dan saldo awal sudah benar. Mulai dari istilah [PKP](/docs/id/user-guide/glossary#pkp), [NPWP](/docs/id/user-guide/glossary#npwp), dan [SAK EMKM](/docs/id/user-guide/glossary#sak-emkm) di glosarium. |
+| Memasukkan transaksi | Pilih perusahaan aktif dan tanggal transaksi yang tepat. Simpan faktur, kuitansi, atau bukti lainnya. Ikuti [contoh pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry) untuk membaca baris jurnal. |
+| Memeriksa draf | Periksa bukti transaksi, akun, jumlah, dan tanggal. Baca [alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle) sebelum memposting atau mengoreksi transaksi. |
+| Memeriksa pembukuan | Gunakan **Buku Besar** untuk menelusuri transaksi dan **Neraca saldo** untuk memeriksa jumlah debit dan kredit. Cocokkan saldo akun kas dengan rekening koran di **Bank** untuk rekonsiliasi bank. |
+| Menyiapkan penutupan bulan | Periksa [penyelesaian PPN](/docs/id/user-guide/how-the-numbers-work#vat-settlement) jika perusahaan berstatus PKP. Tinjau laporan dan transaksi yang masih perlu ditindaklanjuti sebelum [mengunci periode](/docs/id/user-guide/how-the-numbers-work#period-close-and-reopen). |
+
+Sebelum mengisi identitas perusahaan dan kontak, siapkan **NPWP**, **NITKU** untuk lokasi usaha, atau **NIK** bila berlaku untuk orang pribadi. Ambil tanggal mulai PKP yang tepat dari **Nomor SPPKP** dan surat pengukuhannya. Pastikan perusahaan memenuhi syarat **SAK EMKM**. Pilihan **SAK EP** belum tersedia.
+
+## Membaca label aplikasi dan contoh
+
+Nama tombol dan menu ditulis dengan huruf tebal. Misalnya, **Jurnal** adalah nama menu yang bisa Anda cari di aplikasi.
+
+Contoh memakai Rupiah. Titik memisahkan kelompok tiga digit. Rp 1.100.000 berarti satu juta seratus ribu Rupiah. Pembukuan memakai Rupiah penuh.
+
+Jika Anda menemukan istilah yang belum dikenal, buka [glosarium](/docs/id/user-guide/glossary). Untuk memeriksa hitungan atau menelusuri transaksi dalam pembukuan, buka [Cara angka dihitung](/docs/id/user-guide/how-the-numbers-work).
+
+## Halaman dalam panduan ini
+
+### Memulai & administrasi
+
+- [Masuk dan aktifkan akun](/docs/id/user-guide/sign-in)
+- [Menyiapkan perusahaan](/docs/id/user-guide/company-setup)
+- [Menetapkan pengaturan standar perusahaan](/docs/id/user-guide/business-defaults)
+- [Mengisi saldo awal](/docs/id/user-guide/opening-balances)
+- [Perusahaan dan langganan Anda](/docs/id/user-guide/companies-and-dashboard)
+- [Kelola akses perusahaan](/docs/id/user-guide/users-and-roles)
+- [Beri dan cabut akses dukungan](/docs/id/user-guide/support-access)
+- [Riwayat catatan dan ekspor lengkap](/docs/id/user-guide/record-history-and-exports)
+- [Mengelola profil dan mencari bantuan](/docs/id/user-guide/account-help)
+
+### Pembukuan harian
+
+- [Membaca dan mengelola bagan akun](/docs/id/user-guide/chart-of-accounts)
+- [Menyiapkan pelanggan dan pemasok](/docs/id/user-guide/contacts)
+- [Menyusun, memposting, membuang, dan membalik jurnal](/docs/id/user-guide/journals)
+- [Mencatat gaji dari e-Bupot](/docs/id/user-guide/payroll-journal)
+- [Menelusuri jurnal dan memeriksa neraca saldo](/docs/id/user-guide/ledger-and-trial-balance)
+- [Mencocokkan rekening koran](/docs/id/user-guide/bank-reconciliation)
+
+### Penjualan, pembelian & pembayaran
+
+- [Membuat draf faktur penjualan](/docs/id/user-guide/create-sales-invoice)
+- [Meninjau, memposting, dan mengoreksi faktur penjualan](/docs/id/user-guide/manage-sales-invoices)
+- [Mencatat dan meninjau tagihan pembelian](/docs/id/user-guide/purchase-bills)
+- [Menerima pembayaran pelanggan](/docs/id/user-guide/receive-payment)
+- [Membayar tagihan pemasok](/docs/id/user-guide/pay-supplier)
+- [Menelusuri pembayaran dan sisa tagihan](/docs/id/user-guide/payment-history)
+
+### Pajak, laporan & tutup buku
+
+- [Memeriksa perubahan aturan pajak](/docs/id/user-guide/tax-rule-changes)
+- [Meninjau dokumen pajak dan mencatat bukti Coretax](/docs/id/user-guide/tax-documents)
+- [Meninjau dan mengkreditkan PPN masukan](/docs/id/user-guide/input-vat)
+- [Memeriksa PPN masa dan menyiapkan penyelesaian](/docs/id/user-guide/vat-month-end)
+- [Menelusuri bukti potong, setor, lapor, dan kelayakan PPh final](/docs/id/user-guide/withholding-and-filing)
+- [Membaca laporan EMKM dan dokumen belum lunas](/docs/id/user-guide/financial-reports)
+- [Mengunci atau membuka periode dan membaca jejak audit](/docs/id/user-guide/period-close-and-audit)
+
+### Referensi
+
+- [Cara angka dihitung](/docs/id/user-guide/how-the-numbers-work)
+- [Glosarium](/docs/id/user-guide/glossary)

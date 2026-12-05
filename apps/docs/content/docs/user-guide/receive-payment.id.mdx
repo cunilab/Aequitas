@@ -1,0 +1,92 @@
+---
+title: Menerima pembayaran pelanggan
+description: Cocokkan dana yang masuk dan potongan pajak pelanggan dengan faktur yang dilunasi.
+---
+
+Buka **Terima pembayaran** saat pelanggan membayar sebagian atau seluruh faktur penjualan yang sudah diposting. Alokasikan pembayaran ke faktur yang tercantum pada rincian pembayaran pelanggan. Jumlah yang dilunasi adalah kas yang diterima ditambah potongan pajak yang dapat dibuktikan dari pembayaran tersebut.
+
+## Sebelum mulai [#before-you-start]
+
+- Pastikan perusahaan, pelanggan, faktur terbuka, bukti bank, dan tanggal pembayaran yang sebenarnya. Jika pelanggan menyatakan memotong PPh 23, minta bukti potongnya. Simpan rincian pembayaran atau bukti serupa sambil menunggu bukti potong.
+- **Penyusun** dapat menyimpan draf. **Peninjau** memeriksa saldo faktur terbaru dan memposting pada periode pembukuan terbuka. Gunakan peninjau yang berbeda kecuali perusahaan sudah mengaktifkan pengecualian yang tercatat di jejak audit.
+
+## Mencatat dan memposting penerimaan [#steps]
+
+1. Buka **Pembayaran** → **Terima pembayaran**. Pilih PT Cahaya Abadi Teknik di **Pelanggan**. Isi **Tanggal** dengan 31 Desember 2026, tanggal penerimaan demo. Pilih **Akun kas** yang menerima dana, lalu masukkan Rp 13.080.000 pada **Kas diterima (Rp)**.
+2. Pada **Faktur yang dilunasi**, pastikan **Sisa (Rp)** INV-2026-0001 sebesar Rp 13.320.000. Isi **Dialokasikan (Rp)** sebesar Rp 13.320.000 pada baris tersebut. Untuk pembayaran sebagian, isi nilai yang dilunasi sekarang. Isi baris lain hanya jika pembayaran juga mencakup faktur tersebut.
+3. Pada **Pemotongan pajak**, aktifkan **Pelanggan memotong PPh 23** jika sesuai transaksi. Masukkan potongan Rp 240.000 dan salin nomor 2612B0000874. Jika pemotongan dapat dibuktikan tetapi bukti potong belum diterima, catat penerimaannya dan tandai bukti potong sebagai tertunda sesuai alur yang disetujui. Tindak lanjuti untuk keperluan pelaporan pajak. Prototipe meminta nomor ketika pilihan potongan aktif.
+
+   ![Penerimaan seimbang, kas Rp 13.080.000 ditambah PPh 23 Rp 240.000 untuk INV-2026-0001](/guide/g3/g3-receive-balanced.webp)
+
+4. Jika tidak ada pemotongan, nonaktifkan pilihan tersebut. Untuk melunasi faktur yang sama seluruhnya tanpa potongan, kas dan alokasi masing-masing sebesar Rp 13.320.000.
+
+   ![Penerimaan tanpa potongan dengan pilihan PPh 23 nonaktif dan alokasi Rp 13.320.000](/guide/g3/g3-receive-no-tax.webp)
+
+5. Periksa **Ringkasan pelunasan**. **Kas** ditambah **Pajak dipotong** harus sama dengan **Dilunasi** dan **Dialokasikan**. Pilih **Simpan draf pembayaran**. Peninjau membuka draf dan memilih **Posting pembayaran**. Prototipe menyimulasikan penyimpanan. Gunakan PAY-2026-0002 yang sudah tersedia untuk melihat peninjauan dan konfirmasinya.
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Pelanggan** | Pihak yang membayar | Ya | Pelanggan yang sesuai dari perusahaan aktif. Pastikan faktur terbuka miliknya. | PT Cahaya Abadi Teknik |
+| **Tanggal** | Saat perusahaan menerima dana | Ya | Tanggal kalender yang sah sesuai bukti. Periode pembukuan harus terbuka saat posting. | 31 Desember 2026 |
+| **Akun kas** | Rekening bank atau akun kas penerima | Ya | Akun aktif yang menerima posting di perusahaan tersebut. Satu-satunya pilihan di demo adalah **1-1010 Kas (BCA Giro)**. | 1-1010 Kas (BCA Giro) |
+| **Kas diterima (Rp)** | Dana bersih yang diterima | Ya | Rupiah bulat sesuai bukti bank atau kas. Jumlah dengan pajak yang dipotong harus sama dengan alokasi. | 13.080.000 |
+| **Dialokasikan (Rp)** · **Alokasi ke INV-2026-0001** | Jumlah untuk setiap faktur terbuka, termasuk potongan yang dialokasikan | Minimal satu baris positif | Rupiah bulat. Setiap baris paling besar sebesar **Sisa (Rp)**. Periksa ID di **Dokumen** dan tanggal pada **Jatuh tempo**. Kedua kolom hanya untuk dibaca. | 13.320.000 |
+| **Pelanggan memotong PPh 23** | Menyertakan potongan pelanggan dalam pelunasan | Jika berlaku | Aktif atau nonaktif sesuai bukti transaksi. | Aktif |
+| **Nomor bukti potong (dari Coretax)** | Bukti yang diterbitkan pelanggan | Saat tersedia | Salin nomor resmi. Prototipe meminta minimal delapan huruf, angka, atau garis bawah ketika pemotongan aktif. Pada alur yang disetujui, catat bukti yang belum tiba sebagai tertunda. | 2612B0000874 |
+| **PPh 23 dipotong (Rp)** | Pajak yang benar-benar dipotong pelanggan | Jika berlaku | Rupiah bulat nonnegatif sesuai bukti. Kas dan potongan harus seimbang dengan alokasi. | 240.000 |
+| **Kas**, **Pajak dipotong**, **Dilunasi**, **Dialokasikan** | Pemeriksaan pelunasan | Hanya tampilan | Pastikan kas ditambah pajak sama dengan jumlah yang dilunasi dan dialokasikan. | Rp 13.080.000 + Rp 240.000 = Rp 13.320.000 |
+
+## Dampak pada pembukuan [#accounting]
+
+Jika draf PAY-2026-0002 diposting, kas bertambah Rp 13.080.000 dan piutang Rp 13.320.000 lunas. Potongan Rp 240.000 masuk akun pajak dibayar di muka. Pendapatan dari penjualan asal tetap Rp 12.000.000.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| 1-1010 **Kas** | Rp 13.080.000 | — |
+| 1-1060 **PPh 23 dibayar dimuka** | Rp 240.000 | — |
+| 1-1020 **Piutang usaha** | — | Rp 13.320.000 |
+| Total | Rp 13.320.000 | Rp 13.320.000 |
+
+Untuk pelunasan penuh tanpa potongan, debit kas dan kredit piutang masing-masing Rp 13.320.000. Jika alokasinya lebih kecil, piutang berkurang sebesar alokasi yang diposting. Sisanya tetap terbuka.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Penerimaan yang diposting mengurangi sisa faktur terbuka
+  A["Kas diterima"] --> C["Draf penerimaan dengan alokasi faktur"]
+  B["Potongan pajak pelanggan jika berlaku"] --> C
+  C --> D["Peninjau memposting pembayaran"]
+  D --> E["Piutang dibayar sebagian atau lunas"]
+  B --> F["Telusuri dan periksa bukti potong secara terpisah"]
+```
+
+- **Draf** melunasi Rp 0. Pembayaran demo masih berstatus draf walaupun bukti potong sudah dicatat.
+- **Diposting** mengurangi sisa faktur sebesar alokasi yang diposting. Faktur menjadi **Dibayar sebagian** atau **Lunas**.
+- Bukti potong tertunda menjadi tindak lanjut pajak tersendiri. Catat bukti potong saat diterima. Jika penerimaan yang sudah diposting ternyata keliru, posting jurnal pembalik untuk membuka kembali saldo sesuai alokasinya.
+
+## Kesalahan umum [#errors]
+
+- **Kelebihan bayar ditolak.** Di demo, Rp 14.000.000 melebihi sisa Rp 13.320.000 sebesar Rp 680.000. Sesuaikan alokasi dengan bukti atau periksa apakah pembayaran juga mencakup faktur terbuka lain. Jika memang ada dana berlebih, tanyakan perlakuannya kepada peninjau.
+
+  ![Alokasi Rp 14.000.000 ditolak karena sisa faktur Rp 13.320.000](/guide/g3/g3-receive-error.webp)
+
+- **Tidak ada faktur terbuka untuk pihak ini.** Periksa nama pelanggan dan apakah faktur sudah diposting, sudah lunas, atau batal. Draf faktur belum dapat menerima alokasi.
+
+  ![Pelanggan terpilih tidak memiliki faktur terbuka untuk dialokasikan](/guide/g3/g3-receive-empty.webp)
+
+- Jumlah kas dan potongan berbeda dari alokasi. Cocokkan bukti bank, potongan, dan semua baris alokasi dengan pembayaran yang sama sebelum menyimpan.
+- **Isi nomor bukti potong dari pelanggan (dari Coretax).** Nomor yang belum lengkap memblokir penyimpanan di prototipe. Dalam pembukuan, catat bukti sebagai tertunda dan tindak lanjuti. Atur pilihan pemotongan sesuai transaksi sebenarnya.
+
+  ![Nominal penerimaan sudah cocok tetapi prototipe menandai nomor bukti potong yang kosong](/guide/g3/g3-receive-slip-error.webp)
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Periksa bukti yang diperlukan untuk mengkreditkan pajak jika bukti potong terlambat atau nominal yang dipotong pelanggan berbeda dari perkiraan.
+</Callout>
+
+## Panduan terkait [#related]
+
+- [Meninjau faktur pelanggan](/docs/id/user-guide/manage-sales-invoices) · [Menelusuri pembayaran](/docs/id/user-guide/payment-history)
+- [Pemotongan PPh saat pembayaran](/docs/id/user-guide/how-the-numbers-work#withholding-on-payments) · [Bukti potong dalam glosarium](/docs/id/user-guide/glossary#b) · [Bukti potong, setor, dan lapor](/docs/id/user-guide/withholding-and-filing)

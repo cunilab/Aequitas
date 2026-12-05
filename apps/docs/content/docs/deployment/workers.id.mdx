@@ -1,0 +1,8 @@
+---
+title: Deployment Workers
+description: Aequitas berjalan pada tiga Cloudflare Worker.
+---
+
+Worker web menampilkan halaman awal di `/`. Permintaan ke `/api` diteruskan ke Worker Rust. Permintaan ke `/docs`, termasuk dokumentasi bahasa Indonesia di `/docs/id`, diteruskan ke Worker dokumentasi.
+
+Gunakan `/api/health` untuk memeriksa Worker Rust. Jika sehat, Worker mengembalikan status `200` dengan isi respons `ok`.
