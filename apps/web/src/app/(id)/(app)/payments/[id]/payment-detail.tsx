@@ -12,7 +12,7 @@ import { date, num, rp } from '@/lib/format';
 import { DjpBadge } from '../../tax/tracks';
 
 export function PaymentDetail({ id }: { id: string }) {
-  const { can, fakeSave, periodLocked } = useDemo();
+  const { can, canDiscard, recordPost, fakeSave, periodLocked, actorId } = useDemo();
   const p = paymentById(id)!;
   const party = partyById(p.partyId)!;
   const entry = entryById(p.entryId)!;
@@ -108,11 +108,12 @@ export function PaymentDetail({ id }: { id: string }) {
                   allowed={can('post', entry)}
                   label="Posting pembayaran"
                   title={`Posting ${p.id}?`}
-                  description={`Kas ${rp(p.cash)} dan ${p.withholdingType ?? 'tax'} ${rp(p.withheld)} melunasi ${rp(p.cash + p.withheld)}. Setelah diposting, pembayaran tidak bisa diubah.`}
+                  description={`Kas ${rp(p.cash)} dan ${p.withholdingType ?? 'tax'} ${rp(p.withheld)} melunasi ${rp(p.cash + p.withheld)}. Setelah diposting, pembayaran tidak bisa diubah.${entry.draftedBy === actorId ? ' Anda memposting draf sendiri (persetujuan sendiri aktif): alasan wajib dan ditandai di jejak audit.' : ''}`}
                   confirmLabel="Posting"
-                  onConfirm={() => fakeSave('/payments', `${p.id} akan diposting.`)}
+                  needReason={entry.draftedBy === actorId}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave('/payments', `${p.id} akan diposting.`); }}
                 />
-                <ConfirmAction variant="outline" allowed={can('draft')} label="Buang draf" title="Buang draf pembayaran?" description="Draf berstatus dibuang, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit." confirmLabel="Buang draf" needReason onConfirm={() => fakeSave('/payments', 'Draf akan dibuang.')} />
+                <ConfirmAction variant="outline" allowed={canDiscard(entry.draftedBy)} label="Buang draf" title="Buang draf pembayaran?" description="Draf berstatus dibuang, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit." confirmLabel="Buang draf" needReason onConfirm={() => fakeSave('/payments', 'Draf akan dibuang.')} />
               </div>
             ) : (
               <ConfirmAction

@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Choice } from '@/components/choice';
 import { Field, PageHeader, Pill } from '@/components/kit';
 import { customerById, customers, PLATFORM_KIND_LABEL, platformAudit, type PlatformEvent } from '@/lib/demo-data';
+import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 
 const ALL = 'all';
@@ -18,7 +19,8 @@ export default function PlatformAuditPage() {
   const [kind, setKind] = useState(ALL);
   const [from, setFrom] = useState('2026-11-01');
   const [to, setTo] = useState('2026-12-31');
-  const rows = platformAudit.filter(
+  const added = useStore().platform;
+  const rows = [...added, ...platformAudit].filter(
     (e) =>
       (customer === ALL || e.customer === customer) &&
       (operator === ALL || e.operator === operator) &&

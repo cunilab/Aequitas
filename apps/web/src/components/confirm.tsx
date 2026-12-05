@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -38,7 +38,8 @@ export function ConfirmAction({
   title: string;
   description: ReactNode;
   confirmLabel: string;
-  onConfirm: () => void;
+  /** Receives the written reason when `needReason` is set. */
+  onConfirm: (reason: string) => void;
   needReason?: boolean;
   stepUp?: boolean;
   /** Extra dialog content (a preview or a diff) shown above the reason. */
@@ -52,10 +53,13 @@ export function ConfirmAction({
   const [tried, setTried] = useState(false);
   const missing = needReason && reason.trim().length < 5;
   const badCode = stepUp && !/^\d{6}$/.test(code);
+  const uid = useId();
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
 
   return (
     <>
-      <GuardedButton allowed={allowed} variant={variant} className={className} onClick={() => { setTried(false); setCode(''); setOpen(true); }}>
+      <GuardedButton allowed={allowed} variant={variant} className={className} onClick={() => { setTried(false); setCode(''); setReason(''); setOpen(true); }}>
         {label}
       </GuardedButton>
       <AlertDialog open={open} onOpenChange={setOpen}>
@@ -67,23 +71,27 @@ export function ConfirmAction({
           {children}
           {needReason && (
             <div className="space-y-1.5">
-              <label htmlFor="confirm-reason" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
+              <label htmlFor={`${uid}-reason`} className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
               <Textarea
-                id="confirm-reason"
+                ref={reasonRef}
+                id={`${uid}-reason`}
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 aria-invalid={tried && missing ? true : undefined}
+                aria-describedby={tried && missing ? `${uid}-reason-error` : undefined}
                 className="bg-card"
               />
-              {tried && missing && <p className="text-xs text-destructive">Tulis alasan minimal 5 karakter.</p>}
+              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">Tulis alasan minimal 5 karakter.</p>}
             </div>
           )}
           {stepUp && (
             <div className="space-y-1.5">
-              <label htmlFor="confirm-code" className="text-sm font-medium">Kode autentikator (6 digit)</label>
+              <label htmlFor={`${uid}-code`} className="text-sm font-medium">Kode autentikator (6 digit)</label>
               <Input
-                id="confirm-code"
+                ref={codeRef}
+                id={`${uid}-code`}
+                aria-describedby={`${uid}-code-hint`}
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 value={code}
@@ -91,7 +99,7 @@ export function ConfirmAction({
                 aria-invalid={tried && badCode ? true : undefined}
                 className="num block h-9 w-40 bg-card tracking-[0.3em]"
               />
-              <p className="text-xs text-muted-foreground">{tried && badCode ? <span className="text-destructive">Masukkan 6 digit dari aplikasi autentikator.</span> : 'Langkah ini memerlukan konfirmasi MFA ulang.'}</p>
+              <p id={`${uid}-code-hint`} className="text-xs text-muted-foreground">{tried && badCode ? <span className="text-destructive">Masukkan 6 digit dari aplikasi autentikator.</span> : 'Langkah ini memerlukan konfirmasi MFA ulang.'}</p>
             </div>
           )}
           <AlertDialogFooter>
@@ -100,9 +108,10 @@ export function ConfirmAction({
               variant={variant === 'destructive' ? 'destructive' : 'default'}
               onClick={() => {
                 setTried(true);
-                if (missing || badCode) return;
+                if (missing) return reasonRef.current?.focus();
+                if (badCode) return codeRef.current?.focus();
                 setOpen(false);
-                onConfirm();
+                onConfirm(reason.trim());
               }}
             >
               {confirmLabel}

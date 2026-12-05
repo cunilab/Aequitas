@@ -2,18 +2,37 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Archive, CalendarClock, Eye, FileDown, ShieldOff } from 'lucide-react';
 import { ConfirmAction } from './confirm';
 import { useDemo } from './demo-context';
 import { Denied, Notice, PageHeader, Panel, Pill } from './kit';
-import { members, SUBSCRIPTION_LABEL, SUPPORT_AREAS, supportRequest, type Subscription } from '@/lib/demo-data';
+import { SUBSCRIPTION_LABEL, SUPPORT_AREAS, type Subscription } from '@/lib/demo-data';
+import { operatorName, useGrant, useStore, type Grant, type GrantStatus } from '@/lib/demo-store';
+import { date, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export const areaLabel = (v: string) => SUPPORT_AREAS.find((a) => a.value === v)?.label ?? v;
 
-/** Active named logins (Auditors included for now, D-34). Only the first demo company has staff. */
-export const seatsUsed = (companyId: string) => (companyId === 'nsp' ? members.filter((m) => m.active).length : 1);
+/** "Jurnal" or "Jurnal: JE-2026-1201, JE-2026-1205" when narrowed to records. */
+export const grantScope = (g: Pick<Grant, 'area' | 'records'>) => (g.records.length ? `${areaLabel(g.area)}: ${g.records.join(', ')}` : areaLabel(g.area));
+
+const ANNOUNCE: Partial<Record<GrantStatus, string>> = {
+  active: 'Akses dukungan dimulai.',
+  expired: 'Akses dukungan berakhir karena waktunya habis.',
+  revoked: 'Akses dukungan dicabut. Sesi dukungan ditutup.',
+};
+
+/** Announces grant start, expiry and revocation once; the ticking timer stays out of any live region. */
+export function GrantAnnouncer({ status }: { status: GrantStatus }) {
+  const [prev, setPrev] = useState(status);
+  const [msg, setMsg] = useState('');
+  if (status !== prev) {
+    setPrev(status);
+    setMsg(ANNOUNCE[status] ?? '');
+  }
+  return <p role="status" className="sr-only">{msg}</p>;
+}
 
 const SUB_TONE = { active: 'accent', past_due: 'warning', suspended: 'danger', ended: 'muted' } as const;
 export function SubscriptionPill({ state }: { state: Subscription }) {
@@ -33,25 +52,18 @@ export function SeatCount({ used, limit, className }: { used: number; limit: num
   );
 }
 
-/** Remaining time of the demo support grant, ticking once a second (starts at 42:15). */
-export function useCountdown(startSeconds = 42 * 60 + 15) {
-  const [left, setLeft] = useState(startSeconds);
-  useEffect(() => {
-    const t = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(t);
-  }, []);
-  const mm = String(Math.floor(left / 60)).padStart(2, '0');
-  const ss = String(left % 60).padStart(2, '0');
-  return `${mm}:${ss}`;
-}
-
-export const GRANT_EXPIRES = '31 Des 2026, 15.42';
-
 export function StatusBanners() {
-  const { subscription, support, company } = useDemo();
-  const left = useCountdown();
+  const { subscription, company } = useDemo();
+  const { grant, clock, until } = useGrant(company.id);
+  const cancelAt = useStore().cancelAt[company.id];
   return (
-    <div className="space-y-3 [&:not(:empty)]:mb-6">
+    <div className="space-y-3 [&:has(>*:not(.sr-only))]:mb-6">
+      <GrantAnnouncer status={grant.status} />
+      {cancelAt && (
+        <Notice icon={CalendarClock}>
+          <span className="font-medium">Pembatalan langganan terjadwal: berlaku <span className="num">{date(cancelAt)}</span>.</span> Sampai tanggal itu pekerjaan berjalan normal. Setelahnya hanya pemilik bisnis yang dapat membuka portal ekspor dan jejak audit.
+        </Notice>
+      )}
       {subscription === 'past_due' && (
         <Notice icon={CalendarClock}>
           <span className="font-medium">Langganan lewat jatuh tempo sejak 28 Des 2026.</span> Pekerjaan berjalan normal selama masa tenggang sampai <span className="num">4 Jan 2027</span>. Setelah itu perusahaan ditangguhkan dan buku hanya bisa dibaca. Hubungi tim Aequitas untuk pembayaran.
@@ -62,9 +74,9 @@ export function StatusBanners() {
           <span className="font-medium">Langganan ditangguhkan.</span> Buku hanya bisa dibaca: penulisan dan posting diblokir. Hanya pemilik bisnis dan Auditor yang dapat masuk; pemilik dapat membuat ekspor lengkap. Tim Aequitas mengaktifkan kembali setelah verifikasi pembayaran.
         </Notice>
       )}
-      {support === 'active' && subscription !== 'ended' && (
+      {grant.status === 'active' && (
         <Notice tone="info" icon={Eye}>
-          <span className="font-medium">Akses dukungan aktif.</span> Rizky Hidayat (tim Aequitas) dapat membaca {areaLabel(supportRequest.area)} sampai <span className="num">{GRANT_EXPIRES}</span> (sisa <span className="num">{left}</span>). Setiap tampilan dicatat di jejak audit.{' '}
+          <span className="font-medium">Akses dukungan aktif.</span> {operatorName(grant.operator)} (tim Aequitas) dapat membaca {grantScope(grant)} sampai <span className="num">{until && dateTime(until)}</span> (sisa <span className="num">{clock}</span>). Setiap tampilan dicatat di jejak audit.{' '}
           <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">Kelola akses</Link>
         </Notice>
       )}
@@ -72,14 +84,16 @@ export function StatusBanners() {
   );
 }
 
-// Pages an identity may still open while the company is restricted.
-const ALWAYS_OPEN = ['/companies', '/profile'];
-
-/** Suspended: only owner and Auditor enter. Ended: owner-only export portal (plus the audit trail). */
+/**
+ * Suspended: only owner and Auditor enter. Ended: owner-only export portal (plus the audit trail).
+ * Open regardless: the company picker, the personal profile, and another company's switch prompt
+ * (which shows only the picker's own data); the active company's detail follows its own state.
+ */
 export function AccountGate({ children }: { children: ReactNode }) {
-  const { subscription, isOwner, role } = useDemo();
+  const { subscription, isOwner, role, company } = useDemo();
   const pathname = usePathname();
-  if (ALWAYS_OPEN.some((p) => pathname === p || pathname.startsWith(p + '/'))) return <>{children}</>;
+  const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
+  if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
   if (subscription === 'suspended' && !isOwner && role !== 'auditor')
     return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">Pilih perusahaan lain di halaman Perusahaan, atau ganti peran demo ke Admin (pemilik) atau Auditor.</Denied>;
   if (subscription === 'ended') {

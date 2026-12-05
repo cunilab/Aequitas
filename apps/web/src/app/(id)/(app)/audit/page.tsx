@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDemo } from '@/components/demo-context';
 import { NoDataYet, PageHeader, Pill, Segmented } from '@/components/kit';
 import { actorById, auditEvents, roleLabel, type AuditEvent } from '@/lib/demo-data';
+import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -27,7 +29,9 @@ const actorName = (e: AuditEvent) => (e.actor === 'operator' ? 'Tim Aequitas' : 
 export default function AuditPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('ALL');
   const [source, setSource] = useState<'all' | 'company' | 'platform' | 'receipt'>('all');
-  const rows = [...auditEvents]
+  const { company } = useDemo();
+  const trail = useStore().trail[company.id] ?? [];
+  const rows = [...auditEvents, ...trail]
     .reverse()
     .filter((e) => filter === 'ALL' || e.action === filter || (filter === 'LOCK' && e.action === 'UNLOCK'))
     .filter((e) => source === 'all' || (source === 'company' ? !e.platform : source === 'platform' ? e.platform : e.receipt));

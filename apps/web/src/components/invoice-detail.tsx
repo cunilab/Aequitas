@@ -13,7 +13,7 @@ import { actorById, entryById, invoiceById, partyById, payments, settledOf, simp
 import { date, num, period, rp } from '@/lib/format';
 
 export function InvoiceDetail({ id }: { id: string }) {
-  const { can, fakeSave } = useDemo();
+  const { can, canDiscard, recordPost, fakeSave, actorId } = useDemo();
   const inv = invoiceById(id)!;
   const sale = inv.kind === 'sales';
   const base = sale ? '/sales' : '/purchases';
@@ -160,13 +160,14 @@ export function InvoiceDetail({ id }: { id: string }) {
                   allowed={can('post', entry)}
                   label={sale ? 'Posting faktur' : 'Posting tagihan'}
                   title={`Posting ${inv.id}?`}
-                  description={sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.vat)} diakui pada ${date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`}
+                  description={(sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.vat)} diakui pada ${date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`) + (entry.draftedBy === actorId ? ' Anda memposting draf sendiri (persetujuan sendiri aktif): alasan wajib dan ditandai di jejak audit.' : '')}
                   confirmLabel="Posting"
-                  onConfirm={() => fakeSave(base, `${inv.id} dan jurnal ${entry.id} akan diposting.`)}
+                  needReason={entry.draftedBy === actorId}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(base, `${inv.id} dan jurnal ${entry.id} akan diposting.`); }}
                 />
                 <ConfirmAction
                   variant="outline"
-                  allowed={can('draft')}
+                  allowed={canDiscard(entry.draftedBy)}
                   label="Buang draf"
                   title="Buang draf ini?"
                   description="Draf berstatus dibuang: tidak muncul di daftar dan laporan, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit."

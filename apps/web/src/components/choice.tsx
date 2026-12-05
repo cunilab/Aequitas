@@ -10,7 +10,7 @@ export interface ChoiceOption {
 }
 
 /** shadcn Select with a value/label list, so the trigger shows the label, not the raw value. */
-export function Choice({ id, value, onChange, options, placeholder = 'Pilih', className, 'aria-label': ariaLabel }: {
+export function Choice({ id, value, onChange, options, placeholder = 'Pilih', className, 'aria-label': ariaLabel, 'aria-invalid': invalid, 'aria-describedby': describedBy }: {
   id?: string;
   value: string | null;
   onChange: (v: string) => void;
@@ -18,10 +18,12 @@ export function Choice({ id, value, onChange, options, placeholder = 'Pilih', cl
   placeholder?: string;
   className?: string;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 }) {
   return (
     <Select items={options} value={value} onValueChange={(v) => v != null && onChange(String(v))}>
-      <SelectTrigger id={id} aria-label={ariaLabel} className={cn('h-9! w-full bg-card', className)}>
+      <SelectTrigger id={id} aria-label={ariaLabel} aria-invalid={invalid} aria-describedby={describedBy} className={cn('h-9! w-full bg-card', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>

@@ -6,16 +6,19 @@ import { BellOff, CalendarClock, ClipboardCheck, Eye, Lock, Receipt, Settings } 
 import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, PageHeader, Segmented } from '@/components/kit';
-import { notices } from '@/lib/demo-data';
+import { notices, type Notice } from '@/lib/demo-data';
+import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const ICON = { task: ClipboardCheck, tax: Receipt, close: Lock, system: Settings, access: Eye, subscription: CalendarClock };
 
 export default function NotificationsPage() {
-  const { company, fakeSave } = useDemo();
+  const { company, fakeSave, actorId } = useDemo();
+  // Sign-in alerts go to the identity they concern, never to other members.
+  const alerts: Notice[] = useStore().alerts.filter((a) => a.to === actorId).map((a) => ({ ...a, kind: 'access', href: '/profile', read: false }));
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const list = company.hasData ? notices : [];
+  const list = [...alerts, ...(company.hasData ? notices : [])];
   const rows = list.filter((n) => filter === 'all' || !n.read);
   return (
     <>

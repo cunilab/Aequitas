@@ -7,11 +7,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { SubscriptionPill } from '@/components/account-views';
 import { LinkButton, PageHeader, Segmented } from '@/components/kit';
 import { customers, SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
+import { seatsUsed, useStore } from '@/lib/demo-store';
 import { date } from '@/lib/format';
 
 export default function CustomersPage() {
   const [state, setState] = useState<'all' | Subscription>('all');
-  const rows = customers.filter((c) => state === 'all' || c.state === state);
+  const store = useStore();
+  const rows = customers.filter((c) => state === 'all' || store.sub[c.id] === state);
   return (
     <>
       <PageHeader
@@ -26,7 +28,7 @@ export default function CustomersPage() {
           onChange={setState}
           options={[
             { id: 'all', label: 'Semua', count: customers.length },
-            ...(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => ({ id: s, label: SUBSCRIPTION_LABEL[s], count: customers.filter((c) => c.state === s).length })),
+            ...(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => ({ id: s, label: SUBSCRIPTION_LABEL[s], count: customers.filter((c) => store.sub[c.id] === s).length })),
           ]}
         />
       </div>
@@ -49,9 +51,9 @@ export default function CustomersPage() {
                   <span className="num block text-xs text-muted-foreground">NPWP {c.npwp}. Pelanggan sejak {date(c.since)}</span>
                 </TableCell>
                 <TableCell>{c.owner.name}<span className="block text-xs text-muted-foreground">{c.owner.email}</span></TableCell>
-                <TableCell><SubscriptionPill state={c.state} /></TableCell>
-                <TableCell className="num text-right">{c.logins.filter((l) => l.status === 'Aktif').length} / {c.seats}</TableCell>
-                <TableCell className="pr-5 text-sm whitespace-normal text-muted-foreground">{c.dueNote}</TableCell>
+                <TableCell><SubscriptionPill state={store.sub[c.id]} /></TableCell>
+                <TableCell className="num text-right">{seatsUsed(store, c.id)} / {store.seats[c.id]}</TableCell>
+                <TableCell className="pr-5 text-sm whitespace-normal text-muted-foreground">{store.sub[c.id] === c.state ? c.dueNote : 'Diubah di sesi demo ini'}{store.cancelAt[c.id] && `. Pembatalan terjadwal berlaku ${date(store.cancelAt[c.id]!)}`}</TableCell>
               </TableRow>
             ))}
             {!rows.length && (

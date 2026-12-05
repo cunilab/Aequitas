@@ -4,8 +4,14 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { actorById, actors, companies, roleLabel, type Company, type JournalEntry, type RoleId, type Subscription } from '@/lib/demo-data';
+import { appendTrail, setSubscription as storeSubscription, useStore } from '@/lib/demo-store';
+import { rp } from '@/lib/format';
 
 type Action = 'draft' | 'post' | 'lock' | 'settings' | 'tax';
+/** Account operations with an explicit allowlist while the subscription is restricted (D-28). */
+export type AccountOp = 'membership' | 'transfer' | 'support' | 'export' | 'revoke-session' | 'privacy';
+const SUSPENDED_ALLOWS: AccountOp[] = ['export', 'revoke-session', 'privacy'];
+const ENDED_ALLOWS: AccountOp[] = ['export'];
 
 interface Demo {
   company: Company;
@@ -22,12 +28,15 @@ interface Demo {
   ownerView: boolean;
   setOwnerView: (v: boolean) => void;
   isOwner: boolean;
-  /** Demo: subscription state of the active company (resets to its recorded state on switch). */
+  /** Subscription state of the active company, shared with the operator area. */
   subscription: Subscription;
   setSubscription: (s: Subscription) => void;
-  /** Demo: support access state of the active company. */
-  support: 'none' | 'pending' | 'active';
-  setSupport: (s: 'none' | 'pending' | 'active') => void;
+  /** Whether an account operation is open under the current subscription state; `reason` explains a refusal. */
+  opAllowed: (op: AccountOp) => { ok: boolean; reason?: string };
+  /** Discard a draft: only its creator, holding the Preparer role (D-18). */
+  canDiscard: (draftedBy: string) => { ok: boolean; reason?: string };
+  /** Audit a posting; a self-approved one carries its required reason (D-18). */
+  recordPost: (entry: JournalEntry, reason?: string) => void;
   /** Whether the demo role may do this; `reason` explains a refusal in Indonesian. */
   can: (action: Action, entry?: JournalEntry) => { ok: boolean; reason?: string };
   /** Forms never save: show the prototype toast, then go where the real app would. */
@@ -51,21 +60,22 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [selfApproval, setSelfApproval] = useState(false);
   const [periodLocked, setPeriodLocked] = useState(false);
   const [ownerView, setOwnerView] = useState(true);
-  const [subscription, setSubscriptionState] = useState<Subscription>(companies[0].subscription);
-  const [support, setSupport] = useState<Demo['support']>('pending');
-  const company = companies.find((c) => c.id === companyId)!;
+  const store = useStore();
+  const base = companies.find((c) => c.id === companyId)!;
+  // Subscription, owner and seat limit live in the shared store, per company.
+  const company: Company = { ...base, subscription: store.sub[base.id], owner: store.owner[base.id], seats: store.seats[base.id] };
+  const subscription = company.subscription;
   const actor = role === 'admin' && !ownerView ? actorById('maya') : actors.find((a) => a.role === role)!;
   const isOwner = actor.id === company.owner;
 
-  // Suspension or exit ends any support grant (D-27, D-28).
-  const setSubscription = (s: Subscription) => {
-    setSubscriptionState(s);
-    if (s === 'suspended' || s === 'ended') setSupport('none');
-  };
+  // The demo switch changes the active company's state; grants end on suspension or exit (D-27, D-28).
+  const setSubscription = (s: Subscription) => storeSubscription(company.id, s, undefined, 'demo');
+  const setCompanyId = (id: string) => setCompany(id);
 
-  const setCompanyId = (id: string) => {
-    setCompany(id);
-    setSubscription(companies.find((c) => c.id === id)!.subscription);
+  const opAllowed: Demo['opAllowed'] = (op) => {
+    if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: 'Langganan ditangguhkan: perubahan anggota, kepemilikan dan akses dukungan dinonaktifkan sampai diaktifkan kembali.' };
+    if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: 'Langganan berakhir: hanya portal ekspor pemilik dan jejak audit yang tersedia.' };
+    return { ok: true };
   };
 
   const can: Demo['can'] = (action, entry) => {
@@ -80,6 +90,21 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     if (action === 'post' && entry && entry.draftedBy === actor.id && !selfApproval)
       return { ok: false, reason: 'Anda menyusun draf ini. Draf harus diposting oleh orang lain (persetujuan sendiri nonaktif).' };
     return { ok: true };
+  };
+
+  const canDiscard: Demo['canDiscard'] = (draftedBy) => {
+    const d = can('draft');
+    if (!d.ok) return d;
+    const myRoles = store.members.find((m) => m.actor === actor.id)?.roles ?? [actor.role];
+    if (draftedBy !== actor.id) return { ok: false, reason: `Hanya penyusun draf ini (${actorById(draftedBy).name}) yang dapat membuangnya.` };
+    if (!myRoles.includes('preparer')) return { ok: false, reason: 'Hanya Penyusun yang dapat membuang draf buatannya.' };
+    return { ok: true };
+  };
+
+  const recordPost: Demo['recordPost'] = (entry, reason) => {
+    const self = entry.draftedBy === actor.id;
+    const total = entry.lines.reduce((s, l) => s + l.debit, 0);
+    appendTrail(company.id, { actor: actor.id, role, action: 'POSTING', target: entry.id, summary: `Draf → diposting senilai ${rp(total)}${self ? ' oleh penyusunnya sendiri' : ''}`, reason: reason || undefined, selfPosted: self || undefined });
   };
 
   const fakeSave: Demo['fakeSave'] = (href, message) => {
@@ -105,8 +130,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         isOwner,
         subscription,
         setSubscription,
-        support,
-        setSupport,
+        opAllowed,
+        canDiscard,
+        recordPost,
         can,
         fakeSave,
       }}

@@ -6,12 +6,14 @@ import { Building2, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { SubscriptionPill } from '@/components/account-views';
 import { useDemo } from '@/components/demo-context';
+import { useStore } from '@/lib/demo-store';
 import { PageHeader, Pill } from '@/components/kit';
 import { actorById, companies } from '@/lib/demo-data';
 import { period } from '@/lib/format';
 
 export default function CompaniesPage() {
-  const { company, setCompanyId, subscription } = useDemo();
+  const { company, setCompanyId } = useDemo();
+  const store = useStore();
   const router = useRouter();
   return (
     <>
@@ -30,8 +32,8 @@ export default function CompaniesPage() {
                 {active && <Pill tone="accent"><Check className="size-3" aria-hidden /> Sedang dibuka</Pill>}
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                <div><dt className="text-xs text-muted-foreground">Langganan</dt><dd className="mt-0.5"><SubscriptionPill state={active ? subscription : c.subscription} /></dd></div>
-                <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Pemilik bisnis</dt><dd>{actorById(c.owner).name}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Langganan</dt><dd className="mt-0.5"><SubscriptionPill state={store.sub[c.id]} /></dd></div>
+                <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Pemilik bisnis</dt><dd>{actorById(store.owner[c.id]).name}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Status pajak</dt><dd>{c.pkp.status === 'pkp' ? 'PKP' : 'Non-PKP'}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Kerangka</dt><dd>{c.framework}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Periode aktif</dt><dd>{period(c.activePeriod)}</dd></div>

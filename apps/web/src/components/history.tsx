@@ -46,9 +46,10 @@ function ChangeList({ changes }: { changes: Change[] }) {
 export function HistoryButton({ record, versions, restore, onRestore }: { record: string; versions: Version[]; restore: { ok: boolean; reason?: string }; onRestore: (msg: string) => void }) {
   const [open, setOpen] = useState(false);
   const latest = versions[versions.length - 1];
-  const [asOf, setAsOf] = useState(DEMO_NOW.slice(0, 10));
+  const [asOf, setAsOf] = useState(DEMO_NOW);
   const [target, setTarget] = useState(String(versions.length > 1 ? versions[versions.length - 2].v : latest.v));
-  const asOfVersion = [...versions].reverse().find((v) => v.at.slice(0, 10) <= asOf);
+  // Latest version committed at or before the chosen WIB minute; the version sequence breaks ties.
+  const asOfVersion = asOf ? [...versions].sort((a, b) => a.at.localeCompare(b.at) || a.v - b.v).filter((v) => v.at <= asOf).pop() : undefined;
   const targetVersion = versions.find((v) => String(v.v) === target)!;
   const restoreChanges = diff(latest.values, targetVersion.values);
   const restoreAllowed = !restore.ok ? restore : versions.length < 2 ? { ok: false, reason: 'Belum ada versi lama untuk dipulihkan.' } : restore;
@@ -63,24 +64,26 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
           <SheetHeader className="border-b px-5 py-4">
             <SheetTitle>Riwayat</SheetTitle>
             <SheetDescription>
-              {record}. Setiap versi tersimpan permanen dan tidak bisa dihapus. Waktu dalam WIB, dicatat saat perubahan disimpan.
+              {record}. Versi yang disimpan mengikuti kebijakan retensi. Waktu dalam WIB, dicatat saat perubahan disimpan.
             </SheetDescription>
           </SheetHeader>
 
           <section aria-labelledby="as-of-title" className="border-b px-5 py-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 id="as-of-title" className="text-sm font-semibold">Lihat per tanggal</h3>
-                <p className="text-xs text-muted-foreground">Isi catatan menurut versi terakhir yang tersimpan pada tanggal itu.</p>
+                <h3 id="as-of-title" className="text-sm font-semibold">Lihat per tanggal dan jam</h3>
+                <p className="text-xs text-muted-foreground">Isi catatan menurut versi terakhir yang tersimpan sampai menit itu (WIB).</p>
               </div>
-              <label className="sr-only" htmlFor="as-of-date">Tanggal</label>
-              <Input id="as-of-date" type="date" value={asOf} onChange={(e) => setAsOf(e.target.value)} className="num block h-9 w-44 bg-card" />
+              <label className="sr-only" htmlFor="as-of-date">Tanggal dan jam (WIB)</label>
+              <Input id="as-of-date" type="datetime-local" step={60} value={asOf} onChange={(e) => setAsOf(e.target.value.slice(0, 16))} aria-describedby="as-of-result" className="num block h-9 w-56 bg-card" />
             </div>
-            <div className="mt-3 rounded-md border bg-background p-3">
-              {asOfVersion ? (
+            <div id="as-of-result" className="mt-3 rounded-md border bg-background p-3">
+              {!asOf ? (
+                <p className="text-sm text-muted-foreground">Pilih tanggal dan jam untuk melihat isi catatan pada saat itu.</p>
+              ) : asOfVersion ? (
                 <>
                   <p className="mb-2 text-xs text-muted-foreground">
-                    Per {date(asOf)}: <span className="font-medium text-foreground">v{asOfVersion.v}</span>, disimpan {dateTime(asOfVersion.at)}
+                    Per {dateTime(asOf)} WIB: <span className="font-medium text-foreground">v{asOfVersion.v}</span>, disimpan {dateTime(asOfVersion.at)}
                   </p>
                   <dl className="space-y-1 text-sm">
                     {Object.entries(asOfVersion.values).map(([k, v]) => (
@@ -92,7 +95,7 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
                   </dl>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">Catatan belum dibuat pada {date(asOf)}. Versi pertama disimpan {dateTime(versions[0].at)}.</p>
+                <p className="text-sm text-muted-foreground">Catatan belum dibuat pada {dateTime(asOf)} WIB. Versi pertama disimpan {dateTime(versions[0].at)}.</p>
               )}
             </div>
           </section>

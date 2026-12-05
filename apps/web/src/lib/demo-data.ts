@@ -176,7 +176,7 @@ export const companies: Company[] = [
     hasData: false,
     subscription: 'past_due',
     owner: 'andi',
-    seats: 3,
+    seats: 1,
   },
 ];
 
@@ -197,6 +197,7 @@ export const actors: Actor[] = [
   // Not picked by the role switcher (first actor per role wins) unless named explicitly.
   { id: 'maya', name: 'Maya Kusuma', role: 'admin' },
   { id: 'joko', name: 'Joko Susilo', role: 'preparer' },
+  { id: 'fajar', name: 'Fajar Nugroho', role: 'preparer' },
 ];
 
 export const accounts: Account[] = [
@@ -666,16 +667,22 @@ export const members: Member[] = [
 export type LoginRequestStatus = 'pending' | 'fulfilled' | 'declined' | 'withdrawn';
 export const LOGIN_REQUEST_LABEL: Record<LoginRequestStatus, string> = { pending: 'Menunggu', fulfilled: 'Dipenuhi', declined: 'Ditolak', withdrawn: 'Ditarik' };
 
-/** "Minta akun baru" requests of the active company, as the owner sees them. */
-export const loginRequests: { email: string; roles: RoleId[]; purpose: string; at: string; status: LoginRequestStatus; note?: string }[] = [
-  { email: 'lina@nusantarasolusi.co.id', roles: ['reviewer'], purpose: 'Peninjau kedua selama Budi cuti', at: '2026-12-31T10:30', status: 'pending' },
-  { email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'], purpose: 'Staf keuangan baru mulai Januari', at: '2026-12-28T09:10', status: 'fulfilled', note: 'Tautan aktivasi dikirim 29 Des 2026; belum diterima' },
-  { email: 'tono.keuangan@gmail.com', roles: ['preparer'], purpose: 'Bantuan input akhir tahun', at: '2026-12-20T15:00', status: 'declined', note: 'Gunakan email kerja perusahaan' },
-  { email: 'magang@nusantarasolusi.co.id', roles: ['auditor'], purpose: 'Akses baca untuk magang', at: '2026-12-12T10:00', status: 'withdrawn' },
+/** "Minta akun baru" requests, per company, as the owner sees them. */
+export const loginRequests: { company: string; email: string; roles: RoleId[]; purpose: string; at: string; status: LoginRequestStatus; note?: string }[] = [
+  { company: 'nsp', email: 'lina@nusantarasolusi.co.id', roles: ['reviewer'], purpose: 'Peninjau kedua selama Budi cuti', at: '2026-12-31T10:30', status: 'pending' },
+  { company: 'nsp', email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'], purpose: 'Staf keuangan baru mulai Januari', at: '2026-12-28T09:10', status: 'fulfilled', note: 'Tautan aktivasi dikirim 29 Des 2026; belum diterima' },
+  { company: 'nsp', email: 'tono.keuangan@gmail.com', roles: ['preparer'], purpose: 'Bantuan input akhir tahun', at: '2026-12-20T15:00', status: 'declined', note: 'Gunakan email kerja perusahaan' },
+  { company: 'nsp', email: 'magang@nusantarasolusi.co.id', roles: ['auditor'], purpose: 'Akses baca untuk magang', at: '2026-12-12T10:00', status: 'withdrawn' },
 ];
 
-/** Operator-issued activation links not yet accepted. */
-export const invites = [{ email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'] as RoleId[], sentAt: '2026-12-29T10:00', by: 'andi' }];
+/** Operator-issued, single-use activation links (D-25). `actor` is the demo identity that accepts. */
+export interface Invite { token: string; company: string; actor?: string; name: string; email: string; roles: RoleId[]; sentAt: string; expiresAt: string; status: 'pending' | 'used' | 'expired' }
+export const invites: Invite[] = [
+  { token: 'nsp-fajar-7c2d', company: 'nsp', actor: 'fajar', name: 'Fajar Nugroho', email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'], sentAt: '2026-12-29T10:00', expiresAt: '2027-01-05T10:00', status: 'pending' },
+  { token: 'smj-wulan-3b8e', company: 'smj', name: 'Wulan Sari', email: 'wulan@sinarmandiri.co.id', roles: ['preparer'], sentAt: '2026-12-30T16:30', expiresAt: '2027-01-06T16:30', status: 'pending' },
+  { token: 'nsp-joko-1f40', company: 'nsp', actor: 'joko', name: 'Joko Susilo', email: 'joko@nusantarasolusi.co.id', roles: ['preparer'], sentAt: '2026-12-02T09:00', expiresAt: '2026-12-09T09:00', status: 'used' },
+  { token: 'nsp-rudi-0e93', company: 'nsp', name: 'Rudi Hartono', email: 'rudi@nusantarasolusi.co.id', roles: ['auditor'], sentAt: '2026-12-01T11:00', expiresAt: '2026-12-08T11:00', status: 'expired' },
+];
 
 // ---------------------------------------------------------------------------
 // Business documents. Each posted document links to exactly one journal entry.
@@ -851,8 +858,8 @@ export function partyBalance(partyId: string) {
 export const DEMO_NOW = '2026-12-31T15:00';
 
 export const operators = [
-  { id: 'rizky', name: 'Rizky Hidayat' },
-  { id: 'nadia', name: 'Nadia Putri' },
+  { id: 'rizky', name: 'Rizky Hidayat', email: 'rizky@aequitas.id' },
+  { id: 'nadia', name: 'Nadia Putri', email: 'nadia@aequitas.id' },
 ];
 
 export const SUPPORT_AREAS = [
@@ -873,15 +880,7 @@ export const supportRequest = {
   expiresAt: '2027-01-02T14:30',
 };
 
-/** View receipts of the active grant, committed before data was shown. */
-export const supportReceipts = [
-  { at: '2026-12-31T14:52', what: 'Daftar Jurnal Desember 2026', detail: '13 entri, versi saat ini' },
-  { at: '2026-12-31T14:54', what: 'JE-2026-1205 v2', detail: 'NPWP dan nomor rekening disamarkan' },
-  { at: '2026-12-31T14:57', what: 'JE-2026-1206 v2', detail: 'NPWP disamarkan' },
-];
-
-/** One active session per login (D-33): the current one, then recent sign-ins. */
-export const currentSession = { device: 'Chrome di macOS', place: 'Jakarta', since: '2026-12-31T08:02', lastActive: '2026-12-31T15:00' };
+/** Andi's recent sign-ins (D-33); other identities start from their member session. */
 export const recentSignIns = [
   { at: '2026-12-31T08:02', device: 'Chrome di macOS', place: 'Jakarta', outcome: 'Masuk; sesi di Safari di iPhone diakhiri' },
   { at: '2026-12-30T19:15', device: 'Safari di iPhone', place: 'Jakarta', outcome: 'Masuk; sesi di Chrome di macOS diakhiri' },
@@ -921,7 +920,7 @@ export const customers: Customer[] = [
   },
   {
     id: 'smj', name: 'CV Sinar Mandiri Jaya', npwp: '0987 6543 2109 8765', owner: { name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id' },
-    state: 'past_due', since: '2026-12-01', dueNote: 'Jatuh tempo 28 Des 2026; masa tenggang 7 hari sampai 4 Jan 2027', seats: 3, support: 'none',
+    state: 'past_due', since: '2026-12-01', dueNote: 'Jatuh tempo 28 Des 2026; masa tenggang 7 hari sampai 4 Jan 2027', seats: 1, support: 'none',
     logins: [{ name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-31T13:10', owner: true }],
   },
   {

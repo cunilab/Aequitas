@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
-import { companies, currentSession, members, recentSignIns, roleLabel } from '@/lib/demo-data';
+import { companies, roleLabel } from '@/lib/demo-data';
+import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 
 // Decorative stand-in for the enrolment QR code (prototype only).
@@ -65,8 +66,12 @@ function TwoStep() {
 }
 
 export default function ProfilePage() {
-  const { actorId, actorName, fakeSave } = useDemo();
-  const me = members.find((m) => m.actor === actorId)!;
+  const { actorId, actorName, fakeSave, company, opAllowed } = useDemo();
+  const store = useStore();
+  const me = store.members.find((m) => m.actor === actorId)!;
+  // The same device session the owner list and the sign-in warning show for this login (D-33).
+  const session = store.sessions[actorId];
+  const signIns = store.signIns[actorId] ?? [];
   const [pw, setPw] = useState({ old: '', next: '', again: '' });
   const [tried, setTried] = useState(false);
   const pwProblem = !pw.old ? 'Isi kata sandi lama.' : pw.next.length < 12 ? 'Kata sandi baru minimal 12 karakter.' : pw.next !== pw.again ? 'Konfirmasi kata sandi tidak sama.' : null;
@@ -80,25 +85,35 @@ export default function ProfilePage() {
             <div className="flex items-start gap-3">
               <MonitorSmartphone className="mt-0.5 size-5 text-muted-foreground" aria-hidden />
               <div className="text-sm">
-                <p className="flex items-center gap-2 font-medium">{currentSession.device}, {currentSession.place} <Pill tone="accent">Perangkat ini</Pill></p>
-                <p className="num text-xs text-muted-foreground">Masuk {dateTime(currentSession.since)}. Aktif terakhir {dateTime(currentSession.lastActive)}</p>
+                {session ? (
+                  <>
+                    <p className="flex items-center gap-2 font-medium">{session.device}, {session.place} <Pill tone="accent">Perangkat ini</Pill></p>
+                    <p className="num text-xs text-muted-foreground">Masuk {dateTime(session.since)}</p>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground">Tidak ada sesi aktif untuk akun ini.</p>
+                )}
               </div>
             </div>
             <ConfirmAction
               variant="outline"
-              allowed={{ ok: true }}
+              allowed={!session ? { ok: false, reason: 'Tidak ada sesi aktif.' } : opAllowed('revoke-session')}
               label="Cabut"
               title="Cabut sesi ini?"
-              description="Anda keluar dari perangkat ini. Pencabutan dicatat di jejak audit."
+              description="Anda keluar dari perangkat ini di semua perusahaan. Pencabutan dicatat di jejak audit."
               confirmLabel="Cabut sesi"
-              onConfirm={() => fakeSave('/login', 'Sesi akan dicabut.')}
+              onConfirm={() => {
+                update((x) => ({ sessions: { ...x.sessions, [actorId]: undefined }, members: x.members.map((m) => (m.actor === actorId ? { ...m, session: undefined } : m)) }));
+                appendTrail(company.id, { actor: actorId, action: 'MEMBERSHIP', target: actorName, summary: `Sesi di ${session!.device} dicabut oleh pemiliknya` });
+                fakeSave('/login', 'Sesi dicabut.');
+              }}
             />
           </div>
           <div className="px-5 py-4">
             <h3 className="mb-2 text-sm font-medium">Riwayat masuk terakhir</h3>
             <ul className="divide-y text-sm">
-              {recentSignIns.map((x) => (
-                <li key={x.at} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2">
+              {signIns.map((x, i) => (
+                <li key={`${x.at}-${i}`} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2">
                   <span>{x.device}, {x.place}<span className="block text-xs text-muted-foreground">{x.outcome}</span></span>
                   <span className="num text-xs text-muted-foreground">{dateTime(x.at)}</span>
                 </li>

@@ -8,13 +8,16 @@ import { ConfirmAction } from '@/components/confirm';
 import { HistoryButton, RESTORE_POSTED } from '@/components/history';
 import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
 import { actorById, auditEvents, entries, entryById, entryTotal, partyById, roleLabel, simpleHistory } from '@/lib/demo-data';
+import { useStore } from '@/lib/demo-store';
 import { date, dateTime, rp } from '@/lib/format';
 
 export function EntryDetail({ id }: { id: string }) {
-  const { can, fakeSave, periodLocked } = useDemo();
+  const { can, canDiscard, recordPost, fakeSave, periodLocked, actorId, company } = useDemo();
+  const trail = useStore().trail[company.id] ?? [];
   const entry = entryById(id)!;
+  const self = entry.draftedBy === actorId;
   const party = partyById(entry.partyId);
-  const history = auditEvents.filter((a) => a.target === entry.id);
+  const history = [...auditEvents, ...trail].filter((a) => a.target === entry.id);
   const reversedBy = entries.find((e) => e.reversalOf === entry.id);
   const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: `Sudah dibalik oleh ${reversedBy.id}. Entri hanya bisa dibalik sekali.` } : entry.reversalOf ? { ok: false, reason: 'Entri pembalik tidak dapat dibalik lagi.' } : periodLocked ? { ok: false, reason: 'Periode terkunci. Pembalikan harus diposting di periode terbuka.' } : { ok: true };
 
@@ -71,13 +74,14 @@ export function EntryDetail({ id }: { id: string }) {
                   allowed={can('post', entry)}
                   label="Posting entri"
                   title={`Posting ${entry.id}?`}
-                  description="Entri masuk ke buku besar dan laporan. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik."
+                  description={`Entri masuk ke buku besar dan laporan. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik.${self ? ' Anda memposting draf sendiri (persetujuan sendiri aktif): alasan wajib dan ditandai di jejak audit.' : ''}`}
                   confirmLabel="Posting"
-                  onConfirm={() => fakeSave('/journal', `${entry.id} akan diposting ke buku besar.`)}
+                  needReason={self}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(undefined, `${entry.id} diposting ke buku besar.`); }}
                 />
                 <ConfirmAction
                   variant="outline"
-                  allowed={can('draft')}
+                  allowed={canDiscard(entry.draftedBy)}
                   label="Buang draf"
                   title="Buang draf ini?"
                   description="Draf berstatus dibuang: tidak muncul di daftar dan laporan, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit."
@@ -120,6 +124,7 @@ export function EntryDetail({ id }: { id: string }) {
               {history.map((h) => (
                 <li key={h.seq} className="text-xs text-muted-foreground">
                   Jejak audit #{h.seq}: {h.summary} {h.role && `(${roleLabel(h.role)})`}
+                  {h.selfPosted && h.reason && <span className="block text-foreground">Alasan persetujuan sendiri: {h.reason}</span>}
                 </li>
               ))}
             </ol>
