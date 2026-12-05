@@ -1,0 +1,75 @@
+---
+title: Manage your profile and find help
+description: Update your account details, change your password, look up bookkeeping terms, and recover from an invalid link.
+---
+
+Use **Profil akun** (Account profile) for your name, sign-in email, password, and a list of company memberships. Use **Bantuan** (Help) for definitions and shortcuts. If an app or document link fails, return to the dashboard and find the item from the correct company.
+
+## Before you start [#before-you-start]
+
+Sign in to the account you want to update. Have your current password ready for a password change, and access to your email to verify an address change. Your account name and sign-in email apply across companies. Each company's **Admin** (Administrator) manages the roles for that company's membership.
+
+## Check or update your account [#profile]
+
+1. Select your initials in the header, then **Profil akun** (`/profile`). Under **Data diri** (Personal details), review **Nama lengkap** (Full name) and **Email** (Email address). In the example, the default demo profile is Budi Santoso.
+
+   ![Budi Santoso's profile with two-step authentication, the current session, and recent sign-ins](/guide/g1/g1-profile.webp)
+
+2. Update your details and select **Simpan profil** (Save profile). A change to the sign-in address requires verification. Use the verified address when signing in again. The preview shows a simulated save and has no email verification flow.
+3. In **Keanggotaan** (Memberships), check your company names and roles. The PT demo shows both **Peninjau** (Reviewer) and **Penyusun** (Preparer) on Budi's membership. Ask that company's Admin to change company permissions.
+
+## Change your password [#password]
+
+1. Scroll to **Ganti kata sandi** (Change password). Enter **Kata sandi lama** (Current password) and a **Kata sandi baru** (New password) of at least 12 characters.
+2. Re-enter it exactly in **Ulangi kata sandi baru** (Repeat new password). Select **Ganti kata sandi**. The preview checks whether the current password field is filled, checks the new password's length and confirmation, and simulates a successful change. If you cannot remember the old password, use [password recovery](/docs/user-guide/sign-in#recover-access).
+3. If the confirmation differs, the form displays **Konfirmasi kata sandi tidak sama.** (Password confirmation does not match.) Clear the confirmation, re-enter the new password exactly, and submit again.
+
+   ![Password change form showing the mismatched confirmation error](/guide/g1/g1-profile-password-error.webp)
+
+## Look up a term [#help]
+
+1. Open **Bantuan** from the sidebar or account menu. In **Daftar istilah** (Glossary), use **Cari istilah** (Search terms). Enter `DPP`. Search matches the term or words in its definition and ignores case.
+
+   ![Help search showing the DPP definition](/guide/g1/g1-help-dpp.webp)
+
+2. Read the result and use **Panduan** (Guides) to go to the relevant workflow. To check a figure, open [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation). For the guide's ordinary-sale example, Rp 10.000.000 × 11 ÷ 12 gives Rp 9.166.666⅔, which rounds to DPP of Rp 9.166.667.
+3. If **Istilah tidak ditemukan** (Term not found) appears, clear the box or try a shorter term. Search the [public glossary](/docs/user-guide/glossary) for more entries. For an app issue, **Butuh bantuan?** (Need help?) directs you to the support team.
+
+   ![Help results when the search has no matching term](/guide/g1/g1-help-empty.webp)
+
+## Recover from a broken link [#invalid-link]
+
+1. If you see **Halaman tidak ditemukan** (Page not found), check the address or document number. The same message can appear for an unknown address or a record unavailable in the current company.
+2. Choose **Kembali ke dasbor** (Back to dashboard). Check the active company and find the record from its matching list, such as **Jurnal** (Journal). Ask the company's Admin to check your membership if the company is absent from the picker.
+
+   ![A page-not-found message with the action to return to the dashboard](/guide/g1/g1-not-found.webp)
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Cari istilah** | Searches built-in definitions | Optional | Text. Leaving it blank shows all terms. | `DPP` |
+| **Nama lengkap** | Display name across your companies | Yes when saving your identity | Nonblank text for the account name. The preview simulates a save. | Siti Rahmawati |
+| **Email** | Address used to sign in | Yes when saving your identity | Valid email format. A new address requires verification. | `siti@example.com` |
+| **Kata sandi lama** | Current password to authorize a change | Yes when changing the password | Existing password, masked. The preview checks for a nonempty value. | `••••••••••••` |
+| **Kata sandi baru** | Replacement password | Yes when changing the password | At least 12 characters, masked. | `••••••••••••••••` |
+| **Ulangi kata sandi baru** | Confirmation of the replacement | Yes when changing the password | Must match **Kata sandi baru** exactly. Masked. | `••••••••••••••••` |
+| **Keanggotaan** | Companies and account roles | Read-only | Check the company and role badges. | PT Nusantara Solusi Persada, **Penyusun** |
+| **Halaman tidak ditemukan** | Invalid or unavailable address or record | No fields | Return to the dashboard and navigate from the selected company's lists. | A mistyped journal link |
+
+## What happens in the books [#in-the-books]
+
+Changing account details, searching for DPP, and following links make no debit or credit entries. The DPP lookup is an explanation of a value used in VAT calculation. To see the actual journal for an ordinary sale, follow [Draft a sales invoice](/docs/user-guide/create-sales-invoice).
+
+## States and common errors [#states]
+
+- A matching search displays the term and its definition. **Istilah tidak ditemukan** means there is no match in the built-in list. Clear the filter or try an alternate word.
+- **Isi kata sandi lama.** (Enter your current password.) Fill in the current password field. **Kata sandi baru minimal 12 karakter.** (The new password needs at least 12 characters.) Use a longer password. A mismatch requires entering the same new password in both fields.
+- An email change awaits verification before the new address can be used. Check the correct inbox. **Keanggotaan** shows the roles currently associated with your account in each company.
+- For a missing page or record, return to the dashboard and confirm company and permissions. For a tax decision, contact your tax consultant with the supporting documents.
+
+## Related pages [#related]
+
+- [Sign in or recover access](/docs/user-guide/sign-in)
+- [Manage company access](/docs/user-guide/users-and-roles)
+- [DPP in the glossary](/docs/user-guide/glossary#d) and [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation)

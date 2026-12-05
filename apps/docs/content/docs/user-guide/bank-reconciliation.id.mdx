@@ -1,0 +1,93 @@
+---
+title: Mencocokkan rekening koran
+description: Bandingkan rekening koran dengan kas yang sudah diposting, tinjau baris CSV atau manual, dan jelaskan selisih waktu pencatatan.
+---
+
+Gunakan **Bank** → **Rekonsiliasi** untuk menjelaskan selisih saldo akhir rekening koran dan saldo yang sudah diposting pada akun kas yang sama. Lakukan sebelum menutup periode. Kertas kerja menyimpan hasil pencocokan dan selisih waktu pencatatan. Posting transaksi tetap dilakukan melalui alur jurnal masing-masing.
+
+## Sebelum mulai [#before-you-start]
+
+Pilih perusahaan, rekening bank, dan tanggal batas yang tepat. Siapkan rekening koran asli dan periksa buku besar yang sudah diposting sampai tanggal yang sama. Demo memakai PT Nusantara Solusi Persada, BCA Giro, dan 31 Desember 2026. **Penyusun** memasukkan, mengunggah, dan meninjau baris rekening koran. **Auditor** dapat membaca kertas kerja. **Peninjau** memposting entri pembukuan yang disusun terpisah sesuai aturan jurnal.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Bank** di `/bank`, pada tab **Rekonsiliasi**. Bandingkan **Saldo menurut rekening koran** dengan **Saldo Kas di buku besar**. Buka nomor tertaut pada kolom **Dicocokkan** untuk memeriksa baris kas yang diposting. Status **Belum di bank** berarti transaksi sudah dibukukan tetapi belum muncul di rekening koran sampai tanggal batas.
+
+   ![Rekonsiliasi dengan saldo rekening koran Rp 12.584.000, instruksi pembayaran yang belum tercatat di rekening koran Rp 396.000, dan saldo buku besar Rp 12.188.000](/guide/g2/g2-bank-workbook.webp)
+2. Untuk memasukkan satu baris transaksi bank secara manual, pilih **Catat manual** di `/bank/record`. Pada contoh biaya bank yang terpisah, isi 31 Desember 2026, **Uang keluar**, `BIAYA ADM`, dan Rp 50.000. Pilih **Tambah ke kertas kerja**. Cek apakah baris rekening koran itu sudah ada sebelum menambahkannya.
+
+   ![Formulir baris rekening koran manual dengan biaya bank keluar Rp 50.000](/guide/g2/g2-bank-manual.webp)
+3. Untuk memasukkan file, buka **Unggah CSV** di `/bank/upload`. Ekspor mutasi dari bank dalam format CSV dan susun kolom sesuai petunjuk di bawah **Pilih file CSV mutasi rekening**. Gunakan **Gunakan contoh mutasi-bca-desember-2026.csv** sebagai acuan format. Prototipe membuka contoh di layar. Gunakan tajuk kolom dan baris contoh pada tabel di bawah untuk menyiapkan file Anda.
+
+   ![Pemilih CSV dengan petunjuk kolom, batas ukuran, dan tombol contoh](/guide/g2/g2-bank-csv-source.webp)
+4. Di **2. Tinjau baris**, buka jurnal yang diusulkan. Cocokkan perusahaan, rekening bank, nominal beserta arahnya, dan tanggal. Terima pencocokan setelah kedua sisi dapat ditelusuri ke transaksi yang sama. Perbaiki baris sumber yang tidak valid dan pilih **Ganti file** untuk meninjau ulang. **Simpan ke kertas kerja** menerima baris yang terbaca dan melewati baris yang tidak valid. Saat kembali membawa hasil perbaikan, periksa baris yang sudah disimpan agar tidak ganda. Prototipe menampilkan baris contoh yang sama untuk setiap file dan menyimulasikan penyimpanan dengan pesan singkat.
+
+   ![Pratinjau CSV dengan baris cocok, biaya bank yang masih draf, dan baris bertanggal keliru](/guide/g2/g2-bank-csv.webp)
+5. Tinjau sisa selisih. Jika pembayaran yang sudah diposting baru muncul di bank setelah tanggal batas, pertahankan sebagai selisih waktu hingga rekening koran berikutnya. Jika bank mencatat biaya atau bunga yang belum masuk buku, cari draf sebelum menyusun jurnal baru. Serahkan draf itu untuk diperiksa dan diposting. Setelah posting, periksa buku besar dan cocokkan kembali.
+
+## Isian formulir [#form-fields]
+
+| Isian | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Pilih file CSV mutasi rekening** | File yang berisi baris rekening koran | Ya saat unggah | CSV. Layar menampilkan batas 5 MB. Pratinjau tidak memeriksa ukuran atau membaca isi file yang dipilih. | `mutasi-bca-desember-2026.csv` |
+| Kolom CSV `tanggal,uraian,jumlah` | Tanggal, keterangan bank, dan nominal bertanda | Ya pada setiap baris yang diterima | Tanggal valid DD/MM/YYYY, teks dari bank, Rupiah utuh bertanda tanpa pemisah ribuan. Gunakan tanda minus untuk uang keluar. | `31/12/2026,BIAYA ADM,-50000` |
+| **Tanggal** | Tanggal baris rekening koran | Ya untuk isian manual | Tanggal kalender yang valid sesuai rekening koran. | 31 Desember 2026 |
+| **Arah** | Menentukan uang masuk atau keluar | Ya untuk isian manual | Pilih **Uang masuk** atau **Uang keluar**. | **Uang keluar** |
+| **Uraian bank** | Keterangan yang ditampilkan bank | Isi jika tersedia | Teks singkat dari rekening koran. | `BIAYA ADM` |
+| **Jumlah (Rp)** | Besar mutasi kas | Ya untuk isian manual | Rupiah utuh positif. Tanda ditentukan oleh **Arah**. | Rp 50.000 |
+| Pilihan pencocokan | Menautkan baris rekening koran ke baris kas yang sesuai | Untuk kecocokan yang sudah diperiksa | Perusahaan dan akun bank sama, tanggal masuk akal, serta nominal dan arah sama. Prototipe menampilkan usulan dan tautan yang sudah dicocokkan. Penyunting pencocokan belum tersedia. | Cocokkan pembayaran Rp 396.000 dengan JE-2026-1206 setelah tampil di rekening koran. |
+
+Gunakan kedua baris ini sebagai acuan susunan CSV.
+
+```csv
+tanggal,uraian,jumlah
+31/12/2026,BIAYA ADM,-50000
+```
+
+## Dampak pada pembukuan [#books]
+
+Buku besar mencatat instruksi pembayaran Rp 396.000. Periksa BPN/NTPN dan alokasi setoran sebelum menandai Desember lunas. Cocokkan mutasi bank dengan jurnal yang ada. Jika pembayaran gagal, balik jurnal pembayarannya dan pertahankan utang PPN. Pada demo, instruksi belum tercatat di rekening koran. **Saldo menurut rekening koran** Rp 12.584.000 − Rp 396.000 = **Saldo bank disesuaikan** Rp 12.188.000. Hasilnya sama dengan saldo buku besar Rp 12.188.000. Selisihnya Rp 0.
+
+Pada contoh biaya yang terpisah, **Hanya draf** menandai JE-2026-1208-DRF senilai Rp 50.000 yang sudah tersedia. Tinjau draf itu sebelum posting. Jika biaya terkonfirmasi belum memiliki draf atau entri yang diposting, buat jurnal umum. Baris dan pencocokan pada kertas kerja berdampak Rp 0 pada buku besar.
+
+| Jika biaya yang terkonfirmasi belum diposting | Debit | Kredit |
+| --- | ---: | ---: |
+| 5-1030 **Beban administrasi bank** | Rp 50.000 | Rp 0 |
+| 1-1010 **Kas** | Rp 0 | Rp 50.000 |
+| Jumlah | Rp 50.000 | Rp 50.000 |
+
+Biaya yang diposting mengurangi kas dan laba sebesar Rp 50.000. Gunakan rekening koran asli dan tanggal batas yang sesuai untuk memperbarui rekonsiliasi. Contoh CSV menampilkan biaya tersebut secara terpisah dari contoh kertas kerja bawaan.
+
+## Status [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Pencocokan rekening koran dan pencatatan jurnal terpisah
+  S["Baris rekening koran"] --> W["Tinjau di kertas kerja rekonsiliasi"]
+  L["Baris kas yang diposting"] --> W
+  W --> M["Cocokkan transaksi yang sudah diperiksa"]
+  W --> T["Bawa transaksi yang belum muncul ke rekening koran berikutnya"]
+  W --> G["Tinjau atau susun jurnal terpisah untuk transaksi yang belum dibukukan"]
+  G --> P["Peninjau memposting jurnal"]
+  P --> L
+```
+
+- **Cocok** pada kolom **Usulan** menunjukkan calon jurnal di pratinjau unggah. Periksa sebelum menerima. Nomor di kolom **Dicocokkan** pada kertas kerja membuka jurnal yang sudah diposting untuk baris yang cocok.
+- **Hanya draf** menunjukkan calon jurnal yang belum memiliki baris kas yang diposting.
+- **Belum di bank** berarti perusahaan sudah mempostingnya, tetapi bank belum mencantumkannya sampai tanggal batas.
+- **Tidak terbaca** menandai baris yang tidak valid. Baris tersebut dilewati jika baris lainnya disimpan.
+
+## Kendala umum [#errors]
+
+- **Tanggal tidak valid (32/12/2026). Perbaiki di file lalu unggah ulang.** Gunakan tanggal dari rekening koran asli dan simpan ulang file dalam susunan yang ditampilkan. Pratinjau juga menunjukkan jumlah baris yang tidak terbaca. Contoh bawaan demo selalu memperlihatkan baris yang bermasalah.
+- **Auditor hanya dapat membaca.** Minta **Penyusun** dengan akses pada perusahaan yang sama menambah atau mengunggah baris.
+
+  ![Formulir kertas kerja bank manual dengan tombol tambah nonaktif untuk Auditor](/guide/g2/g2-bank-auditor.webp)
+- Saldo bank dan buku besar masih berbeda. Periksa akun dan tanggal batas, cari transaksi yang hanya muncul pada salah satu sisi, lalu periksa baris ganda dan draf. Gunakan baris kas yang sudah diposting untuk pencocokan.
+- Contoh muncul setelah memilih file Anda. Prototipe menampilkan pratinjau bawaan. Pastikan baris yang benar-benar diimpor sebelum mengandalkan kertas kerja.
+
+## Halaman terkait [#related]
+
+- [Buku Besar di glosarium](/docs/id/user-guide/glossary#b) dan [Kas di glosarium](/docs/id/user-guide/glossary#k).
+- [Cara angka dihitung · Penyelesaian PPN per masa](/docs/id/user-guide/how-the-numbers-work#vat-settlement) dan [Mengunci dan membuka kembali periode](/docs/id/user-guide/how-the-numbers-work#period-close-and-reopen).
+- [Menelusuri kas yang diposting](/docs/id/user-guide/ledger-and-trial-balance), [Menyusun jurnal yang belum ada](/docs/id/user-guide/journals), dan [Mengunci atau membuka periode](/docs/id/user-guide/period-close-and-audit).

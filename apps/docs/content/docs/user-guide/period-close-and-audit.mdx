@@ -1,0 +1,136 @@
+---
+title: Lock or reopen a period and read audit history
+description: Check a month before locking, reopen it with a recorded reason, and trace who did what.
+---
+
+Use **Tutup Buku** (Close Books) after reviewing a month's transactions and reports, or when an authorized correction needs a closed month reopened. A lock applies to one company and month. Use **Jejak Audit** (Audit Trail) at `/audit` to trace actions, dates, actors and reasons.
+
+## Before you start [#before-you-start]
+
+Confirm the active company and month. Have the trial balance, financial statements and notes, ledger and open-document totals, bank reconciliation, and applicable tax evidence ready. **Penutup Buku** (Closer) can lock or reopen. **Penyusun** (Preparer) can draft, and **Peninjau** (Reviewer) posts eligible journals in an open period, subject to creator and poster separation. **Auditor** reads. In the example, Rina Wijaya is the Closer for PT Nusantara Solusi Persada.
+
+Keep the books and their supporting documents, including invoices, faktur, withholding slips, deposit receipts and filed returns, for 10 years in Indonesia (UU KUP Article 28). Locking a month does not end this duty.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm where electronic books and supporting documents must be hosted, and whether copies kept outside Indonesia satisfy the 10-year duty. Aequitas accounting and tax research, finding G, leaves the hosting location open.
+</Callout>
+
+Before locking a month, check **Perlu rekonsiliasi** for official rule changes affecting posted records. The Closer compares the original and official calculations, records the evidence and links any correction through the period controls. Use [Selesaikan rekonsiliasi](/docs/user-guide/tax-rule-changes#reconciliation) to record the outcome.
+
+## Review and lock [#steps]
+
+1. Open **Tutup Buku** and review **Daftar periksa Desember 2026** (December 2026 checklist). The link on each row opens its evidence screen. Complete the relevant checks before confirming the lock.
+
+   | Checklist item | What to check |
+   | --- | --- |
+   | **Tinjau draf yang tersisa** (Review remaining drafts) | Inspect the three demo drafts. Post eligible December transactions through a reviewer or document why a draft stays open. Use the correct transaction date. |
+   | **Cocokkan rekening bank** (Reconcile bank) | Check statement balance Rp 12.584.000 less Rp 396.000 in transit = posted cash Rp 12.188.000. The reconciled difference is Rp 0. |
+   | **Setor PPN masa Desember** (Settle December VAT) | For a PKP, check that JE-2026-1206 (Rp 1.320.000 − Rp 924.000 = Rp 396.000) matches the December return and the deposit evidence. |
+   | **Selesaikan pengecualian pajak** (Resolve tax exceptions) | FK-2026-0002 has no faktur yet. Post its December supply. Keep the Rp 660.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. |
+   | **Periksa neraca saldo** (Check the trial balance) | Verify debit and credit totals of Rp 38.908.000 each in the demo, then review the accounts, open documents and statements for completeness. |
+
+   These are draft-cutoff figures. If FK-2026-0002 is an additional unpaid Rp 6.000.000 service with Rp 660.000 VAT and no additional expense, posting it increases receivables by Rp 6.660.000, revenue and profit by Rp 6.000.000, and output VAT by Rp 660.000. Rerun the statements before locking December.
+
+   <Callout title="Confirm with your tax consultant" type="warn">Before locking a month with tax exceptions, confirm which period pays any late-dated or missing-faktur VAT and which correction or supplementary payment is needed.</Callout>
+
+   ![Open December checklist and enabled lock action for the Closer](/guide/g4/g4-close-open.webp)
+
+2. In **Status periode** (Period status), verify **Terbuka** (Open) for December. Choose **Kunci Desember 2026** (Lock December 2026). In **Kunci periode Desember 2026?** (Lock the December 2026 period?), check the target and select **Kunci periode** (Lock period). Choose **Batal** (Cancel) if you still need to review. The preview can simulate locking even while warnings remain.
+
+   ![Confirmation dialog explaining that new December postings are blocked and drafts are allowed](/guide/g4/g4-close-confirm.webp)
+
+3. Verify that December shows **Terkunci** (Locked). You can still prepare a draft or record tax evidence. **Posting entri** (Post entry) rejects a new December journal while the lock is active, including any reversal or tax adjustment dated in December. Check any other month separately under **Periode lain** (Other periods). Each month has its own status.
+
+   ![Locked December and reason field for reopening](/guide/g4/g4-close-locked.webp)
+
+   ![Reviewer trying to post a December draft with the locked-period guard visible](/guide/g4/g4-close-post-blocked.webp)
+
+## Reopen and verify the audit trail [#reopen]
+
+1. As **Penutup Buku**, open the locked period, enter **Alasan membuka kembali** (Reopening reason) and select **Buka kembali Desember 2026** (Reopen December 2026). Check **Terbuka**. In a working system, verify the event in **Jejak Audit**.
+2. Have the **Peninjau** post the properly dated, reviewed draft or correction. Review the resulting ledger, bank balance, open documents, financial statements and any affected tax calculation. Once the checks are complete, lock that month again.
+3. In **Jejak Audit**, select **Semua** (All) or **Kunci dan buka** (Lock and reopen). Check **Waktu** (Time), **Pelaku** (Actor), role, **Tindakan** (Action), linked source, **Ringkasan** (Summary), and recorded reason. For example, the full demo list shows Rina's settlement posting against JE-2026-1206 and why it was posted. A real lock or reopening adds its own event. The prototype only changes the session's displayed lock status and the audit fixture has no lock or reopen rows.
+
+   ![Audit list with actor, role, action, linked journal and posting reason](/guide/g4/g4-audit-list.webp)
+
+   ![Lock and reopen filter with the prototype audit fixture's empty result](/guide/g4/g4-audit-empty.webp)
+
+## Filter the company audit trail [#audit-filters]
+
+In **Jejak Audit**, use **Saring tindakan** (Filter actions) for access, membership, subscription, history or export events, alongside posting, drafts, settings and period events. Read the summary in the Jejak Audit table.
+
+| Event category | What to check |
+| --- | --- |
+| Access | Support requests, decisions, session starts and ends, view receipts, and user session revocations. Each support view is recorded before data appears. Read the receipt summary in the audit table. |
+| Membership | Account provisioning, activation, role changes, deactivation, reactivation and ownership transfer. |
+| Subscription | Old and new states, actor, reason, effective date and recorded time. |
+| History | New versions, archives, reversals and restores. Open the record detail to compare changed fields. |
+| Export | Generation and downloads of full exports. |
+
+![Audit filters for access, membership, subscription, history, and export](/guide/saas/audit-action-filters.webp)
+
+Platform actions affecting your company, such as provisioning, subscription transitions and support access, also appear in your company's audit trail. Private billing evidence and activity that does not affect the company stay restricted to the operator.
+
+## Form fields [#form-fields]
+
+| Label or record | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| Month in **Status periode** | Exact accounting month to lock or reopen | Yes | Check YYYY-MM and active company before confirming. The preview fixes December and shows other months for reference. | 2026-12 for PT Nusantara Solusi Persada |
+| **Alasan membuka kembali** | Audit reason for unlocking | Yes for reopening | Nonblank, specific text. Spaces alone do not count. Include a support reference when available. | Record the December bank fee that was missing |
+| **Saring tindakan** | Filters the audit list | Optional | Select **Semua**, **Posting**, **Draf dibuat** (Draft created), **Pengaturan** (Settings), **Kunci dan buka**, or the access, membership, subscription, history and export categories. | **Kunci dan buka** |
+
+The event sequence, recorded time, actor, role, action, source, summary and reason in the audit table are read-only.
+
+## What happens in the books [#books]
+
+Locking, reopening and reading audit history each have Rp 0 journal effect. A December bank fee of Rp 150.000 is a separate worked example. While December is locked, its draft leaves posted cash at Rp 12.188.000 and profit at Rp 4.600.000. After reopening, authorized posting records the fee.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| **Beban administrasi bank** (Bank administration expense) | Rp 150.000 | Rp 0 |
+| **Kas** (Cash) | Rp 0 | Rp 150.000 |
+| Total | Rp 150.000 | Rp 150.000 |
+
+Cash becomes Rp 12.188.000 − Rp 150.000 = Rp 12.038.000. Profit becomes Rp 4.600.000 − Rp 150.000 = Rp 4.450.000. The blocked journal shown in the screenshot is the separate Rp 50.000 fixture. Monthly locking creates no automatic closing journal. Reports derive account balances and fiscal-year earnings from posted lines.
+
+## Statuses and audit history [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Review, lock, reopen, post and lock again
+  O["Open month"] --> R["Review checklist and evidence"]
+  R --> L["Closer locks month"]
+  L --> D["Locked, drafts and tax evidence can still be recorded"]
+  D --> U["Closer reopens with recorded reason"]
+  U --> P["Open, reviewer can post eligible entries"]
+  P --> R
+  L --> A["Append lock or reopening event in audit trail"]
+  U --> A
+```
+
+- **Terbuka** allows eligible authorized posting. **Terkunci** rejects new posts into that month. **Belum dimulai** (Not started) and **Sebelum pembukuan dimulai** (Before bookkeeping began) in **Periode lain** describe months outside the active demo period.
+- Audit actions include **Posting**, **Pembalikan** (Reversal), **Draf dibuat**, **Pengaturan**, **Kunci periode** and **Buka periode** (Reopen period). **Disetujui sendiri** (Self-approved) flags a post under an authorized exception. An exact posting retry returns the original result without adding another post or audit event. Audit entries are append-only.
+
+## Common errors and recovery [#common-errors]
+
+- **Hanya Penutup Buku yang dapat melakukan ini.** (Only the Closer can do this.) Check your membership and ask the authorized Closer to act.
+- **Tulis alasan sebelum membuka periode.** (Enter a reason before reopening.) Give a specific reason that explains the accounting correction. Then check it in the audit history.
+- **Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.** (December 2026 is locked. Posting is blocked until reopened.) Keep the draft and ask the Closer to determine the correct authorized period. When the preview also guards starting a reversal, the approved restriction applies to posting that reversal.
+- **Belum ada periode yang dikunci atau dibuka.** (No periods have been locked or reopened.) Check the company and filter. The prototype shows this empty result even after a session lock because it does not add persistent audit events.
+
+![Lock action denied for the Reviewer, with the required role displayed](/guide/g4/g4-close-denied.webp)
+
+![Reopening validation error with an empty reason field](/guide/g4/g4-close-error.webp)
+
+Closing and audit history start in Phase 1. The tax checklist items link to **Fase 2** (Phase 2) screens.
+
+## Related pages [#related]
+
+- [Glossary for Audit Trail and journals](/docs/user-guide/glossary#j)
+- [Period close and reopen](/docs/user-guide/how-the-numbers-work#period-close-and-reopen)
+- [Draft, post, discard and reverse a journal](/docs/user-guide/journals)
+- [Match the bank statement](/docs/user-guide/bank-reconciliation)
+- [Read EMKM statements and open documents](/docs/user-guide/financial-reports)
+- [Check monthly VAT](/docs/user-guide/vat-month-end)
+- [Support access and view receipts](/docs/user-guide/support-access#revoke-and-review)
+- [Record history and full exports](/docs/user-guide/record-history-and-exports)

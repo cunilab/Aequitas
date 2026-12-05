@@ -1,0 +1,80 @@
+---
+title: Record payroll from e-Bupot
+description: Use documented gross pay and withholding to draft the payroll journal and trace the liability through deposit.
+---
+
+Use **Gaji (PPh 21)** (Payroll with employee income tax) to record a payroll payment and its actual withholding. Aequitas reads the amount you enter from payroll and Coretax evidence. Calculate the withholding outside Aequitas and use the authorized signer for Coretax evidence.
+
+## Before you start [#before-you-start]
+
+Check the company and keep the approved payroll summary, bank payment confirmation and relevant e-Bupot reference at hand. In this demo, PT Nusantara Solusi Persada paid December wages on 25 December 2026. The **Penyusun** (Preparer) drafts the entry. A different **Peninjau** (Reviewer) checks and posts it in an open period, subject to the approved audited solo workflow. Check that the bank and payroll accounts are active.
+
+## Steps [#steps]
+
+1. Open **Jurnal** (Journal) → **Buat jurnal** (Create journal) at `/journal/new` and choose **Gaji (PPh 21)**. Enter the payment date shown in the payroll evidence.
+2. Copy the **Nomor e-Bupot 21** (PPh 21 electronic withholding slip number) from Coretax. Enter gross wages of Rp 5.000.000 and documented withholding of Rp 200.000 for the demo. Compare the resulting Rp 4.800.000 net pay with the bank payment.
+
+   ![Payroll form with e-Bupot 2612A0000031 and a balanced Rp 5.000.000 journal preview](/guide/g2/g2-payroll-form.webp)
+3. Check **Jurnal yang akan dibuat** (Journal to be created) against the three lines below. Select **Simpan draf** (Save draft). Before posting, the reviewer compares the evidence, dates and accounts. For the fixed posted demo journal, open JE-2026-1205 and follow **Dokumen pajak** (Tax document) to BP-2026-0002.
+4. Track the withholding obligation, Coretax slip, deposit and filing separately. The demo's payroll was posted on 25 December 2026 and the linked slip records DJP approval on 26 December 2026. In a workflow with delayed evidence, recognize the economic event at the applicable trigger and keep the actual slip evidence linked when available. The prototype requires a slip number to submit this payroll form and offers no pending-evidence control here. If evidence is delayed, bring the case to the reviewer. Keep the actual date and documented figures. Issue and track the slip through the [withholding and filing workflow](/docs/user-guide/withholding-and-filing).
+
+## Form fields [#form-fields]
+
+| Field | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Tanggal pembayaran gaji** (Payroll payment date) | Date payroll was paid | Yes for this payment workflow | Valid calendar date supported by payroll evidence. The accounting date must fall in an open month at posting. | 25 December 2026 |
+| **Nomor e-Bupot 21** | Reference to the actual withholding slip | Required by the prototype | Copy the real reference. The prototype checks at least 8 letters, digits or underscores. The format check does not verify Coretax acceptance. | `2612A0000031` |
+| **Gaji bruto (Rp)** (Gross wages) | Wage expense before employee tax | Yes | Positive whole Rupiah. The prototype has no separate zero-gross validation. | Rp 5.000.000 |
+| **PPh 21 sesuai e-Bupot (Rp)** (PPh 21 per e-Bupot) | Amount actually withheld | Where applicable | Whole Rupiah from zero through gross. Use zero only when the approved payroll evidence shows no withholding is due. | Rp 200.000 |
+| **Jurnal yang akan dibuat** | Shows accounts, debit, credit and computed net pay | Read-only | Compare with approved payroll figures and bank evidence. | Rp 4.800.000 net pay |
+
+## What happens in the books [#books]
+
+The draft has a Rp 0 ledger effect. For JE-2026-1205, Rp 5.000.000 − Rp 200.000 = Rp 4.800.000. Posting records the wage expense, cash paid to staff, and withholding still owed.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| 5-1020 **Beban gaji** (Wage expense) | Rp 5.000.000 | Rp 0 |
+| 2-1030 **Utang PPh 21** (PPh 21 payable) | Rp 0 | Rp 200.000 |
+| 1-1010 **Kas** (Cash), shown as **Kas (gaji bersih)** (Cash, net wages) in the preview | Rp 0 | Rp 4.800.000 |
+| Total | Rp 5.000.000 | Rp 5.000.000 |
+
+When the company deposits the full withholding, the separate deposit journal debits **Utang PPh 21** Rp 200.000 and credits **Kas** Rp 200.000. The liability becomes Rp 200.000 − Rp 200.000 = Rp 0 for this payroll, while the wage expense remains Rp 5.000.000.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Payroll evidence, posting and settlement
+  E["Payroll and Coretax evidence"] --> D["Payroll draft"]
+  D --> P["Reviewer posts"]
+  P --> L["PPh 21 payable"]
+  L --> S["Separate deposit and filing evidence"]
+```
+
+- **Draf** (Draft) waits for review and posting. It adds no wages, cash movement or withholding to the books.
+- **Diposting** (Posted) records this payment and the liability. The journal's status and the slip, deposit and filing records are independent. Check the linked evidence for each step.
+
+## Common errors [#errors]
+
+- **Isi nomor e-Bupot 21 dari Coretax.** Copy the full reference from Coretax. The placeholder is an example. If evidence is pending, follow the review procedure above.
+
+  ![Payroll validation with a too-short e-Bupot value and the source instruction](/guide/g2/g2-payroll-evidence.webp)
+- **PPh 21 tidak boleh melebihi gaji bruto.** The example enters Rp 5.100.000 against Rp 5.000.000 gross, exceeding it by Rp 100.000. Verify that you copied the withholding and gross figures for the same payroll. Once confirmed, restore Rp 200.000. Ignore the erroneous net-pay preview until inputs pass validation.
+
+  ![Payroll validation when Rp 5.100.000 withholding exceeds Rp 5.000.000 gross](/guide/g2/g2-payroll-overgross.webp)
+- When posting is blocked, check the reviewer, draft creator and accounting month. Keep the draft available for the authorized reviewer.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm how to determine the withholding and its timing for your payroll if the evidence is delayed, the period is being corrected, or the calculation differs from the payroll summary.
+</Callout>
+
+## Phase availability [#phase]
+
+**Fase 2** (Phase 2) marks the payroll workflow. It accepts the PPh 21 amount from evidence. The calculation of PPh 21 and the TER tables are outside the app workflow.
+
+## Related pages [#related]
+
+- [Bukti potong and e-Bupot in the glossary](/docs/user-guide/glossary#b).
+- [How the numbers work · Withholding on payments](/docs/user-guide/how-the-numbers-work#withholding-on-payments) and [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle).
+- [Draft and post a journal](/docs/user-guide/journals) and [Track slips, deposits, and filing deadlines](/docs/user-guide/withholding-and-filing).

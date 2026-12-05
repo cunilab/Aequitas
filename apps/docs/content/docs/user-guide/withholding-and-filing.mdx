@@ -1,0 +1,124 @@
+---
+title: Track slips, deposits, filing, and final-tax eligibility
+description: Reconcile withholding obligations, record validated payment evidence, and check dated tax settings.
+---
+
+Use **Pajak** (Tax) → **Bukti potong** (Withholding slips) and **Setor & lapor** (Deposit and file) to match withheld tax to the underlying transaction, payment to the state and filed return. Use **Pengaturan** (Settings) → **Pajak & PKP** (Tax and PKP) to check which registration and rule applied at the time. **PPh final 0,5%** (0.5% final income tax) shows whether there is dated eligibility evidence.
+
+## Before you start [#before-you-start]
+
+Select the company and tax month. Gather the invoice or payroll evidence, the actual withholding amount and trigger date, the applicable tax rule, slip records, validated deposit receipt and filing receipt. A **Penyusun** (Preparer) records slip evidence and a **Peninjau** (Reviewer) reviews and posts the underlying journal. The authorized signer issues the slip in Coretax. Determine the withholding trigger under the loaded rule, such as payment, availability for payment, or the due date. In this preview, **Penutup Buku** (Closer) records deposit evidence. Only **Admin** (Administrator) can record PKP changes. **Auditor** can read.
+
+## Check the slip, deposit and filing [#steps]
+
+1. Open **Bukti potong** and select **Kita memotong** (We withheld). Check BP-2026-0001, December PPh 23 of Rp 48.000 for PT Arunika Konsultan. The slip awaits signature or acceptance in Coretax. Check BP-2026-0002 for December payroll PPh 21 of Rp 200.000 from payroll evidence. Compare the signer, payer and recipient identity, tax period, gross base, tax and Coretax number before recording each event.
+
+   ![Issued December slips for PPh 23 of Rp 48.000 and PPh 21 of Rp 200.000](/guide/g4/g4-slips-issued.webp)
+
+2. Select **Dipotong pihak lain** (Withheld by another party). BPM-2026-0001 has Rp 240.000 withheld by PT Cahaya Abadi Teknik and Coretax number 2612B0000874. Its customer receipt is still a draft in the demo. If the customer has paid but the slip is late, record the real payment after review and treat the slip as pending evidence. Reconcile the withholding credit when evidence arrives.
+
+   ![Received PPh 23 slip for Rp 240.000 with Coretax number and independent review status](/guide/g4/g4-slips-received.webp)
+
+3. Open **Setor & lapor**. Verify the tax type, month, **Jumlah (Rp)** (Amount), **Setor** (Deposit) and **Lapor** (File). For ordinary monthly PPh 21, PPh 23 and PPh 4(2), the usual deadlines are the 15th of the next month for payment and the 20th for filing. Thus the December 2026 PPh 23 example of Rp 48.000 shows 15 January and 20 January 2027. A deadline falling on an applicable holiday rolls to the next working day. PPh 21/26 and Unifikasi use separate returns. Confirm which return covers your tax type.
+
+   ![Deposit and filing table for December VAT, PPh 21 and PPh 23](/guide/g4/g4-deposit-list.webp)
+
+4. After paying through the authorized channel, open **Catat setoran** (Record deposit) on the PPh 23 row. Copy the NTPN and payment date from the official receipt. Record the evidence and post the separate cash journal once. After filing in Coretax, retain the tax type, actual reported month, receipt number and filing date. Record the filing event where available. The preview's deposit dialog simulates saving and the list has no distinct filing-evidence form.
+
+   ![PPh 23 deposit dialog with sample NTPN and payment date](/guide/g4/g4-deposit-dialog.webp)
+
+## Check dated registration and rules [#settings]
+
+1. In **Pengaturan** → **Pajak & PKP**, read **Riwayat status PKP** (PKP status history). The demo company's **PKP** starts on 1 December 2026 under SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. In **Aturan yang berlaku** (Applicable rules), check the version, **Mulai berlaku**, source, worked example and phase or capability. A phase label can mark an evidenced workflow even where rate automation is unavailable. **Izin pembukuan** (Bookkeeping authorization) shows any official authorization decision and reference. The first release posts in IDR even when a permission record exists.
+
+   ![PKP status history, the two PKP dates and the start of the applicable rules](/guide/config/settings-tax-pkp.webp)
+
+2. As **Admin**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter, the first collection masa if applicable, and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Retain the history and document the review of earlier supplies when registration was late or official.
+
+   ![PKP status change dialog with status, effective month and letter reference](/guide/g4/g4-pkp-dialog.webp)
+
+   <Callout title="Confirm with your tax consultant" type="warn">
+   Confirm the first collection masa, whether earlier supplies need a return or correction, and the applicable treatment of pre-registration VAT. [PMK 164/2023, Articles 17–21](https://www.peraturan.go.id/files/permenkeu-no-164-tahun-2023.pdf).
+   </Callout>
+
+3. Open **PPh final 0,5%**. The demo shows **Belum ada catatan kelayakan** (No eligibility records yet) for PT Nusantara Solusi Persada, and **Tambah catatan** (Add record) is disabled. Under PP 20/2026, effective 22 April 2026, the new eligibility categories include qualified individuals, one-person companies and cooperatives. A qualifying ordinary PT, CV or firma already in its old regime can retain the remaining eligibility period under Article II(1)(e). For example, a previously eligible CV with time remaining may still qualify within that dated period, while a newly formed CV cannot assume it gets the same transitional treatment. Check the applicable category, evidence, and the annual Rp 4.800.000.000 turnover limit, including relevant aggregation rules and exclusions.
+
+   ![Phase 3 final-tax page with an empty dated eligibility table](/guide/g4/g4-final-empty.webp)
+
+Open **Lihat dasar perhitungan** on the withholding or filing result. Check the version and source for the withholding event, filing period or deadline. Where Aequitas records an evidenced amount, compare it with the slip or receipt. Read [tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule) for the rule history and notices.
+
+![Filing calculation basis for the December deadline, including the superseded company rule](/guide/config/pay-and-file-basis.webp)
+
+## Form fields [#form-fields]
+
+| Label or required record | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Saring bukti potong** (Filter withholding slips) | Slip direction | Optional | Choose **Semua** (All), **Kita memotong** or **Dipotong pihak lain**. | **Kita memotong** |
+| **NTPN (16 karakter)** (16-character NTPN) | State receipt validation number | Yes for a deposit record | Exactly 16 uppercase letters or digits. The preview uppercases the input. Copy the validated number without spaces. | A1B2C3D4E5F6G7H8, fictional |
+| **Tanggal setor** (Deposit date) | Date on validated payment evidence | Yes for a deposit record | Valid calendar date from the receipt. Check any prefilled value and the related tax period. | 14 January 2027, illustrative |
+| **Status baru** (New status) | Company's documented PKP state | Yes | **PKP** or **Bukan PKP (pencabutan)** (Non-PKP after revocation), according to the letter. | **PKP** |
+| Effective date (preview label **Berlaku sejak masa**) | First day the new status applies | Yes | Copy the exact date on the letter. The preview accepts only YYYY-MM. | 1 December 2026 (preview: 2026-12) |
+| First collection masa | First period VAT collection is required | If PKP | Record separately based on the applicable rule and notification. The preview lacks this field. | 2026-12 if confirmed for the demo |
+| **Nomor surat (SPPKP atau pencabutan)** (Certificate or revocation reference) | Official basis for the change | Yes | Copy nonblank reference text. The preview requires at least five characters after trimming. | S-1207/PKP/WPJ.04/KP.0303/2026 |
+| Actual reported period and receipt | Filing evidence | Yes for filing | Tax type, YYYY-MM, official receipt reference and calendar filing date. Preserve the receipt. The preview lacks these filing inputs. | PPh 23, 2026-12, receipt and date from Coretax |
+
+The rule code, label, source link, effective date and availability are read-only. Keep any bookkeeping permission decision, date and official reference. The final-tax columns **Mulai** (Start), **Berakhir** (End), **Rezim** (Regime), **Peredaran bruto** (Gross turnover) and **Bukti** (Evidence) are read-only. A dated eligibility record needs these details and turnover support before a rate is used.
+
+## What happens in the books [#books]
+
+For the consulting service, 2% × Rp 2.400.000 = Rp 48.000 withheld. The supplier's total was Rp 2.400.000 + Rp 264.000 VAT = Rp 2.664.000. Net cash to the supplier was Rp 2.664.000 − Rp 48.000 = Rp 2.616.000.
+
+| Entry | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| JE-2026-1204 | **Beban jasa** (Service expense) | Rp 2.400.000 | Rp 0 |
+| JE-2026-1204 | **PPN masukan** (Input VAT) | Rp 264.000 | Rp 0 |
+| JE-2026-1204 | **Utang PPh 23** (PPh 23 payable) | Rp 0 | Rp 48.000 |
+| JE-2026-1204 | **Kas** (Cash) | Rp 0 | Rp 2.616.000 |
+| Later PPh 23 deposit | **Utang PPh 23** | Rp 48.000 | Rp 0 |
+| Later PPh 23 deposit | **Kas** | Rp 0 | Rp 48.000 |
+
+The transaction balances at Rp 2.664.000 per side and the deposit at Rp 48.000 per side. For BPM-2026-0001, posting the customer receipt would debit **Kas** Rp 13.080.000 and **PPh 23 dibayar dimuka** (Prepaid PPh 23) Rp 240.000, and credit **Piutang usaha** (Trade receivables) Rp 13.320.000. Slip issuance, deposit annotation, and filing evidence alone each have Rp 0 journal effect.
+
+If a company has valid 0.5% eligibility and all Rp 40.000.000 of the example turnover is taxable under that regime, Rp 40.000.000 × 0.5% = Rp 200.000. A separate accrual would debit final-tax expense and credit final-tax payable Rp 200.000 each. Paying it would debit that payable and credit cash Rp 200.000 each. Keep final tax separate from creditable PPh 23. In some eligible self-paid final-tax cases, validated payment can satisfy the monthly reporting requirement.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm applicable withholding objects, trigger dates, slip issue and delivery deadlines, return and payment exceptions, and any final-tax eligibility start or end date under PP 20/2026. Use transaction dates and evidence to select the rule.
+</Callout>
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Withholding, deposit and return evidence with effective tax settings
+  A["Effective registration and loaded rule"] --> B["Withholding trigger and liability"]
+  B --> C["Issued or received slip evidence"]
+  B --> D["Deposit and separate payment journal"]
+  C --> E["File the applicable return"]
+  D --> E
+  E --> F["Record the actual return period and receipt"]
+  G["Dated final-tax eligibility"] --> H["Apply the approved regime only if eligible"]
+```
+
+- **Diunggah, menunggu** (Uploaded, waiting) means the slip still needs external action. **Disetujui DJP** (DJP approved) describes its Coretax status and leaves the payment and filing statuses independent.
+- **Belum disetor** (Not yet deposited) and **Disetor** (Deposited) track payment evidence. **NTPN belum dicatat** (NTPN missing) calls for the receipt reference.
+- **Belum dilaporkan** (Not yet filed) and **Dilaporkan** (Filed) track the return. Check the actual receipt and tax period even when payment is recorded.
+
+## Common errors and recovery [#common-errors]
+
+- **NTPN harus 16 huruf atau angka.** (NTPN must be 16 letters or digits.) Copy the official number, remove formatting spaces, and check the matched payment. Do not use the billing code in place of NTPN.
+- **Nomor surat wajib diisi** (Letter reference is required). Retrieve the complete SPPKP or revocation reference and verify its effective date. Ask **Admin** to record the change if the button is guarded.
+- A withheld amount lacks a slip or **Aturan yang berlaku** shows that the calculation is unavailable. Obtain the missing Coretax evidence and record the actual transaction with its applicable trigger date. Confirm the tax object and treatment with your consultant.
+
+![Validation error for a four-character NTPN](/guide/g4/g4-deposit-error.webp)
+
+![Validation error for a missing PKP letter number](/guide/g4/g4-pkp-error.webp)
+
+**Fase 2** (Phase 2) marks the slip and deposit screens. **Fase 3** (Phase 3) marks final-tax eligibility, which is view-only in the preview. **Pajak & PKP** shows settings history without a phase badge.
+
+## Related pages [#related]
+
+- [e-Bupot in the glossary](/docs/user-guide/glossary#b) and [NTPN in the glossary](/docs/user-guide/glossary#n)
+- [Withholding on payments](/docs/user-guide/how-the-numbers-work#withholding-on-payments)
+- [Record payroll from e-Bupot](/docs/user-guide/payroll-journal)
+- [Receive a customer payment](/docs/user-guide/receive-payment) and [pay a supplier bill](/docs/user-guide/pay-supplier)
+- [PMK 81/2024 and amendments](https://jdih.kemenkeu.go.id/dok/pmk-81-tahun-2024/summary) and [PP 20/2026](https://jdih.kemenkeu.go.id/dok/pp-20-tahun-2026/summary)

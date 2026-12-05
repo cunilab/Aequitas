@@ -1,0 +1,136 @@
+---
+title: Mengunci atau membuka periode dan membaca jejak audit
+description: Tinjau satu bulan sebelum dikunci, buka kembali dengan alasan tercatat, dan telusuri pelaku setiap tindakan.
+---
+
+Gunakan **Tutup Buku** setelah transaksi dan laporan bulanan selesai ditinjau, atau saat diperlukan koreksi yang berwenang pada bulan yang sudah dikunci. Kunci berlaku untuk satu perusahaan dan satu bulan. Gunakan **Jejak Audit** di `/audit` untuk menelusuri tindakan, waktu, pelaku, dan alasan.
+
+## Sebelum memulai [#before-you-start]
+
+Pastikan perusahaan dan periode aktif. Siapkan neraca saldo, laporan dan catatan, buku besar, dokumen belum lunas, rekonsiliasi bank, dan bukti pajak yang berlaku. **Penutup Buku** dapat mengunci atau membuka kembali. **Penyusun** dapat membuat draf dan **Peninjau** memposting jurnal yang memenuhi syarat pada periode terbuka dengan pemisahan tugas penyusun dan pemosting. **Auditor** dapat melihat catatan. Pada contoh ini, Rina Wijaya adalah Penutup Buku PT Nusantara Solusi Persada.
+
+Simpan pembukuan beserta dokumen pendukungnya, termasuk faktur, bukti potong, bukti setor, dan SPT, selama 10 tahun di Indonesia (UU KUP Pasal 28). Penguncian bulan tidak menghapus kewajiban ini.
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Konfirmasikan lokasi penyimpanan pembukuan dan dokumen pendukung elektronik, serta apakah salinan di luar Indonesia memenuhi kewajiban 10 tahun. Riset akuntansi dan pajak Aequitas, temuan G, masih membuka soal lokasi penyimpanan.
+</Callout>
+
+Sebelum mengunci masa, buka **Perlu rekonsiliasi** untuk memeriksa perubahan aturan resmi yang berdampak pada catatan yang sudah diposting. Penutup Buku membandingkan perhitungan awal dan perhitungan menurut aturan resmi, mencatat bukti, lalu menautkan koreksi jika diperlukan sesuai prosedur periode. Gunakan [Selesaikan rekonsiliasi](/docs/id/user-guide/tax-rule-changes#reconciliation) untuk mencatat hasilnya.
+
+## Meninjau dan mengunci periode [#steps]
+
+1. Buka **Tutup Buku** lalu periksa **Daftar periksa Desember 2026**. Tautan pada setiap baris membuka layar bukti terkait. Selesaikan pemeriksaan yang berlaku sebelum mengonfirmasi penguncian.
+
+   | Butir daftar periksa | Yang perlu diperiksa |
+   | --- | --- |
+   | **Tinjau draf yang tersisa** | Periksa tiga draf demo. Minta Peninjau memposting transaksi Desember yang sudah memenuhi syarat atau catat mengapa draf dibiarkan terbuka. Gunakan tanggal transaksi yang benar. |
+   | **Cocokkan rekening bank** | Saldo rekening koran Rp 12.584.000 dikurangi Rp 396.000 dalam perjalanan = saldo kas terposting Rp 12.188.000. Selisih setelah rekonsiliasi Rp 0. |
+   | **Setor PPN masa Desember** | Untuk perusahaan PKP, pastikan JE-2026-1206 (Rp 1.320.000 − Rp 924.000 = Rp 396.000) cocok dengan SPT Desember dan bukti setor. |
+   | **Selesaikan pengecualian pajak** | FK-2026-0002 belum memiliki faktur. Posting penyerahan Desembernya. Cantumkan Rp 660.000 pada rekonsiliasi Desember. Jika faktur belum ada, catat penanggung jawab, tenggat, dan tindakan pelaporan atau pembetulan. Sebelum menyetujui penyelesaian, pastikan perlakuan Desember secara tertulis dan cocokkan setorannya. Saat faktur asli yang terlambat dan sah tersedia, laporkan pada masa tanggal faktur dan periksa jumlah yang sudah diselesaikan. |
+   | **Periksa neraca saldo** | Cocokkan total debit dan kredit yang masing-masing Rp 38.908.000 pada demo. Periksa juga kelengkapan akun, dokumen belum lunas, dan laporan. |
+
+   Angka ini berasal dari laporan sebelum jurnal draf diposting. Jika FK-2026-0002 merupakan jasa tambahan Rp 6.000.000 yang belum dibayar, dengan PPN Rp 660.000 tanpa beban tambahan, posting menambah piutang Rp 6.660.000, pendapatan dan laba masing-masing Rp 6.000.000, serta PPN keluaran Rp 660.000. Buat ulang laporan sebelum mengunci Desember.
+
+   <Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">Sebelum mengunci bulan yang masih memiliki pengecualian pajak, pastikan masa pembayaran PPN atas faktur yang terlambat atau belum terbit serta pembetulan atau setoran tambahan yang diperlukan.</Callout>
+
+   ![Daftar periksa Desember terbuka dengan tombol kunci aktif untuk Penutup Buku](/guide/g4/g4-close-open.webp)
+
+2. Dalam **Status periode**, pastikan Desember **Terbuka**. Pilih **Kunci Desember 2026**. Di dialog **Kunci periode Desember 2026?**, periksa bulannya dan pilih **Kunci periode**. Pilih **Batal** bila pemeriksaan masih diperlukan. Prototipe dapat menyimulasikan penguncian meski masih ada peringatan.
+
+   ![Dialog konfirmasi yang menjelaskan posting baru Desember ditolak dan draf tetap bisa dibuat](/guide/g4/g4-close-confirm.webp)
+
+3. Pastikan Desember tampil **Terkunci**. Draf dan bukti pajak tetap dapat dicatat. **Posting entri** menolak jurnal baru bertanggal Desember selama terkunci, termasuk jurnal pembalikan atau penyesuaian pajak bertanggal Desember. Periksa bulan lain secara terpisah di **Periode lain**. Setiap bulan memiliki status sendiri.
+
+   ![Desember terkunci dan kolom alasan untuk membukanya kembali](/guide/g4/g4-close-locked.webp)
+
+   ![Peninjau membuka draf Desember dan tombol posting terhalang karena periode terkunci](/guide/g4/g4-close-post-blocked.webp)
+
+## Membuka kembali dan memeriksa jejak audit [#reopen]
+
+1. Sebagai **Penutup Buku**, buka periode yang terkunci, isi **Alasan membuka kembali**, lalu pilih **Buka kembali Desember 2026**. Periksa bahwa statusnya **Terbuka**. Dalam sistem yang berfungsi, periksa entri baru di **Jejak Audit**.
+2. Minta **Peninjau** memposting draf atau koreksi yang sudah diperiksa dan bertanggal benar. Tinjau perubahan buku besar, saldo bank, dokumen belum lunas, laporan, dan perhitungan pajak yang terdampak. Setelah semua pemeriksaan selesai, kunci kembali bulan tersebut.
+3. Di **Jejak Audit**, pilih **Semua** atau **Kunci dan buka**. Periksa **Waktu**, **Pelaku**, peran, **Tindakan**, sumber yang ditautkan, **Ringkasan**, dan alasan tercatat. Misalnya, daftar demo menampilkan posting setoran JE-2026-1206 oleh Rina beserta alasannya. Penguncian dan pembukaan kembali yang sebenarnya masing-masing menambah entri. Prototipe hanya mengubah status kunci dalam sesi demo, sementara data contoh audit tidak memuat entri kunci atau buka.
+
+   ![Daftar audit dengan pelaku, peran, tindakan, tautan jurnal, dan alasan posting](/guide/g4/g4-audit-list.webp)
+
+   ![Penyaring Kunci dan buka dengan hasil kosong pada data contoh audit](/guide/g4/g4-audit-empty.webp)
+
+## Saring jejak audit perusahaan [#audit-filters]
+
+Di **Jejak Audit**, gunakan **Saring tindakan** untuk memilih peristiwa terkait akses, keanggotaan, langganan, riwayat, atau ekspor, selain posting, draf, pengaturan, dan peristiwa periode. Baca ringkasannya pada tabel Jejak Audit.
+
+| Kelompok peristiwa | Yang dapat diperiksa |
+| --- | --- |
+| Akses | Permintaan, keputusan, awal dan akhir sesi dukungan, catatan akses baca, dan pencabutan sesi pengguna. Setiap pembacaan oleh petugas dicatat sebelum data ditampilkan. Baca ringkasan catatan akses pada tabel Jejak Audit. |
+| Keanggotaan | Pembuatan akses oleh Aequitas, aktivasi, perubahan peran, penonaktifan, pengaktifan kembali, dan pengalihan kepemilikan. |
+| Langganan | Status sebelum dan sesudah, pelaku, alasan, tanggal efektif, dan waktu pencatatan. |
+| Riwayat | Versi baru, pengarsipan, pembalikan, dan pemulihan. Buka detail catatan untuk membandingkan nilai kolom yang berubah. |
+| Ekspor | Pembuatan dan pengunduhan ekspor lengkap. |
+
+![Penyaring jejak audit untuk akses, keanggotaan, langganan, riwayat, dan ekspor](/guide/saas/audit-action-filters.webp)
+
+Tindakan platform yang memengaruhi perusahaan, seperti penyediaan akses, perubahan langganan, dan akses dukungan, juga muncul di jejak audit perusahaan. Bukti tagihan internal dan kegiatan platform yang tidak memengaruhi perusahaan tetap terbatas untuk operator.
+
+## Isian formulir [#form-fields]
+
+| Label atau data | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| Bulan di **Status periode** | Bulan pembukuan yang dikunci atau dibuka | Ya | Periksa YYYY-MM dan perusahaan aktif sebelum konfirmasi. Prototipe menetapkan Desember dan menampilkan bulan lain untuk informasi. | 2026-12 untuk PT Nusantara Solusi Persada |
+| **Alasan membuka kembali** | Alasan membuka kunci untuk audit | Ya saat membuka kembali | Teks spesifik dan tidak kosong. Spasi saja tidak memenuhi syarat. Sertakan referensi bukti jika ada. | Catat biaya bank Desember yang belum masuk |
+| **Saring tindakan** | Penyaring daftar audit | Opsional | Pilih **Semua**, **Posting**, **Draf dibuat**, **Pengaturan**, **Kunci dan buka**, atau kelompok peristiwa akses, keanggotaan, langganan, riwayat, dan ekspor. | **Kunci dan buka** |
+
+Nomor urut entri, waktu, pelaku, peran, tindakan, sumber, ringkasan, dan alasan pada tabel audit hanya dapat dilihat.
+
+## Dampak pada pembukuan [#books]
+
+Mengunci, membuka kembali, dan membaca riwayat audit masing-masing berdampak Rp 0 pada jurnal. Biaya bank Desember Rp 150.000 adalah contoh terpisah. Selama Desember terkunci, drafnya membiarkan saldo kas terposting Rp 12.188.000 dan laba Rp 4.600.000. Setelah periode dibuka, posting yang berwenang mencatat biaya.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| **Kas** | Rp 0 | Rp 150.000 |
+| Jumlah | Rp 150.000 | Rp 150.000 |
+
+Kas menjadi Rp 12.188.000 − Rp 150.000 = Rp 12.038.000. Laba menjadi Rp 4.600.000 − Rp 150.000 = Rp 4.450.000. Jurnal yang terhalang pada tangkapan layar adalah data demo lain sebesar Rp 50.000. Penguncian bulanan tidak membuat jurnal penutup otomatis. Laporan menghitung saldo dan hasil tahun buku dari baris yang sudah diposting.
+
+## Status dan jejak audit [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Meninjau, mengunci, membuka, memposting, dan mengunci kembali
+  O["Bulan terbuka"] --> R["Periksa daftar dan bukti"]
+  R --> L["Penutup Buku mengunci bulan"]
+  L --> D["Terkunci, draf dan bukti pajak tetap dapat dicatat"]
+  D --> U["Penutup Buku membuka kembali dengan alasan"]
+  U --> P["Terbuka, Peninjau dapat memposting entri yang memenuhi syarat"]
+  P --> R
+  L --> A["Tambahkan peristiwa kunci atau buka di jejak audit"]
+  U --> A
+```
+
+- **Terbuka** memungkinkan posting oleh pihak berwenang jika syarat dipenuhi. **Terkunci** menolak posting baru ke bulan tersebut. **Belum dimulai** dan **Sebelum pembukuan dimulai** di **Periode lain** menjelaskan bulan di luar periode aktif demo.
+- Tindakan audit mencakup **Posting**, **Pembalikan**, **Draf dibuat**, **Pengaturan**, **Kunci periode**, dan **Buka periode**. **Disetujui sendiri** menandai posting berdasarkan pengecualian yang diotorisasi. Percobaan ulang posting dengan data yang sama persis mengembalikan hasil awal tanpa menambah posting atau entri audit. Jejak audit hanya bisa ditambah.
+
+## Masalah umum dan cara mengatasinya [#common-errors]
+
+- **Hanya Penutup Buku yang dapat melakukan ini.** Periksa keanggotaan dan minta Penutup Buku yang berwenang untuk bertindak.
+- **Tulis alasan sebelum membuka periode.** Isi alasan yang menjelaskan koreksi pembukuan secara spesifik. Periksa kembali di jejak audit.
+- **Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.** Simpan draf dan minta Penutup Buku menentukan periode yang tepat dan diizinkan. Jika prototipe juga menghalangi dimulainya pembalikan, aturan yang disetujui membatasi posting jurnal pembalik.
+- **Belum ada periode yang dikunci atau dibuka.** Periksa perusahaan dan penyaring. Prototipe tetap menampilkan hasil kosong setelah periode dikunci pada sesi demo karena tidak menambahkan peristiwa audit yang tersimpan.
+
+![Peninjau tidak dapat mengunci periode dan layar menjelaskan peran yang diperlukan](/guide/g4/g4-close-denied.webp)
+
+![Galat pembukaan kembali saat alasan belum diisi](/guide/g4/g4-close-error.webp)
+
+Tutup buku dan jejak audit tersedia mulai Fase 1. Butir pajak di daftar periksa menautkan ke layar **Fase 2**.
+
+## Halaman terkait [#related]
+
+- [Glosarium Jejak Audit dan jurnal](/docs/id/user-guide/glossary#j)
+- [Mengunci dan membuka kembali periode](/docs/id/user-guide/how-the-numbers-work#period-close-and-reopen)
+- [Menyusun, memposting, membuang, dan membalik jurnal](/docs/id/user-guide/journals)
+- [Mencocokkan rekening koran](/docs/id/user-guide/bank-reconciliation)
+- [Membaca laporan EMKM dan dokumen belum lunas](/docs/id/user-guide/financial-reports)
+- [Memeriksa PPN masa](/docs/id/user-guide/vat-month-end)
+- [Akses dukungan dan catatan akses baca](/docs/id/user-guide/support-access#revoke-and-review)
+- [Riwayat catatan dan ekspor lengkap](/docs/id/user-guide/record-history-and-exports)

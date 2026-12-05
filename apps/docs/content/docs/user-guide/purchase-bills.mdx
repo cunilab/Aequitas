@@ -1,0 +1,107 @@
+---
+title: Draft and review purchase bills
+description: Record what you owe a supplier and track its VAT evidence through the credit decision.
+---
+
+Use **Pembelian** (Purchases) when your company receives goods or services and owes the supplier. Record the supplier's bill even if the VAT paperwork is still being checked. Use the payment workflow when money moves.
+
+## Before you start [#before-you-start]
+
+- Select the company that received the goods or services. Check the supplier contact and its PKP status, your company's effective PKP status, the purchase and delivery evidence, and the supplier's commercial bill.
+- Collect the supplier VAT document or keep a record of what is missing. Verify the buyer identity, business use, VAT amount, and document month before requesting a credit.
+- A **Penyusun** (Preparer) drafts the bill. A different **Peninjau** (Reviewer) posts it in an open accounting month and reviews any input VAT treatment. An **Auditor** has read access.
+
+## Draft and review the bill [#steps]
+
+1. Open **Pembelian** and choose **Catat tagihan** (Record bill). In **Catat tagihan pembelian** (Record purchase bill), choose CV Sumber Makmur. Copy its reference, date and payment terms. Enter Rp 6.000.000 before VAT in **Harga jual (Rp)** (Selling price) and Rp 660.000 from the supplier evidence in **PPN sesuai faktur (Rp)** (VAT per invoice).
+2. In **Faktur masukan** (Input VAT invoice), select the status supported by Coretax or the information from your supplier. For **Terbit di Coretax, belum disetujui** (Issued in Coretax, awaiting approval), give the actual number if available. The example form is dated 31 December. The existing posted demo bill was dated 10 December and has a separate approved faktur.
+
+   ![New bill from CV Sumber Makmur with Rp 660.000 VAT pending DJP approval](/guide/g3/g3-bill-pending.webp)
+
+3. Select **Belum menerima faktur** (VAT invoice not received) when the document is genuinely missing. Retain evidence for VAT charged on the bill and ask the supplier for the faktur. The number input disappears. The VAT from a PKP supplier stays pending. For a non-PKP supplier, the VAT field is disabled and the faktur panel is hidden in the form. This demo has no non-PKP supplier in the selector.
+
+   ![Missing-faktur option and the Rp 660.000 held in the proposed journal](/guide/g3/g3-bill-missing.webp)
+
+4. Review **Jurnal yang akan dibuat** (Journal preview). Check whether the debit belongs to inventory, another asset, or an expense based on what the company bought. The preview uses inventory. Choose **Simpan draf tagihan** (Save bill draft), or **Batal** (Cancel) to leave. The prototype simulates saving and has no purchase draft in the list.
+5. In **Saring status** (Filter by status), locate the draft. Open it as the reviewer, choose **Posting tagihan** (Post bill) and confirm **Posting** (Post) after checking the payable and VAT treatment. Use **Buang draf** (Discard draft) for an unwanted unposted bill. For the posted result, see BILL-2026-0001. Check **Jurnal terkait** (Linked journal), **Pelunasan** (Settlement) and the **Faktur masukan** (Input VAT invoice) link. **Bayar tagihan** (Pay bill) opens the supplier payment workflow when a balance is due.
+
+   ![Purchase list with an open CV Sumber Makmur bill and a paid consulting bill](/guide/g3/g3-bills-list.webp)
+
+   ![Posted BILL-2026-0001 showing the open payable and already reviewed input VAT](/guide/g3/g3-bills-posted.webp)
+
+6. If a posted bill must be voided, first post reversals for any active linked payments. Choose **Batalkan tagihan** (Void bill), record the audit reason and choose **Buat pembalik** (Create reversal). The reviewer checks tax evidence and posts the linked reversal in an authorized open month. The original stays void after the reversal posts. Use a new bill for a replacement.
+
+   ![Purchase bill reversal confirmation with an audit reason field](/guide/g3/g3-bill-void.webp)
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Saring status** | Bills shown in the list | Optional | **Semua** (All), **Draf** (Draft), **Diposting** (Posted), **Dibayar sebagian** (Partly paid), **Lunas** (Paid), **Dibatalkan** (Voided). | Diposting |
+| **Pemasok** (Supplier) | Company or person to pay | Yes | Select an eligible supplier in the active company. Missing selection gives **Pilih pemasok.** (Choose a supplier). | CV Sumber Makmur |
+| **Nomor tagihan dari pemasok** (Supplier bill number) | Supplier's commercial reference | Yes for traceability | Text exactly as on the bill. Check for a duplicate submission. This preview has no reference validation. | SM/INV/2026/1231 |
+| **Tanggal tagihan** (Bill date) | Date on the supplier bill | Yes | Valid calendar date. Confirm the accounting date separately if needed. | 31 December 2026 |
+| **Jatuh tempo** (Due date) | Payment deadline | When specified | Valid calendar date consistent with the bill. Check the terms if the dates look inconsistent. | 30 January 2027 |
+| **Harga jual (Rp)** | Value before supplier VAT | Yes | Positive whole Rupiah. Verify against the commercial bill. The preview does not reject an empty or zero amount. | 6.000.000 |
+| **PPN sesuai faktur (Rp)** | Supplier VAT to record | When applicable | Whole Rupiah from supplier evidence. The app does not recalculate supplier VAT. Disabled for a non-PKP supplier. | 660.000 |
+| **Status faktur di Coretax** (VAT document status in Coretax) | Supplier tax document state | For a PKP supplier | Choose **Disetujui DJP (nomor sudah ada)** (Approved by DJP, number available), **Terbit di Coretax, belum disetujui**, or **Belum menerima faktur**. Review credit eligibility separately even after approval. | Terbit di Coretax, belum disetujui |
+| **Nomor faktur** (VAT invoice number) | Official number from the supplier | If a PKP supplier faktur exists | The preview requires 14–17 digits for an issued or approved document. Preserve leading zeros. | 04002600000000 |
+| **Alasan (dicatat di jejak audit)** (Reason recorded in the audit trail) | Why a posted bill is reversed | For voiding | Explain the evidence in text. The preview requires five or more trimmed characters. | Tagihan pemasok tercatat dua kali. |
+| **NPWP** (Taxpayer ID), **Nomor dari pemasok** (Supplier reference), **Jurnal** (Journal), **Uraian** (Description), **DPP 11/12 (Rp)** (Displayed tax base), **PPN 12% (Rp)** (Displayed VAT), **Total utang** (Total payable), **Sisa** (Remaining) | Read-only bill and settlement facts | Display only | Compare dates, identification, supplier evidence and amounts. Check the separate credit status beside the approval badge. | BILL-2026-0001 · Rp 6.660.000 still due |
+| **Total** (Original amount), **Dilunasi (kas + potongan)** (Settled, cash plus withholding), **Sisa** (Remaining) | Breakdown under **Pelunasan** | Display only | Verify posted allocations and the open total. | Rp 6.660.000 total, Rp 0 settled and Rp 6.660.000 remaining |
+
+## What happens in the books [#accounting]
+
+If the VAT is pending at posting, the CV Sumber Makmur inventory example records a Rp 6.660.000 payable and holds the VAT for review. After approval of the buyer's credit in the chosen masa, the reviewer posts a separate transfer. The demo's existing BILL-2026-0001 shows the case where credit eligibility was already approved when the bill posted.
+
+| Event | Account | Debit | Credit |
+| --- | --- | ---: | ---: |
+| Post bill with pending VAT | 1-1030 **Persediaan** (Inventory) | Rp 6.000.000 | — |
+| Post bill with pending VAT | 1-1050 **PPN masukan ditangguhkan** (Held input VAT) | Rp 660.000 | — |
+| Post bill with pending VAT | 2-1010 **Utang usaha** (Trade payables) | — | Rp 6.660.000 |
+| Approve credit and post transfer | 1-1040 **PPN masukan** (Input VAT) | Rp 660.000 | — |
+| Approve credit and post transfer | 1-1050 **PPN masukan ditangguhkan** | — | Rp 660.000 |
+
+Bill debits total Rp 6.660.000. Both transfer sides are Rp 660.000. The payable stays at Rp 6.660.000 until settlement. If the VAT is non-creditable, a reviewed transfer debits the appropriate expense or asset cost and credits held VAT Rp 660.000. For this inventory example the cost then totals Rp 6.660.000. A non-PKP buyer includes supplier VAT in acquisition cost from the start.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: Purchase bill, settlement and input VAT review
+  A["Draft bill"] --> B["Reviewer posts inventory or expense and payable"]
+  B --> C["Open payable, partly paid, or paid after posted allocations"]
+  C --> D["Reverse active payments, then post bill reversal to void"]
+  B --> E["Hold input VAT while buyer review is pending"]
+  E --> F["Approve credit with evidence and post transfer"]
+  E --> G["Transfer non-creditable VAT to cost"]
+```
+
+- **Draf** adds Rp 0 to your books. **Diposting** means the payable is booked and unpaid. **Dibayar sebagian** and **Lunas** reflect posted allocations. **Dibatalkan** means a posted reversal permanently voided the bill.
+- **Menunggu** (Pending), **Dapat dikreditkan** (Creditable), and **Tidak dapat dikreditkan** (Non-creditable) describe the buyer's credit decision separately from DJP's document status. Held VAT stays out of settlement. Record the faktur month, claimed month, reason, evidence and reviewer in the credit workflow. For a December 2026 faktur, the ordinary window runs through March 2027, even if the supplier sends it later. [DJP guidance on the credit window](https://pajak.go.id/id/siaran-pers/pengkreditan-pajak-masukan-pasca-implementasi-coretax).
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm eligibility evidence and the treatment of late, expired, cancelled, mixed-use or pre-registration VAT before taking a credit or posting a cost transfer.
+</Callout>
+
+## Common errors [#errors]
+
+- **Salin nomor faktur dari Coretax (14 sampai 17 digit).** (Copy the 14- to 17-digit Coretax invoice number.) Use the tax document number rather than the supplier's commercial reference. If the document has not arrived, record the missing-faktur state.
+
+  ![Three-digit entry flagged as an invalid VAT invoice number](/guide/g3/g3-bill-error.webp)
+
+- An approved faktur appears credited in the form before buyer review. Keep the VAT pending until the reviewer confirms eligibility and evidence. Review the transfer under [Input VAT](/docs/user-guide/input-vat).
+- **Draf** returns an empty list. Choose **Tampilkan semua** (Show all), check the active company, or save a new draft. The demo lists no purchase draft.
+
+  ![Purchase list with its draft filter selected and no purchase drafts](/guide/g3/g3-bills-draft-empty.webp)
+
+- Void action disabled. BILL-2026-0002 shows the guard for an active posted payment. Post its reversal before voiding the bill.
+
+  ![Paid supplier bill with voiding disabled because a posted payment is active](/guide/g3/g3-bills-void-denied.webp)
+
+## Phase and related pages [#related]
+
+**Fase 2** marks the purchase area as a phase 2 workflow. Demo interactions provide a preview of those steps.
+
+- [Pay a supplier bill](/docs/user-guide/pay-supplier) · [Trace and reverse payments](/docs/user-guide/payment-history)
+- [Input VAT review](/docs/user-guide/input-vat) · [Input VAT credit window](/docs/user-guide/how-the-numbers-work#input-vat-credit-window) · [Held input VAT in the glossary](/docs/user-guide/glossary#p)

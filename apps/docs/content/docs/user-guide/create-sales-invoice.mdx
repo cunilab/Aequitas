@@ -1,0 +1,87 @@
+---
+title: Draft a sales invoice
+description: Record the sale price, delivery date and VAT before sending a customer invoice for review.
+---
+
+Use **Faktur penjualan baru** (New sales invoice) when a customer owes you for goods delivered or a service you have earned the right to bill. The commercial invoice records the customer balance. **Faktur pajak** (VAT invoice) is a separate tax document.
+
+## Before you start [#before-you-start]
+
+- Select the company that made the sale. Confirm its effective [PKP status](/docs/user-guide/glossary#pkp) on the tax-point date. A customer's PKP status does not determine the seller's VAT.
+- Have the customer contact, delivery or completion evidence, the agreed price before **PPN** (VAT), and the payment terms. Ordinary, single-line sales use the calculation below. Get advice for advances or staged work before entering the date or treating the amount as earned revenue.
+- A **Penyusun** (Preparer) can save the draft. A **Peninjau** (Reviewer) checks and posts it under the company approval policy. An **Auditor** has read access. Check that the accounting month is open for posting.
+
+## Create the draft [#steps]
+
+1. Open **Penjualan** (Sales) → **Buat faktur** (Create invoice). In **Pelanggan** (Customer), choose PT Cahaya Abadi Teknik. Record the goods or service in **Uraian barang atau jasa** (Goods or service description).
+
+   ![Sales form for PT Cahaya Abadi Teknik with a Rp 12.000.000 sale before VAT](/guide/g3/g3-sale-pkp.webp)
+
+2. Enter **Tanggal penyerahan (titik pajak)** (Delivery date or tax point), then **Jatuh tempo** (Due date). For the service example, enter 20 December 2026 and 20 January 2027. The due date tells the customer when to pay. Use the actual tax point to check effective status and the VAT period.
+3. Enter **Harga jual (Rp)** (Selling price) of Rp 10.000.000 before VAT. In **Faktur** (Invoice), check **DPP (11/12)** (Tax base) of Rp 9.166.667, **PPN 12%** (12% VAT on the DPP) of Rp 1.100.000, and **Piutang pelanggan** (Customer receivable) of Rp 11.100.000. If the preview shows the Rp 300 hint, the price is not a multiple of Rp 300, so DPP or VAT needs rounding. Use the half-up amounts shown (see [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation)).
+
+   ![Rp 10.000.000 sale with the rounding hint, Rp 9.166.667 DPP and Rp 11.100.000 receivable](/guide/g3/g3-sale-rounding.webp)
+
+4. If the seller is non-PKP on that date, confirm that the DPP and VAT show **Tidak berlaku** (Not applicable) and that the Rp 10.000.000 price is the full receivable. The screenshot switches to the demo's non-PKP company, CV Sinar Mandiri Jaya. Select a customer belonging to your own active company when working with live records.
+
+   ![Same price in the non-PKP demo company, with a Rp 10.000.000 receivable and no VAT](/guide/g3/g3-sale-non-pkp.webp)
+
+5. Check the accounts and amounts in **Jurnal yang akan dibuat** (Journal preview). Choose **Simpan draf faktur** (Save invoice draft) and ask the reviewer to open it in Sales. **Batal** (Cancel) leaves the form. The prototype simulates saving. Its values are for practice.
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format, validation and errors | Example |
+| --- | --- | --- | --- | --- |
+| **Pelanggan** | Who owes the invoice | Yes | Select an eligible customer in the active company. The form reports **Pilih pelanggan.** (Choose a customer) when empty. | PT Cahaya Abadi Teknik |
+| **Uraian barang atau jasa** | Goods delivered or service completed | Yes for a traceable invoice | Text supported by the order and delivery or service receipt. The preview accepts blank text. | Jasa konsultasi Desember |
+| **Tanggal penyerahan (titik pajak)** | Delivery or other actual tax-point date | Yes | Valid calendar date. Check effective company PKP and rule history. The preview uses the current company badge. | 20 December 2026 |
+| **Jatuh tempo** | Customer payment deadline | Yes | Calendar date on or after delivery. The preview rejects an earlier date. | 20 January 2027 |
+| **Harga jual (Rp)** | Price before VAT | Yes | Positive whole Rupiah. Enter digits for the agreed price. Zero or blank triggers a price error. | 10.000.000 |
+| **DPP (11/12)** · **PPN 12%** · **Piutang pelanggan** | Tax base, VAT and billed total | Calculated | For the ordinary example, round DPP half-up first, then VAT half-up. Fractions of Rp 0,50 and above round up. The total is price plus VAT. The less-than-Rp 1 checks are for amounts copied from approved evidence. A reviewed difference goes to a separate adjustment. | Rp 9.166.667 · Rp 1.100.000 · Rp 11.100.000 |
+
+## What happens in the books [#accounting]
+
+Saving a **Draf** (Draft) posts Rp 0. This example assumes the service was completed and earned on 20 December with no advance. On posting, PT Nusantara Solusi Persada records:
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| 1-1020 **Piutang usaha** (Trade receivables) | Rp 11.100.000 | — |
+| 4-1010 **Pendapatan** (Revenue) | — | Rp 10.000.000 |
+| 2-1020 **Utang PPN keluaran** (Output VAT liability) | — | Rp 1.100.000 |
+| Total | Rp 11.100.000 | Rp 11.100.000 |
+
+For the same non-PKP sale, debit receivables and credit revenue Rp 10.000.000 each. No VAT line is generated. For a PKP sale, output VAT is due from its tax point even while the VAT invoice lacks Coretax evidence. When approved VAT differs, the reviewer posts the delta between trade receivables and output VAT. The original entry stays in the ledger.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart TD
+  accTitle: From delivery to invoice posting and Coretax evidence
+  A["Goods delivered or service earned"] --> B["Commercial invoice draft"]
+  B --> C["Reviewer posts receivable, revenue and applicable VAT"]
+  C --> D["Open customer balance"]
+  C --> E["PKP sale tracks VAT invoice and Coretax evidence separately"]
+```
+
+- **Draf** means the invoice is waiting for review.
+- **Diposting** (Posted) means the invoice and journal are in the books. The posted balance is available for customer payments.
+- Check the VAT invoice's own status under **Pajak** (Tax). Record the official number and evidence from Coretax when available.
+
+## Common errors [#errors]
+
+- **Jatuh tempo tidak boleh sebelum tanggal penyerahan.** (The due date cannot precede delivery.) Check the contract and delivery evidence and enter the actual deadline.
+- **Harga jual harus lebih dari Rp 0.** (The selling price must be above Rp 0.) Enter the positive whole-Rupiah price before VAT.
+
+  ![Sales form rejecting a blank price and a due date before delivery](/guide/g3/g3-sale-error.webp)
+
+- Unexpected VAT treatment. Verify the active company and effective PKP date. For the Rp 10.000.000 example, if the preview shows the Rp 300 hint, the price is not a multiple of Rp 300, so DPP or VAT needs rounding. Use the half-up amounts shown. Then reconcile approved evidence and record any difference through a reviewed adjustment.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Check the tax point for advances or staged work, the applicable VAT rule for special supplies, and Coretax calculation stages for discounts and multiple lines. Those cases require a reviewed treatment outside the ordinary single-line workflow.
+</Callout>
+
+## Related pages [#related]
+
+- [Review and post a sales invoice](/docs/user-guide/manage-sales-invoices)
+- [Customer contacts](/docs/user-guide/contacts) · [Tax documents and Coretax](/docs/user-guide/tax-documents)
+- [VAT calculation](/docs/user-guide/how-the-numbers-work#vat-calculation) · [Tax point and faktur dates](/docs/user-guide/how-the-numbers-work#tax-point-and-tax-invoice-dates) · [DPP in the glossary](/docs/user-guide/glossary#d)

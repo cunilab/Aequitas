@@ -2,6 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aequitas-docs",
   "main": ".open-next/worker.js",
+  "keep_names": false,
   "compatibility_date": "2026-10-30",
   "workers_dev": true,
   "preview_urls": false,

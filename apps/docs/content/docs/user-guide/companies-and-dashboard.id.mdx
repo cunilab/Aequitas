@@ -1,0 +1,125 @@
+---
+title: Perusahaan dan langganan Anda
+description: Buka pembukuan yang tepat, periksa status langganan, dan baca dasbor serta notifikasi.
+---
+
+Pengaturan langganan di halaman ini direncanakan untuk akun pelanggan.
+
+Gunakan **Perusahaan** di `/companies` untuk memilih pembukuan yang akan dibuka. **Dasbor** menampilkan angka yang sudah diposting, draf yang perlu ditinjau, dan jurnal terakhir untuk perusahaan yang dipilih. Dari **Notifikasi**, Anda bisa langsung membuka tugas dan catatan yang perlu ditindaklanjuti.
+
+## Sebelum mulai [#before-you-start]
+
+Masuk dengan keanggotaan yang masih aktif di perusahaan tujuan. Keanggotaan dan peran berlaku masing-masing untuk setiap perusahaan. Periksa nama perusahaan aktif dan periode pembukuan sebelum membuat, memposting, atau mengekspor data. Angka dasbor dan pengingat dapat dibaca dengan akses yang sesuai. Posting memerlukan **Peninjau** yang berwenang untuk draf tersebut.
+
+## Pilih perusahaan [#switch-company]
+
+1. Buka **Perusahaan** dari menu akun, atau pilih **Kelola perusahaan** pada menu **Ganti perusahaan**. Kartu perusahaan menampilkan **Status pajak**, **Kerangka**, dan **Periode aktif**. Tanda **Aktif** menunjukkan perusahaan yang sedang dibuka.
+
+   ![Daftar perusahaan untuk PT yang sedang dibuka dan CV yang lewat jatuh tempo](/guide/saas/companies-list.webp)
+
+2. Pilih **Buka dasbor** pada kartu perusahaan yang aktif atau **Beralih ke perusahaan ini** pada kartu lain. Anda juga bisa memilih nama perusahaan lewat pengalih di bilah samping. Di ponsel, pilih **Buka menu** untuk menampilkan bilah samping.
+
+   ![Dasbor di ponsel dengan menu navigasi dan pengalih perusahaan terlihat](/guide/g1/g1-dashboard-menu-mobile.webp)
+
+3. Periksa nama perusahaan di bawah judul dasbor. Dalam demo, PT Nusantara Solusi Persada sudah punya transaksi yang diposting. Untuk CV, muncul **CV Sinar Mandiri Jaya belum punya transaksi** dan tombol **Buat jurnal pertama**. Hanya tim Aequitas yang bisa membuat perusahaan baru setelah pembayaran. Setelah perusahaan dibuat, ikuti [langkah penyiapan](/docs/id/user-guide/company-setup). Untuk bergabung dengan perusahaan yang sudah ada, minta pemiliknya [mengajukan akses](/docs/id/user-guide/users-and-roles#invite).
+
+   ![Dasbor kosong untuk CV Sinar Mandiri Jaya setelah berpindah perusahaan](/guide/g1/g1-dashboard-empty.webp)
+
+```mermaid
+flowchart TD
+  A["Satu akun yang sudah masuk"] --> B["Keanggotaan di PT Nusantara Solusi Persada"]
+  A --> C["Keanggotaan di CV Sinar Mandiri Jaya"]
+  B --> D["Pembukuan dan izin di PT"]
+  C --> E["Pembukuan dan izin di CV"]
+```
+
+## Periksa langganan dan kursi [#subscription]
+
+Buka detail perusahaan di `/companies/[id]` untuk melihat **Status langganan**. Tim Aequitas membuat perusahaan dalam status **Aktif** setelah pembayaran. Tidak ada masa uji coba.
+
+| Status langganan | Akses yang tersedia |
+| --- | --- |
+| **Aktif** | Anggota aktif bekerja sesuai perannya, termasuk memposting bila memenuhi syarat. Pemilik dapat mengambil ekspor lengkap. |
+| **Lewat jatuh tempo** | Pekerjaan dan ekspor berjalan seperti biasa selama 7 hari. Peringatan menampilkan tanggal batas sebelum akses dibatasi. |
+| **Ditangguhkan** | Hanya **Pemilik bisnis** dan **Auditor** yang bisa masuk. Mereka dapat membaca pembukuan dan **Jejak Audit**. Pemilik dapat mengambil ekspor lengkap, mencabut akses, dan menangani permintaan privasi. Perubahan pembukuan, posting, perubahan keanggotaan, alih kepemilikan, dan permintaan akses dukungan tidak tersedia. |
+| **Berakhir** | Sejak tanggal efektif pembatalan, hanya pemilik yang bisa masuk ke **Portal ekspor** untuk membaca **Jejak Audit** dan mengambil **Ekspor lengkap** selama masa simpan yang berlaku. Sampai tanggal itu, halaman perusahaan menampilkan **Pembatalan terjadwal: berlaku** diikuti tanggal yang operator catat pada **Tanggal berlaku pembatalan**. Perubahan keanggotaan, alih kepemilikan, dan permintaan akses dukungan tidak tersedia. Pembukuan tidak bisa dibuka untuk bekerja dan tidak ada yang bisa memposting. |
+
+![Langganan aktif dengan 6 dari 8 kursi terpakai](/guide/saas/company-subscription-active.webp)
+![Peringatan lewat jatuh tempo dengan batas masa tenggang 4 Januari 2027](/guide/saas/company-subscription-past-due.webp)
+![Portal ekspor pemilik setelah langganan berakhir](/guide/saas/company-export-portal.webp)
+
+Dalam contoh ini, 6 dari 8 kursi terpakai. Hitungan itu menunjukkan jumlah akun aktif atas nama pengguna dibandingkan dengan batas langganan. Akun yang dinonaktifkan membebaskan satu kursi di perusahaan itu. Akun Auditor yang aktif dihitung sampai harga ditetapkan. Penambahan kursi dapat memengaruhi tagihan. Lihat [permintaan akun baru](/docs/id/user-guide/users-and-roles#invite) dan [cara mengambil ekspor lengkap](/docs/id/user-guide/record-history-and-exports#full-export).
+
+Pemilik yang ditunjuk dapat melihat ketentuan langganan perusahaan yang disepakati dan meminta perubahan kepada Aequitas. Perubahan atau perpanjangan yang disepakati memiliki tanggal **Mulai berlaku** dan **Riwayat versi**. Cocokkan jumlah kursi, harga, siklus tagihan, diskon, dan masa tenggang dengan kesepakatan serta tanggal berlakunya. Tagihan terdahulu menyimpan ketentuan saat tagihan diterbitkan.
+
+## Baca dasbor dan tindak lanjuti [#read-dashboard]
+
+1. Pada **Dasbor**, baca **Posisi keuangan per 31 Des 2026** untuk PT. **Aset** Rp 31.508.000 sama dengan **Liabilitas** Rp 6.908.000 ditambah **Ekuitas** Rp 24.600.000. Indikator periode aktif menunjukkan **Terbuka** atau **Terkunci**. Di ponsel, gulir ke bawah untuk melihat aktivitas.
+
+   ![Dasbor PT dengan aset, liabilitas, ekuitas, dan antrean posting pada Desember](/guide/g1/g1-dashboard.webp)
+
+   ![Dasbor PT di ponsel dengan kartu posisi keuangan tersusun ke bawah](/guide/g1/g1-dashboard-mobile.webp)
+
+2. Di **Menunggu posting**, pilih **Periksa** untuk meninjau sumber dan baris draf. Peninjau yang berwenang dapat memilih **Posting**, memeriksa kembali jurnal pada dialog konfirmasi, lalu mengonfirmasi atau memilih **Batal**. Demo hanya menyimulasikan tindakan tersebut. **Buat jurnal** membuka formulir draf.
+
+   ![Dialog konfirmasi sebelum memposting jurnal draf yang dipilih](/guide/g1/g1-dashboard-post-dialog.webp)
+
+3. Di **Perlu perhatian**, ikuti tautan ke catatan pajak atau rekonsiliasi bank yang terkait. Pada **Jurnal terakhir diposting**, buka baris untuk melihat perinciannya atau pilih **Lihat semua jurnal** untuk membuka daftar lengkap. Sebelum menindaklanjuti pengingat pajak, periksa catatan dan buktinya.
+
+## Buka notifikasi [#notifications]
+
+1. Pilih ikon lonceng di bagian atas untuk membuka daftar singkat **Notifikasi**. Buka langsung tautan yang diperlukan atau pilih **Lihat semua notifikasi**.
+
+   ![Menu lonceng dengan notifikasi terbaru dan tautan ke daftar lengkap](/guide/g1/g1-dashboard-bell.webp)
+
+2. Di daftar lengkap, gunakan **Saring notifikasi** dan pilih **Semua** atau **Belum dibaca**. Periksa judul, waktu, dan perusahaan sebelum membuka tautan. Dalam demo PT ada enam notifikasi belum dibaca, termasuk draf pembayaran yang menunggu posting dan pemberitahuan aturan pajak. **Tandai semua dibaca** hanya menyimulasikan tindakan di demo.
+
+   ![Daftar lengkap notifikasi PT dengan filter yang menampilkan enam notifikasi belum dibaca](/guide/g1/g1-notices-unread.webp)
+
+3. Pada daftar lengkap untuk CV demo, muncul **Tidak ada notifikasi**. Dalam demo, lonceng di bagian atas masih menampilkan data contoh PT setelah berpindah perusahaan. Gunakan daftar lengkap dan periksa perusahaan pada halaman tujuan sebelum bertindak.
+
+   ![Daftar lengkap notifikasi CV dalam keadaan kosong](/guide/g1/g1-notices-empty.webp)
+
+Aplikasi juga menampilkan **Aturan pajak berubah** jika perubahan berdampak pada perusahaan Anda. Pilih [Lihat perubahan atau Tinjau draf](/docs/id/user-guide/tax-rule-changes#review-drafts) untuk memeriksa dampaknya.
+
+## Kolom formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Ganti perusahaan** | Memilih pembukuan yang aktif | Wajib saat berpindah | Pilih satu perusahaan tempat Anda masih menjadi anggota. Aplikasi memeriksa keanggotaan untuk tindakan di perusahaan. | PT Nusantara Solusi Persada |
+| **Saring notifikasi** | Menyaring daftar notifikasi | Opsional | Satu pilihan, **Semua** atau **Belum dibaca**. | **Belum dibaca** |
+
+Angka dasbor, indikator periode, dan tautan berfungsi sebagai informasi atau tindakan. Dialog konfirmasi posting menggunakan draf yang dipilih dan tidak menyediakan kolom untuk mengubah nilai.
+
+## Dampak pada pembukuan [#in-the-books]
+
+Berpindah perusahaan, memeriksa draf, dan membaca notifikasi tidak menghasilkan baris jurnal. Buku besar berubah setelah posting oleh pihak berwenang. Contohnya, draf biaya bank PT `JE-2026-1208-DRF` memuat usulan pencatatan berikut.
+
+| Akun | Debit | Kredit |
+| --- | ---: | ---: |
+| `5-1030` **Beban administrasi bank** | Rp 50.000 | Rp 0 |
+| `1-1010` **Kas** | Rp 0 | Rp 50.000 |
+| Jumlah | Rp 50.000 | Rp 50.000 |
+
+Saldo kas PT yang sudah diposting adalah Rp 12.188.000. Jika biaya tadi diposting dan tidak ada perubahan lain, kas turun menjadi Rp 12.138.000 dan laba turun dari Rp 4.600.000 menjadi Rp 4.550.000. Selama jurnal masih draf, kedua angka tetap seperti di dasbor.
+
+## Status [#states]
+
+- **Aktif** menunjukkan perusahaan yang sedang Anda lihat. Pilihan perusahaan menentukan keanggotaan, pembukuan, dan ekspor yang dapat diakses.
+- **Menunggu posting** berisi draf yang belum memengaruhi buku besar. **Jurnal terakhir diposting** menunjukkan jurnal yang sudah masuk pembukuan.
+- **Terbuka** memungkinkan posting yang memenuhi syarat. **Terkunci** tetap memungkinkan draf, tetapi memblokir posting bertanggal pada bulan tersebut sampai dibuka kembali oleh pihak berwenang.
+- **Belum dibaca** menandai pemberitahuan untuk ditindaklanjuti. Status baca hanya berlaku di daftar notifikasi. Jurnal atau dokumen pajak pada tautan memiliki status sendiri.
+
+## Kendala yang sering muncul [#common-errors]
+
+- **Anda menyusun draf ini. Draf harus diposting oleh orang lain (persetujuan sendiri nonaktif).** Minta **Peninjau** lain yang berwenang untuk memposting. Pesan ini tampak pada contoh draf biaya bank yang dibuat Budi.
+- **Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.** Pastikan tanggal pembukuan sesuai bukti. Jika posting memang harus dilakukan pada bulan itu, ikuti [proses membuka kembali periode](/docs/id/user-guide/period-close-and-audit).
+- Jika tautan membuka **Halaman tidak ditemukan**, periksa perusahaan aktif dan nomor dokumen. Jika perusahaan tidak ada di menu pilihan, minta Admin memeriksa keanggotaan Anda.
+- Kontrol **Demo** di bagian atas mengganti pengguna dan peran contoh. Peran sebenarnya mengikuti keanggotaan di perusahaan yang aktif. Hubungi Admin perusahaan bila perlu mengubah akses.
+
+## Halaman terkait [#related]
+
+- [Kelola akses perusahaan](/docs/id/user-guide/users-and-roles) dan [Mengelola profil dan mencari bantuan](/docs/id/user-guide/account-help)
+- [Membaca laporan EMKM dan dokumen belum lunas](/docs/id/user-guide/financial-reports)
+- [Glosarium Aset](/docs/id/user-guide/glossary#a) dan [Ekuitas](/docs/id/user-guide/glossary#e-1), serta [contoh pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry)
+- [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle)

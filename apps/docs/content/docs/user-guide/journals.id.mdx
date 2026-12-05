@@ -1,0 +1,101 @@
+---
+title: Menyusun, memposting, membuang, dan membalik jurnal
+description: Susun jurnal manual, serahkan kepada Peninjau, dan koreksi jurnal yang sudah diposting dengan pembalikan tertaut.
+---
+
+Gunakan **Jurnal umum** untuk entri seperti biaya bank dan koreksi. Mulai dari **Penjualan**, **Pembelian**, atau **Pembayaran** saat mencatat faktur, tagihan, atau pelunasannya supaya jurnal terhubung ke dokumen dan pihak terkait. Untuk gaji, gunakan tab **Gaji (PPh 21)** jika tersedia.
+
+## Sebelum mulai [#before-you-start]
+
+Pastikan perusahaan yang aktif dan siapkan bukti untuk menentukan tanggal, nominal, dan akun. Contoh memakai PT Nusantara Solusi Persada dan tanggal 31 Desember 2026. **Penyusun** membuat atau membuang draf yang ia susun sendiri. Orang lain dengan peran **Peninjau** yang mempostingnya. Jika hanya ada satu petugas keuangan, **Admin** dapat mengaktifkan persetujuan sendiri dengan alasan yang tercatat. Petugas tersebut perlu memegang kedua peran dan setiap posting dengan persetujuan sendiri ditandai di jejak audit. Pengganti peran di demo mewakili pengguna yang berbeda.
+
+Periksa bulan pembukuannya. Draf tetap dapat disusun pada bulan terkunci, sementara posting ke bulan tersebut ditolak. Pertahankan tanggal sesuai bukti dan bicarakan periode posting dengan **Penutup Buku** jika periodenya terkunci.
+
+## Langkah-langkah [#steps]
+
+1. Buka **Jurnal** di `/journal`. Pilih **Draf** atau **Diposting**, atau biarkan **Semua**. Cari berdasarkan nomor, keterangan, atau pihak, lalu klik nomor jurnal. JE-2026-1208-DRF adalah draf biaya bank Rp 50.000 yang sudah ada di demo. Formulir contoh di bawah memakai skenario terpisah senilai Rp 150.000.
+
+   ![Daftar jurnal yang disaring ke draf, termasuk draf biaya bank yang sudah ada](/guide/g2/g2-journals-filter.webp)
+2. Pilih **Buat jurnal** → **Jurnal umum**. Isi **Tanggal** dan **Keterangan** sesuai transaksi. Di **Baris jurnal**, pilih akun 5-1030 **Beban administrasi bank** dengan debit Rp 150.000. Pilih akun 1-1010 **Kas** dengan kredit Rp 150.000. Gunakan **Tambah baris** bila perlu dan periksa pesan **Seimbang**.
+
+   ![Jurnal umum dengan debit Rp 150.000 dan kredit Rp 150.000 yang seimbang](/guide/g2/g2-journals-form.webp)
+3. Pilih **Simpan draf**. Dampak draf pada buku besar Rp 0, termasuk pada periode terkunci. Pilih **Batal** untuk keluar dari formulir. Prototipe menampilkan pesan singkat saat menyimpan dan daftar tetap berisi entri demo.
+
+   ![Formulir draf untuk Desember terkunci dengan tombol Simpan draf yang aktif](/guide/g2/g2-journals-locked.webp)
+4. Peninjau membuka draf, memeriksa bukti, kode akun, nominal, tanggal, dan nama penyusun, lalu memilih **Posting entri** dan mengonfirmasi lewat **Posting**. Gambar konfirmasi memakai draf untuk PT Lintas Niaga Sejahtera. Setelah posting, periksa nomor dan **Riwayat**. Jika konfirmasi terputus, buka kembali draf yang sama atau ulangi permintaan posting dengan data yang persis sama. Pengulangan yang identik mengembalikan hasil sebelumnya. Bila draf sudah berubah, tinjau kembali.
+
+   ![Draf buatan pengguna yang sedang aktif dengan tombol Posting entri nonaktif dan alasannya](/guide/g2/g2-journals-maker.webp)
+
+   ![Konfirmasi posting menjelaskan bahwa entri yang masuk ke buku besar bersifat tetap](/guide/g2/g2-journals-post.webp)
+5. Jika draf yang Anda susun sendiri tidak diperlukan lagi, pilih **Buang draf** dan konfirmasi. Draf keluar dari daftar pekerjaan dan riwayatnya tetap ada di jejak audit. Demo dapat menampilkan tindakan ini pada draf milik pengguna lain. Aturan yang disetujui membatasi tindakan kepada penyusun draf tersebut.
+
+   ![Konfirmasi buang draf dengan penjelasan tentang jejak audit](/guide/g2/g2-journals-discard.webp)
+6. Untuk mengoreksi entri yang sudah diposting, buka entri asli dan pilih **Buat entri pembalik**. Isi alasan, lalu pilih **Buat draf pembalik**. Gambar menampilkan tindakan itu pada entri setoran modal sebagai petunjuk letak tombol. Untuk kasus biaya bank, periksa baris yang ditukar seperti di bawah dan minta Peninjau memposting draf pembalik pada periode terbuka yang diizinkan. Untuk faktur atau tagihan, balik seluruh pembayaran tertaut yang masih aktif sebelum membalik entri asli. Bila perlu mengganti dokumen komersial yang dibatalkan, gunakan nomor dokumen baru.
+
+   ![Jurnal diposting dengan baris entri, riwayat, dan tombol pembalikan](/guide/g2/g2-journals-posted.webp)
+
+   ![Konfirmasi pembalikan dengan isian alasan untuk jejak audit](/guide/g2/g2-journals-reverse.webp)
+
+## Isian formulir [#form-fields]
+
+| Isian | Arti | Wajib? | Format dan pemeriksaan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring status** | Membatasi daftar berdasarkan status | Tidak | **Semua**, **Draf**, atau **Diposting**. | **Draf** |
+| **Cari jurnal** | Mencari nomor, keterangan, atau pihak | Tidak | Teks. Kotak pencarian menampilkan **Cari nomor, keterangan, pihak**. | JE-2026-1208-DRF |
+| **Tanggal** | Tanggal pembukuan | Ya saat posting | Tanggal kalender yang valid dalam periode perusahaan. Periode wajib terbuka saat posting. | 31 Desember 2026 |
+| **Keterangan** | Menjelaskan transaksi agar bukti mudah ditelusuri | Isi untuk setiap entri | Teks beberapa baris. Prototipe memberi isian awal dan tidak memeriksa keterangannya. | Biaya administrasi bank Desember |
+| **Akun**, berlabel aksesibilitas **Akun baris** diikuti nomor | Akun yang dipakai untuk satu baris | Ya pada setiap baris | Akun aktif milik perusahaan yang menerima posting. Piutang dan utang komersial memerlukan pihak dan alur dokumen terkait. | 5-1030 dan 1-1010 |
+| **Debit (Rp)** dan **Kredit (Rp)**, berlabel aksesibilitas **Debit baris** dan **Kredit baris** diikuti nomor | Kedua sisi tiap baris | Satu sisi positif per baris | Rupiah utuh. Sisi lainnya kosong atau nol. Minimal dua baris dengan jumlah debit dan kredit sama. | Debit Rp 150.000 di baris 1 dan kredit Rp 150.000 di baris 2 |
+| **Alasan (dicatat di jejak audit)** | Alasan mengoreksi entri yang sudah diposting | Ya untuk pembalikan | Prototipe meminta minimal 5 karakter setelah spasi di tepi diabaikan. Jelaskan kesalahan yang diperbaiki. | Biaya bank tercatat dua kali |
+| Tanggal pembukuan pembalik | Menentukan periode yang menerima entri pembalik | Ya saat posting | Gunakan tanggal yang diizinkan pada periode terbuka. Dialog demo hanya menyediakan isian alasan. | Tanggal yang diizinkan pada periode terbuka berikutnya |
+
+Aturan jurnal juga memperbolehkan catatan per baris, pihak, dan tautan dokumen pajak jika relevan. Formulir jurnal manual di prototipe belum menyediakan kontrol tersebut. Rincian jurnal menampilkan **Tanggal entri**, **Pihak**, **NPWP pihak**, **NITKU**, **Dokumen pajak**, **Periode**, dan tautan pembalikan sebagai informasi baca saja.
+
+## Dampak pada pembukuan [#books]
+
+| Entri | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| Biaya asli | 5-1030 **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| Biaya asli | 1-1010 **Kas** | Rp 0 | Rp 150.000 |
+| Jumlah entri asli | | Rp 150.000 | Rp 150.000 |
+| Pembalikan tertaut | 1-1010 **Kas** | Rp 150.000 | Rp 0 |
+| Pembalikan tertaut | 5-1030 **Beban administrasi bank** | Rp 0 | Rp 150.000 |
+| Jumlah pembalikan | | Rp 150.000 | Rp 150.000 |
+
+Posting biaya mengurangi kas dan laba sebesar Rp 150.000. Setelah pembalik diposting, dampak gabungan untuk setiap akun adalah Rp 150.000 − Rp 150.000 = Rp 0. Jika kedua entri diposting dengan tanggal pada bulan yang berbeda, masing-masing bulan menampilkan entri sesuai tanggalnya.
+
+## Status [#statuses]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Alur draf, posting, pembuangan, dan pembalikan
+  state "Draf" as D
+  state "Draf dibuang" as X
+  state "Entri asli diposting" as P
+  state "Entri asli dan pembalik tertaut sama-sama diposting" as R
+  [*] --> D
+  D --> X: Penyusun membuang draf
+  D --> P: Peninjau memposting di periode terbuka
+  P --> R: Peninjau memposting pembalik tertaut
+```
+
+- **Draf** bisa ditinjau dan diperbaiki sebelum posting. Draf yang dibuang tetap tercatat di jejak audit dan tidak masuk ke buku besar dan laporan.
+- **Diposting** bersifat tetap. **Membalik entri** dan **Dibalik oleh** menautkan kedua entri. Entri asli tetap berstatus **Diposting**. Satu entri asli hanya boleh memiliki satu pembalik yang sudah diposting. Entri pembalik tidak dapat dibalik lagi.
+
+## Kendala umum [#errors]
+
+- **Tidak ada jurnal yang cocok.** Pilih **Hapus filter** lalu periksa nomor jurnal atau nama pihak.
+
+  ![Daftar jurnal tanpa hasil dengan tombol Hapus filter](/guide/g2/g2-journals-empty.webp)
+- **Pilih akun untuk setiap baris.** Pilih akun aktif di tiap baris. **Setiap baris harus berisi debit atau kredit, tidak keduanya dan tidak kosong.** Isi tepat satu sisi dengan nilai positif pada tiap baris.
+- **Debit dan kredit belum seimbang. Selisih Rp 50.000.** Dalam contoh, debit Rp 150.000 − kredit Rp 100.000 = Rp 50.000. Periksa sumbernya. Jika bukti menunjukkan Rp 150.000, ubah kredit menjadi Rp 150.000.
+
+  ![Validasi menunjukkan debit Rp 150.000, kredit Rp 100.000, dan selisih Rp 50.000](/guide/g2/g2-journals-invalid.webp)
+- **Anda menyusun draf ini.** Minta Peninjau lain mempostingnya. Jika muncul **Periode Desember 2026 terkunci.**, simpan draf dan bicarakan pembukaan periode atau tanggal penyesuaian yang diizinkan dengan Penutup Buku. Prototipe juga menonaktifkan tindakan untuk membuat draf pembalik saat periode terkunci. Menurut aturan yang disetujui, kunci berlaku saat posting, termasuk posting pembalikan.
+- **Tulis alasan minimal 5 karakter.** Tulis alasan yang menjelaskan koreksi. Jika entri asli sudah memiliki pembalik yang diposting atau merupakan entri pembalik, buka entri terkait dan tinjau riwayatnya.
+
+## Halaman terkait [#related]
+
+- [Draf dan Diposting di glosarium](/docs/id/user-guide/glossary#d) serta [Pembalikan di glosarium](/docs/id/user-guide/glossary#p).
+- [Cara angka dihitung · Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle).
+- [Mencatat gaji](/docs/id/user-guide/payroll-journal), [Memeriksa buku besar](/docs/id/user-guide/ledger-and-trial-balance), dan [Mengunci atau membuka periode](/docs/id/user-guide/period-close-and-audit).

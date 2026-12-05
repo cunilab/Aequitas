@@ -27,12 +27,12 @@ Each row is a feature; each column quotes what that document says about its phas
 | no VAT accounts | "no VAT accounts" prd.md:742 | "Months 7–9: Configurable VAT/PPh rules" brd.md:182 | "Document-Level VAT Consistency (PMK 131/2024)" architecture.md:161 | "live 11/12 DPP and 12% PPN" ui-spec.md:44 | Check |
 | accounting form | "no accounting form ships until D4" prd.md:736 | not mentioned | "React Hook Form + Zod v4" architecture.md:40 | not mentioned | Check |
 | Turborepo | "pnpm until D6 evaluates Turborepo" prd.md:736 | not mentioned | "orchestrated by pnpm Workspaces and Turborepo" architecture.md:16 | not mentioned | Check |
-| PKP effective date | "Phase 2" prd.md:744 | "dated PKP status (effective_masa)" brd.md:59 | "PKP status uses effective-dated rows" architecture.md:191 | not mentioned | Check |
+| SPPKP effective date and first collection masa | Phase 2, D-17 | Company & Statutory Profile | Effective-dated PKP registration | Month field in prototype | Check |
 | pmk131-ordinary integer VAT rule | "Phase 2" prd.md:744 | "PMK 131/2024 11/12 base and 12% rate" brd.md:60 | "Document-Level VAT Consistency (PMK 131/2024)" architecture.md:161 | "live 11/12 DPP and 12% PPN" ui-spec.md:44 | Check |
 | vendor bills | "Phase 2" prd.md:744 | "Months 1–3: Sales/Bills/Cash/Journals" brd.md:180 | "Vendor Bills" architecture.md:209 | not mentioned | Yes |
 | tax-document register with Coretax numbers typed or pasted | "Phase 2" prd.md:744 | "Months 7–9: Coretax e-Faktur and e-Bupot XML" brd.md:182 | "Coretax XML Drafts" architecture.md:209 | "Coretax status selector" ui-spec.md:44 | Check |
 | ppn_masukan_held and reviewed credit-approval transfers | "Phase 2" prd.md:744 | "Months 7–9: Input-VAT holding" brd.md:182 | "PPN Masukan Belum Dikreditkan → PPN Masukan" architecture.md:232 | not mentioned | Check |
-| closer-posted VAT settlement draft | "Phase 2" prd.md:744 | "Closer posts the monthly VAT settlement journal" brd.md:81 | not mentioned | "VAT settlement" ui-spec.md:75 | Check |
+| Closer-posted VAT settlement | Phase 2, D-24 / P-03 | Reconciled SPT and evidenced filing | P-03 proposal and posting controls | Fixture journal | Check |
 | payroll and vendor journals accepting e-Bupot amounts or loaded rule IDs | "Phase 2" prd.md:744 | "Months 7–9: e-Bupot XML" brd.md:182 | not mentioned | "Payroll: Dr Beban gaji" ui-spec.md:74 | Check |
 | non-PKP enforcement | "Phase 2" prd.md:744 | "Ordo Core (Non-PKP)" brd.md:103 | not mentioned | not mentioned | No |
 | SAK EP five-statement pack over the same ledger after bab 6 and bab 7 are read far enough to name lines | "Phase 3" prd.md:746 | "Months 1–3: SAK EP and EMKM packs" brd.md:180 | "SAK and tax rules" architecture.md:18 | "toggle between SAK EMKM (3) and SAK EP (5)" ui-spec.md:46 | Yes |
@@ -80,3 +80,50 @@ Each row is a feature; each column quotes what that document says about its phas
 - Chronological, calendar, and timezone engineering — architecture.md:163
 - Bitemporal ledger clocks — architecture.md:183
 - period_account_checkpoints — architecture.md:217
+
+## Subscription, access and history
+
+Recommended phases for the [accounts, support access and history decisions](/docs/development/accounts-access-history).
+
+| Feature | Phase | Reason |
+| --- | --- | --- |
+| Company and login provisioning | 1 | Foundational to verified tenant access. Avoid creating accounts or books through a temporary registration path that later needs migration. |
+| Operator-only login request queue | 1 | Paid companies need a way to add members without giving customers provisioning privileges. |
+| Subscription states | 1 | Entitlement checks must guard writes, queued jobs and exports from the first paid tenant. |
+| Support access | 2 | Phase 1 support can work without reading customer books. Enable sessions after consent, masking, expiry, revocation and the receipt-before-read guard are ready. |
+| Record versioning and history | 1 | Capture first versions and attribution from the first save. Later migration cannot reconstruct missed history. |
+| No-delete lifecycle | 1 | Preserve stable identifiers and the evidence needed by versions, audit and reversals from the first release. |
+| Full export and exit portal | 1 | Paid subscribers need a recoverable exit before suspension or cancellation can restrict their books. |
+| MFA and privileged step-up | 1 | Provisioning, ownership and exports depend on verified privileged identities and revocable sessions from the start. |
+| One active session and owner session controls | 1 | Establish session replacement, visibility and revocation from the first issued login. |
+| Subscription seats | 1 | Show active named login usage and the contracted limit as soon as companies can request new logins. |
+
+## Configurable rule families
+
+The prototype shows every family now. These labels describe the delivery of each capability. See [Configurable tax rules and dated settings](/docs/development/configurable-rules) for the source inventory and acceptance checks.
+
+| Rule family | Phase label | Capability |
+| --- | --- | --- |
+| Ordinary VAT and DPP | Fase 2 | Supported non-luxury treatment. Luxury VAT calculation is **Di luar Fase 1–3**. |
+| DPP and VAT rounding | Fase 2 | Supported positive single-line calculation. D-08/P-03 gates apply. |
+| Special DPP and specific-amount VAT | Di luar Fase 1–3 | Record evidence for manual handling. |
+| PKP status and threshold review | Fase 2 | Record both PKP dates and review threshold evidence. |
+| Input VAT credit window | Fase 2 | Check supported windows. Full creditability exclusions are **Di luar Fase 1–3**. |
+| Faktur register | Fase 2 | Track Coretax evidence and status. |
+| Faktur approval and deemed-unmade deadlines | Belum dijadwalkan | Reference and evidence on a separate screen from supported posting. |
+| Late-faktur fine | Belum dijadwalkan | Record an assessed fine separately. |
+| PPh 23 | Belum dijadwalkan | Rate automation is unscheduled. Evidenced withholding is **Fase 2**. |
+| PPh 4(2) | Belum dijadwalkan | Rate automation is unscheduled. Evidenced withholding is **Fase 2**. |
+| PPh 21 TER | Di luar Fase 1–3 | TER automation is excluded. Payroll with evidenced amounts is **Fase 2**. |
+| Final UMKM | Fase 3 | Dated eligibility records. Calculation is **Belum dijadwalkan**, with the ordinary-PT 0.5% switch **Di luar Fase 1–3**. |
+| KUP interest | Belum dijadwalkan | Maintain monthly reference and assessment evidence. |
+| Filing penalties | Belum dijadwalkan | Record assessed penalties. |
+| Deposit and filing calendar | Belum dijadwalkan | Reference dates and dated exceptions. |
+| Holidays | Belum dijadwalkan | Version the reference calendar and year coverage. |
+| DJP transaction codes | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP tax object codes | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP facility legends | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP units | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| SAK EMKM reporting | Fase 1 | Eligible companies only, with effective framework history. |
+| SAK EP reporting | Fase 3 · Menunggu validasi standar | D-09 standard and eligibility gate. |
+| Books and retention policy | Fase 1 | Policy history and retention evidence under D-31. |

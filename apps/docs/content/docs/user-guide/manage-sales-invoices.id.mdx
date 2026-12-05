@@ -1,0 +1,124 @@
+---
+title: Meninjau, memposting, dan mengoreksi faktur penjualan
+description: Periksa status faktur, posting draf yang sudah ditinjau, dan balik faktur yang perlu dikoreksi.
+---
+
+Gunakan **Penjualan** untuk melihat faktur yang menunggu posting, piutang yang masih harus ditagih, dan faktur yang sudah dibatalkan. Buka nomor faktur untuk menelusuri jurnal, dokumen pajak, dan pembayaran terkait di satu tempat.
+
+## Sebelum mulai [#before-you-start]
+
+- Pastikan perusahaan yang aktif sudah benar. Siapkan bukti penyerahan, harga yang disepakati, syarat pembayaran, serta bukti dari Coretax atau dari pelanggan.
+- **Penyusun** menyiapkan draf. **Peninjau** yang berbeda mempostingnya saat periode terbuka. Pengecualian persetujuan sendiri perlu kedua peran dan izin perusahaan yang tercatat di jejak audit. **Auditor** dapat membaca.
+- Sebelum mengoreksi, periksa alokasi pembayaran aktif yang sudah diposting. Simpan bukti alasan koreksi dan minta peninjau memeriksa tanggal pembukuan. Jika bulan asal terkunci, gunakan tanggal terbuka yang diizinkan atau minta **Penutup Buku** membuka kembali periode yang sesuai dengan alasan.
+
+## Meninjau dan memposting [#steps]
+
+1. Pada **Saring status**, mulai dari **Semua**, lalu pilih **Draf** untuk mencari faktur yang menunggu posting. **Piutang terbuka** menjumlahkan sisa faktur yang sudah diposting dan masih aktif. Saldo terbuka di demo Rp 13.320.000.
+
+   ![Daftar penjualan berisi faktur draf, diposting dan dibatalkan serta piutang terbuka Rp 13.320.000](/guide/g3/g3-sales-list.webp)
+
+2. Buka draf INV-2026-0002. Periksa pelanggan, tanggal penyerahan, jatuh tempo, harga Rp 6.000.000, dan PPN Rp 660.000 pada **Rincian**. Cocokkan dengan **Jurnal terkait**. Pilih **Buang draf** dan konfirmasikan jika draf tidak diperlukan. Riwayat audit tetap tersimpan.
+
+   ![Draf INV-2026-0002 dengan jurnal terkait dan faktur pajak yang belum terbit](/guide/g3/g3-sales-draft.webp)
+
+3. Sebagai peninjau, pilih **Posting faktur**. Periksa nomor faktur dan nominal pada dialog konfirmasi. Pilih **Posting** dan periksa jurnal yang diposting. Bukti **Faktur pajak** yang belum tersedia ditindaklanjuti melalui **Pajak**. PPN keluaran diakui sejak titik pajak. Jika waktu tunggu posting habis, buka kembali faktur yang sama dan cek status sebelum mengulangi posting yang sama.
+
+   ![Konfirmasi posting draf INV-2026-0002](/guide/g3/g3-sales-post.webp)
+
+4. Buka faktur INV-2026-0001 yang sudah diposting. Pada **Pelunasan**, cocokkan **Total**, **Dilunasi (kas + potongan)**, dan **Sisa**. Buka **Pembayaran** untuk melihat draf PAY-2026-0002. Meski alokasi yang diusulkan mencakup seluruh faktur, sisa demo tetap Rp 13.320.000. Buka tautan faktur pajak FK-2026-0001 untuk memeriksa bukti DJP.
+
+   ![Faktur INV-2026-0001 sudah diposting dengan sisa piutang, catatan pembayaran draf, dan tautan faktur pajak](/guide/g3/g3-sales-posted.webp)
+
+## Mengoreksi faktur yang sudah diposting [#corrections]
+
+1. Pastikan apakah transaksi penjualan perlu dikoreksi atau kesalahan hanya ada pada dokumen pajak. Koreksi dokumen pajak mengikuti prosedur sesuai peristiwanya. Pembatalan penjualan atau retur memerlukan bukti transaksi dan bukti pajak yang berlaku.
+2. Jika ada pembayaran aktif yang telah diposting, buat dan posting pembalik pembayarannya terlebih dahulu. Buka faktur penjualan asal, lalu pilih **Batalkan faktur**. Isi **Alasan (dicatat di jejak audit)** dan pilih **Buat pembalik** untuk menyiapkan draf pembalikan.
+
+   ![Dialog pembatalan faktur dengan alasan untuk jejak audit yang sudah diisi](/guide/g3/g3-sales-void.webp)
+
+3. Minta peninjau memposting kebalikan persis dari jurnal asal pada tanggal pembukuan terbuka yang diizinkan. Faktur menjadi **Dibatalkan** setelah pembalik diposting. Buka INV-2026-0003 di demo untuk melihat jurnal JE-2026-1210 dan catatan asal yang tersimpan. Jika pelanggan perlu ditagih ulang, buat faktur dengan nomor baru. Prototipe menyediakan pembalikan penuh. Bahas dengan peninjau jika hanya sebagian penjualan yang diretur.
+
+   ![Faktur batal INV-2026-0003 dengan tautan pembalik yang diposting dan catatan asal yang tetap ada](/guide/g3/g3-sales-voided.webp)
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Untuk penggantian, pembatalan, atau retur, periksa prosedur Coretax, masa pelaporan, dan bukti dari sisi pelanggan. Dialog pembatalan di prototipe memberi arahan umum. Ikuti prosedur Coretax yang sesuai dengan peristiwa sebenarnya.
+</Callout>
+
+## Isian formulir [#form-fields]
+
+| Label | Kegunaan | Wajib? | Format, validasi, dan pesan kesalahan | Contoh |
+| --- | --- | --- | --- | --- |
+| **Saring status** | Menampilkan faktur menurut status | Opsional | Pilih **Semua**, **Draf**, **Diposting**, **Dibayar sebagian**, **Lunas**, atau **Dibatalkan**. | Draf |
+| **Alasan (dicatat di jejak audit)** | Alasan pembalikan dokumen yang sudah diposting | Ya untuk pembalikan | Teks. Prototipe meminta paling sedikit lima karakter setelah spasi di awal dan akhir diabaikan. | Harga pada faktur salah. |
+| **Pelanggan**, **NPWP**, **Tanggal penyerahan**, **Jatuh tempo**, **Jurnal** | Identitas dan rincian sumber | Hanya tampilan | Cocokkan dengan kontak, syarat pembayaran, dan bukti transaksi. Tautan jurnal dan kontak membuka catatan masing-masing. | PT Cahaya Abadi Teknik · JE-2026-1202 |
+| **Uraian**, **Harga jual (Rp)**, **DPP 11/12 (Rp)**, **PPN 12% (Rp)**, **Total piutang** | Uraian dan nilai faktur | Hanya tampilan | Baca dalam Rupiah bulat. Jumlah harga dan PPN harus sama dengan total. | Rp 12.000.000 + Rp 1.320.000 = Rp 13.320.000 |
+
+Posting pembalik memerlukan tanggal pembukuan yang diizinkan. Dialog konfirmasi tidak memuat isian tanggal atau nominal koreksi sebagian.
+
+## Dampak pada pembukuan [#accounting]
+
+Faktur INV-2026-0001 telah diposting dengan jurnal JE-2026-1202. Jika kemudian ada pembayaran tunai Rp 5.000.000 tanpa potongan, jurnal pembayaran tersendiri mendebit kas dan mengkredit piutang sebesar itu. Sisa piutang menjadi Rp 13.320.000 − Rp 5.000.000 = Rp 8.320.000.
+
+| Peristiwa | Akun | Debit | Kredit |
+| --- | --- | ---: | ---: |
+| Posting faktur | 1-1020 **Piutang usaha** | Rp 13.320.000 | — |
+| Posting faktur | 4-1010 **Pendapatan** | — | Rp 12.000.000 |
+| Posting faktur | 2-1020 **Utang PPN keluaran** | — | Rp 1.320.000 |
+| Posting contoh penerimaan | 1-1010 **Kas** | Rp 5.000.000 | — |
+| Posting contoh penerimaan | 1-1020 **Piutang usaha** | — | Rp 5.000.000 |
+| Membatalkan INV-2026-0003 (penjualan demo lain) | 4-1010 **Pendapatan** | Rp 3.000.000 | — |
+| Membatalkan INV-2026-0003 | 2-1020 **Utang PPN keluaran** | Rp 330.000 | — |
+| Membatalkan INV-2026-0003 | 1-1020 **Piutang usaha** | — | Rp 3.330.000 |
+
+Debit dan kredit seimbang pada setiap jurnal. Untuk INV-2026-0003, Rp 3.000.000 + Rp 330.000 = Rp 3.330.000, sehingga pembalik meniadakan seluruh pengaruh jurnal asal.
+
+## Status [#statuses]
+
+```mermaid
+stateDiagram-v2
+  accTitle: Status faktur penjualan serta dampak pembayaran dan pembalikan
+  state "Draf" as D
+  state "Diposting, belum dibayar" as P
+  state "Dibayar sebagian" as H
+  state "Lunas" as L
+  state "Dibatalkan" as V
+  state "Draf dibuang" as X
+  [*] --> D
+  D --> X: Buang draf
+  D --> P: Posting faktur
+  P --> H: Posting pembayaran sebagian
+  P --> L: Posting pelunasan
+  H --> L: Posting sisa pembayaran
+  L --> H: Balik sebagian transaksi pelunasan
+  H --> P: Balik semua pembayaran aktif
+  L --> P: Balik semua pembayaran aktif
+  P --> V: Posting pembalik saat tidak ada pembayaran aktif
+```
+
+| Status | Artinya |
+| --- | --- |
+| **Draf** | Penjualan, PPN, dan piutang belum diposting. |
+| **Diposting** | Piutang terbuka tanpa alokasi aktif yang sudah diposting. |
+| **Dibayar sebagian** | Alokasi yang sudah diposting menutup sebagian piutang. |
+| **Lunas** | Alokasi aktif yang sudah diposting menutup seluruh tagihan. |
+| **Dibatalkan** | Faktur batal secara permanen dan terhubung ke jurnal pembalik yang diposting. |
+
+## Kesalahan umum [#errors]
+
+- Filter **Lunas** kosong di demo. Pilih **Tampilkan semua**. Penerimaan dari Cahaya masih berupa draf.
+
+  ![Filter Lunas kosong karena penerimaan pelanggan masih berupa draf](/guide/g3/g3-sales-empty.webp)
+
+- **Auditor hanya dapat membaca.** Minta peninjau yang berwenang untuk memposting. Jika Anda menyusun draf dan persetujuan sendiri nonaktif, serahkan ke peninjau lain. Periode terkunci juga memblokir posting.
+
+  ![Auditor membaca draf faktur dengan tindakan posting dan buang draf dinonaktifkan](/guide/g3/g3-sales-denied.webp)
+
+- **Ada pembayaran diposting untuk dokumen ini. Balik pembayarannya dulu sebelum membatalkan.** Pengaman yang sama tampak pada tagihan pemasok yang lunas di demo. Faktur penjualan demo hanya terhubung ke pembayaran draf.
+
+  ![Pengaman pembatalan pada tagihan yang lunas dengan tautan ke pembayaran yang diposting](/guide/g3/g3-bills-void-denied.webp)
+
+## Panduan terkait [#related]
+
+- [Membuat draf faktur penjualan](/docs/id/user-guide/create-sales-invoice) · [Menelusuri atau membalik pembayaran](/docs/id/user-guide/payment-history)
+- [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle) · [Pembatalan dalam glosarium](/docs/id/user-guide/glossary#d)
+- [Koreksi dokumen pajak](/docs/id/user-guide/tax-documents) · [Membuka kembali periode](/docs/id/user-guide/period-close-and-audit)

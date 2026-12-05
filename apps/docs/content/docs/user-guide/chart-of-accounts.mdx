@@ -1,0 +1,73 @@
+---
+title: Read and manage the chart of accounts
+description: Find the right account, read its status and balance, and understand how deactivation affects postings.
+---
+
+Open **Pengaturan** (Settings) → **Bagan akun** (Chart of accounts) when you need a code for a journal, want to understand which accounts feed a report, or need to stop new postings to an obsolete account. Use the same accounts for all customers and suppliers. Their individual balances come from linked documents and payments.
+
+## Before you start [#before-you-start]
+
+Check that PT Nusantara Solusi Persada is the active company when following the example. Account codes and balances belong to that company. Members with access to the books can read them, including the read-only **Auditor**. An **Admin** (Administrator) maintains the chart. The role switch in the screenshot is a demo control.
+
+## Steps [#steps]
+
+1. Open **Bagan akun** at `/settings/accounts`. The table groups accounts by **Aset** (Assets), **Liabilitas** (Liabilities), **Ekuitas** (Equity), **Pendapatan** (Revenue), and **Beban** (Expenses). Use **Kode** (Code) and **Nama akun** (Account name) together to identify a posting account. **Kelompok** (Group) shows where it belongs. **Saldo (Rp)** (Balance) comes from posted journal lines.
+
+   ![Chart of accounts grouped by type, with Tambah akun enabled for Admin](/guide/g2/g2-accounts-admin.webp)
+2. Under **Beban**, compare **Beban administrasi bank** (Bank fees), code 5-1030 and **Aktif** (Active), with **Beban lain-lain** (Other expenses), code 5-1090 and **Nonaktif** (Inactive). For a bank fee use 5-1030, a posting account under the **Beban usaha** (Operating expenses) group.
+
+   ![Expense rows showing active bank fees and inactive other expenses](/guide/g2/g2-accounts-status.webp)
+3. Before an Admin creates an account, check for an existing code that serves the same purpose and decide the type and parent. Before deactivating an account, identify the successor for future entries and review any drafts using the old code. The prototype's **Tambah akun** (Add account) shows a confirmation toast. The prototype has no account editor or deactivation control.
+
+   ![Auditor view with the add-account action disabled and a read-only message](/guide/g2/g2-accounts-auditor.webp)
+
+## Form fields [#form-fields]
+
+The table headings are read-only and there are no filters. The approved account setup needs the information below. The field names describe the data an Admin needs.
+
+| Account information | Meaning | Required? | Format and checks | Example |
+| --- | --- | --- | --- | --- |
+| Code | Stable reference within the company | Yes | Text unique in this company. Check for duplicate codes. | 5-1030 |
+| Indonesian name | Name shown in the books | Yes | Nonblank Indonesian text. Use a clear business purpose. | Beban administrasi bank |
+| Type | Main classification for reports | Yes | Choose one of the five types shown in the table. | Beban |
+| Parent | Group containing the account | Where applicable | Use a group in the active company's own chart. | Beban usaha |
+| Group flag | Marks a heading that collects child accounts | Yes | On for a group, off for an account that accepts postings. | Off for 5-1030 |
+| Active flag | Controls whether a posting account accepts new postings | Yes | On or off. Posting requires an active account that accepts journal lines. | On for 5-1030 |
+
+## What happens in the books [#books]
+
+Creating or deactivating an account changes settings. It contributes Rp 0 to the ledger. If a reviewer later posts the Rp 150.000 bank-fee example, the fee account increases and the bank account decreases.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| 5-1030 **Beban administrasi bank** | Rp 150.000 | Rp 0 |
+| 1-1010 **Kas** (Cash) | Rp 0 | Rp 150.000 |
+| Total | Rp 150.000 | Rp 150.000 |
+
+If the Admin later deactivates 5-1030, the posted Rp 150.000 line stays in the ledger with its historical account details. The inactive 5-1090 in the screenshot has a zero balance in the demo. An inactive account can have a historical balance.
+
+## Statuses [#statuses]
+
+```mermaid
+flowchart LR
+  accTitle: From an account group to the ledger balance
+  G["Group"] --> A["Account that accepts postings"]
+  A --> J["Posted journal lines"]
+  J --> L["Ledger balance"]
+```
+
+- **Aktif** allows new postings if the account accepts journal lines. A group organizes accounts and has no direct journal lines.
+- **Nonaktif** blocks new postings to the account. Previously posted lines and their snapshots remain available.
+
+## Common errors [#errors]
+
+- **Auditor hanya dapat membaca.** The membership has read-only access. Ask the company's **Admin** to make the account change.
+- **Hanya Admin yang dapat melakukan ini.** Check the company and membership that have the Admin role. The same person may have different roles at different companies.
+- An account picker labels an option **(nonaktif)** and disables it. Check the code against the underlying transaction and select an active posting account. If an old draft uses the inactive code, review and update the draft before asking for posting.
+- **Prototipe: data tidak disimpan** (Prototype data are not saved) with **Formulir akun baru akan dibuka.** indicates the preview action. The account table will still show the demo records.
+
+## Related pages [#related]
+
+- [Akun and Bagan akun in the glossary](/docs/user-guide/glossary#b).
+- [How the numbers work · Double entry](/docs/user-guide/how-the-numbers-work#double-entry).
+- [Draft and correct a journal](/docs/user-guide/journals), [Check the ledger and trial balance](/docs/user-guide/ledger-and-trial-balance), and [Manage roles](/docs/user-guide/users-and-roles).

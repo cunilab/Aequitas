@@ -1,0 +1,126 @@
+---
+title: Review tax documents and record Coretax evidence
+description: Check the four tax-document tracks, match Coretax evidence, and handle rejection or correction.
+---
+
+Use **Pajak** (Tax) → **Dokumen pajak** (Tax documents) when you prepare a VAT invoice or withholding slip, receive one from another party, or check which records still need attention. A commercial invoice records what the customer owes. A tax document records what was issued, accepted, credited or reported for tax.
+
+## Before you start [#before-you-start]
+
+Select PT Nusantara Solusi Persada for the demo. In your own books, verify the active company, its effective PKP status and tax rule, the source invoice, bill or payment, and the party's NPWP and NITKU where applicable. Have the Coretax acceptance, rejection, or filing receipt ready. A **Penyusun** (Preparer) records evidence. A **Peninjau** (Reviewer) reviews the figures and posts any resulting journal under the separation-of-duties rule. An **Auditor** can read the record. The authorized signer works in Coretax.
+
+Keep the books and their supporting documents, including invoices, faktur, withholding slips, deposit receipts and filed returns, for 10 years in Indonesia (UU KUP Article 28). Locking a month does not end this duty.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm where electronic books and supporting documents must be hosted, and whether copies kept outside Indonesia satisfy the 10-year duty. Aequitas accounting and tax research, finding G, leaves the hosting location open.
+</Callout>
+
+## Review and record evidence [#steps]
+
+1. Open **Dokumen pajak**. In **Perlu ditindaklanjuti** (Needs follow-up), identify missing evidence. Use **Saring jenis dokumen** (Filter document type) to find **Faktur keluaran** (Output VAT invoices), **Faktur masukan** (Input VAT invoices), or **Bukti potong** (Withholding slips). The list distinguishes **Bukti potong dibuat** (Issued slip) from **Bukti potong diterima** (Received slip).
+
+   ![December tax register with four document types and follow-up warnings](/guide/g4/g4-tax-register.webp)
+
+2. Open FK-2026-0001. In **Data dokumen** (Document data), match the party, amount, **Titik pajak** (Tax point), **Tanggal faktur** (VAT invoice date), and **Masa faktur** (VAT invoice period). Open **Jurnal terkait** (Related journal) to confirm posting. In **Riwayat status** (Status history), find the upload and approval separately. The demo invoice is dated 6 December, approved 7 December and filed for December. The preview displays a shortened fictional number. For a real transaction, copy the full invoice number from the approved Coretax document. For an ordinary e-Faktur, upload and DJP approval are both due by the 20th of the month after the faktur date. Leave time for a rejection and retry. Check any specific extension for your case.
+
+   ![Approved output invoice with four status cards, dates, amounts and linked journal](/guide/g4/g4-tax-detail.webp)
+
+   ![Tax history with separate upload, acceptance and filing events](/guide/g4/g4-tax-history.webp)
+
+3. For a supported output invoice, review **Pratinjau XML Coretax** (Coretax XML preview). **Salin XML** (Copy XML) copies the sample. In the approved workflow, export freezes the file and its identifying fingerprint. Aequitas supports one commercial source per VAT invoice. The approved export scope excludes multiline, discounted and negative documents until official rounding fixtures are verified. Combined monthly VAT invoices, advances and staged invoices need a separate handling route. When export is available, the authorized person uploads and signs through Coretax and checks the DJP response. The preview displays sample XML and simulates all later actions.
+
+   ![Sample XML and copy control alongside the external upload explanation](/guide/g4/g4-tax-xml.webp)
+
+4. In **Catat status dari Coretax** (Record status from Coretax), choose the event, copy its official number when applicable, enter the corresponding date and click **Catat status** (Record status). Check the appended event and retain the evidence. For a filing event, keep the actual return period and receipt together. The demo form shows a confirmation toast, and omits a distinct filing-period and evidence field.
+
+   ![Coretax status form showing upload, approval, rejection and filing options](/guide/g4/g4-tax-status.webp)
+
+On the tax document, open **Lihat dasar perhitungan** to compare the applied versions, date basis and source with the Coretax evidence. If the document shows **Menggunakan aturan khusus perusahaan**, its calculation history keeps that badge and version after an official release supersedes them. See [how reconciliation works](/docs/user-guide/tax-rule-changes#reconciliation).
+
+![Calculation basis for FK-2026-0001 with the applied rule versions and sources](/guide/config/tax-document-basis.webp)
+
+## Form fields [#form-fields]
+
+| Label | Meaning | Required? | Format and validation | Example |
+| --- | --- | --- | --- | --- |
+| **Saring jenis dokumen** | List filter | Optional | Choose **Semua** (All), **Faktur keluaran**, **Faktur masukan**, **Bukti potong** or **Dibatalkan** (Cancelled) | **Faktur keluaran** |
+| **Status baru** (New status) | Next event on the proper track | Yes | Choose **Coretax: diunggah** (uploaded), **Coretax: disetujui DJP** (approved), **Coretax: ditolak DJP** (rejected), or **Pelaporan: dilaporkan di SPT Masa** (filed). Check the previous event and evidence first. The preview does not enforce event order. | **Coretax: disetujui DJP** |
+| **Nomor faktur dari Coretax** (Coretax invoice number) | Official number from acceptance | For approval with a number | Copy as text, including leading zeroes. Check against the approved document. | 04002600000123 for FK-2026-0001 |
+| **Tanggal di Coretax** (Date in Coretax) | Date of the selected event | Yes | Use a valid calendar date from evidence rather than the prefilled date. | 7 December 2026 for the approval of FK-2026-0001 |
+
+The approved filing record also requires the return month in YYYY-MM, such as 2026-12, and the filing receipt as evidence. The approved document facts, four current states, journal link, XML and history are read-only here.
+
+## What happens in the books [#books]
+
+In this timing example, the PKP seller completes an ordinary Rp 10.000.000 service on 20 December 2026 with no advance. The DPP is Rp 9.166.667 and PPN is Rp 1.100.000. A reviewer posts the sale at the tax point.
+
+| Account | Debit | Credit |
+| --- | ---: | ---: |
+| **Piutang usaha** (Trade receivables) | Rp 11.100.000 | Rp 0 |
+| **Pendapatan** (Revenue) | Rp 0 | Rp 10.000.000 |
+| **Utang PPN keluaran** (Output VAT liability) | Rp 0 | Rp 1.100.000 |
+| Total | Rp 11.100.000 | Rp 11.100.000 |
+
+| VAT invoice date | Upload and approval | Reporting and reconciliation |
+| --- | --- | --- |
+| 20 December 2026 | 5 January 2027 | Include the invoice in the December return. With no input VAT, a separate December settlement debits **Utang PPN keluaran** Rp 1.100.000 and credits **Utang PPN** (VAT payable) Rp 1.100.000. |
+| 5 January 2027 | 5 January 2027 | Report the valid original in January. Keep the Rp 1.100.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. |
+
+Approval on 5 January is an evidence event with Rp 0 journal effect in both cases. If a corrected approved amount differs, a reviewer posts one delta between trade receivables and output VAT. For example, an approved Rp 1 increase debits **Piutang usaha** Rp 1 and credits **Utang PPN keluaran** Rp 1. The original posted amount remains in history. Evidence may be recorded for a locked accounting month. Any resulting journal needs an open posting date.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm filing and correction periods for the late-dated case, the journal treatment, advance or stage-payment tax points, required buyer actions and return evidence, and XML rounding details.
+</Callout>
+
+## Statuses and corrections [#statuses]
+
+```mermaid
+flowchart TB
+  accTitle: Four independent tax-document tracks
+  R["Internal review"] --> R1["Prepared"] --> R2["Reviewed"]
+  D["Coretax"] --> D1["Exported"] --> D2["Uploaded, waiting"]
+  D2 --> D3["DJP approved"]
+  D2 --> D4["DJP rejected"]
+  D3 --> D5["Cancelled or replaced"]
+  C["Buyer credit"] --> C1["Pending"] --> C2["Creditable"]
+  C1 --> C3["Non-creditable"]
+  F["Filing"] --> F1["Not yet filed"] --> F2["Filed for actual return period"]
+```
+
+- **Tinjauan internal** (Internal review) runs from **Disiapkan** (Prepared) to **Ditinjau** (Reviewed). This records the company's check.
+- **Coretax (DJP)** runs from **Belum diekspor** (Not yet exported) through **Diekspor** (Exported) and **Diunggah, menunggu** (Uploaded, waiting). Official results are **Disetujui DJP** (DJP approved) or **Ditolak DJP** (DJP rejected). An accepted record can later show **Dibatalkan** or **Diganti** (Replaced).
+- **Pengkreditan** (Buyer credit) applies to input VAT only. **Menunggu** (Pending), **Dapat dikreditkan** (Creditable) and **Tidak dapat dikreditkan** (Non-creditable) reflect the buyer's evidence decision. Other kinds show **Tidak berlaku** (Not applicable).
+- **Pelaporan** (Filing) shows **Belum dilaporkan** (Not yet filed) or **Dilaporkan** (Filed) with the return period. Verify the receipt separately from the approval date.
+
+| Situation | What to do | Effect |
+| --- | --- | --- |
+| DJP rejects the submission | Keep the rejection. Fix the issue and resubmit a new snapshot linked to the rejected one as a retry. | No new journal or second VAT liability. |
+| An accepted invoice needs a statutory replacement | Create a linked replacement, retain the old invoice with its replacement event, and report the replacement for the original period. | A reviewed delta only if amounts change. If the original month is already settled, record a correction for that month. |
+Retry within the applicable approval deadline. If approval is unavailable, escalate before the payment and filing deadlines and document the authorized resolution. A faktur made more than three months after it was required is deemed unmade. The buyer cannot credit its VAT. Track the potential 1% DPP fine separately from VAT and reconcile any assessment separately.
+
+For an invoice cancelled because the transaction never occurred, correct the original reporting period. If the buyer was wrong but the sale occurred, retain the sale and issue the correct invoice. Correct each affected filed return, including the buyer’s where applicable. For an actual return, use the return date. If a later replacement incorporates that return, correct any previously reported return note so the reduction is counted once.
+
+![Cancelled output invoice with the original amount and linked journal kept in the record](/guide/g4/g4-tax-cancelled.webp)
+
+## Common errors and recovery [#common-errors]
+
+- **Faktur belum terbit** (VAT invoice not issued). The journal for FK-2026-0002 is still a draft. Arrange posting of the December supply. Keep the Rp 660.000 on December’s reconciliation. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled.
+- **Ditolak DJP** or approval still pending. Read the actual Coretax response and verify the buyer identity, tax base, dates and uploaded record before retrying. An Aequitas record ID is separate from the official serial.
+- **Auditor hanya dapat membaca.** (Auditors can only read.) Ask a user with the appropriate company membership to record the event. Check the role and active company if the action is unavailable.
+
+![Missing invoice warning showing December output VAT remains due](/guide/g4/g4-tax-missing.webp)
+
+![Auditor can see the evidence form but the record-status action is disabled](/guide/g4/g4-tax-denied.webp)
+
+**Fase 2** (Phase 2) marks the tax register. This guide describes the approved workflow. The prototype uses demo evidence and simulates recording.
+
+## Related pages [#related]
+
+- [Glossary for Coretax, DJP, DPP and e-Faktur](/docs/user-guide/glossary#c)
+- [Tax point and faktur dates](/docs/user-guide/how-the-numbers-work#tax-point-and-tax-invoice-dates)
+- [Draft a sales invoice](/docs/user-guide/create-sales-invoice)
+- [Check monthly VAT](/docs/user-guide/vat-month-end)
+- [Review and claim input VAT](/docs/user-guide/input-vat)
+- [VAT calculation and rounding](/docs/user-guide/how-the-numbers-work#vat-calculation) and [official PER-11/PJ/2025 text](https://www.pajak.go.id/sites/default/files/lampiran/PER-11_PJ_2025_0.pdf)
+- [DJP guidance on the full Coretax invoice number](https://pajak.go.id/id/coretaxpedia/faktur-pajak-masukan-tidak-ditemukan)
+- [DJP guidance on goods returns](https://www.pajak.go.id/id/coretaxpedia/retur-barang)

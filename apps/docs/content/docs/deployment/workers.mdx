@@ -3,6 +3,6 @@ title: Workers deployment
 description: Aequitas runs on three Cloudflare Workers.
 ---
 
-The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs` to the documentation Worker.
+The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, including Indonesian documentation at `/docs/id`, to the documentation Worker.
 
 Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with the body `ok`.

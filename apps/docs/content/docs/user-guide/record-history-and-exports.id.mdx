@@ -1,0 +1,66 @@
+---
+title: Riwayat catatan dan ekspor lengkap
+description: Lihat versi sebelumnya, perbaiki catatan sambil mempertahankan riwayatnya, dan ekspor data perusahaan.
+---
+
+Halaman ini menjelaskan alur riwayat catatan dan ekspor lengkap yang akan tersedia.
+
+Aequitas menyimpan catatan beserta riwayatnya. Pilih tindakan yang sesuai saat catatan perlu diperbaiki, ditarik, atau tidak lagi digunakan. Aplikasi tidak menyediakan tombol hapus.
+
+| Catatan | Tindakan yang tersedia |
+| --- | --- |
+| Akun dan kontak | Pilih **Arsipkan** agar akun atau kontak tidak muncul saat membuat catatan baru. Catatan lama tetap tertaut. Aktifkan kembali akun atau kontak yang masih berlaku bila diperlukan. |
+| Pengguna, peran, pengaturan, dan aturan pajak | Nonaktifkan keanggotaan, akhiri pemberian peran, atau simpan pengaturan atau aturan pengganti dengan tanggal berlakunya. Nilai pada posting lama tetap tersimpan. |
+| Draf dan baris draf | Buang draf Anda sendiri yang belum diposting dengan mengubah statusnya. Mengeluarkan baris yang sudah disimpan menonaktifkan baris itu dan membuat versi draf baru. Kedua tindakan ini tidak mengubah buku besar. |
+| Jurnal dan dokumen sumber yang sudah diposting | Minta Peninjau yang berwenang memposting pembalikan yang tertaut pada periode terbuka, lalu buat posting yang benar bila diperlukan. Jurnal asli tetap terlihat dan dokumen sumber yang dibalik tetap berstatus batal. |
+| Dokumen dan lampiran | Ganti atau tarik tautan lampiran dengan alasan. Berkas sebelumnya tetap disimpan sesuai jadwal retensinya. |
+| Baris mutasi rekening bank | Kecualikan baris yang keliru atau batalkan pencocokan dengan alasan, lalu tautkan impor yang benar bila perlu. Angka hasil impor tetap seperti saat diterima. |
+| Dokumen pajak | Ubah draf kerja. Untuk dokumen yang telah terbit atau diekspor, catat perubahan status, bukti pembatalan, atau dokumen pengganti yang tertaut. Simpan data asli dan tanda terima pelaporan. |
+| Penguncian periode bulanan | Minta Penutup Buku membuka kembali periode dengan alasan. Penguncian sebelumnya tetap terlihat di jejak audit. |
+
+## Baca dan bandingkan versi [#history]
+
+1. Buka catatan dan pilih **Riwayat**. Urutan versi menampilkan siapa yang membuat atau mengubah catatan, waktu dan zona waktu setempat, tindakan dan alasannya, serta nilai lama dan baru untuk setiap kolom yang berubah. Anda hanya melihat kolom yang diizinkan oleh akses saat ini.
+2. Pilih **Lihat per tanggal dan jam**. Pilih tanggal dan waktu (WIB) untuk melihat versi terakhir yang sudah tersimpan pada saat itu. Gunakan waktu pencatatan untuk pemeriksaan ini. Tanggal transaksi ditampilkan terpisah. Sebelum versi pertama, catatan belum ada. Riwayat data lama bisa dimulai dari versi awal yang ditandai saat migrasi.
+
+![Lembar Riwayat draf JE-2026-1207-DRF dengan tampilan per tanggal dan waktu serta daftar versi](/guide/saas/journal-history-as-of.webp)
+
+Gunakan **Riwayat versi** untuk aturan pajak dan pengaturan perusahaan yang bertanggal. **Mulai berlaku** menunjukkan kapan versi itu berlaku. Waktu pencatatan menunjukkan kapan versi dimasukkan. Untuk catatan yang sudah diterbitkan, diposting, ditagihkan, atau ditutup, periksa versi yang tersimpan beserta dasar perhitungan atau ketentuan yang dipakai saat itu. Versi resmi yang terbit kemudian bisa mengubah hasil untuk tanggal acuan yang sama. Bandingkan keduanya di [rekonsiliasi aturan](/docs/id/user-guide/tax-rule-changes#reconciliation) dan simpan hasil awalnya.
+
+## Pulihkan versi yang memenuhi syarat [#restore]
+
+Untuk data induk yang masih bisa diubah atau draf yang memenuhi syarat, pilih versi sebelumnya lalu pilih **Pulihkan sebagai versi baru**. Bandingkan perubahannya, isi alasan, lalu konfirmasi. Aplikasi memeriksa izin, versi terkini, dan catatan yang dirujuk. Pemulihan draf yang memenuhi syarat tidak mengubah buku besar. Kunci periode menghalangi posting, bukan pemulihan ini. Jika orang lain sudah menyimpan versi yang lebih baru, periksa versi itu sebelum mencoba lagi. Pemulihan menambah versi dan mempertahankan semua versi sebelumnya. Gunakan alur tersendiri untuk koreksi posting, pembukaan kembali periode, dan perubahan akses. Data pribadi yang sudah dihapus tidak dapat dipulihkan.
+
+![Konfirmasi pemulihan yang membandingkan draf saat ini dengan versi 2](/guide/saas/journal-restore-comparison.webp)
+
+```mermaid
+flowchart LR
+  accTitle: Pemulihan mempertahankan versi sebelumnya
+  A["v1 · Draf disimpan"] --> B["v2 · Uraian diperbaiki"]
+  B --> C["v3 · Nilai diubah"]
+  C --> D["v4 · Dipulihkan dari v2"]
+  B -. "Nilai disalin dengan alasan" .-> D
+```
+
+Isi alasan saat mengarsipkan, menarik, membatalkan, atau membuang catatan tersimpan, mengecualikan atau membatalkan pencocokan mutasi bank, membalik posting, membuka kembali periode, memulihkan versi, mengubah peran atau keanggotaan, mengalihkan kepemilikan, memberi akses khusus, serta mengubah atau menggunakan persetujuan sendiri. Perubahan status langganan di luar jadwal, penahanan arsip, dan keputusan atas permintaan privasi juga perlu alasan. Aplikasi mencatat alasan untuk tenggat dan akhir masa berlaku yang terjadwal serta mencatat tindakan simpan dan baca biasa secara otomatis. Simpan keterangan pribadi di bukti yang sesuai, di luar kolom alasan.
+
+## Unduh ekspor lengkap perusahaan [#full-export]
+
+Hanya **Pemilik bisnis** yang bisa memilih **Ekspor lengkap**. Buka detail perusahaan di `/companies/[id]` atau gunakan portal ekspor khusus pemilik setelah langganan berakhir. Verifikasi ulang dengan **Autentikasi dua langkah**, unduh dari tautan yang memiliki batas waktu, lalu simpan hasilnya dengan aman. Pembuatan dan pengunduhan ekspor tercatat di jejak audit.
+
+Paket ekspor berisi data satu perusahaan pada satu titik waktu. Isinya mencakup laporan yang bisa dibaca dan berkas CSV, versi catatan dalam format yang bisa diproses komputer, jejak audit dan catatan akses dukungan, lampiran asli, ID referensi, keterangan struktur data, serta daftar checksum untuk memeriksa keutuhan berkas. Paket ini tidak memuat rahasia masuk atau catatan internal platform. Ekspor laporan biasa tetap mengikuti izin peran masing-masing.
+
+![Konfirmasi ekspor lengkap yang meminta kode autentikator enam digit](/guide/saas/company-full-export.webp)
+
+## Retensi dan data pribadi [#retention]
+
+Simpan pembukuan, catatan dasar, dan dokumen pendukung yang wajib disimpan selama 10 tahun di Indonesia sesuai [Pasal 28 ayat (11) UU KUP](https://www.pajak.go.id/sites/default/files/2021-11/SDSN%20UU%20KUP%20stdtd%20UU%20HPP.pdf#page=47), termasuk hasil pengolahan secara elektronik. Berakhirnya langganan tidak mengulang hitungan masa simpan. Pemilik bisa mengambil jejak audit dan ekspor lengkap dari portal selama masa simpan yang berlaku.
+
+Untuk meminta koreksi atau penghapusan data pribadi, hubungi perusahaan yang bertanggung jawab atas catatan tersebut. Untuk data akun, gunakan kanal dukungan resmi Aequitas. Permintaan diverifikasi dan ditinjau menurut jenis data dan tujuan penggunaannya. Sebagian informasi mungkin wajib dipertahankan sebagai bukti pembukuan. Hasil peninjauan menjelaskan data yang tetap disimpan beserta dasarnya. [UU Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi](https://peraturan.go.id/files/Salinan%2BUU%2BNomor%2B27%2BTahun%2B2022.pdf#page=1)
+
+<Callout title="Konfirmasi dengan konsultan pajak Anda" type="warn">
+Pastikan kapan masa simpan dimulai, apakah ada kewajiban menyimpan lebih lama, di mana bukti elektronik perlu disimpan, dan bagaimana permintaan privasi memengaruhi catatan perusahaan. Perusahaan bertanggung jawab menyimpan dan menjaga salinan ekspornya.
+</Callout>
+
+- [Periksa langganan dan portal ekspor](/docs/id/user-guide/companies-and-dashboard#subscription)
+- [Baca jejak audit](/docs/id/user-guide/period-close-and-audit#audit-filters)
