@@ -29,7 +29,7 @@ check_assets() {
 check_web() {
   local html
   html=$(get "$1/")
-  [[ $html == *'Clarity through balance.'* ]]
+  [[ $html == *'Pembukuan perusahaan yang seimbang, dari jurnal sampai laporan.'* ]]
   check_assets "$1" web '' "$html"
 }
 
