@@ -29,9 +29,9 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 
 ## Memeriksa riwayat status dan aturan [#settings]
 
-1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Catat tanggal pengukuhan pada SPPKP dan masa pertama perusahaan wajib memungut PPN. Jika pengukuhan terlambat atau dilakukan secara jabatan, periksa penyerahan kena pajak sebelumnya sebelum menyimpulkan bahwa PPN tidak terutang. Di **Aturan pajak yang dimuat**, periksa kode, aturan, tanggal berlaku, sumber, dan ketersediaannya. Demo menampilkan **Dimuat** untuk PPN umum dan contoh aturan PPh 23, serta **Belum dimuat** untuk PPh 4(2). **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
+1. Di **Pengaturan** → **Pajak & PKP**, lihat **Riwayat status PKP**. Perusahaan demo berstatus **PKP** mulai 1 Desember 2026 berdasarkan SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Catat tanggal pengukuhan pada SPPKP dan masa pertama perusahaan wajib memungut PPN. Jika pengukuhan terlambat atau dilakukan secara jabatan, periksa penyerahan kena pajak sebelumnya sebelum menyimpulkan bahwa PPN tidak terutang. Di **Aturan yang berlaku**, periksa versi, **Mulai berlaku**, sumber, contoh hitung, serta fase atau fitur yang tersedia. Pada fase tertentu, Aequitas bisa mencatat bukti meski tarifnya belum bisa dihitung otomatis. **Izin pembukuan** menunjukkan keputusan dan referensi izin resmi yang tersedia. Rilis awal tetap memposting dalam Rupiah meski terdapat catatan izin.
 
-   ![Riwayat PKP, sumber aturan yang dimuat, dan izin pembukuan pada tampilan Peninjau dengan tindakan perubahan dinonaktifkan](/guide/g4/g4-pkp-history.webp)
+   {/* screenshot: /settings/tax dated PKP evidence and applicable rules */}
 
 2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, masa pertama wajib memungut PPN jika berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Simpan riwayat dan dokumentasikan pemeriksaan penyerahan sebelumnya jika pengukuhan terlambat atau dilakukan secara jabatan.
 
@@ -44,6 +44,10 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 3. Buka **PPh final 0,5%**. Demo menampilkan **Belum ada catatan kelayakan** untuk PT Nusantara Solusi Persada dan tombol **Tambah catatan** dinonaktifkan. PP 20/2026 berlaku mulai 22 April 2026. Kelompok yang dapat memenuhi syarat berdasarkan aturan baru mencakup orang pribadi, perseroan perorangan, dan koperasi. PT biasa, CV, atau firma yang memenuhi syarat dalam rezim lama dapat meneruskan sisa jangka waktunya berdasarkan ketentuan peralihan Pasal II ayat (1) huruf e. Misalnya, CV yang sebelumnya memenuhi syarat dan masih memiliki sisa masa dapat tetap memenuhi syarat dalam rentang tersebut. CV yang baru berdiri perlu memeriksa kelayakannya tanpa mengandalkan ketentuan peralihan itu. Periksa jenis wajib pajak, bukti, dan batas peredaran bruto Rp 4.800.000.000 setahun, termasuk aturan penggabungan dan pengecualian yang berlaku.
 
    ![Halaman PPh final Fase 3 dengan tabel riwayat kelayakan kosong](/guide/g4/g4-final-empty.webp)
+
+Pilih **Lihat dasar perhitungan** pada hasil pemotongan atau pelaporan. Periksa versi dan sumber untuk peristiwa pemotongan, masa pelaporan, atau tenggatnya. Jika Aequitas mencatat nominal dari bukti, cocokkan dengan bukti potong atau tanda terima. Baca [perubahan aturan pajak](/docs/id/user-guide/tax-rule-changes#read-the-rule) untuk riwayat aturan dan notifikasi.
+
+{/* screenshot: /tax/pay-and-file calculation basis for a dated deadline */}
 
 ## Isian formulir [#form-fields]
 
@@ -103,7 +107,7 @@ flowchart TB
 
 - **NTPN harus 16 huruf atau angka.** Salin nomor resmi, hapus spasi pemisah, dan cocokkan pembayarannya. Jangan memakai kode billing sebagai NTPN.
 - **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa tanggal berlakunya. Minta **Admin** mencatat perubahan jika tombol dinonaktifkan.
-- Bukti belum diterima atau aturan **Belum dimuat**. Lengkapi bukti Coretax dan catat transaksi sesuai saat terutang yang disetujui. Periksa objek pajak dengan konsultan sebelum memakai tarif yang belum dimuat.
+- Bukti belum diterima atau **Aturan yang berlaku** menunjukkan bahwa perhitungannya belum tersedia. Lengkapi bukti Coretax dan catat transaksi sesuai tanggal yang menjadi acuan. Pastikan objek dan perlakuan pajaknya dengan konsultan Anda.
 
 ![Galat karena NTPN hanya berisi empat karakter](/guide/g4/g4-deposit-error.webp)
 

@@ -16,6 +16,7 @@ Look up the Indonesian term alphabetically. The routes in the app column identif
 | **Akun** (Account) | A category that collects related journal lines. 1-1010 groups cash movements. | **Bagan akun** `/settings/accounts` | [Double entry](/docs/user-guide/how-the-numbers-work#double-entry) |
 | **Arsipkan** (Archive) | Remove an account or contact from new-entry pickers while keeping earlier references. | Account or contact details | [Record history](/docs/user-guide/record-history-and-exports) |
 | **Aset** (Assets) | Resources the company controls and expects to benefit from. A Rp 13.320.000 customer receivable is an asset. | **Posisi keuangan** `/reports/financial-position` | [Double entry](/docs/user-guide/how-the-numbers-work#double-entry) |
+| **Aturan khusus perusahaan** (Company emergency rule) | A temporary version for an evidenced statutory change the library has yet to cover for your company, scope and date. | `/settings/tax/local-rules` | [Tax rule changes](/docs/user-guide/tax-rule-changes#emergency-rule) |
 | **Auditor** (Auditor) | Reads books, source and tax records, bank worksheets, and the audit trail. This role stands alone and is read-only. Dewi Lestari reviews the books. | **Pengguna & peran** `/settings/users` | [Manage company access](/docs/user-guide/users-and-roles#roles) |
 | **Autentikasi dua langkah** (Two-step authentication) | An additional identity check, required for the owner, Admins and operator. Used again for consent, transfer and full export. | `/profile` | [Sign in](/docs/user-guide/sign-in#sign-in) |
 
@@ -39,6 +40,7 @@ Look up the Indonesian term alphabetically. The routes in the app column identif
 
 | Indonesian term and English meaning | Meaning and example | Where to look in Aequitas | Guide |
 | --- | --- | --- | --- |
+| **Dasar perhitungan** (Calculation basis) | The event date, inputs, applied versions and sources used to produce a tax result. | `/tax/[id]` | [Tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule) |
 | **Debit** (Debit) | The left side of a journal entry. It normally increases assets and expenses. Debit Kas Rp 20.000.000 on receipt of owner capital. | **Buat jurnal** `/journal/new` | [Double entry](/docs/user-guide/how-the-numbers-work#double-entry) |
 | **Dibatalkan** (Voided) | A commercial source that was cancelled through a posted reversal. Active linked payments must first be reversed. A voided Rp 11.100.000 invoice stays in history. Create a new invoice for a replacement sale. | **Penjualan** `/sales/[id]` | [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) |
 | **Diposting** (Posted) | A journal committed to the ledger. Its amounts enter balances and reports. A posted bank fee reduces cash by Rp 150.000. | **Jurnal** `/journal` | [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle) |
@@ -101,6 +103,7 @@ Look up the Indonesian term alphabetically. The routes in the app column identif
 | Indonesian term and English meaning | Meaning and example | Where to look in Aequitas | Guide |
 | --- | --- | --- | --- |
 | **Masa pajak** (Tax period) | The reporting period for a tax. Monthly VAT and the withholding examples use calendar months. A document dated 20 December ordinarily has the December invoice masa. | **Ringkasan PPN masa** `/tax/vat` | [Tax dates](/docs/user-guide/how-the-numbers-work#tax-point-and-tax-invoice-dates) |
+| **Mulai berlaku** (Effective from) | The first date when a version applies. For example, a bank fee effective on 1 January applies to a payment on that date. | `/settings/tax` | [Tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule) |
 
 ## N
 
@@ -136,6 +139,7 @@ Look up the Indonesian term alphabetically. The routes in the app column identif
 | **PPN keluaran** (Output VAT) | VAT owed on taxable supplies at the tax point. For Rp 1.100.000 on a December service, keep the amount on December’s reconciliation if the faktur is missing. For a missing faktur, record the owner, deadline and required filing or correction action. Before signing off, obtain the documented treatment for December and reconcile payments. When a valid late original arrives, report it in its invoice month and check how much has already been settled. | **Utang PPN keluaran** `/settings/accounts` | [Tax dates](/docs/user-guide/how-the-numbers-work#tax-point-and-tax-invoice-dates) |
 | **PPN masukan** (Input VAT) | VAT charged on a purchase. Eligible amounts may be credited against output VAT within the allowed window. A supplier charges Rp 660.000 on a Rp 6.000.000 purchase. | **Antrean PPN masukan** `/tax/input-vat` | [Input VAT](/docs/user-guide/how-the-numbers-work#input-vat-credit-window) |
 | **PPN masukan ditangguhkan** (Held input VAT) | A temporary account for input VAT awaiting evidence or review. Pending amounts are kept out of settlement. Hold Rp 660.000 while waiting for DJP acceptance and buyer eligibility review. | **Antrean PPN masukan** `/tax/input-vat` | [Input VAT](/docs/user-guide/how-the-numbers-work#input-vat-credit-window) |
+| **Pustaka aturan pajak** (Tax rule library) | The Aequitas library of rates, methods, codes and deadlines with dated versions and official sources. | `/settings/tax` | [Tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule) |
 
 ## R
 
@@ -143,6 +147,7 @@ Look up the Indonesian term alphabetically. The routes in the app column identif
 | --- | --- | --- | --- |
 | **Rekonsiliasi bank** (Bank reconciliation) | Matching the bank statement to posted cash movements. Worksheet matching leaves the books as they were. A Rp 396.000 posted payment can explain the gap if the bank has yet to show it. | **Bank** `/bank` | [Guide home](/docs/user-guide#find-your-task) |
 | **Riwayat** (History) | A record’s version timeline, including actor, time, action, reason and changes to fields. | Record details | [Record history](/docs/user-guide/record-history-and-exports#history) |
+| **Rekonsiliasi aturan** (Rule reconciliation) | Compare original and official results after a rule change, then record the outcome, evidence and any linked correction. | `/settings/tax/reconciliation` | [Tax rule changes](/docs/user-guide/tax-rule-changes#reconciliation) |
 
 ## S
 

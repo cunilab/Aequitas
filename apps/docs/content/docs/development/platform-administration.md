@@ -1,6 +1,6 @@
 ---
 title: Platform administration
-description: Internal operator workflows for subscriber accounts, subscriptions and support.
+description: Internal operator workflows for accounts, subscriptions, support and tax rule releases.
 ---
 
 Use a named operator account with MFA. Each operator login has one authenticated device session. Support is a context of that login. Signing in on another device replaces the previous session and its contexts. An operator sign-in alert goes to the operator/security contact. `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/docs/development/accounts-access-history) defines the permissions and audit rules.
@@ -23,6 +23,29 @@ Use a named operator account with MFA. Each operator login has one authenticated
 2. To suspend with cause, enter the reason and effective time. While suspended, allow authorized reads, the owner's full export, audit reads, security revocation and privacy handling. Block accounting writes, posting, membership changes, ownership transfer and support consent or requests, including queued work. Invalidate pending support requests and active grants. Verify entitlement before reactivation. Reactivation needs fresh support consent.
 3. Record cancellation evidence and the effective date. When cancellation takes effect, **Berakhir** (Ended) provides only the owner's export portal and audit reads throughout the applicable retention period. The same membership, ownership and support restrictions apply. Record explicit authorization for any later re-contracting of a retained company.
 4. Check the old and new states, actor, reason, effective and recorded times, and notice to the owner. Verify customer-affecting actions are reflected in **Jejak Audit** (Audit Trail). Keep payment evidence and internal billing details restricted.
+
+## Amend subscription terms
+
+Open **Ketentuan langganan** (Subscription terms) on `/admin/customers/[id]`. Verify the agreement with the designated owner. Record the evidence and reason, enter the amended seats, price, currency, billing cycle, discount or grace terms as applicable, then set **Mulai berlaku** for the agreed amendment or renewal date. Check **Riwayat versi** and the customer-safe audit entry. Historical invoices keep the terms applied at billing. Validate capacity at membership acceptance or reactivation and resolve any seat reduction with the owner before it takes effect.
+
+## Publish a rule version
+
+1. Open **Pustaka aturan pajak** at `/admin/tax-rules`, select a family at `/admin/tax-rules/[id]`, then choose **Buat versi**. Enter the scope, **Mulai berlaku**, source instrument and article, and the typed values. Check the phase, capability and **Riwayat versi**.
+2. Run **Uji contoh** with independently sourced expected results and a date boundary. Use **Bandingkan dampak** to check affected companies, drafts and periods, aggregate changes and unknowns. Hold the affected automation if the checks fail or the legal treatment is unresolved.
+3. Use **Ajukan tinjauan** if a qualified independent reviewer is available. Review covers the exact version and synthetic examples. For solo publication, allow 24 hours of cooling from the last revision. Check the cooling state and complete step-up MFA for **Terbitkan**. Any edit restarts cooling and invalidates prior review.
+4. Verify **Riwayat versi**, the audit action and in-app **Aturan pajak berubah** delivery. The [configurable rules spec](/docs/development/configurable-rules) defines the publish checks and how an official version supersedes matching local coverage.
+
+### Expedite for an earlier statutory deadline
+
+When the statutory deadline falls before cooling ends, record the deadline and reason, narrow the scope, run the same mandatory fixtures and impact preview, and confirm publication with step-up MFA. Set a next-working-day recheck. If interpretation or fixtures remain unresolved, hold the affected automation and tell companies through the app how to handle the deadline manually.
+
+### Import DJP references
+
+Open **Impor referensi DJP** at `/admin/tax-rules/imports`. Attach the official file, form, revision and retrieval date. Check its checksum, scope and the added, changed and retired rows. Validate leading zeros, cross-table references and a known-good export. Retain the original file and previous rows. Publish the effective-dated import through the rule release workflow.
+
+### Maintain the holiday calendar
+
+Open **Kalender pajak** at `/admin/tax-rules/calendar`. Record the official decree and any amendment, covered years and effective date. Check weekends, national holidays and joint leave separately. Preview affected deadlines and test a December obligation due in January. Apply next-working-day handling only for obligations that allow it, then publish the version through the rule release workflow.
 
 ## Request and use support access
 

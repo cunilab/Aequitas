@@ -1,0 +1,60 @@
+---
+title: Check tax rule changes
+description: Read the applicable rule, review affected drafts and reconcile a company emergency rule with an official release.
+---
+
+Aequitas maintains the **Pustaka aturan pajak** (Tax rule library). It contains effective-dated versions of rates, calculations, codes and deadlines, with official sources. Your company uses the version that applies to its facts and the date that governs the calculation. The phase and capability on a rule tell you which calculations Aequitas can perform and which cases need manual handling.
+
+## Read the applicable rule [#read-the-rule]
+
+1. Open **Pengaturan** → **Pajak & PKP** (`/settings/tax`) and find **Aturan yang berlaku** (Applicable rules). Use the date relevant to your record. Read the version, **Mulai berlaku** (Effective from), source and worked example. Use **Riwayat versi** (Version history) for earlier or scheduled versions.
+2. Check both PKP dates against company evidence: the effective date on the SPPKP and the first masa in which the company must collect VAT. See [Company setup](/docs/user-guide/company-setup#existing-settings).
+3. On a tax result, select **Lihat dasar perhitungan** (View calculation basis). Compare the date and event used, the versions and sources, and the inputs and result. For example, output VAT can use the supply's tax point while an input-credit window starts in the faktur month. **Menggunakan aturan khusus perusahaan** (Using a company emergency rule) identifies a calculation that uses a local version.
+
+{/* screenshot: /settings/tax applicable rules, version history and two PKP dates */}
+{/* screenshot: /tax/vat calculation basis showing version, event date and source */}
+
+## Read the notice and check drafts [#review-drafts]
+
+**Aturan pajak berubah** (Tax rule changed) is delivered only through **Notifikasi** in the app. Open **Lihat perubahan** (View changes) to see when the change applies, its source and the records affected in your company. Select **Tinjau draf** (Review drafts) to compare the old and new treatment on each affected draft. Check the facts and dates against its documents. A **Peninjau** (Reviewer) must review a draft again if a material change invalidated its approval. Posted and filed records keep their original calculation history. If an earlier period is affected, open its reconciliation item with your **Penutup Buku** (Closer).
+
+{/* screenshot: /dashboard in-app tax rule change notice with both actions */}
+
+## Propose and approve an emergency company rule [#emergency-rule]
+
+Use **Aturan khusus perusahaan** at `/settings/tax/local-rules` when official evidence shows a new rule for a supported parameter and the library has yet to cover the instrument, scope and date. An older version with no end date can still leave a gap. Ask the Aequitas team to review a disputed library version. Record a company-specific ruling as a dated entitlement with evidence. Use the manual path for an unsupported calculation method.
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm the legal source, affected transactions and effective date before proposing a company emergency rule. Ask what to do for records already posted or filed.
+</Callout>
+
+1. The designated **Pemilik bisnis** (Business owner) or **Admin** starts a **Draf** (Draft). Enter the reason, instrument number and article, official link or archived copy, scope, **Mulai berlaku** and the supported values. Enter examples with expected results around the change date, then compare the old and new calculations and the affected drafts and posted periods.
+2. Submit the version to move it to **Menunggu persetujuan** (Pending approval). The author can use **Tarik pengajuan** (Withdraw submission). Editing creates a new revision and invalidates the earlier review.
+3. A different active owner or **Penutup Buku** checks the evidence and preview. They can choose **Kembalikan untuk diperbaiki** (Return for changes) or **Setujui versi** (Approve version) with additional authentication. Approval applies to the version reviewed.
+4. If there is no other eligible approver, only the designated owner may use **Sahkan sendiri sebagai pemilik** (Self-approve as owner). The same checks and preview must pass. Enter an explanation. Aequitas records self-approval in **Jejak Audit** and notifies the owner in the app. A solo Admin needs the owner to act. Document approvals follow the existing role rules.
+5. An approved version is **Terjadwal** (Scheduled) until its effective date, then **Berlaku** (Effective). It takes effect immediately if the date has already passed and the gap still exists. Aequitas checks coverage again at activation and posting.
+
+{/* screenshot: /settings/tax/local-rules emergency draft with evidence and old/new preview */}
+{/* screenshot: /settings/tax/local-rules pending approval with owner exception */}
+
+```mermaid
+flowchart TD
+  accTitle: Company emergency rule approval and reconciliation
+  A["Draf"] --> B["Menunggu persetujuan"]
+  B -->|"Return or withdraw"| A
+  B -->|"Separate approver or owner exception"| C["Terjadwal / Berlaku"]
+  C -->|"Official release covers scope and dates"| D["Digantikan oleh aturan resmi"]
+  D --> E["Review drafts"]
+  D --> F["Perlu rekonsiliasi"]
+  F --> G["Closer records the decision and evidence"]
+```
+
+## Reconcile when the official version arrives [#reconciliation]
+
+Aequitas marks overlapping dates and scope **Digantikan oleh aturan resmi** (Superseded by official rule), including scheduled coverage. Affected drafts are rechecked. The original version and any emergency-rule badge stay visible on posted records.
+
+The Closer opens **Perlu rekonsiliasi** (Reconciliation needed) at `/settings/tax/reconciliation`, follows the document links and compares the original and official results. Follow the period controls for any adjustment, reversal or filing amendment. Use **Selesaikan rekonsiliasi** (Complete reconciliation) to record the outcome, evidence and any linked correction.
+
+{/* screenshot: /settings/tax/reconciliation official difference with linked posted document */}
+
+See [Lock or reopen a period](/docs/user-guide/period-close-and-audit) and [Record history and full exports](/docs/user-guide/record-history-and-exports).

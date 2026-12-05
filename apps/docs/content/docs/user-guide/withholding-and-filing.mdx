@@ -29,9 +29,9 @@ Select the company and tax month. Gather the invoice or payroll evidence, the ac
 
 ## Check dated registration and rules [#settings]
 
-1. In **Pengaturan** → **Pajak & PKP**, read **Riwayat status PKP** (PKP status history). The demo company's **PKP** starts on 1 December 2026 under SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. In **Aturan pajak yang dimuat** (Loaded tax rules), verify the code, rule, effective date, source and availability. The demo shows **Dimuat** (Loaded) for ordinary PPN and the example PPh 23 rule and **Belum dimuat** (Not loaded) for PPh 4(2). **Izin pembukuan** (Bookkeeping authorization) shows any official authorization decision and reference. The first release posts in IDR even when a permission record exists.
+1. In **Pengaturan** → **Pajak & PKP**, read **Riwayat status PKP** (PKP status history). The demo company's **PKP** starts on 1 December 2026 under SPPKP S-1207/PKP/WPJ.04/KP.0303/2026. Record the SPPKP effective date and the first masa in which the company must collect VAT. If registration was late or DJP registered the company on its own initiative, review earlier taxable supplies before treating them as VAT-free. In **Aturan yang berlaku** (Applicable rules), check the version, **Mulai berlaku**, source, worked example and phase or capability. A phase label can mark an evidenced workflow even where rate automation is unavailable. **Izin pembukuan** (Bookkeeping authorization) shows any official authorization decision and reference. The first release posts in IDR even when a permission record exists.
 
-   ![PKP history, loaded-rule sources and bookkeeping authorization visible to a Reviewer with the change action guarded](/guide/g4/g4-pkp-history.webp)
+   {/* screenshot: /settings/tax dated PKP evidence and applicable rules */}
 
 2. As **Admin**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter, the first collection masa if applicable, and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Retain the history and document the review of earlier supplies when registration was late or official.
 
@@ -44,6 +44,10 @@ Select the company and tax month. Gather the invoice or payroll evidence, the ac
 3. Open **PPh final 0,5%**. The demo shows **Belum ada catatan kelayakan** (No eligibility records yet) for PT Nusantara Solusi Persada, and **Tambah catatan** (Add record) is disabled. Under PP 20/2026, effective 22 April 2026, the new eligibility categories include qualified individuals, one-person companies and cooperatives. A qualifying ordinary PT, CV or firma already in its old regime can retain the remaining eligibility period under Article II(1)(e). For example, a previously eligible CV with time remaining may still qualify within that dated period, while a newly formed CV cannot assume it gets the same transitional treatment. Check the applicable category, evidence, and the annual Rp 4.800.000.000 turnover limit, including relevant aggregation rules and exclusions.
 
    ![Phase 3 final-tax page with an empty dated eligibility table](/guide/g4/g4-final-empty.webp)
+
+Open **Lihat dasar perhitungan** on the withholding or filing result. Check the version and source for the withholding event, filing period or deadline. Where Aequitas records an evidenced amount, compare it with the slip or receipt. Read [tax rule changes](/docs/user-guide/tax-rule-changes#read-the-rule) for the rule history and notices.
+
+{/* screenshot: /tax/pay-and-file calculation basis for a dated deadline */}
 
 ## Form fields [#form-fields]
 
@@ -103,7 +107,7 @@ flowchart TB
 
 - **NTPN harus 16 huruf atau angka.** (NTPN must be 16 letters or digits.) Copy the official number, remove formatting spaces, and check the matched payment. Do not use the billing code in place of NTPN.
 - **Nomor surat wajib diisi** (Letter reference is required). Retrieve the complete SPPKP or revocation reference and verify its effective date. Ask **Admin** to record the change if the button is guarded.
-- A withheld amount lacks a slip or a tax rule shows **Belum dimuat**. Obtain the missing Coretax evidence and record the real transaction under the approved trigger rule. Check the appropriate tax object with the consultant before applying an unloaded rate.
+- A withheld amount lacks a slip or **Aturan yang berlaku** shows that the calculation is unavailable. Obtain the missing Coretax evidence and record the actual transaction with its applicable trigger date. Confirm the tax object and treatment with your consultant.
 
 ![Validation error for a four-character NTPN](/guide/g4/g4-deposit-error.webp)
 

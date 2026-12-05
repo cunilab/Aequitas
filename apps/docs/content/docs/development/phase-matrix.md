@@ -97,3 +97,33 @@ Recommended phases for the [accounts, support access and history decisions](/doc
 | MFA and privileged step-up | 1 | Provisioning, ownership and exports depend on verified privileged identities and revocable sessions from the start. |
 | One active session and owner session controls | 1 | Establish session replacement, visibility and revocation from the first issued login. |
 | Subscription seats | 1 | Show active named login usage and the contracted limit as soon as companies can request new logins. |
+
+## Configurable rule families
+
+The prototype shows every family now. These labels describe the delivery of each capability. See [Configurable tax rules and dated settings](/docs/development/configurable-rules) for the source inventory and acceptance checks.
+
+| Rule family | Phase label | Capability |
+| --- | --- | --- |
+| Ordinary VAT and DPP | Fase 2 | Supported non-luxury treatment. Luxury VAT calculation is **Di luar Fase 1–3**. |
+| DPP and VAT rounding | Fase 2 | Supported positive single-line calculation. D-08/P-03 gates apply. |
+| Special DPP and specific-amount VAT | Di luar Fase 1–3 | Record evidence for manual handling. |
+| PKP status and threshold review | Fase 2 | Record both PKP dates and review threshold evidence. |
+| Input VAT credit window | Fase 2 | Check supported windows. Full creditability exclusions are **Di luar Fase 1–3**. |
+| Faktur register | Fase 2 | Track Coretax evidence and status. |
+| Faktur approval and deemed-unmade deadlines | Belum dijadwalkan | Reference and evidence on a separate screen from supported posting. |
+| Late-faktur fine | Belum dijadwalkan | Record an assessed fine separately. |
+| PPh 23 | Belum dijadwalkan | Rate automation is unscheduled. Evidenced withholding is **Fase 2**. |
+| PPh 4(2) | Belum dijadwalkan | Rate automation is unscheduled. Evidenced withholding is **Fase 2**. |
+| PPh 21 TER | Di luar Fase 1–3 | TER automation is excluded. Payroll with evidenced amounts is **Fase 2**. |
+| Final UMKM | Fase 3 | Dated eligibility records. Calculation is **Belum dijadwalkan**, with the ordinary-PT 0.5% switch **Di luar Fase 1–3**. |
+| KUP interest | Belum dijadwalkan | Maintain monthly reference and assessment evidence. |
+| Filing penalties | Belum dijadwalkan | Record assessed penalties. |
+| Deposit and filing calendar | Belum dijadwalkan | Reference dates and dated exceptions. |
+| Holidays | Belum dijadwalkan | Version the reference calendar and year coverage. |
+| DJP transaction codes | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP tax object codes | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP facility legends | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| DJP units | Belum dijadwalkan | Version reference rows and retain retired codes. |
+| SAK EMKM reporting | Fase 1 | Eligible companies only, with effective framework history. |
+| SAK EP reporting | Fase 3 · Menunggu validasi standar | D-09 standard and eligibility gate. |
+| Books and retention policy | Fase 1 | Policy history and retention evidence under D-31. |
