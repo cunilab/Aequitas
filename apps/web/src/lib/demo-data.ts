@@ -17,7 +17,21 @@ export interface Company {
   fiscalYearStart: string;
   activePeriod: string;
   hasData: boolean;
+  /** Subscription state the operator recorded (D-27); the demo switch overrides it for the active company. */
+  subscription: Subscription;
+  /** Actor id of the business owner membership (D-26). */
+  owner: string;
+  /** Seat limit: active named logins, Auditors included for now (D-34). */
+  seats: number;
 }
+
+export type Subscription = 'active' | 'past_due' | 'suspended' | 'ended';
+export const SUBSCRIPTION_LABEL: Record<Subscription, string> = {
+  active: 'Aktif',
+  past_due: 'Lewat jatuh tempo',
+  suspended: 'Ditangguhkan',
+  ended: 'Berakhir',
+};
 
 export interface Actor {
   id: string;
@@ -109,13 +123,18 @@ export interface TaxDocument {
 export interface AuditEvent {
   seq: number;
   at: string;
+  /** Actor id, or `operator` / `system` for platform actions. */
   actor: string;
-  role: RoleId;
-  action: 'POSTING' | 'REVERSAL' | 'LOCK' | 'UNLOCK' | 'SETTINGS' | 'DRAFT';
+  role?: RoleId;
+  action: 'POSTING' | 'REVERSAL' | 'LOCK' | 'UNLOCK' | 'SETTINGS' | 'DRAFT' | 'ACCESS' | 'MEMBERSHIP' | 'SUBSCRIPTION' | 'HISTORY' | 'EXPORT';
   target: string;
   summary: string;
   reason?: string;
   selfPosted?: boolean;
+  /** Mirrored from the platform audit (an operator or scheduled action that affects this company). */
+  platform?: boolean;
+  /** A support view receipt, committed before the data was shown. */
+  receipt?: boolean;
 }
 
 export interface BankLine {
@@ -140,6 +159,9 @@ export const companies: Company[] = [
     fiscalYearStart: 'Januari',
     activePeriod: '2026-12',
     hasData: true,
+    subscription: 'active',
+    owner: 'andi',
+    seats: 8,
   },
   {
     id: 'smj',
@@ -152,6 +174,9 @@ export const companies: Company[] = [
     fiscalYearStart: 'Januari',
     activePeriod: '2026-12',
     hasData: false,
+    subscription: 'past_due',
+    owner: 'andi',
+    seats: 3,
   },
 ];
 
@@ -169,6 +194,9 @@ export const actors: Actor[] = [
   { id: 'rina', name: 'Rina Wijaya', role: 'closer' },
   { id: 'andi', name: 'Andi Pratama', role: 'admin' },
   { id: 'dewi', name: 'Dewi Lestari', role: 'auditor' },
+  // Not picked by the role switcher (first actor per role wins) unless named explicitly.
+  { id: 'maya', name: 'Maya Kusuma', role: 'admin' },
+  { id: 'joko', name: 'Joko Susilo', role: 'preparer' },
 ];
 
 export const accounts: Account[] = [
@@ -552,7 +580,7 @@ export const taxDocuments: TaxDocument[] = [
   },
 ];
 
-export const auditEvents: AuditEvent[] = [
+const bookEvents: AuditEvent[] = [
   { seq: 1, at: '2026-12-01T08:30', actor: 'andi', role: 'admin', action: 'SETTINGS', target: 'Perusahaan', summary: 'Kerangka pelaporan ditetapkan: SAK EMKM, berlaku 1 Des 2026', reason: 'Pengaturan awal perusahaan' },
   { seq: 2, at: '2026-12-01T08:34', actor: 'andi', role: 'admin', action: 'SETTINGS', target: 'Perusahaan', summary: 'Status PKP dicatat sejak masa Desember 2026', reason: 'Sesuai SPPKP S-1207/PKP/WPJ.04/KP.0303/2026' },
   { seq: 3, at: '2026-12-01T10:05', actor: 'budi', role: 'reviewer', action: 'POSTING', target: 'JE-2026-1201', summary: 'Draf → diposting senilai Rp 20.000.000' },
@@ -567,6 +595,29 @@ export const auditEvents: AuditEvent[] = [
   { seq: 12, at: '2026-12-31T11:25', actor: 'budi', role: 'reviewer', action: 'DRAFT', target: 'JE-2026-1208-DRF', summary: 'Draf dibuat senilai Rp 50.000' },
   { seq: 13, at: '2026-12-31T14:05', actor: 'siti', role: 'preparer', action: 'DRAFT', target: 'JE-2026-1211-DRF', summary: 'Draf penerimaan pembayaran dibuat senilai Rp 13.320.000' },
 ];
+
+// Access, membership, subscription, history and export events, including platform actions mirrored into the customer trail.
+const accountEvents: AuditEvent[] = [
+  { seq: 0, at: '2026-11-30T16:00', actor: 'operator', action: 'SUBSCRIPTION', target: 'Langganan', summary: 'Perusahaan dibuat dengan status Aktif setelah pembayaran', reason: 'Pembayaran kontrak 12 bulan diterima', platform: true },
+  { seq: 0, at: '2026-11-30T16:05', actor: 'operator', action: 'MEMBERSHIP', target: 'Andi Pratama', summary: 'Akun pemilik bisnis dibuat; tautan aktivasi dikirim', platform: true },
+  { seq: 0, at: '2026-12-01T08:10', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'Andi Pratama', summary: 'Akun diaktifkan dan MFA dipasang' },
+  { seq: 0, at: '2026-12-20T09:30', actor: 'andi', role: 'admin', action: 'HISTORY', target: 'PT Cahaya Abadi Teknik', summary: 'Kontak diubah v2 → v3: alamat', reason: 'Pindah kantor per 20 Des 2026' },
+  { seq: 0, at: '2026-12-28T09:10', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'fajar@nusantarasolusi.co.id', summary: 'Minta akun baru: Penyusun', reason: 'Staf keuangan baru mulai Januari' },
+  { seq: 0, at: '2026-12-29T10:00', actor: 'operator', action: 'MEMBERSHIP', target: 'fajar@nusantarasolusi.co.id', summary: 'Permintaan akun dipenuhi; tautan aktivasi dikirim', platform: true },
+  { seq: 0, at: '2026-12-30T08:40', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'Joko Susilo', summary: 'Keanggotaan dinonaktifkan; semua sesi dicabut', reason: 'Kontrak magang selesai' },
+  { seq: 0, at: '2026-12-30T11:00', actor: 'operator', action: 'ACCESS', target: 'Akses dukungan', summary: 'Rizky Hidayat meminta akses dukungan: Jurnal, 1 jam', reason: 'Tiket #1042: selisih saldo kas Desember', platform: true },
+  { seq: 0, at: '2026-12-30T11:20', actor: 'andi', role: 'admin', action: 'ACCESS', target: 'Akses dukungan', summary: 'Disetujui dengan MFA: Rizky Hidayat, Jurnal, baca saja, sampai 30 Des 2026 12.20' },
+  { seq: 0, at: '2026-12-30T11:24', actor: 'operator', action: 'ACCESS', target: 'Tanda terima tampilan', summary: 'Rizky Hidayat melihat daftar Jurnal Desember 2026 (13 entri, versi saat ini)', platform: true, receipt: true },
+  { seq: 0, at: '2026-12-30T11:26', actor: 'operator', action: 'ACCESS', target: 'JE-2026-1205', summary: 'Rizky Hidayat melihat JE-2026-1205 v2; NPWP dan nomor rekening disamarkan', platform: true, receipt: true },
+  { seq: 0, at: '2026-12-30T11:41', actor: 'andi', role: 'admin', action: 'ACCESS', target: 'Akses dukungan', summary: 'Akses dicabut oleh pemilik; sesi dukungan ditutup', reason: 'Masalah sudah dijelaskan' },
+  { seq: 0, at: '2026-12-31T00:05', actor: 'system', action: 'SUBSCRIPTION', target: 'Langganan', summary: 'Tagihan langganan Januari 2027 diterbitkan, jatuh tempo 1 Jan 2027', platform: true },
+  { seq: 0, at: '2026-12-31T13:00', actor: 'andi', role: 'admin', action: 'EXPORT', target: 'Ekspor lengkap', summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam', reason: 'Arsip akhir tahun' },
+];
+
+/** One trail in recording order; `seq` is the commit sequence. */
+export const auditEvents: AuditEvent[] = [...bookEvents, ...accountEvents]
+  .sort((a, b) => a.at.localeCompare(b.at))
+  .map((e, i) => ({ ...e, seq: i + 1 }));
 
 // Bank statement (BCA giro) for December. The 396,000 VAT payment has not cleared yet.
 export const bankStatement = {
@@ -592,14 +643,38 @@ export const csvPreview = {
   ],
 };
 
-export const members = [
-  { actor: 'siti', email: 'siti@nusantarasolusi.co.id', roles: ['preparer'] as RoleId[] },
-  { actor: 'budi', email: 'budi@nusantarasolusi.co.id', roles: ['reviewer', 'preparer'] as RoleId[] },
-  { actor: 'rina', email: 'rina@nusantarasolusi.co.id', roles: ['closer'] as RoleId[] },
-  { actor: 'andi', email: 'andi@nusantarasolusi.co.id', roles: ['admin'] as RoleId[] },
-  { actor: 'dewi', email: 'dewi@kap-lestari.co.id', roles: ['auditor'] as RoleId[] },
+export interface Member {
+  actor: string;
+  email: string;
+  roles: RoleId[];
+  active: boolean;
+  lastSeen: string;
+  /** The login's one current session (D-33), if signed in. */
+  session?: { device: string; place: string; since: string };
+}
+
+export const members: Member[] = [
+  { actor: 'andi', email: 'andi@nusantarasolusi.co.id', roles: ['admin'], active: true, lastSeen: '2026-12-31T13:00', session: { device: 'Chrome di macOS', place: 'Jakarta', since: '2026-12-31T08:02' } },
+  { actor: 'maya', email: 'maya@nusantarasolusi.co.id', roles: ['admin'], active: true, lastSeen: '2026-12-30T17:20', session: { device: 'Firefox di Windows', place: 'Tangerang', since: '2026-12-30T08:15' } },
+  { actor: 'siti', email: 'siti@nusantarasolusi.co.id', roles: ['preparer'], active: true, lastSeen: '2026-12-31T14:05', session: { device: 'Chrome di Windows', place: 'Jakarta', since: '2026-12-31T07:55' } },
+  { actor: 'budi', email: 'budi@nusantarasolusi.co.id', roles: ['reviewer', 'preparer'], active: true, lastSeen: '2026-12-31T11:25', session: { device: 'Safari di iPad', place: 'Bekasi', since: '2026-12-31T09:40' } },
+  { actor: 'rina', email: 'rina@nusantarasolusi.co.id', roles: ['closer'], active: true, lastSeen: '2026-12-30T14:20', session: { device: 'Edge di Windows', place: 'Jakarta', since: '2026-12-30T08:01' } },
+  { actor: 'dewi', email: 'dewi@kap-lestari.co.id', roles: ['auditor'], active: true, lastSeen: '2026-12-22T09:00' },
+  { actor: 'joko', email: 'joko@nusantarasolusi.co.id', roles: ['preparer'], active: false, lastSeen: '2026-12-29T16:45' },
 ];
 
+export type LoginRequestStatus = 'pending' | 'fulfilled' | 'declined' | 'withdrawn';
+export const LOGIN_REQUEST_LABEL: Record<LoginRequestStatus, string> = { pending: 'Menunggu', fulfilled: 'Dipenuhi', declined: 'Ditolak', withdrawn: 'Ditarik' };
+
+/** "Minta akun baru" requests of the active company, as the owner sees them. */
+export const loginRequests: { email: string; roles: RoleId[]; purpose: string; at: string; status: LoginRequestStatus; note?: string }[] = [
+  { email: 'lina@nusantarasolusi.co.id', roles: ['reviewer'], purpose: 'Peninjau kedua selama Budi cuti', at: '2026-12-31T10:30', status: 'pending' },
+  { email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'], purpose: 'Staf keuangan baru mulai Januari', at: '2026-12-28T09:10', status: 'fulfilled', note: 'Tautan aktivasi dikirim 29 Des 2026; belum diterima' },
+  { email: 'tono.keuangan@gmail.com', roles: ['preparer'], purpose: 'Bantuan input akhir tahun', at: '2026-12-20T15:00', status: 'declined', note: 'Gunakan email kerja perusahaan' },
+  { email: 'magang@nusantarasolusi.co.id', roles: ['auditor'], purpose: 'Akses baca untuk magang', at: '2026-12-12T10:00', status: 'withdrawn' },
+];
+
+/** Operator-issued activation links not yet accepted. */
 export const invites = [{ email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'] as RoleId[], sentAt: '2026-12-29T10:00', by: 'andi' }];
 
 // ---------------------------------------------------------------------------
@@ -676,20 +751,24 @@ export const pkpHistory = [
 export interface Notice {
   id: string;
   at: string;
-  kind: 'task' | 'tax' | 'close' | 'system';
+  kind: 'task' | 'tax' | 'close' | 'system' | 'access' | 'subscription';
   title: string;
   body: string;
   href: string;
   read: boolean;
 }
 
-export const notices: Notice[] = [
+export const notices: Notice[] = ([
   { id: 'n1', at: '2026-12-31T14:05', kind: 'task', title: 'Draf pembayaran menunggu posting', body: 'Siti menyusun PAY-2026-0002 dari PT Cahaya Abadi Teknik senilai Rp 13.320.000.', href: '/payments/PAY-2026-0002', read: false },
   { id: 'n2', at: '2026-12-31T10:12', kind: 'tax', title: 'Faktur FK-2026-0002 belum terbit', body: 'PPN Rp 660.000 tetap terutang untuk masa Desember. Unggah ke Coretax paling lambat 20 Jan 2027.', href: '/tax/FK-2026-0002', read: false },
   { id: 'n3', at: '2026-12-30T14:20', kind: 'close', title: 'Setoran PPN Desember diposting', body: 'Rina memposting setoran PPN Rp 396.000. Lapor SPT Masa PPN paling lambat 31 Jan 2027.', href: '/tax/vat', read: false },
-  { id: 'n4', at: '2026-12-29T10:00', kind: 'system', title: 'Undangan terkirim', body: 'Andi mengundang fajar@nusantarasolusi.co.id sebagai Penyusun.', href: '/settings/users', read: true },
+  { id: 'n6', at: '2026-12-31T14:30', kind: 'access', title: 'Permintaan akses dukungan', body: 'Rizky Hidayat (tim Aequitas) meminta akses baca ke Jurnal selama 1 jam untuk tiket #1042. Setujui, persempit atau tolak di halaman perusahaan; tanpa jawaban, permintaan berakhir dalam 48 jam.', href: '/companies/nsp', read: false },
+  { id: 'n7', at: '2026-12-31T00:05', kind: 'subscription', title: 'Tagihan langganan jatuh tempo 1 Jan 2027', body: 'Bila belum dibayar, status menjadi Lewat jatuh tempo dengan masa tenggang 7 hari sampai 8 Jan 2027. Setelah itu perusahaan ditangguhkan dan buku hanya bisa dibaca.', href: '/companies/nsp', read: false },
+  { id: 'n4', at: '2026-12-29T10:00', kind: 'system', title: 'Permintaan akun dipenuhi', body: 'Tim Aequitas mengirim tautan aktivasi ke fajar@nusantarasolusi.co.id (Penyusun). Akun aktif setelah tautan dipakai.', href: '/settings/users', read: true },
+  { id: 'n8', at: '2026-12-21T09:00', kind: 'system', title: 'Permintaan akun ditolak', body: 'Tim Aequitas menolak akun untuk tono.keuangan@gmail.com: gunakan email kerja perusahaan.', href: '/settings/users', read: true },
   { id: 'n5', at: '2026-12-16T10:30', kind: 'tax', title: 'Bukti potong PPh 23 diunggah', body: 'BP-2026-0001 menunggu persetujuan di Coretax. Setor Rp 48.000 paling lambat 15 Jan 2027.', href: '/tax/BP-2026-0001', read: true },
-];
+  { id: 'n9', at: '2026-12-31T08:02', kind: 'access', title: 'Masuk dari perangkat baru', body: 'Akun Anda masuk dari Chrome di macOS, sekitar Jakarta, 31 Des 2026 pukul 08.02. Sesi di Safari di iPhone diakhiri. Bukan Anda? Ganti kata sandi lalu beri tahu pemilik bisnis.', href: '/profile', read: true },
+] satisfies Notice[]).sort((a, b) => b.at.localeCompare(a.at));
 
 // ---------------------------------------------------------------------------
 // Lookups and derived views (display only; the real app derives these server-side).
@@ -764,4 +843,167 @@ export function partyBalance(partyId: string) {
         if (l.account === '2-1010') payable += l.credit - l.debit;
       }
   return { receivable, payable };
+}
+
+// ---------------------------------------------------------------------------
+// Accounts, support access and record history (D-25 to D-32). Prototype only.
+
+export const DEMO_NOW = '2026-12-31T15:00';
+
+export const operators = [
+  { id: 'rizky', name: 'Rizky Hidayat' },
+  { id: 'nadia', name: 'Nadia Putri' },
+];
+
+export const SUPPORT_AREAS = [
+  { value: 'journal', label: 'Jurnal' },
+  { value: 'sales', label: 'Penjualan' },
+  { value: 'purchases', label: 'Pembelian' },
+  { value: 'bank', label: 'Bank' },
+  { value: 'tax', label: 'Pajak' },
+];
+
+/** The demo support request/grant for the active company. */
+export const supportRequest = {
+  operator: 'Rizky Hidayat',
+  area: 'journal',
+  reason: 'Tiket #1042: saldo kas di laporan berbeda dengan mutasi bank',
+  hours: 1,
+  requestedAt: '2026-12-31T14:30',
+  expiresAt: '2027-01-02T14:30',
+};
+
+/** View receipts of the active grant, committed before data was shown. */
+export const supportReceipts = [
+  { at: '2026-12-31T14:52', what: 'Daftar Jurnal Desember 2026', detail: '13 entri, versi saat ini' },
+  { at: '2026-12-31T14:54', what: 'JE-2026-1205 v2', detail: 'NPWP dan nomor rekening disamarkan' },
+  { at: '2026-12-31T14:57', what: 'JE-2026-1206 v2', detail: 'NPWP disamarkan' },
+];
+
+/** One active session per login (D-33): the current one, then recent sign-ins. */
+export const currentSession = { device: 'Chrome di macOS', place: 'Jakarta', since: '2026-12-31T08:02', lastActive: '2026-12-31T15:00' };
+export const recentSignIns = [
+  { at: '2026-12-31T08:02', device: 'Chrome di macOS', place: 'Jakarta', outcome: 'Masuk; sesi di Safari di iPhone diakhiri' },
+  { at: '2026-12-30T19:15', device: 'Safari di iPhone', place: 'Jakarta', outcome: 'Masuk; sesi di Chrome di macOS diakhiri' },
+  { at: '2026-12-30T07:58', device: 'Chrome di macOS', place: 'Jakarta', outcome: 'Masuk' },
+  { at: '2026-12-27T19:40', device: 'Edge di Windows', place: 'Bandung', outcome: 'Kata sandi salah, ditolak' },
+];
+
+// Operator side: service metadata only, never book contents.
+export interface Customer {
+  id: string;
+  name: string;
+  npwp: string;
+  owner: { name: string; email: string };
+  state: Subscription;
+  since: string;
+  /** Paid-through date, grace end, suspension or end date, depending on state. */
+  dueNote: string;
+  logins: { name: string; email: string; status: 'Aktif' | 'Menunggu aktivasi' | 'Nonaktif'; lastSignIn?: string; owner?: boolean }[];
+  seats: number;
+  support: 'none' | 'pending' | 'active';
+}
+
+export const customers: Customer[] = [
+  {
+    id: 'nsp', name: 'PT Nusantara Solusi Persada', npwp: '0123 4567 8901 2345', owner: { name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id' },
+    state: 'active', since: '2026-11-30', dueNote: 'Dibayar sampai 31 Des 2026; tagihan berikutnya jatuh tempo 1 Jan 2027', seats: 8, support: 'pending',
+    logins: [
+      { name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-31T13:00', owner: true },
+      { name: 'Maya Kusuma', email: 'maya@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-30T17:20' },
+      { name: 'Siti Rahmawati', email: 'siti@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-31T14:05' },
+      { name: 'Budi Santoso', email: 'budi@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-31T11:25' },
+      { name: 'Rina Wijaya', email: 'rina@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-30T14:20' },
+      { name: 'Dewi Lestari', email: 'dewi@kap-lestari.co.id', status: 'Aktif', lastSignIn: '2026-12-22T09:00' },
+      { name: 'Fajar Nugroho', email: 'fajar@nusantarasolusi.co.id', status: 'Menunggu aktivasi' },
+      { name: 'Joko Susilo', email: 'joko@nusantarasolusi.co.id', status: 'Nonaktif', lastSignIn: '2026-12-29T16:45' },
+    ],
+  },
+  {
+    id: 'smj', name: 'CV Sinar Mandiri Jaya', npwp: '0987 6543 2109 8765', owner: { name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id' },
+    state: 'past_due', since: '2026-12-01', dueNote: 'Jatuh tempo 28 Des 2026; masa tenggang 7 hari sampai 4 Jan 2027', seats: 3, support: 'none',
+    logins: [{ name: 'Andi Pratama', email: 'andi@nusantarasolusi.co.id', status: 'Aktif', lastSignIn: '2026-12-31T13:10', owner: true }],
+  },
+  {
+    id: 'bumi', name: 'PT Bumi Lestari Logistik', npwp: '0456 7890 1234 5678', owner: { name: 'Hendra Gunawan', email: 'hendra@bumilestari.co.id' },
+    state: 'suspended', since: '2026-06-01', dueNote: 'Ditangguhkan sejak 15 Des 2026 setelah masa tenggang berakhir', seats: 5, support: 'none',
+    logins: [
+      { name: 'Hendra Gunawan', email: 'hendra@bumilestari.co.id', status: 'Aktif', lastSignIn: '2026-12-16T08:30', owner: true },
+      { name: 'Yuni Astuti', email: 'yuni@bumilestari.co.id', status: 'Aktif', lastSignIn: '2026-12-14T17:00' },
+    ],
+  },
+  {
+    id: 'tirta', name: 'CV Tirta Kencana', npwp: '0567 8901 2345 6789', owner: { name: 'Sri Wahyuni', email: 'sri@tirtakencana.id' },
+    state: 'ended', since: '2025-12-01', dueNote: 'Berakhir 30 Nov 2026; portal ekspor pemilik tersedia selama masa retensi', seats: 2, support: 'none',
+    logins: [{ name: 'Sri Wahyuni', email: 'sri@tirtakencana.id', status: 'Aktif', lastSignIn: '2026-12-02T10:00', owner: true }],
+  },
+];
+export const customerById = (id: string) => customers.find((c) => c.id === id);
+
+/** "Permintaan akun" queue: requests from business owners, verified by the operator. */
+export const accountRequests = [
+  { id: 'REQ-0007', customer: 'nsp', by: 'Andi Pratama', email: 'lina@nusantarasolusi.co.id', roles: ['reviewer'] as RoleId[], purpose: 'Peninjau kedua selama Budi cuti', at: '2026-12-31T10:30' },
+  { id: 'REQ-0006', customer: 'smj', by: 'Andi Pratama', email: 'hendro@sinarmandiri.co.id', roles: ['preparer'] as RoleId[], purpose: 'Staf admin keuangan baru', at: '2026-12-30T16:00' },
+];
+
+export type PlatformEvent = { id: number; at: string; operator: string; customer?: string; kind: 'customer' | 'login' | 'subscription' | 'support' | 'request'; summary: string; reason?: string };
+export const PLATFORM_KIND_LABEL: Record<PlatformEvent['kind'], string> = { customer: 'Pelanggan', login: 'Akun', subscription: 'Langganan', support: 'Akses dukungan', request: 'Permintaan akun' };
+
+export const platformAudit: PlatformEvent[] = [
+  { id: 12, at: '2026-12-31T14:30', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'support', summary: 'Minta akses dukungan: Jurnal, 1 jam', reason: 'Tiket #1042' },
+  { id: 11, at: '2026-12-31T00:05', operator: 'Sistem', customer: 'nsp', kind: 'subscription', summary: 'Tagihan Januari 2027 diterbitkan' },
+  { id: 10, at: '2026-12-30T11:24', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'support', summary: 'Masuk sesi dukungan; 2 tanda terima tampilan ditulis ke jejak audit pelanggan' },
+  { id: 9, at: '2026-12-29T10:00', operator: 'Nadia Putri', customer: 'nsp', kind: 'request', summary: 'REQ-0005 dipenuhi: tautan aktivasi untuk fajar@nusantarasolusi.co.id' },
+  { id: 8, at: '2026-12-21T09:00', operator: 'Nadia Putri', customer: 'nsp', kind: 'request', summary: 'REQ-0004 ditolak', reason: 'Gunakan email kerja perusahaan' },
+  { id: 7, at: '2026-12-15T00:00', operator: 'Sistem', customer: 'bumi', kind: 'subscription', summary: 'Lewat jatuh tempo → Ditangguhkan (masa tenggang berakhir)' },
+  { id: 6, at: '2026-12-08T00:00', operator: 'Sistem', customer: 'bumi', kind: 'subscription', summary: 'Aktif → Lewat jatuh tempo' },
+  { id: 5, at: '2026-12-29T00:00', operator: 'Sistem', customer: 'smj', kind: 'subscription', summary: 'Aktif → Lewat jatuh tempo' },
+  { id: 4, at: '2026-12-01T09:00', operator: 'Nadia Putri', customer: 'smj', kind: 'customer', summary: 'Pelanggan dibuat; tautan aktivasi pemilik dikirim', reason: 'Pembayaran diterima' },
+  { id: 3, at: '2026-11-30T16:05', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'login', summary: 'Akun pemilik bisnis dibuat untuk andi@nusantarasolusi.co.id' },
+  { id: 2, at: '2026-11-30T16:00', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'customer', summary: 'Pelanggan dibuat dengan status Aktif', reason: 'Pembayaran kontrak 12 bulan diterima' },
+  { id: 1, at: '2026-11-30T23:59', operator: 'Sistem', customer: 'tirta', kind: 'subscription', summary: 'Pembatalan berlaku: Aktif → Berakhir', reason: 'Permintaan pemilik 15 Nov 2026' },
+];
+
+/** One committed revision of a record: a full snapshot, so "before" is the previous version. */
+export interface Version {
+  v: number;
+  at: string;
+  actor: string;
+  action: string;
+  reason?: string;
+  values: Record<string, string>;
+}
+
+const cahaya = (address: string, email: string): Record<string, string> => ({
+  Nama: 'PT Cahaya Abadi Teknik', Jenis: 'Pelanggan', NPWP: '0712 3456 7890 1234', PKP: 'Ya', Email: email, Alamat: address,
+});
+
+/** Demo history for records with more than the generated create/post versions. */
+export const recordHistory: Record<string, Version[]> = {
+  'contact:cahaya': [
+    { v: 1, at: '2026-12-01T09:05', actor: 'Siti Rahmawati', action: 'Dibuat', values: cahaya('Jl. Industri No. 12, Cikarang, Bekasi', '—') },
+    { v: 2, at: '2026-12-05T10:20', actor: 'Siti Rahmawati', action: 'Diubah', values: cahaya('Jl. Industri No. 12, Cikarang, Bekasi', 'keuangan@cahayaabadi.co.id') },
+    { v: 3, at: '2026-12-20T09:30', actor: 'Andi Pratama', action: 'Diubah', reason: 'Pindah kantor per 20 Des 2026', values: cahaya('Jl. Industri Raya No. 12, Cikarang, Bekasi', 'keuangan@cahayaabadi.co.id') },
+  ],
+  'journal:JE-2026-1207-DRF': [
+    { v: 1, at: '2026-12-31T10:10', actor: 'Siti Rahmawati', action: 'Draf dibuat', values: { Tanggal: '31 Des 2026', Memo: 'Penjualan barang ke PT Lintas Niaga', Pihak: 'PT Lintas Niaga Sejahtera', Baris: '2 baris', 'Total debit': 'Rp 6.000.000' } },
+    { v: 2, at: '2026-12-31T10:24', actor: 'Siti Rahmawati', action: 'Draf disimpan', values: { Tanggal: '31 Des 2026', Memo: 'Penjualan barang ke PT Lintas Niaga Sejahtera', Pihak: 'PT Lintas Niaga Sejahtera', Baris: '3 baris (PPN keluaran ditambahkan)', 'Total debit': 'Rp 6.660.000' } },
+    { v: 3, at: '2026-12-31T11:02', actor: 'Siti Rahmawati', action: 'Baris dihentikan', reason: 'Baris diskon dibatalkan pelanggan', values: { Tanggal: '31 Des 2026', Memo: 'Penjualan barang ke PT Lintas Niaga Sejahtera', Pihak: 'PT Lintas Niaga Sejahtera', Baris: '3 baris; baris 4 (diskon) dihentikan', 'Total debit': 'Rp 6.660.000' } },
+  ],
+};
+
+/**
+ * History for records without hand-written demo versions: v1 on creation, then one version per
+ * later step, each step's `set` applied on top of the previous snapshot.
+ */
+export function simpleHistory(
+  key: string,
+  values: Record<string, string>,
+  created: { at: string; by: string; action?: string },
+  later: { at: string; by: string; action: string; reason?: string; set?: Record<string, string> }[] = [],
+): Version[] {
+  if (recordHistory[key]) return recordHistory[key];
+  const out: Version[] = [{ v: 1, at: created.at, actor: created.by, action: created.action ?? 'Dibuat', values }];
+  for (const s of later) out.push({ v: out.length + 1, at: s.at, actor: s.by, action: s.action, reason: s.reason, values: { ...out[out.length - 1].values, ...s.set } });
+  return out;
 }

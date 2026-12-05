@@ -5,8 +5,9 @@ import { Info } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
+import { HistoryButton, RESTORE_POSTED } from '@/components/history';
 import { Facts, Notice, PageHeader, Panel, Pill } from '@/components/kit';
-import { accountByCode, entryById, invoiceById, partyById, paymentById, taxDocById } from '@/lib/demo-data';
+import { accountByCode, actorById, entryById, invoiceById, partyById, paymentById, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, num, rp } from '@/lib/format';
 import { DjpBadge } from '../../tax/tracks';
 
@@ -25,7 +26,22 @@ export function PaymentDetail({ id }: { id: string }) {
         back={{ href: '/payments', label: 'Pembayaran' }}
         title={p.id}
         description={`${inbound ? 'Diterima dari' : 'Dibayar kepada'} ${party.name}`}
-        actions={p.status === 'posted' ? <Pill tone="accent">Diposting</Pill> : <Pill tone="warning">Draf</Pill>}
+        actions={
+          <>
+            <HistoryButton
+              record={`Pembayaran ${p.id}`}
+              versions={simpleHistory(
+                `payment:${p.id}`,
+                { Tanggal: date(p.date), Pihak: party.name, 'Kas diterima/dibayar': rp(p.cash), Dipotong: rp(p.withheld), Alokasi: p.allocations.map((a) => a.invoiceId).join(', '), Status: 'Draf' },
+                { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
+                entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: 'Diposting' } }] : [],
+              )}
+              restore={p.status === 'draft' ? can('draft') : RESTORE_POSTED}
+              onRestore={(m) => fakeSave(undefined, m)}
+            />
+            {p.status === 'posted' ? <Pill tone="accent">Diposting</Pill> : <Pill tone="warning">Draf</Pill>}
+          </>
+        }
       />
       {p.status === 'draft' && (
         <Notice tone="info" icon={Info} className="mb-6">
@@ -96,7 +112,7 @@ export function PaymentDetail({ id }: { id: string }) {
                   confirmLabel="Posting"
                   onConfirm={() => fakeSave('/payments', `${p.id} akan diposting.`)}
                 />
-                <ConfirmAction variant="outline" allowed={can('draft')} label="Buang draf" title="Buang draf pembayaran?" description="Draf disembunyikan, tetap tercatat di jejak audit." confirmLabel="Buang draf" onConfirm={() => fakeSave('/payments', 'Draf akan dibuang.')} />
+                <ConfirmAction variant="outline" allowed={can('draft')} label="Buang draf" title="Buang draf pembayaran?" description="Draf berstatus dibuang, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit." confirmLabel="Buang draf" needReason onConfirm={() => fakeSave('/payments', 'Draf akan dibuang.')} />
               </div>
             ) : (
               <ConfirmAction

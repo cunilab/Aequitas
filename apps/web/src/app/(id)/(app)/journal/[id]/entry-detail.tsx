@@ -5,9 +5,10 @@ import { Undo2 } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
 import { ConfirmAction } from '@/components/confirm';
+import { HistoryButton, RESTORE_POSTED } from '@/components/history';
 import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
-import { actorById, auditEvents, entries, entryById, partyById, roleLabel } from '@/lib/demo-data';
-import { date, dateTime } from '@/lib/format';
+import { actorById, auditEvents, entries, entryById, entryTotal, partyById, roleLabel, simpleHistory } from '@/lib/demo-data';
+import { date, dateTime, rp } from '@/lib/format';
 
 export function EntryDetail({ id }: { id: string }) {
   const { can, fakeSave, periodLocked } = useDemo();
@@ -23,7 +24,22 @@ export function EntryDetail({ id }: { id: string }) {
         back={{ href: '/journal', label: 'Jurnal' }}
         title={entry.id}
         description={entry.memo}
-        actions={<EntryStatus status={entry.status} />}
+        actions={
+          <>
+            <HistoryButton
+              record={`Entri jurnal ${entry.id}`}
+              versions={simpleHistory(
+                `journal:${entry.id}`,
+                { Tanggal: date(entry.date), Memo: entry.memo, Pihak: party?.name ?? 'Tanpa pihak', Baris: `${entry.lines.length} baris`, 'Total debit': rp(entryTotal(entry)), Status: 'Draf' },
+                { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
+                entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: 'Diposting' } }] : [],
+              )}
+              restore={entry.status === 'posted' ? RESTORE_POSTED : can('draft')}
+              onRestore={(m) => fakeSave(undefined, m)}
+            />
+            <EntryStatus status={entry.status} />
+          </>
+        }
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-6">
@@ -64,8 +80,9 @@ export function EntryDetail({ id }: { id: string }) {
                   allowed={can('draft')}
                   label="Buang draf"
                   title="Buang draf ini?"
-                  description="Draf disembunyikan dari daftar dan laporan. Barisnya tidak dihapus dan tetap tercatat di jejak audit."
+                  description="Draf berstatus dibuang: tidak muncul di daftar dan laporan, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit."
                   confirmLabel="Buang draf"
+                  needReason
                   onConfirm={() => fakeSave('/journal', 'Draf akan dibuang. Baris tetap tercatat di jejak audit.')}
                 />
               </div>
@@ -88,7 +105,7 @@ export function EntryDetail({ id }: { id: string }) {
             )}
           </Panel>
 
-          <Panel title="Riwayat">
+          <Panel title="Kronologi">
             <ol className="space-y-4 text-sm">
               <li>
                 <div className="font-medium">Disusun oleh {actorById(entry.draftedBy).name}</div>
@@ -102,7 +119,7 @@ export function EntryDetail({ id }: { id: string }) {
               )}
               {history.map((h) => (
                 <li key={h.seq} className="text-xs text-muted-foreground">
-                  Jejak audit #{h.seq}: {h.summary} ({roleLabel(h.role)})
+                  Jejak audit #{h.seq}: {h.summary} {h.role && `(${roleLabel(h.role)})`}
                 </li>
               ))}
             </ol>

@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { AlertCircle } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { AlertCircle, MonitorSmartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entries, accountByCode } from '@/lib/demo-data';
@@ -11,11 +11,23 @@ import { num } from '@/lib/format';
 
 const opening = entries[0];
 
+/** Shown when a newer sign-in on another device ended this session (D-33). */
+function OtherDeviceNotice() {
+  if (useSearchParams().get('reason') !== 'other-device') return null;
+  return (
+    <p role="status" className="mt-6 flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
+      <MonitorSmartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span><span className="font-medium">Akun Anda masuk di perangkat lain.</span> Sesi di perangkat ini sudah berakhir. Bila itu bukan Anda, masuk lalu ganti kata sandi.</span>
+    </p>
+  );
+}
+
 export default function LandingPage() {
   const router = useRouter();
   const [email, setEmail] = useState('budi@nusantarasolusi.co.id');
   const [pw, setPw] = useState('contoh-sandi');
   const [error, setError] = useState<string | null>(null);
+  const [confirmHere, setConfirmHere] = useState(false);
   return (
     <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col justify-between gap-12 px-6 py-8 sm:px-12 lg:py-12">
@@ -32,6 +44,9 @@ export default function LandingPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Jurnal, buku besar dan laporan SAK EMKM untuk usaha Anda, dalam Rupiah dan Bahasa Indonesia.
           </p>
+          <Suspense fallback={null}>
+            <OtherDeviceNotice />
+          </Suspense>
           <form
             className="mt-8 space-y-4"
             noValidate
@@ -39,7 +54,8 @@ export default function LandingPage() {
               e.preventDefault();
               if (!email.trim() || !pw) return setError('Isi email dan kata sandi.');
               if (!email.includes('@')) return setError('Email atau kata sandi salah. Periksa lalu coba lagi.');
-              router.push('/dashboard');
+              setError(null);
+              setConfirmHere(true);
             }}
           >
             {error && (
@@ -59,12 +75,25 @@ export default function LandingPage() {
               </div>
               <Input id="password" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={error ? true : undefined} className="h-10" />
             </div>
-            <Button type="submit" className="h-10 w-full">Masuk</Button>
+            {confirmHere ? (
+              <div role="alert" className="space-y-3 rounded-md border border-warning/30 bg-warning-soft p-3 text-sm">
+                <p className="text-warning">
+                  <span className="font-medium">Masuk di sini akan mengeluarkan sesi di perangkat lain.</span> Akun ini sedang masuk di Safari di iPhone, sekitar Jakarta. Setiap akun hanya bisa masuk di satu perangkat.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" className="h-9" onClick={() => router.push('/dashboard')}>Masuk di sini</Button>
+                  <Button type="button" variant="ghost" className="h-9" onClick={() => setConfirmHere(false)}>Batal</Button>
+                </div>
+              </div>
+            ) : (
+              <Button type="submit" className="h-10 w-full">Masuk</Button>
+            )}
           </form>
           <p className="mt-5 text-sm text-muted-foreground">
-            Belum punya akun? <Link href="/register" className="text-primary hover:underline">Daftar</Link>
-            <span className="mx-2" aria-hidden>·</span>
-            <Link href="/invitation" className="text-primary hover:underline">Punya undangan?</Link>
+            Punya tautan aktivasi? <Link href="/invitation" className="text-primary hover:underline">Aktifkan akun</Link>
+          </p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan. Permintaan akses segera hadir.
           </p>
           <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
             Ini prototipe tampilan. Tidak ada akun sungguhan; tombol Masuk langsung membuka data contoh PT Nusantara Solusi Persada.

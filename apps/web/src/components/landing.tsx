@@ -18,14 +18,15 @@ const copy = {
     title: 'Aequitas — Pembukuan dan pajak untuk perusahaan Indonesia',
     description:
       'Buku besar bersama untuk PT dan CV di Indonesia: jurnal seimbang, pemeriksa terpisah, tutup buku bulanan dan laporan SAK EMKM, dalam Rupiah dan Bahasa Indonesia.',
-    nav: { features: 'Fitur', how: 'Cara kerja', tax: 'Pajak', faq: 'Tanya jawab', docs: 'Panduan', signIn: 'Masuk', signUp: 'Daftar', menu: 'Navigasi utama' },
+    nav: { features: 'Fitur', how: 'Cara kerja', tax: 'Pajak', faq: 'Tanya jawab', docs: 'Panduan', pricing: 'Harga', signIn: 'Masuk', menu: 'Navigasi utama' },
     switchTo: { href: '/en', label: 'English', short: 'EN', lang: 'en' },
     hero: {
       title: 'Pembukuan perusahaan yang seimbang, dari jurnal sampai laporan.',
       body: 'Aequitas adalah buku besar bersama untuk PT dan CV di Indonesia. Satu orang menyusun jurnal, orang lain memeriksa dan mempostingnya, lalu periode dikunci. Semua dalam Rupiah dan Bahasa Indonesia, dengan laporan SAK EMKM.',
-      primary: 'Daftar',
+      primary: 'Masuk',
       secondary: 'Baca panduan',
       status: 'Aequitas masih dikembangkan. Yang bisa dicoba sekarang adalah prototipe tampilan dengan data contoh; tidak ada yang disimpan.',
+      accounts: 'Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan. Tidak ada pendaftaran mandiri.',
     },
     visual: {
       label: 'Contoh dasbor Aequitas',
@@ -71,6 +72,14 @@ const copy = {
       out: 'PPh 21 (tabel TER), PPh Badan, aset tetap dan penyusutan, persediaan, multi mata uang, dan koneksi API ke Coretax atau bank.',
       note: 'Aequitas membantu pembukuan, bukan memberi nasihat pajak. Periksa perlakuan pajak perusahaan Anda dengan konsultan pajak.',
     },
+    pricing: {
+      title: 'Harga dan akses',
+      body: 'Aequitas dijual sebagai langganan per perusahaan. Tim Aequitas membuat perusahaan dan akun pemiliknya setelah pembayaran, lalu mengirim tautan aktivasi.',
+      items: [
+        { title: 'Harga segera hadir', body: 'Paket dan harga langganan belum diumumkan.' },
+        { title: 'Permintaan akses segera hadir', body: 'Formulir untuk meminta akses belum dibuka. Pelanggan yang sudah berlangganan bisa langsung masuk.' },
+      ],
+    },
     faq: {
       title: 'Tanya jawab',
       items: [
@@ -79,10 +88,14 @@ const copy = {
         { q: 'Apakah aplikasinya berbahasa Inggris?', a: 'Halaman ini dan panduannya tersedia dalam dua bahasa. Aplikasinya berbahasa Indonesia, karena pembukuan di Indonesia wajib dalam Bahasa Indonesia dan Rupiah.' },
         { q: 'Bagaimana kalau ada jurnal yang salah?', a: 'Jurnal yang sudah diposting tidak bisa diubah atau dihapus. Koreksinya dibuat dengan jurnal pembalik yang tertaut ke jurnal aslinya, dan keduanya tercatat di jejak audit.' },
         { q: 'Bisakah konsultan atau auditor kami ikut melihat?', a: 'Bisa. Peran Auditor hanya bisa membaca buku, laporan dan jejak audit, tanpa bisa mengubah apa pun.' },
+        { q: 'Bagaimana cara mendapatkan akun?', a: 'Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan; tidak ada pendaftaran mandiri. Pemilik bisnis menerima tautan aktivasi, lalu meminta akun tambahan untuk stafnya dari dalam aplikasi. Permintaan akses untuk pelanggan baru segera hadir.' },
+        { q: 'Berapa harganya?', a: 'Harga segera hadir. Aequitas akan dijual sebagai langganan per perusahaan.' },
+        { q: 'Bisakah tim Aequitas melihat buku kami?', a: 'Hanya bila pemilik bisnis memberi akses dukungan: baca saja, untuk satu area, paling lama 24 jam, dan bisa dicabut kapan saja. Setiap tampilan dicatat di jejak audit perusahaan.' },
+        { q: 'Apakah data bisa dihapus?', a: 'Catatan tidak dihapus. Kontak dan akun diarsipkan, draf dibuang sebagai status, dan jurnal yang diposting dikoreksi dengan pembalik. Setiap perubahan punya riwayat versi.' },
         { q: 'Apakah sudah bisa dipakai?', a: 'Belum untuk pembukuan sungguhan. Aequitas masih dikembangkan; yang tersedia sekarang adalah prototipe tampilan dengan data contoh.' },
       ],
     },
-    cta: { title: 'Lihat sendiri alurnya.', body: 'Coba prototipe dengan data contoh, atau baca panduan untuk melihat cara kerja tiap fitur.' },
+    cta: { title: 'Sudah berlangganan?', body: 'Masuk dengan akun yang dibuat tim Aequitas, atau baca panduan untuk melihat cara kerja tiap fitur.' },
     footer: {
       law: 'Pembukuan di Indonesia wajib dalam Bahasa Indonesia dan Rupiah (UU KUP Pasal 28).',
       language: 'Bahasa',
@@ -92,14 +105,15 @@ const copy = {
     title: 'Aequitas — Bookkeeping and tax for Indonesian companies',
     description:
       'A shared ledger for Indonesian PTs and CVs: balanced journals, separate reviewers, monthly close and SAK EMKM statements, kept in rupiah and Indonesian.',
-    nav: { features: 'Features', how: 'How it works', tax: 'Tax', faq: 'FAQ', docs: 'Docs', signIn: 'Sign in', signUp: 'Get started', menu: 'Main navigation' },
+    nav: { features: 'Features', how: 'How it works', tax: 'Tax', faq: 'FAQ', docs: 'Docs', pricing: 'Pricing', signIn: 'Sign in', menu: 'Main navigation' },
     switchTo: { href: '/', label: 'Bahasa Indonesia', short: 'ID', lang: 'id' },
     hero: {
       title: 'Company books that balance, from journal to statements.',
       body: 'Aequitas is a shared ledger for Indonesian PTs and CVs. One person drafts the journal, another reviews and posts it, then the period is locked. Everything is kept in rupiah and Indonesian, with SAK EMKM statements.',
-      primary: 'Get started',
+      primary: 'Sign in',
       secondary: 'Read the docs',
       status: 'Aequitas is still in development. What you can try today is a clickable prototype with sample data; nothing is saved.',
+      accounts: 'Accounts are created by the Aequitas team for subscribers. There is no self sign-up.',
     },
     visual: {
       label: 'Sample Aequitas dashboard',
@@ -145,6 +159,14 @@ const copy = {
       out: 'PPh 21 (TER tables), corporate income tax, fixed assets and depreciation, inventory, multiple currencies, and API connections to Coretax or banks.',
       note: 'Aequitas helps you keep the books; it does not give tax advice. Check your company’s tax treatment with a tax consultant.',
     },
+    pricing: {
+      title: 'Pricing and access',
+      body: 'Aequitas is sold as a subscription per company. After payment, the Aequitas team creates the company and its owner account, then sends an activation link.',
+      items: [
+        { title: 'Pricing coming soon', body: 'Subscription plans and prices have not been announced yet.' },
+        { title: 'Access requests coming soon', body: 'The form to request access is not open yet. Existing subscribers can sign in now.' },
+      ],
+    },
     faq: {
       title: 'Questions',
       items: [
@@ -153,10 +175,14 @@ const copy = {
         { q: 'Is the app in English?', a: 'This page and the docs are in both languages. The app is in Indonesian, because Indonesian law requires books to be kept in Indonesian and rupiah.' },
         { q: 'What if a journal is wrong?', a: 'Posted journals cannot be edited or deleted. A correction is a reversing entry linked to the original, and both appear in the audit trail.' },
         { q: 'Can our consultant or auditor look at the books?', a: 'Yes. The Auditor role can read the books, statements and audit trail, and cannot change anything.' },
+        { q: 'How do I get an account?', a: 'Accounts are created by the Aequitas team for subscribers; there is no self sign-up. The business owner receives an activation link, then requests extra logins for their staff from inside the app. Access requests for new customers are coming soon.' },
+        { q: 'How much does it cost?', a: 'Pricing is coming soon. Aequitas will be sold as a subscription per company.' },
+        { q: 'Can the Aequitas team see our books?', a: 'Only when the business owner grants support access: read-only, for one area, for at most 24 hours, and revocable at any time. Every view is recorded in the company audit trail.' },
+        { q: 'Can data be deleted?', a: 'Records are never deleted. Contacts and accounts are archived, drafts are discarded as a status, and posted journals are corrected with a reversal. Every change keeps a version history.' },
         { q: 'Can I use it today?', a: 'Not for real books yet. Aequitas is still in development; what is available now is a clickable prototype with sample data.' },
       ],
     },
-    cta: { title: 'See the workflow for yourself.', body: 'Try the prototype with sample data, or read the docs to see how each feature works.' },
+    cta: { title: 'Already a subscriber?', body: 'Sign in with the account the Aequitas team created for you, or read the docs to see how each feature works.' },
     footer: {
       law: 'Books in Indonesia must be kept in Indonesian and rupiah (UU KUP Article 28).',
       language: 'Language',
@@ -263,14 +289,14 @@ export function Landing({ lang }: { lang: Lang }) {
               <li><a href="#features" className="hover:text-foreground">{t.nav.features}</a></li>
               <li><a href="#how-it-works" className="hover:text-foreground">{t.nav.how}</a></li>
               <li><a href="#tax" className="hover:text-foreground">{t.nav.tax}</a></li>
+              <li><a href="#pricing" className="hover:text-foreground">{t.nav.pricing}</a></li>
               <li><a href="#faq" className="hover:text-foreground">{t.nav.faq}</a></li>
               <li><a href={DOCS_URL} className="hover:text-foreground">{t.nav.docs}</a></li>
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {langLink('rounded-md px-2 py-1.5 text-sm text-muted-foreground hover:text-foreground')}
-            <LinkButton href="/login" variant="ghost" className="px-2.5 sm:px-3.5">{t.nav.signIn}</LinkButton>
-            <LinkButton href="/register" className="px-2.5 sm:px-3.5">{t.nav.signUp}</LinkButton>
+            <LinkButton href="/login" className="px-2.5 sm:px-3.5">{t.nav.signIn}</LinkButton>
           </div>
         </div>
       </header>
@@ -282,10 +308,10 @@ export function Landing({ lang }: { lang: Lang }) {
           </h1>
           <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{t.hero.body}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <LinkButton href="/register" className="h-10 px-4">{t.hero.primary}</LinkButton>
+            <LinkButton href="/login" className="h-10 px-4">{t.hero.primary}</LinkButton>
             <LinkButton href={DOCS_URL} variant="outline" className="h-10 px-4">{t.hero.secondary}</LinkButton>
           </div>
-          <p className="mt-6 max-w-[62ch] text-sm text-muted-foreground">{t.hero.status}</p>
+          <p className="mt-6 max-w-[62ch] text-sm text-muted-foreground">{t.hero.accounts} {t.hero.status}</p>
 
           <figure className="mt-12 sm:mt-16">
             <DashboardMock label={t.visual.label} />
@@ -361,7 +387,24 @@ export function Landing({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 border-t">
+        <section id="pricing" aria-labelledby="pricing-title" className="scroll-mt-16 border-t">
+          <div className={`${section} grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16`}>
+            <div>
+              <h2 id="pricing-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.pricing.title}</h2>
+              <p className="mt-3 max-w-[48ch] leading-relaxed text-muted-foreground">{t.pricing.body}</p>
+            </div>
+            <ul className="grid gap-6 sm:grid-cols-2">
+              {t.pricing.items.map((i) => (
+                <li key={i.title} className="rounded-lg border border-dashed p-5">
+                  <h3 className="font-medium">{i.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{i.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 border-t bg-card">
           <div className={`${section} grid gap-8 py-16 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16`}>
             <h2 id="faq-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.faq.title}</h2>
             <div className="divide-y border-y">
@@ -385,7 +428,7 @@ export function Landing({ lang }: { lang: Lang }) {
               <p className="mt-2 max-w-[56ch] text-primary-foreground/85">{t.cta.body}</p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <LinkButton href="/register" variant="secondary" className="h-10 px-4">{t.nav.signUp}</LinkButton>
+              <LinkButton href="/login" variant="secondary" className="h-10 px-4">{t.nav.signIn}</LinkButton>
               <LinkButton href={DOCS_URL} variant="ghost" className="h-10 border-primary-foreground/40 px-4 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">{t.hero.secondary}</LinkButton>
             </div>
           </div>
@@ -404,7 +447,6 @@ export function Landing({ lang }: { lang: Lang }) {
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
             <li><a href={DOCS_URL} className="hover:text-foreground">{t.nav.docs}</a></li>
             <li><Link href="/login" className="hover:text-foreground">{t.nav.signIn}</Link></li>
-            <li><Link href="/register" className="hover:text-foreground">{t.nav.signUp}</Link></li>
             <li>{t.footer.language}: {langLink('hover:text-foreground underline underline-offset-4')}</li>
           </ul>
         </div>

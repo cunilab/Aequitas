@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { BellOff, ClipboardCheck, Lock, Receipt, Settings } from 'lucide-react';
+import { BellOff, CalendarClock, ClipboardCheck, Eye, Lock, Receipt, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, PageHeader, Segmented } from '@/components/kit';
@@ -10,7 +10,7 @@ import { notices } from '@/lib/demo-data';
 import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-const ICON = { task: ClipboardCheck, tax: Receipt, close: Lock, system: Settings };
+const ICON = { task: ClipboardCheck, tax: Receipt, close: Lock, system: Settings, access: Eye, subscription: CalendarClock };
 
 export default function NotificationsPage() {
   const { company, fakeSave } = useDemo();
@@ -21,7 +21,7 @@ export default function NotificationsPage() {
     <>
       <PageHeader
         title="Notifikasi"
-        description="Tugas yang menunggu Anda, tenggat pajak dan perubahan pengaturan di perusahaan ini."
+        description="Tugas yang menunggu Anda, tenggat pajak, permintaan akses dukungan, status permintaan akun dan langganan perusahaan ini."
         actions={<Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, 'Semua notifikasi akan ditandai sudah dibaca.')}>Tandai semua dibaca</Button>}
       />
       <div className="mb-4">

@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
+import { HistoryButton } from '@/components/history';
 import { Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
-import { roleLabel } from '@/lib/demo-data';
+import { roleLabel, simpleHistory } from '@/lib/demo-data';
 import { date } from '@/lib/format';
 import { settingsNav } from './nav';
 
@@ -16,7 +17,26 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" description="Perubahan pengaturan berlaku sejak tanggal tertentu dan dicatat di jejak audit beserta alasannya." />
+      <PageHeader
+        title="Pengaturan"
+        description="Perubahan pengaturan berlaku sejak tanggal tertentu dan dicatat di jejak audit beserta alasannya."
+        actions={
+          <HistoryButton
+            record={`Pengaturan ${company.name}`}
+            versions={simpleHistory(
+              `settings:${company.id}`,
+              { Nama: company.name, NPWP: company.npwp, 'Awal tahun buku': company.fiscalYearStart, Kerangka: 'Belum dipilih', 'Status PKP': 'Belum PKP' },
+              { at: '2026-12-01T08:20', by: 'Andi Pratama', action: 'Dibuat saat penyiapan' },
+              [
+                { at: '2026-12-01T08:30', by: 'Andi Pratama', action: 'Kerangka ditetapkan', reason: 'Pengaturan awal perusahaan', set: { Kerangka: 'SAK EMKM, berlaku 1 Des 2026' } },
+                ...(company.pkp.status === 'pkp' ? [{ at: '2026-12-01T08:34', by: 'Andi Pratama', action: 'Status PKP dicatat', reason: `Sesuai SPPKP ${company.pkp.sppkp}`, set: { 'Status PKP': 'PKP sejak masa Desember 2026' } }] : []),
+              ],
+            )}
+            restore={{ ok: false, reason: 'Pengaturan diubah lewat formulirnya dengan tanggal berlaku, bukan dipulihkan dari riwayat.' }}
+            onRestore={(m) => fakeSave(undefined, m)}
+          />
+        }
+      />
       <SubNav items={settingsNav} />
       {!allowed.ok && (
         <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">

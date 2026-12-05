@@ -6,9 +6,10 @@ import { ConfirmAction } from './confirm';
 import { useDemo } from './demo-context';
 import { invoiceStatus, PaymentTable } from './doc-views';
 import { EntryLinesTable } from './entry-views';
+import { HistoryButton, RESTORE_POSTED } from './history';
 import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './kit';
 import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
-import { entryById, invoiceById, partyById, payments, settledOf, taxDocById } from '@/lib/demo-data';
+import { actorById, entryById, invoiceById, partyById, payments, settledOf, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, num, period, rp } from '@/lib/format';
 
 export function InvoiceDetail({ id }: { id: string }) {
@@ -36,7 +37,25 @@ export function InvoiceDetail({ id }: { id: string }) {
         phase={sale ? undefined : 2}
         title={inv.id}
         description={`${sale ? 'Faktur penjualan' : 'Tagihan pembelian'} ${sale ? 'kepada' : 'dari'} ${party.name}`}
-        actions={<DocStatusPill status={status} />}
+        actions={
+          <>
+            <HistoryButton
+              record={`${sale ? 'Faktur penjualan' : 'Tagihan pembelian'} ${inv.id}`}
+              versions={simpleHistory(
+                `invoice:${inv.id}`,
+                { Tanggal: date(inv.date), 'Jatuh tempo': date(inv.dueDate), Uraian: inv.description, Total: rp(inv.total), Status: 'Draf' },
+                { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
+                [
+                  ...(entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: 'Diposting' } }] : []),
+                  ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: `Dibatalkan, dibalik ${inv.reversedBy}` } }] : []),
+                ],
+              )}
+              restore={inv.status === 'draft' ? can('draft') : RESTORE_POSTED}
+              onRestore={(m) => fakeSave(undefined, m)}
+            />
+            <DocStatusPill status={status} />
+          </>
+        }
       />
 
       {status === 'voided' && (
@@ -150,8 +169,9 @@ export function InvoiceDetail({ id }: { id: string }) {
                   allowed={can('draft')}
                   label="Buang draf"
                   title="Buang draf ini?"
-                  description="Draf disembunyikan dari daftar dan laporan. Barisnya tidak dihapus dan tetap tercatat di jejak audit."
+                  description="Draf berstatus dibuang: tidak muncul di daftar dan laporan, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit."
                   confirmLabel="Buang draf"
+                  needReason
                   onConfirm={() => fakeSave(base, 'Draf akan dibuang.')}
                 />
               </div>

@@ -25,7 +25,7 @@ const TERMS = [
 ];
 
 const GUIDES = [
-  { title: 'Memulai perusahaan baru', href: '/onboarding' },
+  { title: 'Menyiapkan pembukuan perusahaan', href: '/onboarding' },
   { title: 'Membuat faktur penjualan pertama', href: '/sales/new' },
   { title: 'Menerima pembayaran yang dipotong PPh 23', href: '/payments/receive' },
   { title: 'Memeriksa PPN sebelum lapor', href: '/tax/vat' },

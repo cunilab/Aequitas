@@ -79,7 +79,7 @@ function ManualForm() {
                 <th scope="col" className="py-2.5 pl-5 font-medium">Akun</th>
                 <th scope="col" className="w-44 px-2 py-2.5 text-right font-medium">Debit (Rp)</th>
                 <th scope="col" className="w-44 px-2 py-2.5 text-right font-medium">Kredit (Rp)</th>
-                <th scope="col" className="w-14 pr-5"><span className="sr-only">Hapus</span></th>
+                <th scope="col" className="w-14 pr-5"><span className="sr-only">Buang</span></th>
               </tr>
             </thead>
             <tbody>
@@ -91,7 +91,7 @@ function ManualForm() {
                   <td className="px-2 py-2"><AmountInput label={`Debit baris ${i + 1}`} value={l.debit} onChange={(n) => set(i, { debit: n })} /></td>
                   <td className="px-2 py-2"><AmountInput label={`Kredit baris ${i + 1}`} value={l.credit} onChange={(n) => set(i, { credit: n })} /></td>
                   <td className="py-2 pr-5 text-right">
-                    <Button type="button" variant="ghost" size="icon" disabled={lines.length <= 2} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Hapus baris ${i + 1}`}>
+                    <Button type="button" variant="ghost" size="icon" disabled={lines.length <= 2} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Buang baris ${i + 1} (belum disimpan)`}>
                       <Trash2 />
                     </Button>
                   </td>

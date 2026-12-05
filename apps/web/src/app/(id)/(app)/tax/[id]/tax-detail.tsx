@@ -7,8 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Choice } from '@/components/choice';
 import { useDemo } from '@/components/demo-context';
+import { HistoryButton } from '@/components/history';
 import { Facts, Field, GuardedButton, PageHeader, Panel } from '@/components/kit';
-import { actorById, companies, partyById, taxDocById } from '@/lib/demo-data';
+import { actorById, companies, partyById, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, dateTime, period, rp } from '@/lib/format';
 import { CreditBadge, DjpBadge, KIND_LABEL, ReportBadge, ReviewBadge } from '../tracks';
 
@@ -59,7 +60,24 @@ export function TaxDetail({ id }: { id: string }) {
 
   return (
     <>
-      <PageHeader back={{ href: '/tax', label: 'Pajak' }} title={doc.id} description={`${KIND_LABEL[doc.kind]} ${doc.taxType}, ${party.name}`} />
+      <PageHeader
+        back={{ href: '/tax', label: 'Pajak' }}
+        title={doc.id}
+        description={`${KIND_LABEL[doc.kind]} ${doc.taxType}, ${party.name}`}
+        actions={
+          <HistoryButton
+            record={`Dokumen pajak ${doc.id}`}
+            versions={simpleHistory(
+              `tax:${doc.id}`,
+              { 'Status terakhir': doc.events[0].label, Catatan: doc.events[0].note ?? '—', DPP: rp(doc.dpp), Pajak: rp(doc.tax) },
+              { at: doc.events[0].at, by: actorById(doc.events[0].by).name, action: doc.events[0].label },
+              doc.events.slice(1).map((e) => ({ at: e.at, by: actorById(e.by).name, action: e.label, set: { 'Status terakhir': e.label, Catatan: e.note ?? '—' } })),
+            )}
+            restore={{ ok: false, reason: 'Peristiwa dokumen pajak hanya bisa ditambah; gunakan pembalikan atau penggantian.' }}
+            onRestore={(m) => fakeSave(undefined, m)}
+          />
+        }
+      />
 
       {doc.flag && (
         <p className="mb-6 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">

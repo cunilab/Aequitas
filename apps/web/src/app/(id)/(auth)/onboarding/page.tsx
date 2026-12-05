@@ -77,14 +77,15 @@ export default function CompanySetupPage() {
     if (problem) return;
     setTried(false);
     if (!last) return setStep(step + 1);
-    toast('Prototipe: data tidak disimpan', { description: 'Perusahaan akan dibuat dan saldo awal masuk sebagai draf jurnal untuk ditinjau.' });
+    toast('Prototipe: data tidak disimpan', { description: 'Pengaturan pembukuan akan disimpan dan saldo awal masuk sebagai draf jurnal untuk ditinjau.' });
     router.push('/dashboard');
   };
 
   return (
     <div className="w-full max-w-3xl">
       <p className="text-sm text-muted-foreground">Langkah {step + 1} dari {STEPS.length}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Siapkan perusahaan</h1>
+      <h1 className="mt-1 text-2xl font-semibold tracking-tight">Siapkan pembukuan</h1>
+      <p className="mt-1.5 max-w-[70ch] text-sm text-muted-foreground">Tim Aequitas sudah membuat PT Nusantara Solusi Persada dan akun pemiliknya. Langkah ini hanya menyiapkan pembukuannya: profil, status PKP, kerangka, tahun buku, bagan akun dan saldo awal.</p>
       <ol className="mt-6 flex flex-wrap gap-x-1 gap-y-2" aria-label="Langkah penyiapan">
         {STEPS.map((s, i) => (
           <li key={s} className="flex items-center gap-1">

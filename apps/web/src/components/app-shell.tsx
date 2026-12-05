@@ -12,7 +12,6 @@ import {
   FileInput,
   FileOutput,
   LogOut,
-  Plus,
   Wallet,
   ChevronsUpDown,
   FileText,
@@ -40,9 +39,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { companies, notices, roles, type RoleId } from '@/lib/demo-data';
+import { companies, notices, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
 import { dateTime, period } from '@/lib/format';
 import { useDemo } from './demo-context';
+import { AccountGate, StatusBanners } from './account-views';
 
 const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
   { items: [{ href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard }] },
@@ -152,9 +152,6 @@ function CompanySwitcher() {
         <DropdownMenuItem render={<Link href="/companies" />}>
           <Building2 /> Kelola perusahaan
         </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/onboarding" />}>
-          <Plus /> Tambah perusahaan
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -217,7 +214,7 @@ function UserMenu() {
 }
 
 function RoleSwitcher() {
-  const { role, setRole, actorName } = useDemo();
+  const { role, setRole, actorName, ownerView, setOwnerView, subscription, setSubscription } = useDemo();
   const label = roles.find((r) => r.id === role)!.label;
   return (
     <DropdownMenu>
@@ -229,9 +226,10 @@ function RoleSwitcher() {
         <UserRound className="hidden size-4 text-muted-foreground sm:block" aria-hidden />
         <span className="hidden sm:inline">{actorName}</span>
         <span className="font-medium">{label}</span>
+        {subscription !== 'active' && <span className="hidden rounded-sm border border-warning/40 px-1.5 text-xs text-warning md:inline">{SUBSCRIPTION_LABEL[subscription]}</span>}
         <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-80">
+      <DropdownMenuContent align="end" className="max-h-[80vh] w-80 overflow-y-auto">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="leading-snug">
             Kontrol demo. Di aplikasi sungguhan, peran berasal dari keanggotaan Anda dan tidak bisa diganti di sini.
@@ -246,6 +244,36 @@ function RoleSwitcher() {
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        {role === 'admin' && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>Admin yang aktif</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={ownerView ? 'owner' : 'other'} onValueChange={(v) => setOwnerView(v === 'owner')}>
+                <DropdownMenuRadioItem value="owner" closeOnClick>Andi Pratama, pemilik bisnis</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, Admin lain</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Status langganan perusahaan ini</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={subscription} onValueChange={(v) => setSubscription(v as Subscription)}>
+            {(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => (
+              <DropdownMenuRadioItem key={s} value={s} closeOnClick>{SUBSCRIPTION_LABEL[s]}</DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem render={<Link href="/login?reason=other-device" />}>
+            <LogOut /> Keluar karena masuk di perangkat lain
+          </DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/admin" />}>
+            <UserRound /> Buka area operator
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -317,7 +345,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          {children}
+          <StatusBanners />
+          <AccountGate>{children}</AccountGate>
         </main>
       </div>
     </div>

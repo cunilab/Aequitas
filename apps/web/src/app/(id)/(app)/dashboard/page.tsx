@@ -100,7 +100,7 @@ export default function DashboardPage() {
       <PageHeader
         title="Dasbor"
         description={`${company.name}, periode Desember 2026.`}
-        actions={company.hasData ? <LinkButton href="/journal/new">Buat jurnal</LinkButton> : undefined}
+        actions={company.hasData && can('draft').ok ? <LinkButton href="/journal/new">Buat jurnal</LinkButton> : undefined}
       />
       <NoDataYet>
         <div className="space-y-6">
