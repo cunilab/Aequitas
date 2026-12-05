@@ -3,7 +3,7 @@ title: Lock or reopen a period and read audit history
 description: Check a month before locking, reopen it with a recorded reason, and trace who did what.
 ---
 
-Use **Tutup Buku** (Close Books) after reviewing a month's transactions and reports, or when an authorized correction needs a closed month reopened. A lock applies to one company and month. Use **Jejak Audit** (Audit Trail) to trace actions, dates, actors and reasons.
+Use **Tutup Buku** (Close Books) after reviewing a month's transactions and reports, or when an authorized correction needs a closed month reopened. A lock applies to one company and month. Use **Jejak Audit** (Audit Trail) at `/audit` to trace actions, dates, actors and reasons.
 
 ## Before you start [#before-you-start]
 
@@ -53,13 +53,29 @@ Confirm where electronic books and supporting documents must be hosted, and whet
 
    ![Lock and reopen filter with the prototype audit fixture's empty result](/guide/g4/g4-audit-empty.webp)
 
+## Filter the company audit trail [#audit-filters]
+
+In **Jejak Audit**, use **Saring tindakan** (Filter actions) for access, membership, subscription, history or export events, alongside posting, drafts, settings and period events. Open an event to check the actor, time, impact, reason and any linked evidence you can access.
+
+| Event category | What to check |
+| --- | --- |
+| Access | Support requests, decisions, session starts and ends, view receipts, and user session revocations. Each support view is recorded before data appears. Check the operator, scope, time, and displayed record IDs and versions. |
+| Membership | Account provisioning, activation, role changes, deactivation, reactivation and ownership transfer. |
+| Subscription | Old and new states, actor, reason, effective date and recorded time. |
+| History | New versions, archives, reversals and restores. Open the record detail to compare changed fields. |
+| Export | Generation and downloads of full exports. |
+
+{/* screenshot: /audit action filter for access membership subscription history and exports */}
+
+Platform actions affecting your company, such as provisioning, subscription transitions and support access, also appear in your company's audit trail. Private billing evidence and activity that does not affect the company stay restricted to the operator.
+
 ## Form fields [#form-fields]
 
 | Label or record | Meaning | Required? | Format and validation | Example |
 | --- | --- | --- | --- | --- |
 | Month in **Status periode** | Exact accounting month to lock or reopen | Yes | Check YYYY-MM and active company before confirming. The preview fixes December and shows other months for reference. | 2026-12 for PT Nusantara Solusi Persada |
 | **Alasan membuka kembali** | Audit reason for unlocking | Yes for reopening | Nonblank, specific text. Spaces alone do not count. Include a support reference when available. | Record the December bank fee that was missing |
-| **Saring tindakan** (Filter actions) | Filters the audit list | Optional | Select **Semua**, **Posting**, **Draf dibuat** (Draft created), **Pengaturan** (Settings), or **Kunci dan buka**. | **Kunci dan buka** |
+| **Saring tindakan** | Filters the audit list | Optional | Select **Semua**, **Posting**, **Draf dibuat** (Draft created), **Pengaturan** (Settings), **Kunci dan buka**, or the access, membership, subscription, history and export categories. | **Kunci dan buka** |
 
 The event sequence, recorded time, actor, role, action, source, summary and reason in the audit table are read-only.
 
@@ -114,3 +130,5 @@ Closing and audit history start in Phase 1. The tax checklist items link to **Fa
 - [Match the bank statement](/docs/user-guide/bank-reconciliation)
 - [Read EMKM statements and open documents](/docs/user-guide/financial-reports)
 - [Check monthly VAT](/docs/user-guide/vat-month-end)
+- [Support access and view receipts](/docs/user-guide/support-access#revoke-and-review)
+- [Record history and full exports](/docs/user-guide/record-history-and-exports)

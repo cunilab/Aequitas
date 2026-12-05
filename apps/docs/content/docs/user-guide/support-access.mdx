@@ -1,0 +1,56 @@
+---
+title: Grant and revoke support access
+description: Give a named Aequitas operator temporary read-only access and check what they viewed.
+---
+
+This page describes the upcoming support access workflow.
+
+If Aequitas needs to inspect a problem in your books, only the **Pemilik bisnis** (Business owner) can grant access. Open the company detail at `/companies/[id]` and find **Akses dukungan** (Support access).
+
+## Respond to a request [#respond]
+
+1. Open the request from your email or **Notifikasi** (Notifications) at `/notifications`, then sign in to the company page. Check the named operator, reason, issue, area, records covered and proposed expiry.
+2. Approve the request, narrow the scope or duration before approving, or decline. Confirm any approval with **Autentikasi dua langkah** (Two-step authentication). An unanswered request expires after 48 hours.
+
+{/* screenshot: /companies/[id] pending support request */}
+
+## Grant access without a request [#grant]
+
+1. On the same panel, choose **Beri akses dukungan** (Grant support access). Select the named operator and one area: journals, sales, purchases, bank or tax. Where the issue concerns a specific record, narrow the grant to that record.
+2. Set the duration and confirm with two-step authentication. The default is 1 hour and the maximum is 24 hours. Any further session requires fresh consent.
+
+{/* screenshot: /companies/[id] proactive support grant */}
+
+## End a session and check views [#revoke-and-review]
+
+The **Akses dukungan aktif** (Support access active) banner shows the operator and expiry. Choose **Cabut akses** (Revoke access) on the panel to end access immediately. The session also ends at expiry, suspension or cancellation. A notice tells you when it starts and ends.
+
+{/* screenshot: /companies/[id] active support access banner and revoke control */}
+
+Follow the receipts link from the panel to **Jejak Audit** (Audit Trail) at `/audit`. Filter by access and open the event to see who viewed which area, when, and which records and versions were displayed. The app records each view before showing the data. The trail also shows the request, decision, start and revocation or expiry.
+
+{/* screenshot: /audit support view receipts */}
+
+Support can only read the approved area. The app masks tax IDs and bank numbers. Support cannot open attachments, download or export, manage users or billing, change records, post, or act as you. Staff have no emergency access through the app.
+
+```mermaid
+sequenceDiagram
+  participant S as Aequitas support
+  participant O as Business owner
+  participant A as Aequitas app
+  S->>A: Request one area and a duration
+  A->>O: Notify owner
+  alt Owner approves or narrows
+    O->>A: Confirm scope and verify identity
+    S->>A: Open approved record
+    A->>A: Record view receipt
+    A-->>S: Show permitted data
+    O->>A: Revoke access or let it expire
+    A-->>S: End session
+  else Owner declines or request expires
+    A-->>S: Close request without access
+  end
+```
+
+- [Read the audit trail](/docs/user-guide/period-close-and-audit#audit-filters)
+- [Manage company access](/docs/user-guide/users-and-roles)

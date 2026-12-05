@@ -1,0 +1,64 @@
+---
+title: Record history and full exports
+description: See earlier versions, correct records while preserving their history, and export the company's records.
+---
+
+This page describes the upcoming record history and full export workflows.
+
+Aequitas preserves saved records and their history. Use the action that fits the record you need to correct, withdraw or take out of use. The app has no delete button.
+
+| Record | What to do |
+| --- | --- |
+| Accounts and contacts | Use **Arsipkan** (Archive) to remove them from new-entry pickers. Earlier records keep their references. Reactivate a valid account or contact if needed. |
+| Users, roles, settings and tax rules | Deactivate the membership, end the role assignment, or save a replacement setting or rule with its effective date. Earlier posts keep their original values. |
+| Drafts and draft lines | Discard your own unposted draft by changing its status. Removing a saved line retires it and creates a new draft version. Neither action posts to the ledger. |
+| Posted journals and source documents | Have an authorized reviewer post a linked reversal in an open period and make a corrected posting if needed. The original stays visible and the reversed source stays void. |
+| Documents and attachments | Replace or withdraw the attachment link with a reason. The earlier file remains subject to its retention schedule. |
+| Bank statement lines | Exclude an erroneous line or undo a match with a reason, then link a corrected import if needed. Imported figures stay as received. |
+| Tax documents | Edit working drafts. For issued or exported documents, record status changes, cancellation evidence or linked replacements. Keep the original facts and filing receipts. |
+| Monthly period locks | Have a Closer reopen with a reason. The previous lock stays in the trail. |
+
+## Read and compare versions [#history]
+
+1. Open a record and choose **Riwayat** (History). The timeline shows who created or changed it, the local time and time zone, the action and reason, and the old and new values of changed fields. You see fields allowed by your current access.
+2. Choose **Lihat per tanggal** (View as of date) and pick the date and time to see the last version saved by then. Use the recording time for this check. The transaction date is shown separately. Before the first version, the record did not yet exist. Imported history may start at an identified migration baseline.
+
+{/* screenshot: /journal/JE-2026-1208-DRF history timeline and as-of view */}
+
+## Restore an eligible version [#restore]
+
+For an editable master record or eligible draft, select an earlier version and choose **Pulihkan sebagai versi baru** (Restore as a new version). Compare the changes, enter a reason and confirm. The app checks your permissions, current version, period restrictions and referenced records. If someone has saved a newer revision, review it before trying again. Restoration adds a version and retains all earlier versions. Use the separate workflows for posted corrections, period reopening and changes to access. Erased personal data cannot be restored.
+
+{/* screenshot: /journal/JE-2026-1208-DRF restore version comparison */}
+
+```mermaid
+flowchart LR
+  accTitle: A record keeps its earlier versions when restored
+  A["v1 · Draft saved"] --> B["v2 · Memo corrected"]
+  B --> C["v3 · Amount revised"]
+  C --> D["v4 · Restored from v2"]
+  B -. "Values copied with a reason" .-> D
+```
+
+Give a reason when you archive, withdraw, void or discard saved work, exclude or unmatch bank items, reverse a post, reopen a period, restore a version, change roles or membership, transfer ownership, grant privileged access, or change or use self-approval. Subscription overrides, retention holds and privacy dispositions also require a reason. The app records reasons for scheduled deadlines and expiry and logs ordinary saves and views automatically. Keep personal details in the appropriate evidence, outside the reason field.
+
+## Download a full company export [#full-export]
+
+Only the **Pemilik bisnis** (Business owner) can choose **Ekspor lengkap** (Full export). Open the company detail at `/companies/[id]` or use the owner-only export portal once the subscription has ended. Verify again with **Autentikasi dua langkah** (Two-step authentication), download from the expiring link, and keep the export secure. The audit trail records generation and download.
+
+The package covers one company at one point in time. It includes readable reports and CSV files, versioned machine-readable records, audit and support receipts, original attachments, reference IDs, a schema description and a checksum manifest. It excludes sign-in secrets and private platform records. Ordinary role-based report exports are separate.
+
+{/* screenshot: /companies/[id] full export confirmation */}
+
+## Retention and personal data [#retention]
+
+Keep qualifying books, source records and supporting documents for 10 years in Indonesia under [UU KUP Article 28(11)](https://www.pajak.go.id/sites/default/files/2021-11/SDSN%20UU%20KUP%20stdtd%20UU%20HPP.pdf#page=47), including electronically processed records. Ending a subscription does not restart that period. The owner can retrieve the audit trail and full export from the portal throughout the applicable retention period.
+
+For a personal-data correction or erasure request, contact the company responsible for the records or reach Aequitas through its published support channel for account data. The request is verified and assessed by data type and purpose. Some information may need to remain as legally required accounting evidence. The outcome explains any retention and its basis. [UU 27/2022 on personal data protection](https://peraturan.go.id/files/Salinan%2BUU%2BNomor%2B27%2BTahun%2B2022.pdf#page=1)
+
+<Callout title="Confirm with your tax consultant" type="warn">
+Confirm the retention start date, any longer hold, where to keep electronic evidence, and how a privacy request affects the company's records. The company is responsible for retaining and securing its copies of exports.
+</Callout>
+
+- [Check the subscription and export portal](/docs/user-guide/companies-and-dashboard#subscription)
+- [Read the audit trail](/docs/user-guide/period-close-and-audit#audit-filters)

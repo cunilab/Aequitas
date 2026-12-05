@@ -1,46 +1,42 @@
 ---
-title: Sign in, register, or accept an invitation
-description: Use an existing account, start your first company, join a company's books, or recover access by email.
+title: Sign in and activate your account
+description: Activate an Aequitas-issued account, join another company, sign in, or recover access.
 ---
 
-Use **Masuk** (Sign in) if you already have an account, **Daftar** (Register) if you are starting your first company, or **Punya undangan?** (Have an invitation?) if a company has invited you to its existing books. The same email-based account can belong to several companies. Each company grants its own membership and roles.
+This page describes the upcoming account activation and sign-in workflow.
+
+The Aequitas team creates accounts for subscribers. There is no public sign-up. Use **Masuk** (Sign in) at `/login` from the landing page at `/` or `/en`. The landing page displays **Permintaan akses segera hadir** (Access requests coming soon) and **Harga segera hadir** (Pricing coming soon).
 
 ## Before you start [#before-you-start]
 
-Have access to your work inbox. For an invitation, check the recipient address, company, and the role the company's **Admin** (Administrator) assigned. If you are starting a company, have its legal and tax documents ready for the [setup wizard](/docs/user-guide/company-setup).
+Have access to your work inbox. For a new company, the Aequitas team provisions the company and sends its business owner an activation link after payment. To join an existing company, ask its **Pemilik bisnis** (Business owner) to [request access for you](/docs/user-guide/users-and-roles#invite).
 
-The preview opens with `budi@nusantarasolusi.co.id` and `contoh-sandi` already filled in. These are demo values. **Masuk** runs a simple input check and opens sample data for PT Nusantara Solusi Persada. Use fictional information when trying the preview.
+## Sign in [#sign-in]
 
-## Sign in with an existing account [#sign-in]
+1. Enter your **Email** (Email address) and **Kata sandi** (Password). If you're the business owner or an **Admin** (Administrator), set up **Autentikasi dua langkah** (Two-step authentication) at `/profile` and complete it when required.
+2. Read **Masuk di sini akan mengeluarkan sesi di perangkat lain** (Signing in here will end the session on another device) before continuing. Select **Masuk** and check the company name before working in its books.
 
-1. Open **Masuk ke pembukuan** (Sign in to bookkeeping) from the app's home page `/` or from `/login`. Both addresses show the same form.
+{/* screenshot: /login one active session warning */}
 
-   ![The default sign-in page on a phone, with the demo email and a masked password](/guide/g1/g1-sign-in-mobile.webp)
+## Activate an account or accept a company membership [#invitation]
 
-   ![The same sign-in form at /login on desktop, alongside the demo opening journal](/guide/g1/g1-sign-in-alias.webp)
+1. Open the single-use link Aequitas sends to your work inbox. **Aktifkan akun** (Activate account) opens at `/invitation`. Check the recipient address, company, assigned **Peran** (Roles) and expiry.
+2. If this is your first account, set your own password and complete activation. If you already use Aequitas, sign in with your assigned account, then confirm the company membership. You use the same identity across companies, each with its own membership and roles. A matching email alone does not grant access.
 
-2. Enter **Email** (Email address) and **Kata sandi** (Password). The password is masked as you type.
-3. Select **Masuk**. Open the company you intend to work in and check the active company's name. The preview takes you directly to **Dasbor** (Dashboard).
+{/* screenshot: /invitation new account activation */}
+{/* screenshot: /invitation existing account membership acceptance */}
 
-   ![Desktop home page with the prefilled demo sign-in form and opening journal example](/guide/g1/g1-sign-in.webp)
+3. Open the assigned company. If it is newly provisioned, continue with [accounting setup](/docs/user-guide/company-setup) at `/onboarding`. If the link expired or its details look wrong, ask the business owner to check the request with Aequitas. A newly issued link replaces the previous one.
 
-## Register your first company [#register]
+## One active session per login [#sessions]
 
-1. From sign-in, choose **Daftar**. The screen heading is **Buat akun** (Create an account).
-2. Enter your **Nama lengkap** (Full name), **Email kerja** (Work email), and **Kata sandi**. Use a password of at least 12 characters.
+Every login, including staff, Auditors, Admins, owners and operators, can be signed in on one device at a time. When you sign in on a new device, the previous device is signed out on its next request and shows **Akun Anda masuk di perangkat lain** (Your account is signed in on another device). You can change devices without registering them or reaching a device-change limit.
 
-   ![Registration form filled with a fictional name, email address, and masked password](/guide/g1/g1-register.webp)
+{/* screenshot: /login signed out on another device */}
 
-3. Select **Daftar**. Continue in **Siapkan perusahaan** (Set up a company). For example, a founder registers to set up PT Nusantara Solusi Persada. The bookkeeper then joins the same company using an invitation from its Admin. This creates a membership in the founder's existing books.
+You and the business owner receive **Masuk dari perangkat baru** (Sign-in from a new device) with the device or browser, approximate location and time. Check your own single session and recent sign-ins at `/profile`. The owner can revoke a company member's session. Revocations appear in the audit trail. If a sign-in is unfamiliar, check your recent activity and contact the owner.
 
-## Accept a company invitation [#invitation]
-
-1. Open the link sent by the company's Admin. The preview's **Punya undangan?** link opens a fixed example at `/invitation`.
-2. Check the inviter and company heading, **Email**, **Peran** (Roles), and **Berlaku sampai** (Expires on). In the example, Andi Pratama invites `fajar@nusantarasolusi.co.id` as **Penyusun** (Preparer) until 5 January 2027. This role prepares drafts for a reviewer to post.
-
-   ![Invitation from Andi Pratama for PT Nusantara Solusi Persada, with the email, assigned role, and expiry](/guide/g1/g1-invitation.webp)
-
-3. For the new-account flow shown here, enter **Buat kata sandi** (Create a password) and select **Terima undangan** (Accept invitation). Open the invited company's dashboard. If the invitation is unexpected or contains incorrect details, use **Tolak** (Decline) and confirm the details with the Admin. The preview's decline action returns to sign-in.
+{/* screenshot: /profile single session and recent sign-ins */}
 
 ## Recover access by email [#recover-access]
 
@@ -54,51 +50,15 @@ The preview opens with `budi@nusantarasolusi.co.id` and `contoh-sandi` already f
 
 3. In the real email flow, use the link in your inbox. Check the address you entered and the spam folder if you are waiting for the message. Select **Kembali ke halaman masuk** (Back to sign-in) when ready to sign in again.
 
-## Form fields [#form-fields]
-
-| Screen and label | Meaning | Required? | Format and validation | Example |
-| --- | --- | --- | --- | --- |
-| Sign-in · **Email** | Address associated with your account | Yes | Email address. The preview checks for a nonblank value and an `@`. | `siti@example.com` |
-| Sign-in · **Kata sandi** | Current account password | Yes | Existing password, masked. The preview only checks that it is filled. | `••••••••••••` |
-| Registration · **Nama lengkap** | Display name | Yes | Text with at least one non-space character. | Siti Rahmawati |
-| Registration · **Email kerja** | Address for the new account | Yes | Email with an address and domain in the usual email format. | `siti@example.com` |
-| Registration · **Kata sandi** | Initial password | Yes | At least 12 characters. Masked. | `••••••••••••••••` |
-| Recovery · **Email** | Address to receive the reset link | Yes | Valid email format. The response is generic. | `siti@example.com` |
-| Invitation · **Email**, **Peran**, **Berlaku sampai** | Intended recipient, assigned work, and expiry | Review before accepting | Read-only details on the invitation. | `fajar@nusantarasolusi.co.id`, **Penyusun**, 5 January 2027 |
-| Invitation · **Buat kata sandi** | Initial password for the invited account shown | Yes in the preview | At least 12 characters. Masked. | `••••••••••••••••` |
-
-## What happens in the books [#in-the-books]
-
-Signing in, registering, accepting an invitation, and requesting recovery create no debit or credit. Company setup and a later opening journal are separate steps.
-
-## Access and invitation states [#states]
-
-```mermaid
-flowchart TD
-  A["Existing account"] --> D["Sign in"]
-  B["New founder"] --> E["Register"]
-  C["Invited colleague"] --> F["Review and accept"]
-  D --> G["Open a company you belong to"]
-  E --> H["Set up the first company"]
-  F --> G
-```
-
-An invitation is pending until accepted. An accepted invitation grants access through a membership. For an expired or incorrect invitation, ask the Admin to resend it with the correct address and roles. A recovery confirmation keeps the account's existence private.
-
 ## Common errors [#common-errors]
 
-- **Isi email dan kata sandi.** (Enter an email and password.) Complete both sign-in fields.
-- **Email atau kata sandi salah. Periksa lalu coba lagi.** (Email or password is incorrect. Check and try again.) In the preview, an email without `@` produces this message. For a real account, check the address and use password recovery if needed.
-
-  ![Sign-in validation alert after submitting an email without an at sign](/guide/g1/g1-sign-in-error.webp)
-
-- **Nama wajib diisi.** (Name is required.) Enter a name on the registration form. **Masukkan email yang valid.** (Enter a valid email.) Check the address for missing parts, spaces, or a typo.
-- **Kata sandi minimal 12 karakter.** (The password must have at least 12 characters.) Use a longer password for registration or invitation acceptance. The invitation form also reports the number entered.
-- If the invitation is addressed to someone else or names an unexpected company or role, ask the Admin to correct it before proceeding.
+- If your email or password is rejected, check that you're using the address the activation link was issued to. Use password recovery if needed.
+- If the company or roles are unexpected, confirm them with the business owner before accepting.
+- If the company is missing after sign-in, check that your membership was accepted and is active. See the [company's subscription state](/docs/user-guide/companies-and-dashboard#subscription) if book access is restricted.
 
 ## Related pages [#related]
 
-- [Set up a company](/docs/user-guide/company-setup)
-- [Switch companies and read the dashboard](/docs/user-guide/companies-and-dashboard)
-- [Invite users and set permissions](/docs/user-guide/users-and-roles)
+- [Set up company books](/docs/user-guide/company-setup)
+- [Open a company and check its subscription](/docs/user-guide/companies-and-dashboard)
+- [Manage company access](/docs/user-guide/users-and-roles)
 - [Manage your profile and find help](/docs/user-guide/account-help)

@@ -3,7 +3,7 @@ title: Mengunci atau membuka periode dan membaca jejak audit
 description: Tinjau satu bulan sebelum dikunci, buka kembali dengan alasan tercatat, dan telusuri pelaku setiap tindakan.
 ---
 
-Gunakan **Tutup Buku** setelah transaksi dan laporan bulanan selesai ditinjau, atau saat diperlukan koreksi yang berwenang pada bulan yang sudah dikunci. Kunci berlaku untuk satu perusahaan dan satu bulan. Gunakan **Jejak Audit** untuk menelusuri tindakan, waktu, pelaku, dan alasan.
+Gunakan **Tutup Buku** setelah transaksi dan laporan bulanan selesai ditinjau, atau saat diperlukan koreksi yang berwenang pada bulan yang sudah dikunci. Kunci berlaku untuk satu perusahaan dan satu bulan. Gunakan **Jejak Audit** di `/audit` untuk menelusuri tindakan, waktu, pelaku, dan alasan.
 
 ## Sebelum memulai [#before-you-start]
 
@@ -53,13 +53,29 @@ Konfirmasikan lokasi penyimpanan pembukuan dan dokumen pendukung elektronik, ser
 
    ![Penyaring Kunci dan buka dengan hasil kosong pada data contoh audit](/guide/g4/g4-audit-empty.webp)
 
+## Saring jejak audit perusahaan [#audit-filters]
+
+Di **Jejak Audit**, gunakan **Saring tindakan** untuk memilih peristiwa terkait akses, keanggotaan, langganan, riwayat, atau ekspor, selain posting, draf, pengaturan, dan peristiwa periode. Buka hasilnya untuk memeriksa pelaku, waktu, dampak, alasan, dan catatan terkait yang dapat Anda akses.
+
+| Kelompok peristiwa | Yang dapat diperiksa |
+| --- | --- |
+| Akses | Permintaan, keputusan, awal dan akhir sesi dukungan, catatan akses baca, dan pencabutan sesi pengguna. Setiap pembacaan oleh petugas dicatat sebelum data ditampilkan. Periksa petugas, cakupan, waktu, serta ID dan versi catatan yang ditampilkan. |
+| Keanggotaan | Pembuatan akses oleh Aequitas, aktivasi, perubahan peran, penonaktifan, pengaktifan kembali, dan pengalihan kepemilikan. |
+| Langganan | Status sebelum dan sesudah, pelaku, alasan, tanggal efektif, dan waktu pencatatan. |
+| Riwayat | Versi baru, pengarsipan, pembalikan, dan pemulihan. Buka detail catatan untuk membandingkan nilai kolom yang berubah. |
+| Ekspor | Pembuatan dan pengunduhan ekspor lengkap. |
+
+{/* screenshot: /audit action filter for access membership subscription history and exports */}
+
+Tindakan platform yang memengaruhi perusahaan, seperti penyediaan akses, perubahan langganan, dan akses dukungan, juga muncul di jejak audit perusahaan. Bukti tagihan internal dan kegiatan platform yang tidak memengaruhi perusahaan tetap terbatas untuk operator.
+
 ## Isian formulir [#form-fields]
 
 | Label atau data | Arti | Wajib? | Format dan pemeriksaan | Contoh |
 | --- | --- | --- | --- | --- |
 | Bulan di **Status periode** | Bulan pembukuan yang dikunci atau dibuka | Ya | Periksa YYYY-MM dan perusahaan aktif sebelum konfirmasi. Prototipe menetapkan Desember dan menampilkan bulan lain untuk informasi. | 2026-12 untuk PT Nusantara Solusi Persada |
 | **Alasan membuka kembali** | Alasan membuka kunci untuk audit | Ya saat membuka kembali | Teks spesifik dan tidak kosong. Spasi saja tidak memenuhi syarat. Sertakan referensi bukti jika ada. | Catat biaya bank Desember yang belum masuk |
-| **Saring tindakan** | Penyaring daftar audit | Opsional | Pilih **Semua**, **Posting**, **Draf dibuat**, **Pengaturan**, atau **Kunci dan buka**. | **Kunci dan buka** |
+| **Saring tindakan** | Penyaring daftar audit | Opsional | Pilih **Semua**, **Posting**, **Draf dibuat**, **Pengaturan**, **Kunci dan buka**, atau kelompok peristiwa akses, keanggotaan, langganan, riwayat, dan ekspor. | **Kunci dan buka** |
 
 Nomor urut entri, waktu, pelaku, peran, tindakan, sumber, ringkasan, dan alasan pada tabel audit hanya dapat dilihat.
 
@@ -114,3 +130,5 @@ Tutup buku dan jejak audit tersedia mulai Fase 1. Butir pajak di daftar periksa 
 - [Mencocokkan rekening koran](/docs/id/user-guide/bank-reconciliation)
 - [Membaca laporan EMKM dan dokumen belum lunas](/docs/id/user-guide/financial-reports)
 - [Memeriksa PPN masa](/docs/id/user-guide/vat-month-end)
+- [Akses dukungan dan catatan akses baca](/docs/id/user-guide/support-access#revoke-and-review)
+- [Riwayat catatan dan ekspor lengkap](/docs/id/user-guide/record-history-and-exports)

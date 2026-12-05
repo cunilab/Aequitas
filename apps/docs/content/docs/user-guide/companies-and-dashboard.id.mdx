@@ -1,9 +1,11 @@
 ---
-title: Berpindah perusahaan dan membaca dasbor
-description: Buka pembukuan perusahaan yang tepat, baca saldo dan antrean draf, lalu tindak lanjuti notifikasi.
+title: Perusahaan dan langganan Anda
+description: Buka pembukuan yang tepat, periksa status langganan, dan baca dasbor serta notifikasi.
 ---
 
-Gunakan **Perusahaan** untuk memilih pembukuan yang akan dibuka. **Dasbor** menampilkan angka yang sudah diposting, draf yang perlu ditinjau, dan jurnal terakhir untuk perusahaan yang dipilih. Dari **Notifikasi**, Anda bisa langsung membuka tugas dan catatan yang perlu ditindaklanjuti.
+Pengaturan langganan di halaman ini direncanakan untuk akun pelanggan.
+
+Gunakan **Perusahaan** di `/companies` untuk memilih pembukuan yang akan dibuka. **Dasbor** menampilkan angka yang sudah diposting, draf yang perlu ditinjau, dan jurnal terakhir untuk perusahaan yang dipilih. Dari **Notifikasi**, Anda bisa langsung membuka tugas dan catatan yang perlu ditindaklanjuti.
 
 ## Sebelum mulai [#before-you-start]
 
@@ -13,13 +15,13 @@ Masuk dengan keanggotaan yang masih aktif di perusahaan tujuan. Keanggotaan dan 
 
 1. Buka **Perusahaan** dari menu akun, atau pilih **Kelola perusahaan** pada menu **Ganti perusahaan**. Kartu perusahaan menampilkan **Status pajak**, **Kerangka**, dan **Periode aktif**. Tanda **Aktif** menunjukkan perusahaan yang sedang dibuka.
 
-   ![Daftar perusahaan dengan PT Nusantara Solusi Persada aktif dan CV Sinar Mandiri Jaya yang dapat dipilih](/guide/g1/g1-companies.webp)
+   {/* screenshot: /companies company list after provisioning */}
 
 2. Pilih **Buka dasbor** pada kartu perusahaan yang aktif atau **Beralih ke perusahaan ini** pada kartu lain. Anda juga bisa memilih nama perusahaan lewat pengalih di bilah samping. Di ponsel, pilih **Buka menu** untuk menampilkan bilah samping.
 
    ![Dasbor di ponsel dengan menu navigasi dan pengalih perusahaan terlihat](/guide/g1/g1-dashboard-menu-mobile.webp)
 
-3. Periksa nama perusahaan di bawah judul dasbor. Dalam demo, PT Nusantara Solusi Persada sudah punya transaksi yang diposting. Untuk CV, muncul **CV Sinar Mandiri Jaya belum punya transaksi** dan tombol **Buat jurnal pertama**. Untuk memulai pembukuan baru yang terpisah, pilih **Tambah perusahaan** lalu ikuti [langkah penyiapan](/docs/id/user-guide/company-setup). Jika ingin bergabung dengan perusahaan yang sudah ada, minta undangan kepada Admin perusahaan tersebut.
+3. Periksa nama perusahaan di bawah judul dasbor. Dalam demo, PT Nusantara Solusi Persada sudah punya transaksi yang diposting. Untuk CV, muncul **CV Sinar Mandiri Jaya belum punya transaksi** dan tombol **Buat jurnal pertama**. Hanya tim Aequitas yang bisa membuat perusahaan baru setelah pembayaran. Setelah perusahaan dibuat, ikuti [langkah penyiapan](/docs/id/user-guide/company-setup). Untuk bergabung dengan perusahaan yang sudah ada, minta pemiliknya [mengajukan akses](/docs/id/user-guide/users-and-roles#invite).
 
    ![Dasbor kosong untuk CV Sinar Mandiri Jaya setelah berpindah perusahaan](/guide/g1/g1-dashboard-empty.webp)
 
@@ -30,6 +32,23 @@ flowchart TD
   B --> D["Pembukuan dan izin di PT"]
   C --> E["Pembukuan dan izin di CV"]
 ```
+
+## Periksa langganan dan kursi [#subscription]
+
+Buka detail perusahaan di `/companies/[id]` untuk melihat **Status langganan**. Tim Aequitas membuat perusahaan dalam status **Aktif** setelah pembayaran. Tidak ada masa uji coba.
+
+| Status langganan | Akses yang tersedia |
+| --- | --- |
+| **Aktif** | Anggota aktif bekerja sesuai perannya, termasuk memposting bila memenuhi syarat. Pemilik dapat mengambil ekspor lengkap. |
+| **Lewat jatuh tempo** | Pekerjaan dan ekspor berjalan seperti biasa selama 7 hari. Peringatan menampilkan tanggal batas sebelum akses dibatasi. |
+| **Ditangguhkan** | Hanya **Pemilik bisnis** dan **Auditor** yang bisa masuk dan membaca pembukuan. Auditor tetap bisa mengekspor laporan biasa dan pemilik bisa mengambil ekspor lengkap. Semua perubahan pembukuan dan posting diblokir. |
+| **Berakhir** | Sejak tanggal efektif pembatalan, hanya pemilik yang bisa masuk ke **Portal ekspor** untuk membaca **Jejak Audit** dan mengambil **Ekspor lengkap** selama masa simpan yang berlaku. Pembukuan tidak bisa dibuka untuk bekerja dan tidak ada yang bisa memposting. |
+
+{/* screenshot: /companies/[id] subscription status and seat count */}
+{/* screenshot: /companies/[id] past due warning and grace deadline */}
+{/* screenshot: /companies/[id] ended owner export portal */}
+
+Hitungan **Kursi: 4 dari 5 terpakai** menunjukkan jumlah akun aktif atas nama pengguna dibandingkan dengan batas langganan. Akun yang dinonaktifkan membebaskan satu kursi di perusahaan itu. Untuk saat ini, akun Auditor ikut dihitung. Penambahan kursi dapat memengaruhi tagihan. Lihat [permintaan akun baru](/docs/id/user-guide/users-and-roles#invite) dan [cara mengambil ekspor lengkap](/docs/id/user-guide/record-history-and-exports#full-export).
 
 ## Baca dasbor dan tindak lanjuti [#read-dashboard]
 
@@ -96,7 +115,7 @@ Saldo kas PT yang sudah diposting adalah Rp 12.188.000. Jika biaya tadi dipostin
 
 ## Halaman terkait [#related]
 
-- [Mengundang pengguna dan mengatur peran](/docs/id/user-guide/users-and-roles) dan [Mengelola profil dan mencari bantuan](/docs/id/user-guide/account-help)
+- [Kelola akses perusahaan](/docs/id/user-guide/users-and-roles) dan [Mengelola profil dan mencari bantuan](/docs/id/user-guide/account-help)
 - [Membaca laporan EMKM dan dokumen belum lunas](/docs/id/user-guide/financial-reports)
 - [Glosarium Aset](/docs/id/user-guide/glossary#a) dan [Ekuitas](/docs/id/user-guide/glossary#e-1), serta [contoh pembukuan berpasangan](/docs/id/user-guide/how-the-numbers-work#double-entry)
 - [Alur posting](/docs/id/user-guide/how-the-numbers-work#posting-lifecycle)

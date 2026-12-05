@@ -1,9 +1,11 @@
 ---
-title: Switch companies and read the dashboard
-description: Open the right company's books, read posted balances and draft queues, and follow notifications.
+title: Your companies and subscription
+description: Open the right company, check its subscription, and read the dashboard and notifications.
 ---
 
-Use **Perusahaan** (Companies) to choose which books to open. Use **Dasbor** (Dashboard) to see the selected company's posted figures, drafts needing attention, and recent journal activity. **Notifikasi** (Notifications) links to tasks and events for follow-up.
+The subscription controls described here are planned for subscriber accounts.
+
+Use **Perusahaan** (Companies) at `/companies` to choose which books to open. Use **Dasbor** (Dashboard) to see the selected company's posted figures, drafts needing attention, and recent journal activity. **Notifikasi** (Notifications) links to tasks and events for follow-up.
 
 ## Before you start [#before-you-start]
 
@@ -13,13 +15,13 @@ Sign in with an active membership in the company you want to open. Memberships a
 
 1. Open **Perusahaan** from the account menu or select **Kelola perusahaan** (Manage companies) under **Ganti perusahaan** (Switch company). Each card shows **Status pajak** (Tax status), **Kerangka** (Framework), and **Periode aktif** (Active period). **Aktif** (Active) marks the current company.
 
-   ![Company list with PT Nusantara Solusi Persada active and CV Sinar Mandiri Jaya available to open](/guide/g1/g1-companies.webp)
+   {/* screenshot: /companies company list after provisioning */}
 
 2. Select **Buka dasbor** (Open dashboard) on the active card or **Beralih ke perusahaan ini** (Switch to this company) on another card. You can also choose the company by name in the sidebar switcher. On a phone, use **Buka menu** (Open menu) to reveal the sidebar.
 
    ![Mobile dashboard with the navigation drawer and company switcher open](/guide/g1/g1-dashboard-menu-mobile.webp)
 
-3. Check the company name in the dashboard subtitle. In the demo, PT Nusantara Solusi Persada has posted transactions. CV Sinar Mandiri Jaya shows **CV Sinar Mandiri Jaya belum punya transaksi** (CV Sinar Mandiri Jaya has no transactions yet) and the **Buat jurnal pertama** (Create first journal) action. To start a separate set of books, use **Tambah perusahaan** (Add company), then follow [company setup](/docs/user-guide/company-setup). If you need access to an existing company, ask its Admin for an invitation.
+3. Check the company name in the dashboard subtitle. In the demo, PT Nusantara Solusi Persada has posted transactions. CV Sinar Mandiri Jaya shows **CV Sinar Mandiri Jaya belum punya transaksi** (CV Sinar Mandiri Jaya has no transactions yet) and the **Buat jurnal pertama** (Create first journal) action. Only the Aequitas team can create a new company after payment. Once it is provisioned, follow [company setup](/docs/user-guide/company-setup). To join an existing company, ask its owner to [request access](/docs/user-guide/users-and-roles#invite).
 
    ![The empty dashboard for CV Sinar Mandiri Jaya after switching companies](/guide/g1/g1-dashboard-empty.webp)
 
@@ -30,6 +32,23 @@ flowchart TD
   B --> D["PT books and PT permissions"]
   C --> E["CV books and CV permissions"]
 ```
+
+## Check subscription and seats [#subscription]
+
+Open the company detail at `/companies/[id]` to check **Status langganan** (Subscription status). Aequitas creates the company as **Aktif** after payment, with no trial.
+
+| Subscription state | Access |
+| --- | --- |
+| **Aktif** | Active members work within their roles, including eligible posting. The owner can download a full export. |
+| **Lewat jatuh tempo** (Past due) | Normal work and exports continue for 7 days. A warning shows the deadline before access is restricted. |
+| **Ditangguhkan** (Suspended) | Only the **Pemilik bisnis** (Business owner) and **Auditor** can enter and read the books. Auditors can still export ordinary reports, and the owner can download a full export. All accounting writes and posting are blocked. |
+| **Berakhir** (Ended) | From the effective cancellation date, only the owner can enter the **Portal ekspor** (Export portal) to read **Jejak Audit** (Audit Trail) and download **Ekspor lengkap** (Full export) throughout retention. The interactive books are closed and nobody can post. |
+
+{/* screenshot: /companies/[id] subscription status and seat count */}
+{/* screenshot: /companies/[id] past due warning and grace deadline */}
+{/* screenshot: /companies/[id] ended owner export portal */}
+
+**Kursi: 4 dari 5 terpakai** (Seats: 4 of 5 in use) counts active named logins against the subscription limit. A deactivated login frees a seat in that company. Auditor logins count for now. Adding a seat may change the bill. See [request a new login](/docs/user-guide/users-and-roles#invite) and [download a full export](/docs/user-guide/record-history-and-exports#full-export).
 
 ## Read the dashboard and follow up [#read-dashboard]
 
@@ -51,7 +70,7 @@ flowchart TD
 
    ![Header bell menu with recent notifications and a link to the full list](/guide/g1/g1-dashboard-bell.webp)
 
-2. On the full list, use **Saring notifikasi** (Filter notifications) and choose **Semua** (All) or **Belum dibaca** (Unread). Check the title, timestamp, and company before opening the record. The PT preview has three unread items, including the waiting payment draft. **Tandai semua dibaca** (Mark all read) shows a simulated action in the preview.
+2. On the full list at `/notifications`, check for access, account request or subscription notices. Use **Saring notifikasi** (Filter notifications) and choose **Semua** (All) or **Belum dibaca** (Unread). Check the title, timestamp, and company before opening the record. The PT preview has three unread items, including the waiting payment draft. **Tandai semua dibaca** (Mark all read) shows a simulated action in the preview.
 
    ![Full notifications page filtered to three unread items for the PT](/guide/g1/g1-notices-unread.webp)
 
@@ -96,7 +115,7 @@ The posted PT cash balance shown is Rp 12.188.000. If this fee were posted, all 
 
 ## Related pages [#related]
 
-- [Invite users and set permissions](/docs/user-guide/users-and-roles) and [Manage your profile and find help](/docs/user-guide/account-help)
+- [Manage company access](/docs/user-guide/users-and-roles) and [Manage your profile and find help](/docs/user-guide/account-help)
 - [Read EMKM statements and open documents](/docs/user-guide/financial-reports)
 - [Glossary entries for Aset](/docs/user-guide/glossary#a) and [Ekuitas](/docs/user-guide/glossary#e-1), and the [double-entry example](/docs/user-guide/how-the-numbers-work#double-entry)
 - [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle)

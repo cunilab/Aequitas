@@ -1,0 +1,56 @@
+---
+title: Beri dan cabut akses dukungan
+description: Beri petugas Aequitas akses baca sementara dan periksa catatan yang dibukanya.
+---
+
+Halaman ini menjelaskan alur akses dukungan yang akan tersedia.
+
+Jika Aequitas perlu memeriksa masalah di pembukuan, hanya **Pemilik bisnis** yang bisa memberi akses. Buka detail perusahaan di `/companies/[id]` dan cari panel **Akses dukungan**.
+
+## Tanggapi permintaan [#respond]
+
+1. Buka permintaan dari email atau **Notifikasi** di `/notifications`, lalu masuk ke halaman perusahaan. Periksa nama petugas, alasan, masalah yang ditangani, bagian serta catatan yang boleh dibuka, dan waktu berakhir yang diajukan.
+2. Setujui permintaan, persempit cakupan atau persingkat durasi sebelum menyetujui, atau tolak. Konfirmasi persetujuan dengan **Autentikasi dua langkah**. Permintaan yang tidak ditanggapi kedaluwarsa setelah 48 jam.
+
+{/* screenshot: /companies/[id] pending support request */}
+
+## Beri akses tanpa permintaan [#grant]
+
+1. Di panel yang sama, pilih **Beri akses dukungan**. Pilih petugas dan satu bagian: jurnal, penjualan, pembelian, bank, atau pajak. Jika masalah hanya menyangkut satu catatan, batasi akses ke catatan itu.
+2. Tentukan durasi dan konfirmasikan dengan autentikasi dua langkah. Durasi bawaan 1 jam, dengan batas maksimum 24 jam. Sesi berikutnya memerlukan persetujuan baru.
+
+{/* screenshot: /companies/[id] proactive support grant */}
+
+## Akhiri sesi dan periksa akses baca [#revoke-and-review]
+
+Banner **Akses dukungan aktif** menampilkan nama petugas dan waktu berakhir. Pilih **Cabut akses** di panel untuk mengakhiri akses saat itu juga. Sesi juga berakhir saat durasi habis, langganan ditangguhkan, atau pembatalan berlaku. Anda menerima notifikasi saat sesi dimulai dan berakhir.
+
+{/* screenshot: /companies/[id] active support access banner and revoke control */}
+
+Ikuti tautan catatan akses di panel menuju **Jejak Audit** di `/audit`. Saring berdasarkan akses dan buka peristiwanya untuk melihat siapa yang membuka data, bagian yang dibuka, waktunya, serta catatan dan versi yang ditampilkan. Aplikasi mencatat setiap pembacaan sebelum menampilkan data. Jejak audit juga memperlihatkan permintaan, keputusan, awal sesi, dan pencabutan atau berakhirnya akses.
+
+{/* screenshot: /audit support view receipts */}
+
+Petugas hanya bisa membaca bagian yang disetujui. Aplikasi menyamarkan nomor identitas pajak dan nomor rekening bank. Petugas tidak bisa membuka lampiran, mengunduh atau mengekspor, mengelola pengguna atau tagihan langganan, mengubah catatan, memposting, atau bertindak atas nama Anda. Aplikasi tidak menyediakan akses darurat bagi petugas.
+
+```mermaid
+sequenceDiagram
+  participant S as Petugas Aequitas
+  participant O as Pemilik bisnis
+  participant A as Aplikasi Aequitas
+  S->>A: Minta akses ke satu bagian dengan durasi tertentu
+  A->>O: Kirim notifikasi
+  alt Pemilik menyetujui atau mempersempit akses
+    O->>A: Konfirmasi cakupan dan verifikasi identitas
+    S->>A: Buka catatan yang diizinkan
+    A->>A: Simpan catatan akses baca
+    A-->>S: Tampilkan data yang diizinkan
+    O->>A: Cabut akses atau tunggu sampai berakhir
+    A-->>S: Akhiri sesi
+  else Pemilik menolak atau permintaan kedaluwarsa
+    A-->>S: Tutup permintaan tanpa memberi akses
+  end
+```
+
+- [Baca jejak audit](/docs/id/user-guide/period-close-and-audit#audit-filters)
+- [Kelola akses perusahaan](/docs/id/user-guide/users-and-roles)

@@ -80,3 +80,20 @@ Each row is a feature; each column quotes what that document says about its phas
 - Chronological, calendar, and timezone engineering — architecture.md:163
 - Bitemporal ledger clocks — architecture.md:183
 - period_account_checkpoints — architecture.md:217
+
+## Subscription, access and history
+
+Recommended phases for the [accounts, support access and history decisions](/docs/development/accounts-access-history).
+
+| Feature | Phase | Reason |
+| --- | --- | --- |
+| Company and login provisioning | 1 | Foundational to verified tenant access. Avoid creating accounts or books through a temporary registration path that later needs migration. |
+| Operator-only login request queue | 1 | Paid companies need a way to add members without giving customers provisioning privileges. |
+| Subscription states | 1 | Entitlement checks must guard writes, queued jobs and exports from the first paid tenant. |
+| Support access | 2 | Phase 1 support can work without reading customer books. Enable sessions after consent, masking, expiry, revocation and the receipt-before-read guard are ready. |
+| Record versioning and history | 1 | Capture first versions and attribution from the first save. Later migration cannot reconstruct missed history. |
+| No-delete lifecycle | 1 | Preserve stable identifiers and the evidence needed by versions, audit and reversals from the first release. |
+| Full export and exit portal | 1 | Paid subscribers need a recoverable exit before suspension or cancellation can restrict their books. |
+| MFA and privileged step-up | 1 | Provisioning, ownership and exports depend on verified privileged identities and revocable sessions from the start. |
+| One active session and owner session controls | 1 | Establish session replacement, visibility and revocation from the first issued login. |
+| Subscription seats | 1 | Show active named login usage and the contracted limit as soon as companies can request new logins. |
