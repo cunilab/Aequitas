@@ -6,18 +6,22 @@ import { RootProvider } from 'fumadocs-ui/provider/next';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 
-export function DocsProvider({ lang, children }: { lang: 'en' | 'id'; children: ReactNode }) {
+export function DocsProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { slugs } = docsRoute(pathname.split('/').filter(Boolean).slice(1));
+  const { lang, slugs } = docsRoute(pathname.split('/').filter(Boolean).slice(1));
 
   return (
-    <RootProvider i18n={{
-      ...i18nProvider(translations, lang),
-      onLocaleChange(locale) {
-        if (locale !== lang) window.location.assign(docsUrl(slugs, locale));
-      },
-    }}>
-      {children}
-    </RootProvider>
+    <html lang={lang} suppressHydrationWarning>
+      <body className="flex min-h-screen flex-col">
+        <RootProvider i18n={{
+          ...i18nProvider(translations, lang),
+          onLocaleChange(locale) {
+            if (locale !== lang) window.location.assign(docsUrl(slugs, locale));
+          },
+        }}>
+          {children}
+        </RootProvider>
+      </body>
+    </html>
   );
 }
