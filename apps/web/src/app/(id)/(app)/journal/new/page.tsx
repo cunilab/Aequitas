@@ -153,8 +153,8 @@ function PayrollForm() {
       <Panel title="Gaji dan PPh 21" description="PPh 21 diambil dari e-Bupot yang sudah dibuat di Coretax. Aequitas tidak menghitung PPh 21.">
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Tanggal pembayaran gaji" htmlFor="payroll-date"><Input id="payroll-date" type="date" defaultValue="2026-12-25" className="num h-9 bg-card" /></Field>
-          <Field label="Nomor e-Bupot 21" htmlFor="bupot21">
-            <Input id="bupot21" value={withholdingSlip} onChange={(e) => setWithholdingSlip(e.target.value)} placeholder="2612A0000031" aria-invalid={tried && problem?.includes('e-Bupot') ? true : undefined} className="num h-9 bg-card" />
+          <Field label="Nomor e-Bupot 21" htmlFor="withholding-slip-pph21">
+            <Input id="withholding-slip-pph21" value={withholdingSlip} onChange={(e) => setWithholdingSlip(e.target.value)} placeholder="2612A0000031" aria-invalid={tried && problem?.includes('e-Bupot') ? true : undefined} className="num h-9 bg-card" />
           </Field>
           <Field label="Gaji bruto (Rp)" htmlFor="gross"><AmountInput label="Gaji bruto" value={gross} onChange={setGross} /></Field>
           <Field label="PPh 21 sesuai e-Bupot (Rp)" htmlFor="pph21"><AmountInput label="PPh 21" value={pph} onChange={setPph} /></Field>
