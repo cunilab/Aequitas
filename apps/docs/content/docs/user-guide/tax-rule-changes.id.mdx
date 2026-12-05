@@ -11,14 +11,14 @@ Aequitas mengelola **Pustaka aturan pajak**. Pustaka ini menyimpan versi tarif, 
 2. Cocokkan dua tanggal PKP dengan dokumen perusahaan: tanggal mulai berlakunya SPPKP dan masa pertama saat perusahaan wajib memungut PPN. Lihat [Menyiapkan perusahaan](/docs/id/user-guide/company-setup#existing-settings).
 3. Pada hasil pajak, pilih **Lihat dasar perhitungan**. Periksa tanggal dan peristiwa yang menjadi acuan, versi dan sumber, serta data dan hasil hitungnya. Misalnya, PPN keluaran bisa mengikuti saat terutangnya pajak, sedangkan batas pengkreditan PPN masukan dihitung dari masa faktur. Tanda **Menggunakan aturan khusus perusahaan** menunjukkan bahwa perhitungan menggunakan versi khusus perusahaan.
 
-{/* screenshot: /settings/tax applicable rules, version history and two PKP dates */}
-{/* screenshot: /tax/vat calculation basis showing version, event date and source */}
+![Aturan yang berlaku dengan versi dan tanggal mulai berlaku, serta dua tanggal PKP](/guide/config/settings-tax-rules.webp)
+![Dasar perhitungan PPN dengan versi, tanggal titik pajak, dan sumber](/guide/config/vat-calculation-basis.webp)
 
 ## Baca notifikasi dan periksa draf [#review-drafts]
 
 **Aturan pajak berubah** hanya dikirim melalui **Notifikasi** di aplikasi. Pilih **Lihat perubahan** untuk melihat kapan aturan mulai berlaku, sumbernya, dan catatan perusahaan yang terdampak. Pilih **Tinjau draf** untuk membandingkan perlakuan lama dan baru pada setiap draf yang terdampak. Cocokkan data dan tanggal dengan dokumennya. Jika perubahan yang berarti membatalkan persetujuan, **Peninjau** perlu meninjau ulang draf tersebut. Catatan yang sudah diposting atau dilaporkan tetap menyimpan riwayat hitung awal. Jika masa sebelumnya terdampak, buka catatan rekonsiliasinya bersama **Penutup Buku**.
 
-{/* screenshot: /dashboard in-app tax rule change notice with both actions */}
+![Pemberitahuan Aturan pajak berubah di dasbor dengan tombol Lihat perubahan dan Tinjau draf](/guide/config/dashboard-rule-notice.webp)
 
 ## Ajukan dan setujui aturan khusus perusahaan [#emergency-rule]
 
@@ -34,8 +34,8 @@ Pastikan sumber hukum, transaksi yang terdampak, dan tanggal berlaku sebelum men
 4. Jika tidak ada orang lain yang berwenang menyetujui, hanya pemilik bisnis yang ditunjuk yang boleh memilih **Sahkan sendiri sebagai pemilik**. Pemeriksaan dan pratinjau yang sama wajib lolos. Isi alasan persetujuan sendiri. Aequitas mencatatnya di **Jejak Audit** dan memberi tahu pemilik melalui aplikasi. Admin yang bekerja sendiri perlu meminta pemilik untuk bertindak. Persetujuan dokumen tetap mengikuti peran yang berlaku.
 5. Versi yang disetujui berstatus **Terjadwal** hingga tanggal berlaku, lalu menjadi **Berlaku**. Jika tanggalnya sudah lewat dan pustaka masih belum mencakup aturan tersebut, versi langsung berlaku. Aequitas memeriksa cakupannya kembali saat versi mulai berlaku dan saat transaksi diposting.
 
-{/* screenshot: /settings/tax/local-rules emergency draft with evidence and old/new preview */}
-{/* screenshot: /settings/tax/local-rules pending approval with owner exception */}
+![Draf aturan khusus dengan bukti, contoh batas, dan pratinjau tenggat lama serta baru](/guide/config/local-rules-draft.webp)
+![Aturan khusus menunggu persetujuan saat pemilik bekerja sendiri, dengan Sahkan sendiri sebagai pemilik](/guide/config/local-rules-pending.webp)
 
 ```mermaid
 flowchart TD
@@ -57,4 +57,4 @@ Penutup Buku membuka **Perlu rekonsiliasi** di `/settings/tax/reconciliation`, m
 
 Lihat [Mengunci atau membuka periode](/docs/id/user-guide/period-close-and-audit) dan [Riwayat catatan dan ekspor lengkap](/docs/id/user-guide/record-history-and-exports).
 
-{/* screenshot: /settings/tax/reconciliation official difference with linked posted document */}
+![Selisih aturan resmi pada dua tenggat terposting, masing-masing tertaut ke dokumennya](/guide/config/reconciliation-difference.webp)

@@ -11,14 +11,14 @@ Aequitas maintains the **Pustaka aturan pajak** (Tax rule library). It contains 
 2. Check both PKP dates against company evidence: the effective date on the SPPKP and the first masa in which the company must collect VAT. See [Company setup](/docs/user-guide/company-setup#existing-settings).
 3. On a tax result, select **Lihat dasar perhitungan** (View calculation basis). Compare the date and event used, the versions and sources, and the inputs and result. For example, output VAT can use the supply's tax point while an input-credit window starts in the faktur month. **Menggunakan aturan khusus perusahaan** (Using a company emergency rule) identifies a calculation that uses a local version.
 
-{/* screenshot: /settings/tax applicable rules, version history and two PKP dates */}
-{/* screenshot: /tax/vat calculation basis showing version, event date and source */}
+![Applicable rules with version and effective date, and the two PKP dates](/guide/config/settings-tax-rules.webp)
+![VAT calculation basis showing the version, tax-point date and source](/guide/config/vat-calculation-basis.webp)
 
 ## Read the notice and check drafts [#review-drafts]
 
 **Aturan pajak berubah** (Tax rule changed) is delivered only through **Notifikasi** in the app. Open **Lihat perubahan** (View changes) to see when the change applies, its source and the records affected in your company. Select **Tinjau draf** (Review drafts) to compare the old and new treatment on each affected draft. Check the facts and dates against its documents. A **Peninjau** (Reviewer) must review a draft again if a material change invalidated its approval. Posted and filed records keep their original calculation history. If an earlier period is affected, open its reconciliation item with your **Penutup Buku** (Closer).
 
-{/* screenshot: /dashboard in-app tax rule change notice with both actions */}
+![Dashboard notice Aturan pajak berubah with Lihat perubahan and Tinjau draf](/guide/config/dashboard-rule-notice.webp)
 
 ## Propose and approve an emergency company rule [#emergency-rule]
 
@@ -34,8 +34,8 @@ Confirm the legal source, affected transactions and effective date before propos
 4. If there is no other eligible approver, only the designated owner may use **Sahkan sendiri sebagai pemilik** (Self-approve as owner). The same checks and preview must pass. Enter an explanation. Aequitas records self-approval in **Jejak Audit** and notifies the owner in the app. A solo Admin needs the owner to act. Document approvals follow the existing role rules.
 5. An approved version is **Terjadwal** (Scheduled) until its effective date, then **Berlaku** (Effective). It takes effect immediately if the date has already passed and the gap still exists. Aequitas checks coverage again at activation and posting.
 
-{/* screenshot: /settings/tax/local-rules emergency draft with evidence and old/new preview */}
-{/* screenshot: /settings/tax/local-rules pending approval with owner exception */}
+![Emergency-rule draft with the evidence, worked examples and the old and new deadline preview](/guide/config/local-rules-draft.webp)
+![Pending emergency rule for a solo owner, with Sahkan sendiri sebagai pemilik](/guide/config/local-rules-pending.webp)
 
 ```mermaid
 flowchart TD
@@ -55,6 +55,6 @@ Aequitas marks overlapping dates and scope **Digantikan oleh aturan resmi** (Sup
 
 The Closer opens **Perlu rekonsiliasi** (Reconciliation needed) at `/settings/tax/reconciliation`, follows the document links and compares the original and official results. Follow the period controls for any adjustment, reversal or filing amendment. Use **Selesaikan rekonsiliasi** (Complete reconciliation) to record the outcome, evidence and any linked correction.
 
-{/* screenshot: /settings/tax/reconciliation official difference with linked posted document */}
+![Official difference for two posted deadlines, each linked to its document](/guide/config/reconciliation-difference.webp)
 
 See [Lock or reopen a period](/docs/user-guide/period-close-and-audit) and [Record history and full exports](/docs/user-guide/record-history-and-exports).
