@@ -15,7 +15,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
   { id: 'all', label: 'Semua', match: () => true },
   { id: 'output', label: 'Faktur keluaran', match: (d) => d.kind === 'output_tax_invoice' },
   { id: 'input', label: 'Faktur masukan', match: (d) => d.kind === 'input_tax_invoice' },
-  { id: 'withholding-slip', label: 'Bukti potong', match: (d) => d.kind.startsWith('withholding-slip') },
+  { id: 'withholding-slip', label: 'Bukti potong', match: (d) => d.kind.startsWith('withholding_slip') },
   { id: 'batal', label: 'Dibatalkan', match: (d) => d.tracks.djp === 'cancelled' },
 ];
 

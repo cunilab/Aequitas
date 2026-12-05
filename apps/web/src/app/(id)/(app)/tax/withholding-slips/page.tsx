@@ -10,7 +10,7 @@ import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { taxNav } from '../nav';
 import { DjpBadge, ReviewBadge } from '../tracks';
 
-const slips = taxDocuments.filter((d) => d.kind.startsWith('withholding-slip'));
+const slips = taxDocuments.filter((d) => d.kind.startsWith('withholding_slip'));
 type Filter = 'all' | 'withholding_slip_issued' | 'withholding_slip_received';
 
 export default function WithholdingPage() {
