@@ -35,8 +35,8 @@ flowchart TD
 ## Request a new login [#invite]
 
 1. Check **Anggota** (Members) for an existing membership and any open request. In this example, 6 of 8 seats are in use. The counter shows active named logins against the subscription limit. Deactivating a login frees a seat. Active Auditor logins count until pricing is settled.
-2. As the owner, choose **Minta akun baru** (Request new account). Enter the work email, requested roles and purpose. An additional seat may change the bill. The form shows **Harga segera hadir** (Pricing coming soon).
-3. Track the request on the same page or in **Notifikasi** (Notifications) at `/notifications`. The Aequitas team alone creates logins and issues activation links. The recipient [activates their account or accepts the membership](/docs/user-guide/sign-in#invitation) using that link. Capacity is checked when the invitation is accepted. With no free seat, it cannot be accepted and the page shows **Kursi penuh** (Seats full) until a seat is freed or the limit is raised.
+2. As the owner, choose **Minta akun baru** (Request new account). Enter the work email, requested roles and purpose. The form says each active account, including an Auditor, uses one seat, and that an invitation can be accepted only while a seat is free. **Harga segera hadir** (Pricing coming soon) remains on the company page.
+3. Track the request on the same page or in **Notifikasi** (Notifications) at `/notifications`. The Aequitas team alone creates logins and issues activation links. The recipient [activates their account or accepts the membership](/docs/user-guide/sign-in#invitation) using that link. Capacity is checked when the invitation is accepted. With no free seat, it cannot be accepted and the page shows **Kursi penuh** (Seats full) until a seat is freed or the operator raises **Batas kursi baru** (New seat limit).
 
 | Status | Meaning |
 | --- | --- |
@@ -58,14 +58,14 @@ Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assig
 
 - Choose **Nonaktifkan** (Deactivate) and enter a reason to end a member's access to this company. Only that company's context ends. Historical attribution and access to other companies remain.
 - To give access again, choose **Aktifkan kembali** (Reactivate), select roles and give a reason. Reactivation checks that a seat is free. The member signs in again.
-- The owner sees and can revoke only this company's contexts on `/settings/users`, never activity at another company. The list shows device or browser, last sign-in, approximate location and status. Choose **Cabut sesi** (Revoke session) to end that company's context and give a reason. Revocations appear in the audit trail. Each user sees their own single session and recent sign-ins at `/profile`.
+- The owner sees and can revoke only this company's contexts on `/settings/users`, never activity at another company. The **Sesi di perusahaan ini** (Session in this company) column shows device or browser, last sign-in, approximate location and status. Choose **Cabut sesi** (Revoke session) to end that company's context and give a reason. Revocations appear in the audit trail. Each user sees their own single session and recent sign-ins at `/profile`.
 
 ![Owner view of member sessions with the revoke action open](/guide/saas/users-session-revoke.webp)
 
 ## Transfer ownership [#transfer]
 
 1. As the current owner, open the company detail at `/companies/[id]` and choose **Alihkan kepemilikan** (Transfer ownership). Select an active member, enter a reason and verify again with **Autentikasi dua langkah** (Two-step authentication).
-2. The successor accepts with two-step authentication and becomes the designated Admin owner. Existing support grants are revoked. The outgoing membership is deactivated by default.
+2. The successor chooses **Terima kepemilikan** (Accept ownership) and confirms with two-step authentication. The owner can choose **Batalkan alih** (Cancel transfer) before that. The successor becomes the designated Admin owner. Existing support grants are revoked. The outgoing membership is deactivated by default.
 3. Until a successor accepts, the sole owner cannot be deactivated or demoted. Transfer without the current owner's consent is unsupported. When the owner is unavailable or there's a dispute, it is handled manually outside the app.
 
 ![Ownership-transfer confirmation for Budi Santoso](/guide/saas/company-ownership-transfer.webp)

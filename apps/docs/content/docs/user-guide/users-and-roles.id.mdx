@@ -35,8 +35,8 @@ flowchart TD
 ## Minta akun baru [#invite]
 
 1. Pada **Anggota**, periksa keanggotaan yang sudah ada dan permintaan yang masih diproses. Dalam contoh ini, 6 dari 8 kursi terpakai. Hitungan itu menunjukkan jumlah akun aktif atas nama pengguna dibandingkan dengan batas langganan. Akun yang dinonaktifkan membebaskan satu kursi. Akun Auditor yang aktif dihitung sampai harga ditetapkan.
-2. Sebagai pemilik, pilih **Minta akun baru**. Isi email kerja, peran yang diminta, dan tujuan pemberian akses. Penambahan kursi dapat memengaruhi tagihan. Formulir menampilkan **Harga segera hadir**.
-3. Pantau status permintaan di halaman yang sama atau di **Notifikasi** pada `/notifications`. Hanya tim Aequitas yang membuat akun dan menerbitkan tautan aktivasi. Penerima [mengaktifkan akun atau menerima keanggotaan](/docs/id/user-guide/sign-in#invitation) melalui tautan itu. Kapasitas diperiksa saat undangan diterima. Jika tidak ada kursi kosong, undangan tidak dapat diterima dan halaman menampilkan **Kursi penuh** sampai ada kursi yang dibebaskan atau batasnya dinaikkan.
+2. Sebagai pemilik, pilih **Minta akun baru**. Isi email kerja, peran yang diminta, dan tujuan pemberian akses. Formulir menyatakan setiap akun aktif, termasuk Auditor, memakai satu kursi, dan undangan hanya bisa diterima bila ada kursi kosong. **Harga segera hadir** tetap ada di halaman perusahaan.
+3. Pantau status permintaan di halaman yang sama atau di **Notifikasi** pada `/notifications`. Hanya tim Aequitas yang membuat akun dan menerbitkan tautan aktivasi. Penerima [mengaktifkan akun atau menerima keanggotaan](/docs/id/user-guide/sign-in#invitation) melalui tautan itu. Kapasitas diperiksa saat undangan diterima. Jika tidak ada kursi kosong, undangan tidak dapat diterima dan halaman menampilkan **Kursi penuh** sampai ada kursi yang dibebaskan atau operator menaikkan **Batas kursi baru**.
 
 | Status | Artinya |
 | --- | --- |
@@ -58,14 +58,14 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 
 - Pilih **Nonaktifkan** dan isi alasan untuk menghentikan akses anggota ke perusahaan ini. Hanya konteks perusahaan itu yang berakhir. Atribusi pada catatan lama serta akses ke perusahaan lain tetap ada.
 - Jika akses diperlukan lagi, pilih **Aktifkan kembali**, tetapkan peran, dan isi alasan. Pengaktifan kembali memeriksa bahwa masih ada kursi kosong. Anggota perlu masuk kembali.
-- Pemilik hanya melihat dan dapat mencabut konteks perusahaan ini di `/settings/users`, bukan aktivitas di perusahaan lain. Daftar menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri konteks perusahaan itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
+- Pemilik hanya melihat dan dapat mencabut konteks perusahaan ini di `/settings/users`, bukan aktivitas di perusahaan lain. Kolom **Sesi di perusahaan ini** menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri konteks perusahaan itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
 
 ![Tampilan pemilik atas sesi anggota dengan tindakan cabut sesi terbuka](/guide/saas/users-session-revoke.webp)
 
 ## Alihkan kepemilikan [#transfer]
 
 1. Sebagai pemilik saat ini, buka detail perusahaan di `/companies/[id]` dan pilih **Alihkan kepemilikan**. Pilih anggota aktif sebagai penerus, isi alasan, lalu verifikasi ulang dengan **Autentikasi dua langkah**.
-2. Penerus menerima pengalihan dengan autentikasi dua langkah dan menjadi Admin yang ditetapkan sebagai pemilik. Akses dukungan yang masih berlaku dicabut. Secara bawaan, keanggotaan pemilik lama dinonaktifkan.
+2. Penerus memilih **Terima kepemilikan** dan mengonfirmasi dengan autentikasi dua langkah. Pemilik dapat memilih **Batalkan alih** sebelum itu. Penerus menjadi Admin yang ditetapkan sebagai pemilik. Akses dukungan yang masih berlaku dicabut. Secara bawaan, keanggotaan pemilik lama dinonaktifkan.
 3. Selama belum ada penerus yang menerima pengalihan, satu-satunya pemilik tidak dapat dinonaktifkan atau diturunkan perannya. Pengalihan tanpa persetujuan pemilik saat ini belum didukung. Jika pemilik tidak tersedia atau ada sengketa, penyelesaiannya dilakukan secara manual di luar aplikasi.
 
 ![Konfirmasi alih kepemilikan kepada Budi Santoso](/guide/saas/company-ownership-transfer.webp)
