@@ -34,9 +34,9 @@ flowchart TD
 
 ## Minta akun baru [#invite]
 
-1. Pada **Anggota**, periksa keanggotaan yang sudah ada dan permintaan yang masih diproses. **Kursi: 4 dari 5 terpakai** menunjukkan jumlah akun aktif atas nama pengguna dibandingkan dengan batas langganan. Akun yang dinonaktifkan membebaskan satu kursi. Untuk saat ini, akun Auditor ikut dihitung.
+1. Pada **Anggota**, periksa keanggotaan yang sudah ada dan permintaan yang masih diproses. Dalam contoh ini, 6 dari 8 kursi terpakai. Hitungan itu menunjukkan jumlah akun aktif atas nama pengguna dibandingkan dengan batas langganan. Akun yang dinonaktifkan membebaskan satu kursi. Akun Auditor yang aktif dihitung sampai harga ditetapkan.
 2. Sebagai pemilik, pilih **Minta akun baru**. Isi email kerja, peran yang diminta, dan tujuan pemberian akses. Penambahan kursi dapat memengaruhi tagihan. Formulir menampilkan **Harga segera hadir**.
-3. Pantau status permintaan di halaman yang sama atau di **Notifikasi** pada `/notifications`. Hanya tim Aequitas yang membuat akun dan menerbitkan tautan aktivasi. Penerima [mengaktifkan akun atau menerima keanggotaan](/docs/id/user-guide/sign-in#invitation) melalui tautan itu.
+3. Pantau status permintaan di halaman yang sama atau di **Notifikasi** pada `/notifications`. Hanya tim Aequitas yang membuat akun dan menerbitkan tautan aktivasi. Penerima [mengaktifkan akun atau menerima keanggotaan](/docs/id/user-guide/sign-in#invitation) melalui tautan itu. Kapasitas diperiksa saat undangan diterima. Jika tidak ada kursi kosong, undangan tidak dapat diterima dan halaman menampilkan **Kursi penuh** sampai ada kursi yang dibebaskan atau batasnya dinaikkan.
 
 | Status | Artinya |
 | --- | --- |
@@ -56,9 +56,9 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 
 ## Nonaktifkan, aktifkan kembali, atau cabut sesi [#sessions]
 
-- Pilih **Nonaktifkan** dan isi alasan untuk menghentikan akses anggota ke perusahaan ini. Sesi perusahaan langsung berakhir. Atribusi pada catatan lama serta akses ke perusahaan lain tetap ada.
-- Jika akses diperlukan lagi, pilih **Aktifkan kembali**, tetapkan peran, dan isi alasan. Anggota perlu masuk kembali.
-- Pemilik dapat melihat sesi aktif tiap akun di `/settings/users`. Daftar menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri sesi akun itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
+- Pilih **Nonaktifkan** dan isi alasan untuk menghentikan akses anggota ke perusahaan ini. Hanya konteks perusahaan itu yang berakhir. Atribusi pada catatan lama serta akses ke perusahaan lain tetap ada.
+- Jika akses diperlukan lagi, pilih **Aktifkan kembali**, tetapkan peran, dan isi alasan. Pengaktifan kembali memeriksa bahwa masih ada kursi kosong. Anggota perlu masuk kembali.
+- Pemilik hanya melihat dan dapat mencabut konteks perusahaan ini di `/settings/users`, bukan aktivitas di perusahaan lain. Daftar menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri konteks perusahaan itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
 
 ![Tampilan pemilik atas sesi anggota dengan tindakan cabut sesi terbuka](/guide/saas/users-session-revoke.webp)
 

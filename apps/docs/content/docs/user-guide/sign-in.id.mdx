@@ -14,7 +14,7 @@ Pastikan Anda dapat membuka kotak masuk email kerja. Untuk perusahaan baru, tim 
 ## Masuk [#sign-in]
 
 1. Masukkan **Email** dan **Kata sandi**. Jika Anda pemilik bisnis atau **Admin**, siapkan **Autentikasi dua langkah** di `/profile` dan selesaikan verifikasi saat diminta.
-2. Baca peringatan **Masuk di sini akan mengeluarkan sesi di perangkat lain** sebelum melanjutkan. Pilih **Masuk** dan pastikan nama perusahaannya benar sebelum bekerja di pembukuan.
+2. Pilih **Masuk**, baca peringatannya, lalu pilih **Masuk di sini**. Peringatannya berbunyi **Masuk di sini akan mengeluarkan sesi di perangkat lain**. Pastikan nama perusahaannya benar sebelum bekerja di pembukuan.
 
 ![Peringatan masuk bahwa melanjutkan akan mengakhiri sesi di perangkat lain](/guide/saas/login-session-warning.webp)
 
@@ -24,17 +24,17 @@ Pastikan Anda dapat membuka kotak masuk email kerja. Untuk perusahaan baru, tim 
 2. Jika ini akun pertama Anda, buat kata sandi sendiri dan selesaikan aktivasi. Jika sudah memakai Aequitas, masuk dengan akun yang dituju, lalu konfirmasi keanggotaan perusahaan. Anda memakai akun yang sama untuk beberapa perusahaan, dengan keanggotaan dan peran tersendiri di tiap perusahaan. Kesamaan alamat email saja belum memberi akses.
 
 ![Aktivasi akun baru dengan peran yang diberikan dan kata sandi yang sudah diisi](/guide/saas/invitation-activate.webp)
-![Halaman aktivasi yang meminta akun yang sudah ada untuk masuk sebelum menerima keanggotaan](/guide/saas/invitation-existing-account.webp)
+![Formulir aktivasi yang sama, dengan tautan masuk untuk akun yang sudah ada](/guide/saas/invitation-existing-account.webp)
 
-3. Buka perusahaan yang dituju. Jika perusahaan baru saja dibuat oleh Aequitas, lanjutkan [penyiapan pembukuan](/docs/id/user-guide/company-setup) di `/onboarding`. Jika tautan kedaluwarsa atau datanya keliru, minta pemilik bisnis memeriksa permintaan tersebut dengan Aequitas. Tautan baru menggantikan tautan sebelumnya.
+3. Buka perusahaan yang dituju. Jika perusahaan baru saja dibuat oleh Aequitas, lanjutkan [penyiapan pembukuan](/docs/id/user-guide/company-setup) di `/onboarding`. Tautan yang tidak valid atau kedaluwarsa menampilkan status itu dan tidak dapat dipakai. Minta pemilik bisnis memeriksa permintaan tersebut dengan Aequitas. Tautan baru menggantikan tautan sebelumnya. Jika tidak ada kursi kosong, penerimaan menampilkan **Kursi penuh** sampai ada kursi yang dibebaskan atau batasnya dinaikkan.
 
 ## Satu sesi aktif per akun [#sessions]
 
-Setiap akun, termasuk staf, Auditor, Admin, pemilik, dan operator, hanya bisa masuk di satu perangkat pada satu waktu. Saat Anda masuk di perangkat baru, sesi di perangkat lama berakhir pada permintaan berikutnya dan muncul pesan **Akun Anda masuk di perangkat lain**. Anda bisa berganti perangkat tanpa mendaftarkannya atau terkena batas jumlah pergantian.
+Setiap akun, termasuk staf, Auditor, Admin, pemilik, dan operator, memiliki satu sesi perangkat yang terautentikasi. Akses perusahaan dan akses dukungan adalah konteks dari sesi itu. Saat Anda masuk di perangkat baru, sesi di perangkat lama berakhir pada permintaan berikutnya dan muncul pesan **Akun Anda masuk di perangkat lain**. Penggantian itu mengakhiri setiap konteks di perangkat lama. Anda bisa berganti perangkat tanpa mendaftarkannya atau terkena batas jumlah pergantian.
 
 ![Halaman masuk dengan spanduk bahwa perangkat ini sudah dikeluarkan](/guide/saas/login-other-device.webp)
 
-Anda dan pemilik bisnis menerima **Masuk dari perangkat baru** yang memuat perangkat atau peramban, perkiraan lokasi, dan waktu. Periksa satu sesi Anda sendiri dan riwayat masuk terbaru di `/profile`. Pemilik dapat mencabut sesi anggota perusahaannya. Pencabutan tercatat di jejak audit. Jika ada aktivitas masuk yang tidak Anda kenali, periksa riwayat dan hubungi pemilik.
+Anda dan pemilik perusahaan yang sedang dimasuki menerima **Masuk dari perangkat baru** yang memuat perangkat atau peramban, perkiraan lokasi, dan waktu. Pemilik hanya melihat dan dapat mencabut konteks perusahaannya sendiri, bukan aktivitas di perusahaan lain. Peringatan masuk operator dikirim ke kontak operator atau keamanan. Periksa satu sesi Anda sendiri dan riwayat masuk terbaru di `/profile`. Pencabutan tercatat di jejak audit. Jika ada aktivitas masuk yang tidak Anda kenali, periksa riwayat dan hubungi pemilik.
 
 ![Panel sesi profil dengan perangkat saat ini dan riwayat masuk terakhir](/guide/saas/profile-sessions.webp)
 

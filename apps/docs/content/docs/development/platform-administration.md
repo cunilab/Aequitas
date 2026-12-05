@@ -3,7 +3,7 @@ title: Platform administration
 description: Internal operator workflows for subscriber accounts, subscriptions and support.
 ---
 
-Use a named operator account with MFA. Each operator login has one active session. Signing in on another device ends the previous session, and `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/docs/development/accounts-access-history) defines the permissions and audit rules.
+Use a named operator account with MFA. Each operator login has one authenticated device session. Support is a context of that login. Signing in on another device replaces the previous session and its contexts. An operator sign-in alert goes to the operator/security contact. `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/docs/development/accounts-access-history) defines the permissions and audit rules.
 
 ## Create a customer and activate the owner
 
@@ -13,22 +13,22 @@ Use a named operator account with MFA. Each operator login has one active sessio
 
 ## Handle additional login requests
 
-1. Open **Permintaan akun** (Account requests) at `/admin/requests`. Review the owner's request, company, work email, compatible roles and purpose. **Menunggu** (Pending) requests are actionable. Respect **Ditarik** (Withdrawn) requests. Check the company’s active named logins and seat limit on customer detail. Count active Auditors for now. Change the limit only with a recorded reason and explain any billing impact without promising pricing.
-2. Confirm the requested access with the owner if needed. For a verified request, use **Buat akun** (Create account) in the customer detail to issue the activation link and record **Dipenuhi** (Fulfilled). For an existing verified identity, issue access to the company through its own membership acceptance. Report only the status of this company's request.
+1. Open **Permintaan akun** (Account requests) at `/admin/requests`. Review the owner's request, company, work email, compatible roles and purpose. **Menunggu** (Pending) requests are actionable. Respect **Ditarik** (Withdrawn) requests. Check the company’s active named logins and seat limit on customer detail. Count active Auditors as seats until pricing is settled. Capacity is checked atomically when the invitation is accepted and when a membership is reactivated. If no seat is free, acceptance shows **Kursi penuh** until a seat is freed or the limit is raised. Change the limit only with a recorded reason and explain any billing impact without promising pricing.
+2. Confirm the requested access with the owner if needed. In **Permintaan akun**, select **Penuhi** on the verified request, then confirm **Penuhi dan kirim tautan**. For an existing verified identity, issue access to the company through its own membership acceptance. Report only the status of this company's request. Reserve **Buat akun** (Create account) on customer detail for separate operator provisioning, not for fulfilling this queue.
 3. If declining, record **Ditolak** (Declined) with a reason. Check the shared action reference in **Audit platform** (Platform audit) at `/admin/audit`. Use its customer, operator, event and date filters.
 
 ## Manage subscription transitions
 
 1. On customer detail, record missed payment to move **Aktif** to **Lewat jatuh tempo** (Past due). Check the visible grace deadline. Normal work continues for 7 days. Record verified settlement to return to **Aktif**, or let the scheduled transition move the company to **Ditangguhkan** (Suspended) at expiry.
-2. To suspend with cause, enter the reason and effective time. Suspension leaves read-only access for the owner and Auditors, ordinary Auditor report exports and owner full export. All accounting writes and posting stop, including queued work. Verify entitlement before reactivation.
-3. Record cancellation evidence and the effective date. When it takes effect, **Berakhir** (Ended) provides an owner-only export portal with the customer audit trail and full export throughout the applicable retention period. Suspension and exit end support grants. Record explicit authorization for any later re-contracting of a retained company.
+2. To suspend with cause, enter the reason and effective time. While suspended, allow authorized reads, the owner's full export, audit reads, security revocation and privacy handling. Block accounting writes, posting, membership changes, ownership transfer and support consent or requests, including queued work. Invalidate pending support requests and active grants. Verify entitlement before reactivation. Reactivation needs fresh support consent.
+3. Record cancellation evidence and the effective date. When cancellation takes effect, **Berakhir** (Ended) provides only the owner's export portal and audit reads throughout the applicable retention period. The same membership, ownership and support restrictions apply. Record explicit authorization for any later re-contracting of a retained company.
 4. Check the old and new states, actor, reason, effective and recorded times, and notice to the owner. Verify customer-affecting actions are reflected in **Jejak Audit** (Audit Trail). Keep payment evidence and internal billing details restricted.
 
 ## Request and use support access
 
 1. On customer detail, choose **Minta akses dukungan** (Request support access). Enter one area (journals, sales, purchases, bank or tax), a specific reason, the issue reference and the duration. Ask for the smallest scope that can resolve the issue. The default is 1 hour and the maximum is 24 hours.
-2. Wait for the owner to grant or narrow access. Unanswered requests expire after 48 hours. The owner may also grant access proactively. Enter the separate support session only after the grant is active. Verify the name, scope and expiry in **Akses dukungan aktif** (Support access active).
-3. Read only within the grant. Each view must create a customer audit receipt before display. Access ends at expiry or when the owner revokes it. A further session requires fresh consent.
+2. Wait for the owner to grant or narrow access. The owner can narrow to specific records with the optional record selector. Unanswered requests expire after 48 hours. The owner may also grant access proactively. Enter the support context on the current operator login only after the grant is active, and only while the company is **Aktif** or **Lewat jatuh tempo**. Verify the name, scope and expiry in **Akses dukungan aktif** (Support access active).
+3. Read only within the grant. Each view must create a customer audit receipt before display. The receipt is the summary in the customer's **Jejak Audit** table. Access ends at expiry, when the owner revokes it, or when suspension or cancellation takes effect. Support-access notices go to the affected owner. A further session requires fresh consent.
 
 ## Operator limits
 

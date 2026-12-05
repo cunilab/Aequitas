@@ -14,7 +14,7 @@ Have access to your work inbox. For a new company, the Aequitas team provisions 
 ## Sign in [#sign-in]
 
 1. Enter your **Email** (Email address) and **Kata sandi** (Password). If you're the business owner or an **Admin** (Administrator), set up **Autentikasi dua langkah** (Two-step authentication) at `/profile` and complete it when required.
-2. Read **Masuk di sini akan mengeluarkan sesi di perangkat lain** (Signing in here will end the session on another device) before continuing. Select **Masuk** and check the company name before working in its books.
+2. Select **Masuk**, read the warning, then select **Masuk di sini**. The warning says **Masuk di sini akan mengeluarkan sesi di perangkat lain** (Signing in here will end the session on another device). Check the company name before working in its books.
 
 ![Sign-in warning that continuing ends the session on the other device](/guide/saas/login-session-warning.webp)
 
@@ -24,17 +24,17 @@ Have access to your work inbox. For a new company, the Aequitas team provisions 
 2. If this is your first account, set your own password and complete activation. If you already use Aequitas, sign in with your assigned account, then confirm the company membership. You use the same identity across companies, each with its own membership and roles. A matching email alone does not grant access.
 
 ![New-account activation with the assigned role and a password entered](/guide/saas/invitation-activate.webp)
-![Activation page telling an existing account to sign in before accepting membership](/guide/saas/invitation-existing-account.webp)
+![Same activation form, with a sign-in link for an existing account](/guide/saas/invitation-existing-account.webp)
 
-3. Open the assigned company. If it is newly provisioned, continue with [accounting setup](/docs/user-guide/company-setup) at `/onboarding`. If the link expired or its details look wrong, ask the business owner to check the request with Aequitas. A newly issued link replaces the previous one.
+3. Open the assigned company. If it is newly provisioned, continue with [accounting setup](/docs/user-guide/company-setup) at `/onboarding`. An invalid or expired link shows that state and cannot be used. Ask the business owner to check the request with Aequitas. A newly issued link replaces the previous one. If no seat is free, acceptance shows **Kursi penuh** (Seats full) until a seat is freed or the limit is raised.
 
 ## One active session per login [#sessions]
 
-Every login, including staff, Auditors, Admins, owners and operators, can be signed in on one device at a time. When you sign in on a new device, the previous device is signed out on its next request and shows **Akun Anda masuk di perangkat lain** (Your account is signed in on another device). You can change devices without registering them or reaching a device-change limit.
+Every login, including staff, Auditors, Admins, owners and operators, has one authenticated device session. Company and support access are contexts of that session. When you sign in on a new device, the previous device is signed out on its next request and shows **Akun Anda masuk di perangkat lain** (Your account is signed in on another device). That replacement ends every context on the old device. You can change devices without registering them or reaching a device-change limit.
 
 ![Sign-in page with the banner that this device was signed out](/guide/saas/login-other-device.webp)
 
-You and the business owner receive **Masuk dari perangkat baru** (Sign-in from a new device) with the device or browser, approximate location and time. Check your own single session and recent sign-ins at `/profile`. The owner can revoke a company member's session. Revocations appear in the audit trail. If a sign-in is unfamiliar, check your recent activity and contact the owner.
+You and the owner of the company you are entering receive **Masuk dari perangkat baru** (Sign-in from a new device) with the device or browser, approximate location and time. The owner sees and can revoke only that company's context, never activity at another company. An operator sign-in alert goes to the operator or security contact. Check your own single session and recent sign-ins at `/profile`. Revocations appear in the audit trail. If a sign-in is unfamiliar, check your recent activity and contact the owner.
 
 ![Profile session panel with the current device and recent sign-ins](/guide/saas/profile-sessions.webp)
 
