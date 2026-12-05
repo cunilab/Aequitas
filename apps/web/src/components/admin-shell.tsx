@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 const NAV = [
   { href: '/admin', label: 'Pelanggan', match: (p: string) => p === '/admin' || p.startsWith('/admin/customers') },
   { href: '/admin/requests', label: 'Permintaan akun', match: (p: string) => p.startsWith('/admin/requests') },
+  { href: '/admin/tax-rules', label: 'Aturan pajak', match: (p: string) => p.startsWith('/admin/tax-rules') },
   { href: '/admin/audit', label: 'Audit platform', match: (p: string) => p.startsWith('/admin/audit') },
 ];
 

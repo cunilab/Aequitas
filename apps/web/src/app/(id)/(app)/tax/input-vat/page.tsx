@@ -7,6 +7,7 @@ import { useDemo } from '@/components/demo-context';
 import { EmptyState, GuardedButton, NoDataYet, PageHeader, Panel, Segmented, SubNav } from '@/components/kit';
 import { partyById, taxDocuments, type CreditTrack } from '@/lib/demo-data';
 import { date, num, period } from '@/lib/format';
+import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { taxNav } from '../nav';
 import { CreditBadge, DjpBadge } from '../tracks';
 
@@ -24,7 +25,9 @@ export default function InputVatQueuePage() {
   const rows = docs.filter((d) => (d.tracks.credit ?? 'pending') === tab);
   return (
     <>
-      <PageHeader title="Antrean PPN masukan" phase={2} description="PPN dari faktur yang belum disetujui DJP atau belum ditinjau ditahan di akun PPN masukan ditangguhkan, dan tidak ikut setoran." />
+      <PageHeader title="Antrean PPN masukan" phase={2} description="PPN dari faktur yang belum disetujui DJP atau belum ditinjau ditahan di akun PPN masukan ditangguhkan, dan tidak ikut setoran."
+        actions={<CalculationBasis title="Antrean PPN masukan" items={[basisOf('input-vat-credit', 'Batas pengkreditan', 'Masa faktur'), basisOf('vat-ordinary', 'DPP dan PPN masukan', 'Titik pajak penjual')]} />}
+      />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="mb-4">

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { BellOff, CalendarClock, ClipboardCheck, Eye, Lock, Receipt, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDemo } from '@/components/demo-context';
-import { EmptyState, PageHeader, Segmented } from '@/components/kit';
+import { EmptyState, LinkButton, PageHeader, Segmented } from '@/components/kit';
 import { notices, type Notice } from '@/lib/demo-data';
 import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
@@ -43,6 +43,11 @@ export default function NotificationsPage() {
                   <div className="min-w-0 flex-1">
                     <Link href={n.href} className={cn('text-sm after:absolute after:inset-0 hover:underline', !n.read && 'font-semibold')}>{n.title}</Link>
                     <p className="text-sm text-muted-foreground">{n.body}</p>
+                    {n.actions && (
+                      <div className="relative z-10 mt-2 flex flex-wrap gap-2">
+                        {n.actions.map((a) => <LinkButton key={a.href} href={a.href} variant="outline" className="h-8">{a.label}</LinkButton>)}
+                      </div>
+                    )}
                   </div>
                   <div className="num shrink-0 text-xs text-muted-foreground">{dateTime(n.at)}</div>
                   {!n.read && <span className="sr-only">Belum dibaca</span>}

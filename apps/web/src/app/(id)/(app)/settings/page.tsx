@@ -8,6 +8,7 @@ import { HistoryButton } from '@/components/history';
 import { Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
 import { roleLabel, simpleHistory } from '@/lib/demo-data';
 import { date } from '@/lib/format';
+import { CompanyDefaults } from './company-defaults';
 import { settingsNav } from './nav';
 
 export default function SettingsPage() {
@@ -91,6 +92,12 @@ export default function SettingsPage() {
 
         <GuardedButton type="submit" allowed={allowed}>Simpan pengaturan</GuardedButton>
       </form>
+
+      <section aria-labelledby="defaults-title" className="mt-10">
+        <h2 id="defaults-title" className="text-lg font-semibold tracking-tight">Bawaan perusahaan</h2>
+        <p className="mt-1 mb-4 max-w-[70ch] text-sm text-muted-foreground">Setiap nilai punya tanggal Mulai berlaku dan riwayat versi. Versi baru hanya dipakai dokumen yang dibuat sejak tanggalnya.</p>
+        <CompanyDefaults />
+      </section>
     </>
   );
 }

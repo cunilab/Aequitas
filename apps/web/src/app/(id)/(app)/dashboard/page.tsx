@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, FileWarning } from 'lucide-react';
+import { AlertTriangle, BellRing, CheckCircle2, FileWarning } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useDemo } from '@/components/demo-context';
 import { EntrySheet } from '@/components/entry-views';
-import { LinkButton, NoDataYet, PageHeader, Panel } from '@/components/kit';
-import { actorById, balanceOf, drafts, entryTotal, posted, statements, type JournalEntry } from '@/lib/demo-data';
+import { LinkButton, NoDataYet, Notice, PageHeader, Panel } from '@/components/kit';
+import { actorById, balanceOf, drafts, entryTotal, posted, ruleChangeNotice, statements, type JournalEntry } from '@/lib/demo-data';
 import { date, rp } from '@/lib/format';
 
 const s = statements();
@@ -104,6 +104,15 @@ export default function DashboardPage() {
       />
       <NoDataYet>
         <div className="space-y-6">
+          {company.pkp.status === 'pkp' && (
+            <Notice tone="info" icon={BellRing}>
+              <p className="font-medium">{ruleChangeNotice.title}</p>
+              <p>{ruleChangeNotice.body}</p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {ruleChangeNotice.actions.map((a) => <LinkButton key={a.href} href={a.href} variant="outline" className="h-8 bg-card">{a.label}</LinkButton>)}
+              </div>
+            </Notice>
+          )}
           <Equation />
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">

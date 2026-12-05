@@ -11,6 +11,9 @@ import { HistoryButton } from '@/components/history';
 import { Facts, Field, GuardedButton, PageHeader, Panel } from '@/components/kit';
 import { actorById, companies, partyById, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, dateTime, period, rp } from '@/lib/format';
+import { basisOf, CalculationBasis, localBasis, LocalRuleBadge } from '@/components/rule-views';
+import { useStore } from '@/lib/demo-store';
+import { localRule, localRuleUsed } from '@/lib/tax-rules';
 import { CreditBadge, DjpBadge, KIND_LABEL, ReportBadge, ReviewBadge } from '../tracks';
 
 const TRACK_LABEL = { review: 'Tinjauan', djp: 'Coretax', credit: 'Kredit', report: 'Pelaporan' } as const;
@@ -57,6 +60,13 @@ export function TaxDetail({ id }: { id: string }) {
   const party = partyById(doc.partyId)!;
   const [event, setEvent] = useState<string | null>('djp_approved');
   const isOutputTaxInvoice = doc.kind === 'output_tax_invoice';
+  const localState = useStore().localRule;
+  // Demo: only BP-2026-0001's deposit deadline falls on the date the company emergency rule covers.
+  const usesLocal = doc.id === 'BP-2026-0001' && localRuleUsed(localState);
+  const basis =
+    doc.taxType === 'PPN'
+      ? [basisOf('vat-ordinary', 'DPP dan PPN', `Titik pajak ${date(doc.taxPointDate)}`), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', `Masa faktur ${period(doc.invoicePeriod)}`)] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
+      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, `Saat terutang ${date(doc.taxPointDate)}`), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState)] : [])];
 
   return (
     <>
@@ -65,6 +75,8 @@ export function TaxDetail({ id }: { id: string }) {
         title={doc.id}
         description={`${KIND_LABEL[doc.kind]} ${doc.taxType}, ${party.name}`}
         actions={
+          <>
+          <CalculationBasis title={`${doc.id}, ${KIND_LABEL[doc.kind]} ${doc.taxType}`} items={basis} />
           <HistoryButton
             record={`Dokumen pajak ${doc.id}`}
             versions={simpleHistory(
@@ -76,8 +88,15 @@ export function TaxDetail({ id }: { id: string }) {
             restore={{ ok: false, reason: 'Peristiwa dokumen pajak hanya bisa ditambah; gunakan pembalikan atau penggantian.' }}
             onRestore={(m) => fakeSave(undefined, m)}
           />
+          </>
         }
       />
+
+      {usesLocal && (
+        <p className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <LocalRuleBadge /> Tenggat setornya dihitung dengan <Link href="/settings/tax/local-rules" className="text-primary hover:underline">{localRule.id}</Link>.
+        </p>
+      )}
 
       {doc.flag && (
         <p className="mb-6 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">

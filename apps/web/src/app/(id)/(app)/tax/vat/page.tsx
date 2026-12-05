@@ -9,6 +9,7 @@ import { NoDataYet, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
 import { entryById, entries, partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
 import { date, dateTime, num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { taxNav } from '../nav';
 
 const isPosted = (d: TaxDocument) => entryById(d.entryId)?.status === 'posted';
@@ -53,7 +54,9 @@ export default function VatSummaryPage() {
   const { can, fakeSave } = useDemo();
   return (
     <>
-      <PageHeader title="Ringkasan PPN masa" phase={2} description="Bahan SPT Masa PPN Desember 2026 dari baris PPN yang sudah diposting. SPT tetap diisi dan dilaporkan di Coretax." />
+      <PageHeader title="Ringkasan PPN masa" phase={2} description="Bahan SPT Masa PPN Desember 2026 dari baris PPN yang sudah diposting. SPT tetap diisi dan dilaporkan di Coretax."
+        actions={<CalculationBasis title="Ringkasan PPN masa Desember 2026" items={[basisOf('vat-ordinary', 'DPP dan PPN', 'Titik pajak, masa Desember 2026'), basisOf('vat-rounding', 'Pembulatan'), basisOf('deposit-filing', 'Tenggat setor dan lapor PPN', 'Akhir masa Desember 2026')]} />}
+      />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="space-y-6">

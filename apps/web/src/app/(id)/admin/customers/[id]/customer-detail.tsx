@@ -12,6 +12,7 @@ import { areaLabel, GrantAnnouncer, grantScope, SeatCount, SubscriptionPill } fr
 import { Choice } from '@/components/choice';
 import { ConfirmAction } from '@/components/confirm';
 import { Facts, Field, Notice, PageHeader, Panel, Pill, Segmented } from '@/components/kit';
+import { SubscriptionTerms } from './subscription-terms';
 import { customerById, DEMO_NOW, partyById, SUBSCRIPTION_LABEL, SUPPORT_AREAS, type Subscription } from '@/lib/demo-data';
 import {
   appendPlatform,
@@ -217,6 +218,8 @@ export function CustomerDetail({ id }: { id: string }) {
               </div>
             )}
           </Panel>
+
+          <SubscriptionTerms id={id} />
 
           <Panel
             title="Akun"

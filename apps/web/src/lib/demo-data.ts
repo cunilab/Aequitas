@@ -763,9 +763,19 @@ export interface Notice {
   body: string;
   href: string;
   read: boolean;
+  /** In-app actions shown under the notice (e.g. Lihat perubahan, Tinjau draf). */
+  actions?: { label: string; href: string }[];
 }
 
+/** In-app only (no email): the library change that affects this company's drafts. */
+export const ruleChangeNotice = {
+  title: 'Aturan pajak berubah',
+  body: 'Mulai 1 Jan 2027, kode Satuan Ukur DJP UM.0030 (Paket, lama) ditarik. 1 draf faktur, FK-2026-0002, memakai kode ini dan perlu ditinjau sebelum diunggah ke Coretax.',
+  actions: [{ label: 'Lihat perubahan', href: '/settings/tax' }, { label: 'Tinjau draf', href: '/tax/FK-2026-0002' }],
+};
+
 export const notices: Notice[] = ([
+  { id: 'n10', at: '2026-12-31T09:00', kind: 'tax', title: ruleChangeNotice.title, body: ruleChangeNotice.body, href: '/settings/tax', read: false, actions: ruleChangeNotice.actions },
   { id: 'n1', at: '2026-12-31T14:05', kind: 'task', title: 'Draf pembayaran menunggu posting', body: 'Siti menyusun PAY-2026-0002 dari PT Cahaya Abadi Teknik senilai Rp 13.320.000.', href: '/payments/PAY-2026-0002', read: false },
   { id: 'n2', at: '2026-12-31T10:12', kind: 'tax', title: 'Faktur FK-2026-0002 belum terbit', body: 'PPN Rp 660.000 tetap terutang untuk masa Desember. Unggah ke Coretax paling lambat 20 Jan 2027.', href: '/tax/FK-2026-0002', read: false },
   { id: 'n3', at: '2026-12-30T14:20', kind: 'close', title: 'Setoran PPN Desember diposting', body: 'Rina memposting setoran PPN Rp 396.000. Lapor SPT Masa PPN paling lambat 31 Jan 2027.', href: '/tax/vat', read: false },

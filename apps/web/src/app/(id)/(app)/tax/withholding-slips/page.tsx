@@ -6,6 +6,7 @@ import { FileSearch } from 'lucide-react';
 import { EmptyState, NoDataYet, PageHeader, Segmented, SubNav } from '@/components/kit';
 import { partyById, taxDocuments } from '@/lib/demo-data';
 import { num, period } from '@/lib/format';
+import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { taxNav } from '../nav';
 import { DjpBadge, ReviewBadge } from '../tracks';
 
@@ -17,7 +18,9 @@ export default function WithholdingPage() {
   const rows = slips.filter((d) => filter === 'all' || d.kind === filter);
   return (
     <>
-      <PageHeader title="Bukti potong" phase={2} description="Bukti potong yang kita buat (kita memotong) dan yang kita terima (pelanggan memotong). Nomor bukti potong selalu dicatat dari Coretax." />
+      <PageHeader title="Bukti potong" phase={2} description="Bukti potong yang kita buat (kita memotong) dan yang kita terima (pelanggan memotong). Nomor bukti potong selalu dicatat dari Coretax."
+        actions={<CalculationBasis title="Bukti potong masa Desember 2026" items={[basisOf('pph23', 'PPh 23'), basisOf('pph21-ter', 'PPh 21 (angka dari bukti)'), basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026')]} />}
+      />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="mb-4">

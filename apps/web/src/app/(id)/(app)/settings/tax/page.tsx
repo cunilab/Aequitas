@@ -1,15 +1,21 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Choice } from '@/components/choice';
 import { useDemo } from '@/components/demo-context';
-import { Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
-import { actorById, pkpHistory, roleLabel, taxRules } from '@/lib/demo-data';
+import { Facts, Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { actorById, DEMO_NOW, pkpHistory, roleLabel } from '@/lib/demo-data';
+import { useStore } from '@/lib/demo-store';
+import { currentVersion, LOCAL_STATE_LABEL, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
+import { PhaseLabel } from '@/components/rule-views';
 import { date, dateTime, period as formatPeriod } from '@/lib/format';
 import { settingsNav } from '../nav';
+
+const applied = ruleFamilies.filter((f) => f.example).map((f) => ({ f, v: currentVersion(f) }));
 
 export default function TaxSettingsPage() {
   const { can, fakeSave, company, role } = useDemo();
@@ -21,6 +27,7 @@ export default function TaxSettingsPage() {
   const [tried, setTried] = useState(false);
   const history = company.pkp.status === 'pkp' ? pkpHistory : pkpHistory.slice(0, 1);
   const refMissing = ref.trim().length < 5;
+  const localState = useStore().localRule;
 
   return (
     <>
@@ -53,31 +60,51 @@ export default function TaxSettingsPage() {
           </div>
         </Panel>
 
-        <Panel title="Aturan pajak yang dimuat" description="Tarif hanya dipakai bila barisnya ada, lengkap dengan sumber hukum dan tanggal berlaku." flush>
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th scope="col" className="py-2.5 pl-5 font-medium">Kode</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Aturan</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Berlaku sejak</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">Sumber</th>
-                  <th scope="col" className="py-2.5 pr-5 font-medium">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {taxRules.map((r) => (
-                  <tr key={r.id} className="border-b last:border-b-0">
-                    <td className="num py-2.5 pl-5 font-medium">{r.id}</td>
-                    <td className="px-3">{r.label}<span className="block text-xs text-muted-foreground">{r.basis}</span></td>
-                    <td className="num px-3">{r.from === '—' ? '—' : date(r.from)}</td>
-                    <td className="px-3">{r.url ? <a href={r.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{r.source}</a> : <span className="text-muted-foreground">{r.source}</span>}</td>
-                    <td className="pr-5">{r.loaded ? <Pill tone="accent">Dimuat</Pill> : <Pill tone="muted">Belum dimuat</Pill>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <Panel title="Tanggal PKP" description="Dua tanggal dicatat terpisah: pengukuhan dan masa pertama wajib memungut PPN.">
+          <Facts
+            items={[
+              { label: 'Tanggal pengukuhan PKP (SPPKP)', value: company.pkp.since ? <span className="num">{date(company.pkp.since)}</span> : 'Belum PKP' },
+              { label: 'Masa pertama wajib memungut PPN', value: company.pkp.since ? formatPeriod(company.pkp.since.slice(0, 7)) : 'Belum ada' },
+              { label: 'Nomor SPPKP', value: company.pkp.sppkp ? <span className="num">{company.pkp.sppkp}</span> : '—' },
+            ]}
+          />
+        </Panel>
+
+        <Panel
+          title="Aturan yang berlaku"
+          description={`Dari pustaka aturan pajak Aequitas, per ${date(DEMO_NOW)}. Hanya bisa dibaca; perubahan diterbitkan tim Aequitas dengan tanggal berlaku.`}
+          flush
+        >
+          {company.pkp.status !== 'pkp' && <p className="border-b px-5 py-3 text-sm text-muted-foreground">{company.name} bukan PKP: aturan PPN tidak dipakai untuk faktur penjualannya.</p>}
+          <ul className="divide-y">
+            {applied.map(({ f, v }) => (
+              <li key={f.id} className="grid gap-x-6 gap-y-1.5 px-5 py-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                <div>
+                  <p className="text-sm font-medium">{f.name}</p>
+                  <p className="text-xs text-muted-foreground">v{v.v}, mulai berlaku <span className="num">{v.from ? date(v.from) : 'sebelum riwayat dimuat'}</span></p>
+                  <div className="mt-1.5"><PhaseLabel phase={f.phase} /></div>
+                </div>
+                <div className="min-w-0 space-y-1 text-sm">
+                  <p>{v.summary}. <span className="text-muted-foreground">Sumber:</span> <a href={v.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{v.source.label}</a></p>
+                  <p className="text-muted-foreground"><span className="text-foreground">Contoh:</span> {f.example}</p>
+                  {f.next && <p className="text-primary">Terjadwal <span className="num">{date(f.next.from)}</span>: {f.next.summary}</p>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel title="Aturan khusus dan rekonsiliasi">
+          <ul className="grid gap-4 sm:grid-cols-2">
+            <li>
+              <Link href="/settings/tax/local-rules" className="font-medium text-primary hover:underline">Aturan khusus perusahaan</Link>
+              <p className="text-sm text-muted-foreground">Versi darurat bila peraturan baru belum dimuat pustaka. Perlu persetujuan orang kedua. {company.hasData && <>Saat ini: {LOCAL_STATE_LABEL[localState]}.</>}</p>
+            </li>
+            <li>
+              <Link href="/settings/tax/reconciliation" className="font-medium text-primary hover:underline">Perlu rekonsiliasi</Link>
+              <p className="text-sm text-muted-foreground">Selisih setelah aturan resmi menggantikan aturan khusus. {company.hasData && localState === 'superseded' ? `${reconciliationItems.length} catatan menunggu Penutup Buku.` : 'Tidak ada yang menunggu.'}</p>
+            </li>
+          </ul>
         </Panel>
 
         <Panel title="Izin pembukuan">

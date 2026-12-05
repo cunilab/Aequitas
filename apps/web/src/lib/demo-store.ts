@@ -70,7 +70,11 @@ interface State {
   signedIn: string | null;
   /** Alerts addressed to the signed-in member (customer notifications). */
   alerts: { id: string; to: string; at: string; title: string; body: string }[];
+  /** Demo state of the first company's emergency rule LR-2026-001 (Aturan khusus perusahaan). */
+  localRule: LocalRuleState;
 }
+
+export type LocalRuleState = 'draft' | 'pending' | 'scheduled' | 'active' | 'superseded';
 
 const LOAD = Date.now();
 const DEMO_NOW_MS = new Date(DEMO_NOW).getTime();
@@ -115,6 +119,7 @@ function seed(): State {
     invites: seedInvites.map((i) => ({ ...i })),
     signedIn: null,
     alerts: [],
+    localRule: 'superseded',
   };
 }
 

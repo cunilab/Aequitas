@@ -7,6 +7,9 @@ import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, NoDataYet, PageHeader, Pill, SubNav } from '@/components/kit';
 import { date, num } from '@/lib/format';
+import { basisOf, CalculationBasis, localBasis } from '@/components/rule-views';
+import { useStore } from '@/lib/demo-store';
+import { localRuleUsed } from '@/lib/tax-rules';
 import { taxNav } from '../nav';
 
 // Deadlines shown as reminders; they do not block posting.
@@ -17,14 +20,17 @@ const rows = [
 ];
 
 export default function DepositFilingPage() {
-  const { can, fakeSave } = useDemo();
+  const { can, fakeSave, company } = useDemo();
+  const localState = useStore().localRule;
   const [open, setOpen] = useState<(typeof rows)[number] | null>(null);
   const [ntpn, setNtpn] = useState('');
   const [tried, setTried] = useState(false);
   const bad = !/^[A-Z0-9]{16}$/.test(ntpn);
   return (
     <>
-      <PageHeader title="Setor & lapor" phase={2} description="Status penyetoran dan pelaporan per jenis pajak per masa. Pembayaran dan pelaporan dilakukan di Coretax; di sini hanya dicatat." />
+      <PageHeader title="Setor & lapor" phase={2} description="Status penyetoran dan pelaporan per jenis pajak per masa. Pembayaran dan pelaporan dilakukan di Coretax; di sini hanya dicatat."
+        actions={<CalculationBasis title="Tenggat masa Desember 2026" items={[basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026'), basisOf('holidays', 'Hari libur', 'Tahun tenggat'), ...(company.hasData && localRuleUsed(localState) ? [localBasis(localState)] : [])]} />}
+      />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="relative overflow-x-auto rounded-lg border bg-card">

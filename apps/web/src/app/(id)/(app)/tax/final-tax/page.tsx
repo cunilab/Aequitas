@@ -3,13 +3,16 @@
 import { Info } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, GuardedButton, Notice, PageHeader, Panel, SubNav } from '@/components/kit';
+import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { taxNav } from '../nav';
 
 export default function FinalTaxPage() {
   const { company } = useDemo();
   return (
     <>
-      <PageHeader title="PPh final 0,5%" phase={3} description="Kelayakan PPh final 0,5% (PP 55/2022 sebagaimana diubah PP 20/2026) dicatat per perusahaan dengan tanggal berlaku dan bukti. Tidak ada saklar umum." />
+      <PageHeader title="PPh final 0,5%" phase={3} description="Kelayakan PPh final 0,5% (PP 55/2022 sebagaimana diubah PP 20/2026) dicatat per perusahaan dengan tanggal berlaku dan bukti. Tidak ada saklar umum."
+        actions={<CalculationBasis title="PPh final 0,5%: tidak dihitung tanpa catatan kelayakan" items={[basisOf('final-umkm', 'PPh final UMKM')]} />}
+      />
       <SubNav items={taxNav} />
       <div className="space-y-6">
         <Notice tone="info" icon={Info}>
