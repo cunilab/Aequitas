@@ -45,14 +45,14 @@ flowchart TD
 | **Ditolak** | Aequitas menolak permintaan dengan alasan. |
 | **Ditarik** | Pemilik menarik permintaan sebelum diproses sampai selesai. |
 
-{/* screenshot: /settings/users members with seat count and request statuses */}
-{/* screenshot: /settings/users new account request and seat pricing notice */}
+![Tabel anggota dengan 6 dari 8 kursi terpakai dan sesi saat ini](/guide/saas/users-members-seats.webp)
+![Permintaan akun baru dengan pemberitahuan kursi dan status permintaan](/guide/saas/users-account-request.webp)
 
 ## Ubah peran anggota [#change-roles]
 
 Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang sesuai, isi alasan, dan pilih **Simpan peran**. Sisakan setidaknya satu peran dan pilih **Auditor** secara terpisah. Perubahan akses mengakhiri sesi yang terdampak dan tercatat di **Jejak Audit**. Admin lain dapat mengelola peran anggota biasa sesuai izinnya, tetapi tidak dapat mengubah akses pemilik, menetapkan pemilik, atau menaikkan perannya sendiri.
 
-{/* screenshot: /settings/users role editor with reason */}
+![Editor peran Budi Santoso dengan alasan audit](/guide/saas/users-role-editor.webp)
 
 ## Nonaktifkan, aktifkan kembali, atau cabut sesi [#sessions]
 
@@ -60,7 +60,7 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 - Jika akses diperlukan lagi, pilih **Aktifkan kembali**, tetapkan peran, dan isi alasan. Anggota perlu masuk kembali.
 - Pemilik dapat melihat sesi aktif tiap akun di `/settings/users`. Daftar menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri sesi akun itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
 
-{/* screenshot: /settings/users owner session list and revoke control */}
+![Tampilan pemilik atas sesi anggota dengan tindakan cabut sesi terbuka](/guide/saas/users-session-revoke.webp)
 
 ## Alihkan kepemilikan [#transfer]
 
@@ -68,7 +68,7 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 2. Penerus menerima pengalihan dengan autentikasi dua langkah dan menjadi Admin yang ditetapkan sebagai pemilik. Akses dukungan yang masih berlaku dicabut. Secara bawaan, keanggotaan pemilik lama dinonaktifkan.
 3. Selama belum ada penerus yang menerima pengalihan, satu-satunya pemilik tidak dapat dinonaktifkan atau diturunkan perannya. Pengalihan tanpa persetujuan pemilik saat ini belum didukung. Jika pemilik tidak tersedia atau ada sengketa, penyelesaiannya dilakukan secara manual di luar aplikasi.
 
-{/* screenshot: /companies/[id] ownership transfer confirmation */}
+![Konfirmasi alih kepemilikan kepada Budi Santoso](/guide/saas/company-ownership-transfer.webp)
 
 ## Izinkan persetujuan sendiri jika staf keuangan hanya satu [#self-approval]
 
@@ -116,7 +116,7 @@ Siti menyusun draf, Budi memeriksa dan memposting, lalu Rina mengunci Desember s
 - **Masukkan alamat email yang valid.** Betulkan alamat penerima. Jika muncul **Pilih minimal satu peran.**, pilih peran yang diperlukan pengguna.
 - **Auditor hanya membaca dan tidak bisa digabung dengan peran lain.** Hapus centang peran lain jika pengguna hanya perlu membaca, atau hapus centang **Auditor** lalu beri peran kerja yang sesuai.
 
-  {/* screenshot: /settings/users incompatible Auditor role validation */}
+  ![Validasi saat Auditor digabung dengan Penyusun](/guide/saas/users-auditor-role-error.webp)
 
 - **Tulis alasan minimal 5 karakter.** Isi alasan yang jelas untuk pengecualian. Jika Peninjau tidak dapat memposting draf buatannya sendiri saat persetujuan sendiri nonaktif, minta Peninjau lain untuk memposting.
 

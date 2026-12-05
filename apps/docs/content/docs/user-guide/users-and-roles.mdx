@@ -45,14 +45,14 @@ flowchart TD
 | **Ditolak** (Declined) | Aequitas declined the request with a reason. |
 | **Ditarik** (Withdrawn) | The owner withdrew the request before it was fulfilled. |
 
-{/* screenshot: /settings/users members with seat count and request statuses */}
-{/* screenshot: /settings/users new account request and seat pricing notice */}
+![Members table with 6 of 8 seats in use and current sessions](/guide/saas/users-members-seats.webp)
+![New-account request with the seat notice and request statuses](/guide/saas/users-account-request.webp)
 
 ## Change a member's roles [#change-roles]
 
 Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assign the compatible roles, enter a reason and choose **Simpan peran** (Save roles). Keep at least one role and assign **Auditor** on its own. Access changes end affected sessions and appear in **Jejak Audit** (Audit Trail). Other Admins can manage ordinary member roles within their permissions. They cannot change the owner's access, designate an owner or elevate themselves.
 
-{/* screenshot: /settings/users role editor with reason */}
+![Role editor for Budi Santoso with an audit reason](/guide/saas/users-role-editor.webp)
 
 ## Deactivate, reactivate or revoke a session [#sessions]
 
@@ -60,7 +60,7 @@ Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assig
 - To give access again, choose **Aktifkan kembali** (Reactivate), select roles and give a reason. The member signs in again.
 - The owner can see each login's current session on `/settings/users`, including device or browser, last sign-in, approximate location and status. Choose **Cabut sesi** (Revoke session) to end that login's session and give a reason. Revocations appear in the audit trail. Each user sees their own single session and recent sign-ins at `/profile`.
 
-{/* screenshot: /settings/users owner session list and revoke control */}
+![Owner view of member sessions with the revoke action open](/guide/saas/users-session-revoke.webp)
 
 ## Transfer ownership [#transfer]
 
@@ -68,7 +68,7 @@ Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assig
 2. The successor accepts with two-step authentication and becomes the designated Admin owner. Existing support grants are revoked. The outgoing membership is deactivated by default.
 3. Until a successor accepts, the sole owner cannot be deactivated or demoted. Transfer without the current owner's consent is unsupported. When the owner is unavailable or there's a dispute, it is handled manually outside the app.
 
-{/* screenshot: /companies/[id] ownership transfer confirmation */}
+![Ownership-transfer confirmation for Budi Santoso](/guide/saas/company-ownership-transfer.webp)
 
 ## Allow self-approval for a one-person finance team [#self-approval]
 
@@ -116,7 +116,7 @@ Siti prepares the fee, Budi reviews and posts it, and Rina locks December once t
 - **Masukkan alamat email yang valid.** (Enter a valid email address.) Correct the requested work address. **Pilih minimal satu peran.** (Choose at least one role.) Choose the minimum role set the user needs.
 - **Auditor hanya membaca dan tidak bisa digabung dengan peran lain.** (Auditor is read-only and cannot be combined with other roles.) Clear the other roles to give read-only access, or clear **Auditor** and assign the appropriate working roles.
 
-  {/* screenshot: /settings/users incompatible Auditor role validation */}
+  ![Validation when Auditor is combined with Preparer](/guide/saas/users-auditor-role-error.webp)
 
 - **Tulis alasan minimal 5 karakter.** (Enter a reason of at least five characters.) Give a specific reason for the override. When a reviewer is blocked from posting their own draft, send it to a different Reviewer while the setting is off.
 

@@ -15,7 +15,7 @@ Sign in with an active membership in the company you want to open. Memberships a
 
 1. Open **Perusahaan** from the account menu or select **Kelola perusahaan** (Manage companies) under **Ganti perusahaan** (Switch company). Each card shows **Status pajak** (Tax status), **Kerangka** (Framework), and **Periode aktif** (Active period). **Aktif** (Active) marks the current company.
 
-   {/* screenshot: /companies company list after provisioning */}
+   ![Company list for the active PT and the past-due CV](/guide/saas/companies-list.webp)
 
 2. Select **Buka dasbor** (Open dashboard) on the active card or **Beralih ke perusahaan ini** (Switch to this company) on another card. You can also choose the company by name in the sidebar switcher. On a phone, use **Buka menu** (Open menu) to reveal the sidebar.
 
@@ -44,9 +44,9 @@ Open the company detail at `/companies/[id]` to check **Status langganan** (Subs
 | **Ditangguhkan** (Suspended) | Only the **Pemilik bisnis** (Business owner) and **Auditor** can enter and read the books. Auditors can still export ordinary reports, and the owner can download a full export. All accounting writes and posting are blocked. |
 | **Berakhir** (Ended) | From the effective cancellation date, only the owner can enter the **Portal ekspor** (Export portal) to read **Jejak Audit** (Audit Trail) and download **Ekspor lengkap** (Full export) throughout retention. The interactive books are closed and nobody can post. |
 
-{/* screenshot: /companies/[id] subscription status and seat count */}
-{/* screenshot: /companies/[id] past due warning and grace deadline */}
-{/* screenshot: /companies/[id] ended owner export portal */}
+![Active subscription with 6 of 8 seats in use](/guide/saas/company-subscription-active.webp)
+![Past-due warning with the grace deadline of 4 January 2027](/guide/saas/company-subscription-past-due.webp)
+![Owner export portal after the subscription has ended](/guide/saas/company-export-portal.webp)
 
 **Kursi: 4 dari 5 terpakai** (Seats: 4 of 5 in use) counts active named logins against the subscription limit. A deactivated login frees a seat in that company. Auditor logins count for now. Adding a seat may change the bill. See [request a new login](/docs/user-guide/users-and-roles#invite) and [download a full export](/docs/user-guide/record-history-and-exports#full-export).
 
@@ -70,9 +70,9 @@ Open the company detail at `/companies/[id]` to check **Status langganan** (Subs
 
    ![Header bell menu with recent notifications and a link to the full list](/guide/g1/g1-dashboard-bell.webp)
 
-2. On the full list at `/notifications`, check for access, account request or subscription notices. Use **Saring notifikasi** (Filter notifications) and choose **Semua** (All) or **Belum dibaca** (Unread). Check the title, timestamp, and company before opening the record. The PT preview has three unread items, including the waiting payment draft. **Tandai semua dibaca** (Mark all read) shows a simulated action in the preview.
+2. On the full list at `/notifications`, check for access, account request or subscription notices. Use **Saring notifikasi** (Filter notifications) and choose **Semua** (All) or **Belum dibaca** (Unread). Check the title, timestamp, and company before opening the record. The PT preview has five unread items, including the waiting payment draft. **Tandai semua dibaca** (Mark all read) shows a simulated action in the preview.
 
-   ![Full notifications page filtered to three unread items for the PT](/guide/g1/g1-notices-unread.webp)
+   ![Full notifications page filtered to five unread items for the PT](/guide/g1/g1-notices-unread.webp)
 
 3. **Tidak ada notifikasi** (No notifications) is the empty state on the full list for the demo CV. In the preview, the header bell still shows the PT's fixed sample items after a switch. Use the full list and verify the company named on the destination before acting.
 
