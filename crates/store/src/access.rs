@@ -316,4 +316,28 @@ mod tests {
         assert_eq!(left, 1);
         assert_eq!(visible_to_a, 0);
     }
+
+    #[test]
+    fn one_pending_login_request_per_email() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('co', 'Acme', 'active', 2)",
+                [],
+            )
+            .expect("company");
+        connection
+            .execute(
+                "INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
+                 VALUES ('r1', 'co', 'ada@example.com', '[\"preparer\"]', 'bookkeeping', 'pending')",
+                [],
+            )
+            .expect("first");
+        let second = connection.execute(
+            "INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
+             VALUES ('r2', 'co', 'ada@example.com', '[\"preparer\"]', 'bookkeeping', 'pending')",
+            [],
+        );
+        assert!(second.is_err());
+    }
 }

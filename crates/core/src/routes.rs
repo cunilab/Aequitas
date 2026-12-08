@@ -27,6 +27,12 @@ pub enum ApiRoute {
     CompanySessions {
         company_id: String,
     },
+    LoginRequest {
+        company_id: String,
+    },
+    DecideRequest {
+        request_id: String,
+    },
     RevokeContext {
         company_id: String,
         context_id: String,
@@ -53,6 +59,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
         ("POST", "/api/step-up") => ApiRoute::StepUp,
+        ("POST", path) if path.starts_with("/api/admin/requests/") => decide_request(path),
         ("GET" | "POST", path) => company_member(path)
             .or_else(|| company_session(method, path))
             .or_else(|| {
@@ -67,6 +74,19 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
     }
 }
 
+fn decide_request(path: &str) -> ApiRoute {
+    let Some(request_id) = path.strip_prefix("/api/admin/requests/") else {
+        return ApiRoute::NotFound;
+    };
+    if request_id.is_empty() || request_id.contains('/') {
+        ApiRoute::NotFound
+    } else {
+        ApiRoute::DecideRequest {
+            request_id: request_id.to_string(),
+        }
+    }
+}
+
 fn company_session(method: &str, path: &str) -> Option<ApiRoute> {
     let mut parts = path.split('/');
     if parts.next() != Some("") || parts.next() != Some("api") || parts.next() != Some("companies")
@@ -74,7 +94,16 @@ fn company_session(method: &str, path: &str) -> Option<ApiRoute> {
         return None;
     }
     let company_id = parts.next()?;
-    if parts.next() != Some("sessions") || company_id.is_empty() {
+    if company_id.is_empty() {
+        return None;
+    }
+    let kind = parts.next()?;
+    if kind == "login-requests" && method == "POST" && parts.next().is_none() {
+        return Some(ApiRoute::LoginRequest {
+            company_id: company_id.to_string(),
+        });
+    }
+    if kind != "sessions" {
         return None;
     }
     match (method, parts.next(), parts.next(), parts.next()) {

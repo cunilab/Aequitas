@@ -41,6 +41,8 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             company_id,
             context_id,
         } => revoke_context(&req, &env, &company_id, &context_id).await,
+        ApiRoute::LoginRequest { company_id } => login_request(&mut req, &env, &company_id).await,
+        ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
         ApiRoute::CompanyMember {
             company_id,
             membership_id,
@@ -1237,6 +1239,200 @@ async fn revoke_context(
     Response::from_json(&json!({"ok": true}))
 }
 
+async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result<Response> {
+    let body: LoginRequestBody = json_body(req).await?;
+    let db = env.d1("DB")?;
+    let Some(actor) = permission_company(
+        req,
+        &db,
+        company_id,
+        aequitas_core::access::Permission::LoginRequest,
+    )
+    .await?
+    else {
+        return error(404, "not_found");
+    };
+    if body.purpose.trim().is_empty()
+        || body.roles.is_empty()
+        || body.roles.iter().any(|role| role == "owner")
+    {
+        return error(400, "invalid_request");
+    }
+    let email = routes::normalize_email(&body.email);
+    let pending = first(
+        &db,
+        "SELECT id FROM login_requests WHERE company_id = ?1 AND email_normalized = ?2 AND status = 'pending'",
+        &[JsValue::from_str(company_id), JsValue::from_str(&email)],
+    )
+    .await?;
+    if pending.is_some() {
+        return error(409, "already_pending");
+    }
+    let id = new_id().await?;
+    let roles_json = serde_json::to_string(&body.roles).unwrap_or_else(|_| "[]".to_string());
+    run(
+        &db,
+        "INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
+         VALUES (?1, ?2, ?3, ?4, ?5, 'pending')",
+        &[
+            JsValue::from_str(&id),
+            JsValue::from_str(company_id),
+            JsValue::from_str(&email),
+            JsValue::from_str(&roles_json),
+            JsValue::from_str(body.purpose.trim()),
+        ],
+    )
+    .await?;
+    audit(
+        &db,
+        "customer",
+        &field(&actor, "identity_id").unwrap_or_default(),
+        Some(company_id),
+        "login_request",
+        &id,
+        &now_iso(),
+    )
+    .await?;
+    Response::from_json(&json!({"ok": true, "id": id}))
+}
+
+async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Result<Response> {
+    if current_operator(req, env).await?.is_none() {
+        return error(403, "forbidden");
+    }
+    let body: DecideBody = json_body(req).await?;
+    let db = env.d1("DB")?;
+    let row = first(
+        &db,
+        "SELECT id, company_id, email_normalized, roles_json, status FROM login_requests WHERE id = ?1",
+        &[JsValue::from_str(request_id)],
+    )
+    .await?;
+    let Some(row) = row else {
+        return error(404, "not_found");
+    };
+    if field(&row, "status").as_deref() != Some("pending") {
+        return error(409, "not_pending");
+    }
+    let company_id = field(&row, "company_id").unwrap_or_default();
+    let email = field(&row, "email_normalized").unwrap_or_default();
+    if body.decision == "decline" {
+        let Some(reason) = body
+            .reason
+            .as_deref()
+            .filter(|reason| !reason.trim().is_empty())
+        else {
+            return error(400, "reason_required");
+        };
+        run(
+            &db,
+            "UPDATE login_requests SET status = 'declined', reason = ?2 WHERE id = ?1",
+            &[
+                JsValue::from_str(request_id),
+                JsValue::from_str(reason.trim()),
+            ],
+        )
+        .await?;
+        return Response::from_json(&json!({"ok": true}));
+    }
+    if body.decision != "fulfill" {
+        return error(400, "invalid_decision");
+    }
+    let existing = first(
+        &db,
+        "SELECT id, kind FROM identities WHERE email_normalized = ?1",
+        &[JsValue::from_str(&email)],
+    )
+    .await?;
+    if existing
+        .as_ref()
+        .and_then(|row| field(row, "kind"))
+        .as_deref()
+        == Some("operator")
+    {
+        return error(409, "email_in_use");
+    }
+    let identity_id = if let Some(existing) = existing {
+        field(&existing, "id").unwrap_or_default()
+    } else {
+        let id = new_id().await?;
+        run(
+            &db,
+            "INSERT INTO identities (id, kind, email_normalized, name, status) VALUES (?1, 'customer', ?2, ?2, 'active')",
+            &[JsValue::from_str(&id), JsValue::from_str(&email)],
+        )
+        .await?;
+        id
+    };
+    let member = first(
+        &db,
+        "SELECT id FROM memberships WHERE company_id = ?1 AND identity_id = ?2",
+        &[
+            JsValue::from_str(&company_id),
+            JsValue::from_str(&identity_id),
+        ],
+    )
+    .await?;
+    if member.is_none() {
+        run(
+            &db,
+            "INSERT INTO memberships (id, company_id, identity_id, status) VALUES (?1, ?2, ?3, 'pending')",
+            &[
+                JsValue::from_str(&new_id().await?),
+                JsValue::from_str(&company_id),
+                JsValue::from_str(&identity_id),
+            ],
+        )
+        .await?;
+    }
+    if send_personal_link(
+        env,
+        &db,
+        "invitation",
+        Some(&company_id),
+        &email,
+        Some(&identity_id),
+    )
+    .await
+    .is_err()
+    {
+        return error(502, "send_failed");
+    }
+    run(
+        &db,
+        "UPDATE login_requests SET status = 'fulfilled' WHERE id = ?1",
+        &[JsValue::from_str(request_id)],
+    )
+    .await?;
+    Response::from_json(&json!({"ok": true}))
+}
+
+async fn permission_company(
+    req: &Request,
+    db: &D1Database,
+    company_id: &str,
+    permission: aequitas_core::access::Permission,
+) -> Result<Option<Value>> {
+    let Some(actor) = load_actor(req, db).await? else {
+        return Ok(None);
+    };
+    if field(&actor, "status").as_deref() != Some("active")
+        || field(&actor, "company_id").as_deref() != Some(company_id)
+    {
+        return Ok(None);
+    }
+    let roles = actor_roles(
+        db,
+        company_id,
+        &field(&actor, "membership_id").unwrap_or_default(),
+    )
+    .await?;
+    if !aequitas_core::access::has_permission(&roles, permission) {
+        return Ok(None);
+    }
+    Ok(Some(actor))
+}
+
 async fn owner_company(req: &Request, db: &D1Database, company_id: &str) -> Result<Option<Value>> {
     let Some(actor) = load_actor(req, db).await? else {
         return Ok(None);
@@ -1365,6 +1561,19 @@ struct TokenBody {
 struct AcceptBody {
     token: String,
     password: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct LoginRequestBody {
+    email: String,
+    roles: Vec<String>,
+    purpose: String,
+}
+
+#[derive(Deserialize)]
+struct DecideBody {
+    decision: String,
+    reason: Option<String>,
 }
 
 #[derive(Deserialize)]
