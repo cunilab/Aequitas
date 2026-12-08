@@ -1,0 +1,20 @@
+{
+  "title": "Development",
+  "pages": [
+    "index",
+    "accounting-tax-research",
+    "brd",
+    "prd",
+    "architecture",
+    "auth-architecture",
+    "ui-spec",
+    "decision-register",
+    "phase-matrix",
+    "configurable-rules",
+    "accounts-access-history",
+    "platform-administration",
+    "blocker-proposals",
+    "prototype-gaps",
+    "prd-previous"
+  ]
+}

@@ -4,6 +4,8 @@ description: "Approved rules for D-01 to D-03: posting, tenant isolation, tax-do
 ---
 
 
+D-22 is no longer an open auth-provider choice. The [access architecture](/docs/development/auth-architecture) (2026-12-09) adopts a custom Rust access module on the Worker.
+
 **Status: APPROVED by the owner on 2026-12-04. P-03 incorporates the 2026-12-05 final review of D-24 and D-17. Its open tax points are numbered consultant questions. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
 
 These proposals use Rust crates/core validation and the workers-rs API, an IDR-only whole-Rupiah MVP, and one ledger of record. They preserve the permanent posted ledger and reversal rules in prd.md:138–174; tax functionality stays in Phase 2 (prd.md:742–744). They do not select a store, ORM, auth provider, or statutory rounding policy.

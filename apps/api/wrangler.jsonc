@@ -5,6 +5,14 @@
   "compatibility_date": "2026-10-30",
   "workers_dev": true,
   "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aequitas",
+      "database_id": "7ede8c42-0e92-459c-8b23-ec59b7dd2b12",
+      "migrations_dir": "../../crates/store/migrations"
+    }
+  ],
   "build": {
     "command": "worker-build --release . --locked"
   }

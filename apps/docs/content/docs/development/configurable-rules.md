@@ -3,6 +3,8 @@ title: Configurable tax rules and dated settings
 description: Rule families, effective dates, release approval, company exceptions and implementation checks.
 ---
 
+Where this page names an Admin role or step-up MFA, the [access architecture](/docs/development/auth-architecture) (2026-12-09) wins: the customer role is manager, and MFA is deferred.
+
 [D-35–D-40](/docs/development/decision-register) establish the operator library as the default, a company emergency path for uncovered official changes, an effective date and history for each dynamic value, and in-app notices. Every rule family has a prototype detail under `/admin/tax-rules/[id]`, with **Mulai berlaku**, **Riwayat versi**, source, capability and a [phase label](/docs/development/phase-matrix). The company reads **Aturan yang berlaku** at `/settings/tax`.
 
 ## Statutory inventory

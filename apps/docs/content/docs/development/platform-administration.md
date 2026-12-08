@@ -3,6 +3,8 @@ title: Platform administration
 description: Internal operator workflows for accounts, subscriptions, support and tax rule releases.
 ---
 
+Where this page requires MFA, or treats Admin as the customer role, the [access architecture](/docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred.
+
 Use a named operator account with MFA. Each operator login has one authenticated device session. Support is a context of that login. Signing in on another device replaces the previous session and its contexts. An operator sign-in alert goes to the operator/security contact. `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/docs/development/accounts-access-history) defines the permissions and audit rules.
 
 ## Create a customer and activate the owner
