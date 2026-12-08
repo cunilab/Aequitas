@@ -61,16 +61,21 @@ pub async fn verify_password(
 }
 
 async fn random_salt() -> Result<[u8; SALT_LEN]> {
+    let bytes = random_bytes(SALT_LEN).await?;
+    bytes
+        .try_into()
+        .map_err(|_| Error::RustError("webcrypto failed".into()))
+}
+
+pub(crate) async fn random_bytes(len: usize) -> Result<Vec<u8>> {
     let crypto = crypto_global()?;
-    let salt = Uint8Array::new_with_length(SALT_LEN as u32);
+    let buffer = Uint8Array::new_with_length(len as u32);
     let get_random = function(&crypto, "getRandomValues")?;
-    let args = Array::of1(&salt);
+    let args = Array::of1(&buffer);
     get_random
         .apply(&crypto, &args)
         .map_err(|_| crypto_failed())?;
-    let mut out = [0u8; SALT_LEN];
-    salt.copy_to(&mut out);
-    Ok(out)
+    Ok(buffer.to_vec())
 }
 
 async fn derive_tag(
@@ -203,4 +208,20 @@ fn bytes(value: &JsValue) -> Result<Vec<u8>> {
 
 fn crypto_failed() -> Error {
     Error::RustError("webcrypto failed".into())
+}
+
+pub(crate) async fn sha256_hex(bytes: &[u8]) -> Result<String> {
+    let subtle = subtle()?;
+    let data = Uint8Array::from(bytes);
+    let digest = invoke(
+        &subtle,
+        "digest",
+        &[&JsValue::from_str("SHA-256"), &data.into()],
+    )
+    .await?;
+    Ok(password::encode_hex(&bytes_of(&digest)?))
+}
+
+fn bytes_of(value: &JsValue) -> Result<Vec<u8>> {
+    bytes(value)
 }

@@ -9,6 +9,8 @@ dependencies = [
  "aequitas-core",
  "aequitas-store",
  "js-sys",
+ "serde",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "worker",
@@ -29,6 +31,7 @@ version = "0.1.0"
 dependencies = [
  "aequitas-core",
  "rusqlite",
+ "sha2",
 ]
 
 [[package]]

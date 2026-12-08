@@ -50,4 +50,143 @@ mod tests {
             "delete error should name the trigger"
         );
     }
+
+    fn identity(connection: &Connection, id: &str, email: &str) {
+        connection
+            .execute(
+                "INSERT INTO identities (id, kind, email_normalized, name, status) VALUES (?1, 'customer', ?2, 'Ada', 'active')",
+                [id, email],
+            )
+            .expect("identity");
+    }
+
+    #[test]
+    fn second_login_replaces_the_first_session() {
+        let connection = open();
+        identity(&connection, "person", "ada@example.com");
+        connection
+            .execute(
+                "INSERT INTO sessions (
+                    id, identity_id, token_hash, status, created_at, last_seen_at, absolute_expires_at
+                ) VALUES ('old', 'person', 'hash-old', 'active', 't', 't', 't')",
+                [],
+            )
+            .expect("old session");
+        connection
+            .execute(
+                "UPDATE sessions SET status = 'replaced', replaced_by = 'new' WHERE identity_id = 'person' AND status = 'active'",
+                [],
+            )
+            .expect("replace");
+        connection
+            .execute(
+                "INSERT INTO sessions (
+                    id, identity_id, token_hash, status, created_at, last_seen_at, absolute_expires_at
+                ) VALUES ('new', 'person', 'hash-new', 'active', 't', 't', 't')",
+                [],
+            )
+            .expect("new session");
+        let old: String = connection
+            .query_row("SELECT status FROM sessions WHERE id = 'old'", [], |row| {
+                row.get(0)
+            })
+            .expect("old status");
+        let active: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sessions WHERE identity_id = 'person' AND status = 'active'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("count");
+        assert_eq!(old, "replaced");
+        assert_eq!(active, 1);
+        let token_is_hash = connection
+            .query_row(
+                "SELECT token_hash = 'hash-new' FROM sessions WHERE id = 'new'",
+                [],
+                |row| row.get::<_, i64>(0),
+            )
+            .expect("hash stored");
+        assert_eq!(token_is_hash, 1);
+    }
+
+    #[test]
+    fn replacement_link_supersedes_the_previous_token() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('co', 'Acme', 'active', 2)",
+                [],
+            )
+            .expect("company");
+        connection
+            .execute(
+                "INSERT INTO invitations (
+                    id, company_id, email_normalized, token_hash, roles_json, kind, status, expires_at
+                ) VALUES ('first', 'co', 'ada@example.com', 'hash-1', '[\"owner\"]', 'invitation', 'pending', '2026-12-09T04:00:00.000Z')",
+                [],
+            )
+            .expect("first link");
+        connection
+            .execute(
+                "UPDATE invitations SET status = 'superseded'
+                 WHERE company_id = 'co' AND email_normalized = 'ada@example.com' AND kind = 'invitation' AND status = 'pending'",
+                [],
+            )
+            .expect("supersede");
+        connection
+            .execute(
+                "INSERT INTO invitations (
+                    id, company_id, email_normalized, token_hash, roles_json, kind, status, expires_at
+                ) VALUES ('second', 'co', 'ada@example.com', 'hash-2', '[\"owner\"]', 'invitation', 'pending', '2026-12-09T05:00:00.000Z')",
+                [],
+            )
+            .expect("second link");
+        let first: String = connection
+            .query_row(
+                "SELECT status FROM invitations WHERE id = 'first'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("first");
+        let usable: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM invitations
+                 WHERE token_hash = 'hash-1' AND status = 'pending' AND expires_at > '2026-12-09T03:00:00.000Z'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("old token");
+        let expired: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM invitations
+                 WHERE token_hash = 'hash-2' AND status = 'pending' AND expires_at > '2026-12-09T06:00:00.000Z'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("expired");
+        assert_eq!(first, "superseded");
+        assert_eq!(usable, 0);
+        assert_eq!(expired, 0);
+    }
+
+    #[test]
+    fn setup_link_does_not_move_the_owner_role() {
+        let connection = open();
+        identity(&connection, "person", "ada@example.com");
+        connection
+            .execute(
+                "INSERT INTO invitations (
+                    id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at
+                ) VALUES ('setup', 'ada@example.com', 'person', 'hash-setup', '[]', 'setup', 'pending', '2026-12-09T04:00:00.000Z')",
+                [],
+            )
+            .expect("setup");
+        let roles: i64 = connection
+            .query_row("SELECT COUNT(*) FROM membership_roles", [], |row| {
+                row.get(0)
+            })
+            .expect("roles");
+        assert_eq!(roles, 0);
+    }
 }

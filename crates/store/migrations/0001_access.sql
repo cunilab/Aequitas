@@ -43,6 +43,7 @@ CREATE UNIQUE INDEX sessions_one_active
 
 CREATE TABLE companies (
   id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('active', 'past_due', 'suspended', 'ended')),
   seat_limit INTEGER NOT NULL,
   row_version INTEGER NOT NULL DEFAULT 1
@@ -130,11 +131,12 @@ CREATE UNIQUE INDEX login_requests_one_pending
 
 CREATE TABLE invitations (
   id TEXT PRIMARY KEY,
-  company_id TEXT NOT NULL REFERENCES companies (id),
+  company_id TEXT REFERENCES companies (id),
   email_normalized TEXT NOT NULL,
   identity_id TEXT REFERENCES identities (id),
   token_hash TEXT NOT NULL UNIQUE,
   roles_json TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('invitation', 'setup', 'recovery')),
   status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'expired', 'superseded')),
   expires_at TEXT NOT NULL,
   login_request_id TEXT REFERENCES login_requests (id)

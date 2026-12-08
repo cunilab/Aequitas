@@ -13,11 +13,20 @@
       "migrations_dir": "../../crates/store/migrations"
     }
   ],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://aequitas.andresholivin.tech",
+    "MAIL_FROM": "Aequitas <noreply@aequitas.andresholivin.tech>"
+  },
   "secrets_store_secrets": [
     {
       "binding": "PASSWORD_PEPPER",
       "store_id": "276d4d35c03b4fec9303b1f46e67379c",
       "secret_name": "PASSWORD_PEPPER"
+    },
+    {
+      "binding": "RESEND_API_KEY",
+      "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+      "secret_name": "RESEND_API_KEY"
     }
   ],
   "build": {

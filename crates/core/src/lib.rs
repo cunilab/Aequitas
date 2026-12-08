@@ -8,4 +8,5 @@ pub mod journal;
 pub mod ledger;
 pub mod password;
 pub mod reporting;
+pub mod routes;
 pub mod tax;
