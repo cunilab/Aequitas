@@ -189,4 +189,76 @@ mod tests {
             .expect("roles");
         assert_eq!(roles, 0);
     }
+
+    #[test]
+    fn another_companys_member_is_not_in_the_active_company() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('a', 'A', 'active', 2), ('b', 'B', 'active', 2)",
+                [],
+            )
+            .expect("companies");
+        identity(&connection, "owner-a", "a@example.com");
+        connection
+            .execute(
+                "INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('mem-a', 'a', 'owner-a', 'active'), ('mem-b', 'b', 'owner-a', 'active')",
+                [],
+            )
+            .expect("memberships");
+        connection
+            .execute(
+                "INSERT INTO sessions (id, identity_id, token_hash, status, created_at, last_seen_at, absolute_expires_at)
+                 VALUES ('sess', 'owner-a', 'hash', 'active', 't', 't', 't')",
+                [],
+            )
+            .expect("session");
+        connection
+            .execute(
+                "INSERT INTO session_contexts (id, session_id, company_id, membership_id, active)
+                 VALUES ('ctx-a', 'sess', 'a', 'mem-a', 1)",
+                [],
+            )
+            .expect("context");
+        let visible: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM memberships m
+                 JOIN session_contexts c ON c.company_id = m.company_id AND c.active = 1
+                 WHERE c.session_id = 'sess' AND m.company_id = 'a' AND m.id = 'mem-b'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("scoped");
+        assert_eq!(visible, 0);
+    }
+
+    #[test]
+    fn the_last_seat_can_be_taken_only_once() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('co', 'Acme', 'active', 1)",
+                [],
+            )
+            .expect("company");
+        identity(&connection, "one", "one@example.com");
+        identity(&connection, "two", "two@example.com");
+        connection
+            .execute(
+                "INSERT INTO memberships (id, company_id, identity_id, status)
+                 VALUES ('m1', 'co', 'one', 'active'), ('m2', 'co', 'two', 'pending')",
+                [],
+            )
+            .expect("memberships");
+        let changed = connection
+            .execute(
+                "UPDATE memberships SET status = 'active'
+                 WHERE company_id = 'co' AND id = 'm2' AND status = 'pending'
+                 AND (SELECT COUNT(*) FROM memberships WHERE company_id = 'co' AND status = 'active')
+                     < (SELECT seat_limit FROM companies WHERE id = 'co')",
+                [],
+            )
+            .expect("claim");
+        assert_eq!(changed, 0);
+    }
 }

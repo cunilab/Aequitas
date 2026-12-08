@@ -261,6 +261,48 @@ pub fn subscription_allows(state: SubscriptionState, day: u32, action: CompanyAc
 }
 
 /// Active memberships take a seat. An Auditor is included. An inactive membership is not.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessDecision {
+    Allow,
+    Forbidden,
+}
+
+pub fn company_decision(
+    roles: &[CustomerRole],
+    permission: Permission,
+    state: SubscriptionState,
+    day: u32,
+    action: CompanyAction,
+) -> AccessDecision {
+    if subscription_allows(state, day, action) && has_permission(roles, permission) {
+        AccessDecision::Allow
+    } else {
+        AccessDecision::Forbidden
+    }
+}
+
+pub fn parse_customer_role(name: &str) -> Option<CustomerRole> {
+    match name {
+        "owner" => Some(CustomerRole::Owner),
+        "manager" => Some(CustomerRole::Manager),
+        "preparer" => Some(CustomerRole::Preparer),
+        "reviewer" => Some(CustomerRole::Reviewer),
+        "closer" => Some(CustomerRole::Closer),
+        "auditor" => Some(CustomerRole::Auditor),
+        _ => None,
+    }
+}
+
+pub fn parse_subscription_state(name: &str) -> Option<SubscriptionState> {
+    match name {
+        "active" => Some(SubscriptionState::Active),
+        "past_due" => Some(SubscriptionState::PastDue),
+        "suspended" => Some(SubscriptionState::Suspended),
+        "ended" => Some(SubscriptionState::Ended),
+        _ => None,
+    }
+}
+
 pub fn counts_toward_seat(status: MembershipStatus) -> bool {
     status == MembershipStatus::Active
 }
@@ -436,6 +478,44 @@ mod tests {
             8,
             CompanyAction::Write
         ));
+    }
+
+    #[test]
+    fn company_gate_blocks_the_wrong_role_and_a_suspended_write() {
+        assert_eq!(
+            company_decision(
+                &[CustomerRole::Reviewer],
+                Permission::DraftCreate,
+                SubscriptionState::Active,
+                1,
+                CompanyAction::Write,
+            ),
+            AccessDecision::Forbidden,
+        );
+        assert_eq!(
+            check_post(&[CustomerRole::Manager], true, false).allowed,
+            false,
+        );
+        assert_eq!(
+            company_decision(
+                &[CustomerRole::Owner],
+                Permission::JournalPost,
+                SubscriptionState::Suspended,
+                1,
+                CompanyAction::Write,
+            ),
+            AccessDecision::Forbidden,
+        );
+        assert_eq!(
+            company_decision(
+                &[CustomerRole::Owner],
+                Permission::ExportFull,
+                SubscriptionState::Suspended,
+                1,
+                CompanyAction::OwnerExport,
+            ),
+            AccessDecision::Allow,
+        );
     }
 
     #[test]

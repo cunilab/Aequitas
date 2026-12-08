@@ -15,7 +15,14 @@ pub enum ApiRoute {
     RecoveryStart,
     RecoveryConfirm,
     CreateCompany,
-    SetupLink { identity_id: String },
+    SetupLink {
+        identity_id: String,
+    },
+    SwitchCompany,
+    CompanyMember {
+        company_id: String,
+        membership_id: String,
+    },
     NotFound,
 }
 
@@ -31,9 +38,38 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/recovery/password") => ApiRoute::RecoveryStart,
         ("POST", "/api/recovery/password/confirm") => ApiRoute::RecoveryConfirm,
         ("POST", "/api/admin/companies") => ApiRoute::CreateCompany,
-        ("POST", path) => setup_link(path).unwrap_or(ApiRoute::NotFound),
+        ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
+        ("GET" | "POST", path) => company_member(path)
+            .or_else(|| {
+                if method == "POST" {
+                    setup_link(path)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(ApiRoute::NotFound),
         _ => ApiRoute::NotFound,
     }
+}
+
+fn company_member(path: &str) -> Option<ApiRoute> {
+    let mut parts = path.split('/');
+    if parts.next() != Some("") || parts.next() != Some("api") || parts.next() != Some("companies")
+    {
+        return None;
+    }
+    let company_id = parts.next()?;
+    if parts.next() != Some("members") {
+        return None;
+    }
+    let membership_id = parts.next()?;
+    if parts.next().is_some() || company_id.is_empty() || membership_id.is_empty() {
+        return None;
+    }
+    Some(ApiRoute::CompanyMember {
+        company_id: company_id.to_string(),
+        membership_id: membership_id.to_string(),
+    })
 }
 
 fn setup_link(path: &str) -> Option<ApiRoute> {
@@ -72,6 +108,13 @@ mod tests {
         assert_eq!(match_route("POST", "/api/login/totp"), ApiRoute::NotFound);
         assert_eq!(match_route("GET", "/api/profile/mfa"), ApiRoute::NotFound);
         assert_eq!(match_route("POST", "/api/login"), ApiRoute::Login);
+        assert_eq!(
+            match_route("GET", "/api/companies/co-b/members/mem-b"),
+            ApiRoute::CompanyMember {
+                company_id: "co-b".to_string(),
+                membership_id: "mem-b".to_string(),
+            }
+        );
     }
 
     #[test]

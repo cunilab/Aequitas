@@ -79,10 +79,15 @@ CREATE TABLE session_contexts (
   session_id TEXT NOT NULL REFERENCES sessions (id),
   company_id TEXT NOT NULL,
   membership_id TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
   revoked_at TEXT,
   UNIQUE (session_id, company_id),
   FOREIGN KEY (company_id, membership_id) REFERENCES memberships (company_id, id)
 ) STRICT;
+
+CREATE UNIQUE INDEX session_contexts_one_active
+  ON session_contexts (session_id)
+  WHERE active = 1;
 
 CREATE TABLE sign_in_events (
   id TEXT PRIMARY KEY,
