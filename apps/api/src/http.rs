@@ -34,6 +34,13 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::CreateCompany => create_company(&mut req, &env).await,
         ApiRoute::SetupLink { identity_id } => setup_link(&req, &env, &identity_id).await,
         ApiRoute::SwitchCompany => switch_company(&mut req, &env).await,
+        ApiRoute::SignIns => sign_ins(&req, &env).await,
+        ApiRoute::StepUp => step_up(&mut req, &env).await,
+        ApiRoute::CompanySessions { company_id } => company_sessions(&req, &env, &company_id).await,
+        ApiRoute::RevokeContext {
+            company_id,
+            context_id,
+        } => revoke_context(&req, &env, &company_id, &context_id).await,
         ApiRoute::CompanyMember {
             company_id,
             membership_id,
@@ -213,21 +220,8 @@ async fn logout(req: &Request, env: &Env) -> Result<Response> {
 }
 
 async fn session(req: &Request, env: &Env) -> Result<Response> {
-    let Some(hash) = token_hash(req).await? else {
-        return error(401, "signed_out");
-    };
     let db = env.d1("DB")?;
-    let row = first(
-        &db,
-        "SELECT s.status AS status, i.email_normalized AS email, c.company_id AS company_id
-         FROM sessions s
-         JOIN identities i ON i.id = s.identity_id
-         LEFT JOIN session_contexts c ON c.session_id = s.id AND c.active = 1 AND c.revoked_at IS NULL
-         WHERE s.token_hash = ?1",
-        &[JsValue::from_str(&hash)],
-    )
-    .await?;
-    let Some(row) = row else {
+    let Some(row) = load_actor(req, &db).await? else {
         return error(401, "signed_out");
     };
     if field(&row, "status").as_deref() == Some("replaced") {
@@ -1018,16 +1012,260 @@ async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
     let Some(hash) = token_hash(req).await? else {
         return Ok(None);
     };
-    first(
+    let row = first(
         db,
         "SELECT s.id AS session_id, s.identity_id AS identity_id, s.status AS status,
+                s.created_at AS created_at, s.last_seen_at AS last_seen_at,
+                s.absolute_expires_at AS absolute_expires_at, s.step_up_at AS step_up_at,
+                i.email_normalized AS email,
                 c.company_id AS company_id, c.membership_id AS membership_id
          FROM sessions s
+         JOIN identities i ON i.id = s.identity_id
          LEFT JOIN session_contexts c ON c.session_id = s.id AND c.active = 1 AND c.revoked_at IS NULL
          WHERE s.token_hash = ?1",
         &[JsValue::from_str(&hash)],
     )
-    .await
+    .await?;
+    let Some(row) = row else {
+        return Ok(None);
+    };
+    if field(&row, "status").as_deref() != Some("active") {
+        return Ok(Some(row));
+    }
+    if session_clock_expired(&row) {
+        run(
+            db,
+            "UPDATE sessions SET status = 'expired' WHERE id = ?1 AND status = 'active'",
+            &[JsValue::from_str(
+                &field(&row, "session_id").unwrap_or_default(),
+            )],
+        )
+        .await?;
+        return Ok(None);
+    }
+    if older_than(
+        &field(&row, "last_seen_at").unwrap_or_default(),
+        routes::LAST_SEEN_WRITE_SECS as f64,
+    ) {
+        run(
+            db,
+            "UPDATE sessions SET last_seen_at = ?2 WHERE id = ?1",
+            &[
+                JsValue::from_str(&field(&row, "session_id").unwrap_or_default()),
+                JsValue::from_str(&now_iso()),
+            ],
+        )
+        .await?;
+    }
+    Ok(Some(row))
+}
+
+fn session_clock_expired(row: &Value) -> bool {
+    let idle = older_than(
+        &field(row, "last_seen_at").unwrap_or_default(),
+        routes::SESSION_IDLE_SECS as f64,
+    );
+    let absolute = past(&field(row, "absolute_expires_at").unwrap_or_default());
+    !routes::session_live(
+        if idle {
+            routes::SESSION_IDLE_SECS + 1
+        } else {
+            0
+        },
+        if absolute {
+            routes::SESSION_ABSOLUTE_SECS + 1
+        } else {
+            0
+        },
+    )
+}
+
+fn older_than(iso: &str, secs: f64) -> bool {
+    let parsed = Date::parse(iso);
+    if parsed.is_nan() {
+        return true;
+    }
+    Date::now() - parsed > secs * 1000.0
+}
+
+fn past(iso: &str) -> bool {
+    older_than(iso, 0.0)
+}
+
+fn step_up_age_secs(iso: &str) -> Option<u64> {
+    let parsed = Date::parse(iso);
+    if parsed.is_nan() {
+        return None;
+    }
+    let delta = (Date::now() - parsed) / 1000.0;
+    if delta < 0.0 {
+        Some(0)
+    } else {
+        Some(delta as u64)
+    }
+}
+
+async fn sign_ins(req: &Request, env: &Env) -> Result<Response> {
+    let db = env.d1("DB")?;
+    let Some(actor) = load_actor(req, &db).await? else {
+        return error(401, "signed_out");
+    };
+    if field(&actor, "status").as_deref() != Some("active") {
+        return error(401, "signed_out");
+    }
+    let rows = all(
+        &db,
+        "SELECT id, at, user_agent, approximate_place FROM sign_in_events
+         WHERE identity_id = ?1 ORDER BY at DESC LIMIT 20",
+        &[JsValue::from_str(
+            &field(&actor, "identity_id").unwrap_or_default(),
+        )],
+    )
+    .await?;
+    Response::from_json(&json!({"sign_ins": rows}))
+}
+
+async fn step_up(req: &mut Request, env: &Env) -> Result<Response> {
+    let body: PasswordBody = json_body(req).await?;
+    let db = env.d1("DB")?;
+    let Some(actor) = load_actor(req, &db).await? else {
+        return error(401, "signed_out");
+    };
+    if field(&actor, "status").as_deref() != Some("active") {
+        return error(401, "signed_out");
+    }
+    let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    let credential = first(
+        &db,
+        "SELECT password_hash, salt, params_version FROM credentials
+         WHERE identity_id = ?1 AND status = 'active'",
+        &[JsValue::from_str(&identity_id)],
+    )
+    .await?;
+    let Some(credential) = credential else {
+        return error(401, "invalid_login");
+    };
+    let pepper = access::pepper_from_env(env).await?;
+    let matched = access::verify_password(
+        &body.password,
+        &field(&credential, "salt").unwrap_or_default(),
+        &field(&credential, "password_hash").unwrap_or_default(),
+        &field(&credential, "params_version").unwrap_or_default(),
+        &pepper,
+    )
+    .await?;
+    if !matched {
+        return error(401, "invalid_login");
+    }
+    let now = now_iso();
+    run(
+        &db,
+        "UPDATE sessions SET step_up_at = ?2 WHERE id = ?1",
+        &[
+            JsValue::from_str(&field(&actor, "session_id").unwrap_or_default()),
+            JsValue::from_str(&now),
+        ],
+    )
+    .await?;
+    if !step_up_is_fresh(Some(&now)) {
+        return error(500, "unavailable");
+    }
+    Response::from_json(&json!({"ok": true}))
+}
+
+async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<Response> {
+    let db = env.d1("DB")?;
+    if owner_company(req, &db, company_id).await?.is_none() {
+        return error(404, "not_found");
+    }
+    let rows = all(
+        &db,
+        "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
+         FROM session_contexts c
+         JOIN sessions s ON s.id = c.session_id
+         LEFT JOIN sign_in_events e ON e.session_id = s.id
+         WHERE c.company_id = ?1 AND c.revoked_at IS NULL",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    Response::from_json(&json!({"sessions": rows}))
+}
+
+async fn revoke_context(
+    req: &Request,
+    env: &Env,
+    company_id: &str,
+    context_id: &str,
+) -> Result<Response> {
+    let db = env.d1("DB")?;
+    let Some(actor) = owner_company(req, &db, company_id).await? else {
+        return error(404, "not_found");
+    };
+    let context = first(
+        &db,
+        "SELECT id, session_id FROM session_contexts
+         WHERE id = ?1 AND company_id = ?2 AND revoked_at IS NULL",
+        &[JsValue::from_str(context_id), JsValue::from_str(company_id)],
+    )
+    .await?;
+    let Some(context) = context else {
+        return error(404, "not_found");
+    };
+    let now = now_iso();
+    let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    run(
+        &db,
+        "UPDATE session_contexts SET revoked_at = ?3, active = 0 WHERE id = ?1 AND company_id = ?2",
+        &[
+            JsValue::from_str(context_id),
+            JsValue::from_str(company_id),
+            JsValue::from_str(&now),
+        ],
+    )
+    .await?;
+    let _ = context;
+    audit(
+        &db,
+        "customer",
+        &identity_id,
+        Some(company_id),
+        "session_revoke",
+        context_id,
+        &now,
+    )
+    .await?;
+    Response::from_json(&json!({"ok": true}))
+}
+
+async fn owner_company(req: &Request, db: &D1Database, company_id: &str) -> Result<Option<Value>> {
+    let Some(actor) = load_actor(req, db).await? else {
+        return Ok(None);
+    };
+    if field(&actor, "status").as_deref() != Some("active")
+        || field(&actor, "company_id").as_deref() != Some(company_id)
+    {
+        return Ok(None);
+    }
+    let roles = actor_roles(
+        db,
+        company_id,
+        &field(&actor, "membership_id").unwrap_or_default(),
+    )
+    .await?;
+    if !aequitas_core::access::has_permission(
+        &roles,
+        aequitas_core::access::Permission::SessionRevokeCompany,
+    ) {
+        return Ok(None);
+    }
+    Ok(Some(actor))
+}
+
+pub(crate) fn step_up_is_fresh(step_up_at: Option<&str>) -> bool {
+    let Some(stamp) = step_up_at else {
+        return false;
+    };
+    step_up_age_secs(stamp).is_some_and(routes::step_up_fresh)
 }
 
 async fn actor_roles(
@@ -1127,6 +1365,11 @@ struct TokenBody {
 struct AcceptBody {
     token: String,
     password: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct PasswordBody {
+    password: String,
 }
 
 #[derive(Deserialize)]

@@ -261,4 +261,59 @@ mod tests {
             .expect("claim");
         assert_eq!(changed, 0);
     }
+
+    #[test]
+    fn revoking_one_company_context_leaves_the_other() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('a', 'A', 'active', 2), ('b', 'B', 'active', 2)",
+                [],
+            )
+            .expect("companies");
+        identity(&connection, "person", "ada@example.com");
+        connection
+            .execute(
+                "INSERT INTO memberships (id, company_id, identity_id, status)
+                 VALUES ('mem-a', 'a', 'person', 'active'), ('mem-b', 'b', 'person', 'active')",
+                [],
+            )
+            .expect("memberships");
+        connection
+            .execute(
+                "INSERT INTO sessions (id, identity_id, token_hash, status, created_at, last_seen_at, absolute_expires_at)
+                 VALUES ('sess', 'person', 'hash', 'active', 't', 't', 't')",
+                [],
+            )
+            .expect("session");
+        connection
+            .execute(
+                "INSERT INTO session_contexts (id, session_id, company_id, membership_id, active)
+                 VALUES ('ctx-a', 'sess', 'a', 'mem-a', 1), ('ctx-b', 'sess', 'b', 'mem-b', 0)",
+                [],
+            )
+            .expect("contexts");
+        connection
+            .execute(
+                "UPDATE session_contexts SET revoked_at = 'now', active = 0 WHERE id = 'ctx-a' AND company_id = 'a'",
+                [],
+            )
+            .expect("revoke");
+        let left: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM session_contexts WHERE session_id = 'sess' AND company_id = 'b' AND revoked_at IS NULL",
+                [],
+                |row| row.get(0),
+            )
+            .expect("b");
+        let visible_to_a: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM session_contexts WHERE company_id = 'a' AND id = 'ctx-b'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("cross");
+        assert_eq!(left, 1);
+        assert_eq!(visible_to_a, 0);
+    }
 }
