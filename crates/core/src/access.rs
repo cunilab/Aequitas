@@ -1,0 +1,455 @@
+//! Permission checks for access. No SQL and no HTTP.
+
+use std::time::Duration;
+
+const SUPPORT_MAX: Duration = Duration::from_secs(24 * 60 * 60);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CustomerRole {
+    Owner,
+    Manager,
+    Preparer,
+    Reviewer,
+    Closer,
+    Auditor,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Permission {
+    DraftCreate,
+    DraftDiscardOwn,
+    JournalPost,
+    PeriodLock,
+    PeriodReopen,
+    VatSettle,
+    BooksRead,
+    ReportExport,
+    ChartManage,
+    CompanySettings,
+    MembershipManage,
+    LoginRequest,
+    SupportGrant,
+    OwnershipTransfer,
+    ExportFull,
+    SessionRevokeCompany,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperatorRole {
+    PlatformOwner,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OperatorPermission {
+    CompanyProvision,
+    LoginRequestDecide,
+    SubscriptionManage,
+    SeatLimitManage,
+    SetupLink,
+    PlatformAuditRead,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MembershipStatus {
+    Pending,
+    Active,
+    Inactive,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubscriptionState {
+    Active,
+    PastDue,
+    Suspended,
+    Ended,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CompanyAction {
+    Write,
+    OwnerExport,
+    AuditRead,
+    SessionRevoke,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MembershipChange {
+    Assign(CustomerRole),
+    Remove(CustomerRole),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PostDecision {
+    pub allowed: bool,
+    pub self_posted: bool,
+}
+
+const PREPARER: &[Permission] = &[
+    Permission::DraftCreate,
+    Permission::DraftDiscardOwn,
+    Permission::BooksRead,
+    Permission::ReportExport,
+];
+
+const REVIEWER: &[Permission] = &[
+    Permission::JournalPost,
+    Permission::BooksRead,
+    Permission::ReportExport,
+];
+
+const CLOSER: &[Permission] = &[
+    Permission::PeriodLock,
+    Permission::PeriodReopen,
+    Permission::VatSettle,
+    Permission::BooksRead,
+    Permission::ReportExport,
+];
+
+const AUDITOR: &[Permission] = &[Permission::BooksRead, Permission::ReportExport];
+
+const MANAGER: &[Permission] = &[
+    Permission::DraftCreate,
+    Permission::DraftDiscardOwn,
+    Permission::JournalPost,
+    Permission::PeriodLock,
+    Permission::PeriodReopen,
+    Permission::VatSettle,
+    Permission::BooksRead,
+    Permission::ReportExport,
+    Permission::ChartManage,
+    Permission::CompanySettings,
+    Permission::MembershipManage,
+];
+
+const OWNER: &[Permission] = &[
+    Permission::DraftCreate,
+    Permission::DraftDiscardOwn,
+    Permission::JournalPost,
+    Permission::PeriodLock,
+    Permission::PeriodReopen,
+    Permission::VatSettle,
+    Permission::BooksRead,
+    Permission::ReportExport,
+    Permission::ChartManage,
+    Permission::CompanySettings,
+    Permission::MembershipManage,
+    Permission::LoginRequest,
+    Permission::SupportGrant,
+    Permission::OwnershipTransfer,
+    Permission::ExportFull,
+    Permission::SessionRevokeCompany,
+];
+
+const OPERATOR: &[OperatorPermission] = &[
+    OperatorPermission::CompanyProvision,
+    OperatorPermission::LoginRequestDecide,
+    OperatorPermission::SubscriptionManage,
+    OperatorPermission::SeatLimitManage,
+    OperatorPermission::SetupLink,
+    OperatorPermission::PlatformAuditRead,
+];
+
+pub fn role_permissions(role: CustomerRole) -> &'static [Permission] {
+    match role {
+        CustomerRole::Preparer => PREPARER,
+        CustomerRole::Reviewer => REVIEWER,
+        CustomerRole::Closer => CLOSER,
+        CustomerRole::Auditor => AUDITOR,
+        CustomerRole::Manager => MANAGER,
+        CustomerRole::Owner => OWNER,
+    }
+}
+
+pub fn roles_compatible(roles: &[CustomerRole]) -> bool {
+    let auditor = roles.contains(&CustomerRole::Auditor);
+    let other = roles.iter().any(|role| *role != CustomerRole::Auditor);
+    if auditor && other {
+        return false;
+    }
+    let owner = roles.contains(&CustomerRole::Owner);
+    let stacked = roles.iter().any(|role| {
+        matches!(
+            role,
+            CustomerRole::Manager
+                | CustomerRole::Preparer
+                | CustomerRole::Reviewer
+                | CustomerRole::Closer
+        )
+    });
+    !(owner && stacked)
+}
+
+pub fn has_permission(roles: &[CustomerRole], permission: Permission) -> bool {
+    if !roles_compatible(roles) {
+        return false;
+    }
+    roles
+        .iter()
+        .any(|role| role_permissions(*role).contains(&permission))
+}
+
+pub fn check_post(roles: &[CustomerRole], is_creator: bool, solo_override: bool) -> PostDecision {
+    if !has_permission(roles, Permission::JournalPost) {
+        return PostDecision {
+            allowed: false,
+            self_posted: false,
+        };
+    }
+    if is_creator {
+        return PostDecision {
+            allowed: solo_override,
+            self_posted: solo_override,
+        };
+    }
+    PostDecision {
+        allowed: true,
+        self_posted: false,
+    }
+}
+
+pub fn membership_change_allowed(
+    actor_is_target: bool,
+    target_is_owner: bool,
+    change: MembershipChange,
+) -> bool {
+    if actor_is_target || target_is_owner {
+        return false;
+    }
+    !matches!(
+        change,
+        MembershipChange::Assign(CustomerRole::Owner)
+            | MembershipChange::Remove(CustomerRole::Owner)
+    )
+}
+
+pub fn owner_role_allowed(status: MembershipStatus, company_has_active_owner: bool) -> bool {
+    status == MembershipStatus::Active && !company_has_active_owner
+}
+
+pub fn parse_operator_role(name: &str) -> Option<OperatorRole> {
+    match name {
+        "platform_owner" => Some(OperatorRole::PlatformOwner),
+        _ => None,
+    }
+}
+
+pub fn has_operator_permission(role: OperatorRole, permission: OperatorPermission) -> bool {
+    match role {
+        OperatorRole::PlatformOwner => OPERATOR.contains(&permission),
+    }
+}
+
+/// `day` is the past-due day, starting at 1. Day 7 still allows a write. Day 8 does not.
+pub fn subscription_allows(state: SubscriptionState, day: u32, action: CompanyAction) -> bool {
+    match state {
+        SubscriptionState::Active => true,
+        SubscriptionState::PastDue => match action {
+            CompanyAction::Write => (1..=7).contains(&day),
+            _ => true,
+        },
+        SubscriptionState::Suspended => matches!(
+            action,
+            CompanyAction::OwnerExport | CompanyAction::AuditRead | CompanyAction::SessionRevoke
+        ),
+        SubscriptionState::Ended => {
+            matches!(
+                action,
+                CompanyAction::OwnerExport | CompanyAction::AuditRead
+            )
+        }
+    }
+}
+
+/// Active memberships take a seat. An Auditor is included. An inactive membership is not.
+pub fn counts_toward_seat(status: MembershipStatus) -> bool {
+    status == MembershipStatus::Active
+}
+
+pub fn support_grant_allowed(duration: Duration, areas: usize) -> bool {
+    areas == 1 && !duration.is_zero() && duration <= SUPPORT_MAX
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn role_combinations() {
+        let cases = [
+            (&[CustomerRole::Auditor, CustomerRole::Preparer][..], false),
+            (&[CustomerRole::Auditor, CustomerRole::Owner][..], false),
+            (&[CustomerRole::Preparer, CustomerRole::Reviewer][..], true),
+            (&[CustomerRole::Owner, CustomerRole::Manager][..], false),
+            (&[CustomerRole::Owner, CustomerRole::Preparer][..], false),
+            (&[CustomerRole::Owner, CustomerRole::Reviewer][..], false),
+            (&[CustomerRole::Owner, CustomerRole::Closer][..], false),
+            (&[CustomerRole::Owner, CustomerRole::Auditor][..], false),
+            (&[CustomerRole::Owner][..], true),
+            (&[CustomerRole::Manager, CustomerRole::Preparer][..], true),
+        ];
+        for (roles, expect) in cases {
+            assert_eq!(roles_compatible(roles), expect, "{roles:?}");
+        }
+    }
+
+    #[test]
+    fn posting_marks_self_approval() {
+        let cases = [
+            (CustomerRole::Reviewer, true, false, false, false),
+            (CustomerRole::Reviewer, true, true, true, true),
+            (CustomerRole::Reviewer, false, false, true, false),
+            (CustomerRole::Manager, true, false, false, false),
+            (CustomerRole::Owner, true, false, false, false),
+            (CustomerRole::Manager, true, true, true, true),
+            (CustomerRole::Preparer, false, true, false, false),
+        ];
+        for (role, is_creator, solo_override, allowed, self_posted) in cases {
+            assert_eq!(
+                check_post(&[role], is_creator, solo_override),
+                PostDecision {
+                    allowed,
+                    self_posted,
+                },
+                "{role:?} creator={is_creator} override={solo_override}"
+            );
+        }
+    }
+
+    #[test]
+    fn call_site_uses_permission_names() {
+        let cases = [
+            (CustomerRole::Reviewer, Permission::DraftCreate, false),
+            (CustomerRole::Manager, Permission::DraftCreate, true),
+            (CustomerRole::Manager, Permission::JournalPost, true),
+            (CustomerRole::Manager, Permission::PeriodLock, true),
+            (CustomerRole::Manager, Permission::ChartManage, true),
+            (CustomerRole::Manager, Permission::MembershipManage, true),
+            (CustomerRole::Manager, Permission::LoginRequest, false),
+            (CustomerRole::Owner, Permission::DraftCreate, true),
+            (CustomerRole::Owner, Permission::JournalPost, true),
+            (CustomerRole::Owner, Permission::PeriodLock, true),
+            (CustomerRole::Owner, Permission::ChartManage, true),
+            (CustomerRole::Owner, Permission::MembershipManage, true),
+            (CustomerRole::Owner, Permission::LoginRequest, true),
+        ];
+        for (role, permission, expect) in cases {
+            assert_eq!(
+                has_permission(&[role], permission),
+                expect,
+                "{role:?} {permission:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn manager_cannot_touch_owner_or_self() {
+        assert!(!membership_change_allowed(
+            false,
+            false,
+            MembershipChange::Assign(CustomerRole::Owner)
+        ));
+        assert!(!membership_change_allowed(
+            false,
+            true,
+            MembershipChange::Remove(CustomerRole::Owner)
+        ));
+        assert!(!membership_change_allowed(
+            false,
+            true,
+            MembershipChange::Assign(CustomerRole::Reviewer)
+        ));
+        assert!(!membership_change_allowed(
+            true,
+            false,
+            MembershipChange::Assign(CustomerRole::Preparer)
+        ));
+        assert!(membership_change_allowed(
+            false,
+            false,
+            MembershipChange::Assign(CustomerRole::Reviewer)
+        ));
+    }
+
+    #[test]
+    fn one_active_owner() {
+        assert!(!owner_role_allowed(MembershipStatus::Active, true));
+        assert!(!owner_role_allowed(MembershipStatus::Inactive, false));
+        assert!(!owner_role_allowed(MembershipStatus::Pending, false));
+        assert!(owner_role_allowed(MembershipStatus::Active, false));
+    }
+
+    #[test]
+    fn only_platform_owner_exists() {
+        assert_eq!(
+            parse_operator_role("platform_owner"),
+            Some(OperatorRole::PlatformOwner)
+        );
+        assert_eq!(parse_operator_role("support"), None);
+        assert_eq!(parse_operator_role("admin"), None);
+        for permission in OPERATOR {
+            assert!(has_operator_permission(
+                OperatorRole::PlatformOwner,
+                *permission
+            ));
+        }
+    }
+
+    #[test]
+    fn subscription_gates() {
+        assert!(!subscription_allows(
+            SubscriptionState::Suspended,
+            1,
+            CompanyAction::Write
+        ));
+        assert!(subscription_allows(
+            SubscriptionState::Suspended,
+            1,
+            CompanyAction::OwnerExport
+        ));
+        assert!(!subscription_allows(
+            SubscriptionState::Ended,
+            1,
+            CompanyAction::Write
+        ));
+        assert!(subscription_allows(
+            SubscriptionState::Ended,
+            1,
+            CompanyAction::OwnerExport
+        ));
+        assert!(subscription_allows(
+            SubscriptionState::Ended,
+            1,
+            CompanyAction::AuditRead
+        ));
+        assert!(!subscription_allows(
+            SubscriptionState::Ended,
+            1,
+            CompanyAction::SessionRevoke
+        ));
+        assert!(subscription_allows(
+            SubscriptionState::PastDue,
+            7,
+            CompanyAction::Write
+        ));
+        assert!(!subscription_allows(
+            SubscriptionState::PastDue,
+            8,
+            CompanyAction::Write
+        ));
+    }
+
+    #[test]
+    fn seats_count_active_memberships() {
+        assert!(counts_toward_seat(MembershipStatus::Active));
+        assert!(!counts_toward_seat(MembershipStatus::Inactive));
+        assert!(!counts_toward_seat(MembershipStatus::Pending));
+    }
+
+    #[test]
+    fn support_grant_limits() {
+        let day = Duration::from_secs(24 * 60 * 60);
+        assert!(support_grant_allowed(day, 1));
+        assert!(!support_grant_allowed(day + Duration::from_secs(1), 1));
+        assert!(!support_grant_allowed(day, 2));
+    }
+}
