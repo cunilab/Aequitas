@@ -13,6 +13,13 @@
       "migrations_dir": "../../crates/store/migrations"
     }
   ],
+  "secrets_store_secrets": [
+    {
+      "binding": "PASSWORD_PEPPER",
+      "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+      "secret_name": "PASSWORD_PEPPER"
+    }
+  ],
   "build": {
     "command": "worker-build --release . --locked"
   }
