@@ -2,7 +2,7 @@
 // six posted December 2026 entries (plus one voided sale and its reversal, which net to zero),
 // profit 4,600,000, total assets 31,508,000. Nothing here is persisted.
 
-export type RoleId = 'preparer' | 'reviewer' | 'closer' | 'admin' | 'auditor';
+export type RoleId = 'preparer' | 'reviewer' | 'closer' | 'manager' | 'auditor';
 export type AccountKind = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 export type EntryStatus = 'draft' | 'posted';
 
@@ -184,7 +184,7 @@ export const roles: { id: RoleId; label: string; can: string }[] = [
   { id: 'preparer', label: 'Penyusun', can: 'Menyusun draf jurnal dan dokumen pajak' },
   { id: 'reviewer', label: 'Peninjau', can: 'Memposting draf yang disusun orang lain' },
   { id: 'closer', label: 'Penutup Buku', can: 'Mengunci dan membuka periode, menyetor PPN' },
-  { id: 'admin', label: 'Admin', can: 'Mengelola akun, anggota dan pengaturan' },
+  { id: 'manager', label: 'Manajer', can: 'Mengelola akun, anggota dan pengaturan' },
   { id: 'auditor', label: 'Auditor', can: 'Hanya membaca' },
 ];
 
@@ -192,10 +192,10 @@ export const actors: Actor[] = [
   { id: 'siti', name: 'Siti Rahmawati', role: 'preparer' },
   { id: 'budi', name: 'Budi Santoso', role: 'reviewer' },
   { id: 'rina', name: 'Rina Wijaya', role: 'closer' },
-  { id: 'andi', name: 'Andi Pratama', role: 'admin' },
+  { id: 'andi', name: 'Andi Pratama', role: 'manager' },
   { id: 'dewi', name: 'Dewi Lestari', role: 'auditor' },
   // Not picked by the role switcher (first actor per role wins) unless named explicitly.
-  { id: 'maya', name: 'Maya Kusuma', role: 'admin' },
+  { id: 'maya', name: 'Maya Kusuma', role: 'manager' },
   { id: 'joko', name: 'Joko Susilo', role: 'preparer' },
   { id: 'fajar', name: 'Fajar Nugroho', role: 'preparer' },
 ];
@@ -582,8 +582,8 @@ export const taxDocuments: TaxDocument[] = [
 ];
 
 const bookEvents: AuditEvent[] = [
-  { seq: 1, at: '2026-12-01T08:30', actor: 'andi', role: 'admin', action: 'SETTINGS', target: 'Perusahaan', summary: 'Kerangka pelaporan ditetapkan: SAK EMKM, berlaku 1 Des 2026', reason: 'Pengaturan awal perusahaan' },
-  { seq: 2, at: '2026-12-01T08:34', actor: 'andi', role: 'admin', action: 'SETTINGS', target: 'Perusahaan', summary: 'Status PKP dicatat sejak masa Desember 2026', reason: 'Sesuai SPPKP S-1207/PKP/WPJ.04/KP.0303/2026' },
+  { seq: 1, at: '2026-12-01T08:30', actor: 'andi', role: 'manager', action: 'SETTINGS', target: 'Perusahaan', summary: 'Kerangka pelaporan ditetapkan: SAK EMKM, berlaku 1 Des 2026', reason: 'Pengaturan awal perusahaan' },
+  { seq: 2, at: '2026-12-01T08:34', actor: 'andi', role: 'manager', action: 'SETTINGS', target: 'Perusahaan', summary: 'Status PKP dicatat sejak masa Desember 2026', reason: 'Sesuai SPPKP S-1207/PKP/WPJ.04/KP.0303/2026' },
   { seq: 3, at: '2026-12-01T10:05', actor: 'budi', role: 'reviewer', action: 'POSTING', target: 'JE-2026-1201', summary: 'Draf → diposting senilai Rp 20.000.000' },
   { seq: 4, at: '2026-12-06T15:02', actor: 'budi', role: 'reviewer', action: 'POSTING', target: 'JE-2026-1202', summary: 'Draf → diposting senilai Rp 13.320.000' },
   { seq: 5, at: '2026-12-10T11:47', actor: 'budi', role: 'reviewer', action: 'POSTING', target: 'JE-2026-1203', summary: 'Draf → diposting senilai Rp 6.660.000' },
@@ -601,18 +601,18 @@ const bookEvents: AuditEvent[] = [
 const accountEvents: AuditEvent[] = [
   { seq: 0, at: '2026-11-30T16:00', actor: 'operator', action: 'SUBSCRIPTION', target: 'Langganan', summary: 'Perusahaan dibuat dengan status Aktif setelah pembayaran', reason: 'Pembayaran kontrak 12 bulan diterima', platform: true },
   { seq: 0, at: '2026-11-30T16:05', actor: 'operator', action: 'MEMBERSHIP', target: 'Andi Pratama', summary: 'Akun pemilik bisnis dibuat; tautan aktivasi dikirim', platform: true },
-  { seq: 0, at: '2026-12-01T08:10', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'Andi Pratama', summary: 'Akun diaktifkan dan MFA dipasang' },
-  { seq: 0, at: '2026-12-20T09:30', actor: 'andi', role: 'admin', action: 'HISTORY', target: 'PT Cahaya Abadi Teknik', summary: 'Kontak diubah v2 → v3: alamat', reason: 'Pindah kantor per 20 Des 2026' },
-  { seq: 0, at: '2026-12-28T09:10', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'fajar@nusantarasolusi.co.id', summary: 'Minta akun baru: Penyusun', reason: 'Staf keuangan baru mulai Januari' },
+  { seq: 0, at: '2026-12-01T08:10', actor: 'andi', role: 'manager', action: 'MEMBERSHIP', target: 'Andi Pratama', summary: 'Akun diaktifkan dan MFA dipasang' },
+  { seq: 0, at: '2026-12-20T09:30', actor: 'andi', role: 'manager', action: 'HISTORY', target: 'PT Cahaya Abadi Teknik', summary: 'Kontak diubah v2 → v3: alamat', reason: 'Pindah kantor per 20 Des 2026' },
+  { seq: 0, at: '2026-12-28T09:10', actor: 'andi', role: 'manager', action: 'MEMBERSHIP', target: 'fajar@nusantarasolusi.co.id', summary: 'Minta akun baru: Penyusun', reason: 'Staf keuangan baru mulai Januari' },
   { seq: 0, at: '2026-12-29T10:00', actor: 'operator', action: 'MEMBERSHIP', target: 'fajar@nusantarasolusi.co.id', summary: 'Permintaan akun dipenuhi; tautan aktivasi dikirim', platform: true },
-  { seq: 0, at: '2026-12-30T08:40', actor: 'andi', role: 'admin', action: 'MEMBERSHIP', target: 'Joko Susilo', summary: 'Keanggotaan dinonaktifkan; semua sesi dicabut', reason: 'Kontrak magang selesai' },
+  { seq: 0, at: '2026-12-30T08:40', actor: 'andi', role: 'manager', action: 'MEMBERSHIP', target: 'Joko Susilo', summary: 'Keanggotaan dinonaktifkan; semua sesi dicabut', reason: 'Kontrak magang selesai' },
   { seq: 0, at: '2026-12-30T11:00', actor: 'operator', action: 'ACCESS', target: 'Akses dukungan', summary: 'Rizky Hidayat meminta akses dukungan: Jurnal, 1 jam', reason: 'Tiket #1042: selisih saldo kas Desember', platform: true },
-  { seq: 0, at: '2026-12-30T11:20', actor: 'andi', role: 'admin', action: 'ACCESS', target: 'Akses dukungan', summary: 'Disetujui dengan MFA: Rizky Hidayat, Jurnal, baca saja, sampai 30 Des 2026 12.20' },
+  { seq: 0, at: '2026-12-30T11:20', actor: 'andi', role: 'manager', action: 'ACCESS', target: 'Akses dukungan', summary: 'Disetujui dengan MFA: Rizky Hidayat, Jurnal, baca saja, sampai 30 Des 2026 12.20' },
   { seq: 0, at: '2026-12-30T11:24', actor: 'operator', action: 'ACCESS', target: 'Tanda terima tampilan', summary: 'Rizky Hidayat melihat daftar Jurnal Desember 2026 (13 entri, versi saat ini)', platform: true, receipt: true },
   { seq: 0, at: '2026-12-30T11:26', actor: 'operator', action: 'ACCESS', target: 'JE-2026-1205', summary: 'Rizky Hidayat melihat JE-2026-1205 v2; NPWP dan nomor rekening disamarkan', platform: true, receipt: true },
-  { seq: 0, at: '2026-12-30T11:41', actor: 'andi', role: 'admin', action: 'ACCESS', target: 'Akses dukungan', summary: 'Akses dicabut oleh pemilik; sesi dukungan ditutup', reason: 'Masalah sudah dijelaskan' },
+  { seq: 0, at: '2026-12-30T11:41', actor: 'andi', role: 'manager', action: 'ACCESS', target: 'Akses dukungan', summary: 'Akses dicabut oleh pemilik; sesi dukungan ditutup', reason: 'Masalah sudah dijelaskan' },
   { seq: 0, at: '2026-12-31T00:05', actor: 'system', action: 'SUBSCRIPTION', target: 'Langganan', summary: 'Tagihan langganan Januari 2027 diterbitkan, jatuh tempo 1 Jan 2027', platform: true },
-  { seq: 0, at: '2026-12-31T13:00', actor: 'andi', role: 'admin', action: 'EXPORT', target: 'Ekspor lengkap', summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam', reason: 'Arsip akhir tahun' },
+  { seq: 0, at: '2026-12-31T13:00', actor: 'andi', role: 'manager', action: 'EXPORT', target: 'Ekspor lengkap', summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam', reason: 'Arsip akhir tahun' },
 ];
 
 /** One trail in recording order; `seq` is the commit sequence. */
@@ -655,8 +655,8 @@ export interface Member {
 }
 
 export const members: Member[] = [
-  { actor: 'andi', email: 'andi@nusantarasolusi.co.id', roles: ['admin'], active: true, lastSeen: '2026-12-31T13:00', session: { device: 'Chrome di macOS', place: 'Jakarta', since: '2026-12-31T08:02' } },
-  { actor: 'maya', email: 'maya@nusantarasolusi.co.id', roles: ['admin'], active: true, lastSeen: '2026-12-30T17:20', session: { device: 'Firefox di Windows', place: 'Tangerang', since: '2026-12-30T08:15' } },
+  { actor: 'andi', email: 'andi@nusantarasolusi.co.id', roles: ['manager'], active: true, lastSeen: '2026-12-31T13:00', session: { device: 'Chrome di macOS', place: 'Jakarta', since: '2026-12-31T08:02' } },
+  { actor: 'maya', email: 'maya@nusantarasolusi.co.id', roles: ['manager'], active: true, lastSeen: '2026-12-30T17:20', session: { device: 'Firefox di Windows', place: 'Tangerang', since: '2026-12-30T08:15' } },
   { actor: 'siti', email: 'siti@nusantarasolusi.co.id', roles: ['preparer'], active: true, lastSeen: '2026-12-31T14:05', session: { device: 'Chrome di Windows', place: 'Jakarta', since: '2026-12-31T07:55' } },
   { actor: 'budi', email: 'budi@nusantarasolusi.co.id', roles: ['reviewer', 'preparer'], active: true, lastSeen: '2026-12-31T11:25', session: { device: 'Safari di iPad', place: 'Bekasi', since: '2026-12-31T09:40' } },
   { actor: 'rina', email: 'rina@nusantarasolusi.co.id', roles: ['closer'], active: true, lastSeen: '2026-12-30T14:20', session: { device: 'Edge di Windows', place: 'Jakarta', since: '2026-12-30T08:01' } },

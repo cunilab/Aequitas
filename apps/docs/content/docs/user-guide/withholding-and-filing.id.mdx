@@ -7,7 +7,7 @@ Gunakan **Pajak** → **Bukti potong** dan **Setor & lapor** untuk mencocokkan p
 
 ## Sebelum memulai [#before-you-start]
 
-Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nilai dan saat pemotongan, aturan pajak yang berlaku, bukti potong, bukti setor tervalidasi, dan tanda terima SPT. **Penyusun** mencatat bukti potong dan **Peninjau** memeriksa dan memposting transaksi sumber. Penandatangan berwenang menerbitkan bukti potong di Coretax. Tentukan saat pemotongan sesuai aturan yang dimuat, misalnya saat dibayarkan, disediakan untuk dibayar, atau jatuh tempo. Pada prototipe, **Penutup Buku** mencatat bukti setor. Hanya **Admin** yang dapat mencatat perubahan PKP. **Auditor** dapat melihat catatan.
+Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nilai dan saat pemotongan, aturan pajak yang berlaku, bukti potong, bukti setor tervalidasi, dan tanda terima SPT. **Penyusun** mencatat bukti potong dan **Peninjau** memeriksa dan memposting transaksi sumber. Penandatangan berwenang menerbitkan bukti potong di Coretax. Tentukan saat pemotongan sesuai aturan yang dimuat, misalnya saat dibayarkan, disediakan untuk dibayar, atau jatuh tempo. Pada prototipe, **Penutup Buku** mencatat bukti setor. Hanya **Manajer** yang dapat mencatat perubahan PKP. **Auditor** dapat melihat catatan.
 
 ## Memeriksa bukti potong, setoran, dan pelaporan [#steps]
 
@@ -33,7 +33,7 @@ Pilih perusahaan dan masa pajak yang tepat. Siapkan faktur atau bukti gaji, nila
 
    ![Riwayat status PKP, dua tanggal PKP, dan awal daftar aturan yang berlaku](/guide/config/settings-tax-pkp.webp)
 
-2. Sebagai **Admin**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, masa pertama wajib memungut PPN jika berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Simpan riwayat dan dokumentasikan pemeriksaan penyerahan sebelumnya jika pengukuhan terlambat atau dilakukan secara jabatan.
+2. Sebagai **Manajer**, pilih **Catat perubahan status**. Pada **Catat perubahan status PKP**, isi status baru, tanggal berlaku sesuai surat, masa pertama wajib memungut PPN jika berlaku, dan nomor surat. Klik **Simpan**, kemudian periksa entri bertanggal baru dan jejak audit di sistem yang sudah berfungsi. Prototipe hanya menyimulasikan penyimpanan. Simpan riwayat dan dokumentasikan pemeriksaan penyerahan sebelumnya jika pengukuhan terlambat atau dilakukan secara jabatan.
 
    ![Dialog perubahan status PKP dengan status, masa berlaku, dan referensi surat](/guide/g4/g4-pkp-dialog.webp)
 
@@ -106,7 +106,7 @@ flowchart TB
 ## Masalah umum dan cara mengatasinya [#common-errors]
 
 - **NTPN harus 16 huruf atau angka.** Salin nomor resmi, hapus spasi pemisah, dan cocokkan pembayarannya. Jangan memakai kode billing sebagai NTPN.
-- **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa tanggal berlakunya. Minta **Admin** mencatat perubahan jika tombol dinonaktifkan.
+- **Nomor surat wajib diisi.** Ambil referensi SPPKP atau surat pencabutan secara lengkap dan periksa tanggal berlakunya. Minta **Manajer** mencatat perubahan jika tombol dinonaktifkan.
 - Bukti belum diterima atau **Aturan yang berlaku** menunjukkan bahwa perhitungannya belum tersedia. Lengkapi bukti Coretax dan catat transaksi sesuai tanggal yang menjadi acuan. Pastikan objek dan perlakuan pajaknya dengan konsultan Anda.
 
 ![Galat karena NTPN hanya berisi empat karakter](/guide/g4/g4-deposit-error.webp)

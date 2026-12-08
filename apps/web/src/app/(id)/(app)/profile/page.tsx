@@ -19,7 +19,7 @@ function TwoStep() {
   const [stage, setStage] = useState<'off' | 'setup' | 'on'>('off');
   const [code, setCode] = useState('');
   const [tried, setTried] = useState(false);
-  const required = role === 'admin';
+  const required = role === 'manager';
   return (
     <Panel
       title="Autentikasi dua langkah"
@@ -133,7 +133,7 @@ export default function ProfilePage() {
             {companies.map((c, i) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <span className="font-medium">{c.name}</span>
-                <span className="flex flex-wrap gap-1.5">{(i === 0 ? me.roles : ['admin' as const]).map((r) => <Pill key={r}>{roleLabel(r)}</Pill>)}</span>
+                <span className="flex flex-wrap gap-1.5">{(i === 0 ? me.roles : ['manager' as const]).map((r) => <Pill key={r}>{roleLabel(r)}</Pill>)}</span>
               </li>
             ))}
           </ul>

@@ -37,7 +37,7 @@ const copy = {
       intro: 'Untuk perusahaan jasa dengan lebih dari satu orang di bagian keuangan, dan konsultan yang memeriksa bukunya.',
       items: [
         { icon: Scale, title: 'Jurnal yang selalu seimbang', body: 'Pembukuan berpasangan dalam Rupiah utuh. Jurnal tidak bisa diposting sebelum debit sama dengan kredit.' },
-        { icon: Users, title: 'Penyusun dan pemeriksa terpisah', body: 'Lima peran: Penyusun, Peninjau, Penutup, Admin dan Auditor. Orang yang menyusun jurnal tidak bisa mempostingnya sendiri.' },
+        { icon: Users, title: 'Penyusun dan pemeriksa terpisah', body: 'Lima peran: Penyusun, Peninjau, Penutup, Manajer dan Auditor. Orang yang menyusun jurnal tidak bisa mempostingnya sendiri.' },
         { icon: BookCheck, title: 'Laporan SAK EMKM', body: 'Laporan posisi keuangan, laporan laba rugi dan catatan atas laporan keuangan, dengan kolom pembanding, langsung dari buku besar.' },
         { icon: Landmark, title: 'Rekonsiliasi bank', body: 'Unggah mutasi rekening dalam CSV atau catat manual, lalu cocokkan di lembar kerja. Tidak ada koneksi langsung ke bank, dan tidak ada yang terposting otomatis.' },
         { icon: Lock, title: 'Tutup buku bulanan', body: 'Kunci periode setelah diperiksa. Membuka kembali periode harus disertai alasan, dan alasannya tercatat.' },
@@ -124,7 +124,7 @@ const copy = {
       intro: 'For service companies with more than one person in finance, and the consultants who review their books.',
       items: [
         { icon: Scale, title: 'Journals that always balance', body: 'Double-entry bookkeeping in whole rupiah. A journal cannot be posted until debits equal credits.' },
-        { icon: Users, title: 'Separate drafting and review', body: 'Five roles: Preparer, Reviewer, Closer, Admin and Auditor. Whoever drafts a journal cannot post it themselves.' },
+        { icon: Users, title: 'Separate drafting and review', body: 'Five roles: Preparer, Reviewer, Closer, Manager and Auditor. Whoever drafts a journal cannot post it themselves.' },
         { icon: BookCheck, title: 'SAK EMKM statements', body: 'Statement of financial position, income statement and notes, with a comparative column, straight from the ledger.' },
         { icon: Landmark, title: 'Bank reconciliation', body: 'Upload a bank statement CSV or enter lines by hand, then match them in a worksheet. No live bank connection, and nothing posts automatically.' },
         { icon: Lock, title: 'Monthly close', body: 'Lock a period once it is reviewed. Reopening one requires a reason, and the reason is recorded.' },

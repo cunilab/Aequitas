@@ -49,7 +49,7 @@ const WHO_CAN: Record<Action, RoleId[]> = {
   draft: ['preparer', 'reviewer'],
   post: ['reviewer'],
   lock: ['closer'],
-  settings: ['admin'],
+  settings: ['manager'],
   tax: ['preparer', 'reviewer'],
 };
 
@@ -65,7 +65,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   // Subscription, owner and seat limit live in the shared store, per company.
   const company: Company = { ...base, subscription: store.sub[base.id], owner: store.owner[base.id], seats: store.seats[base.id] };
   const subscription = company.subscription;
-  const actor = role === 'admin' && !ownerView ? actorById('maya') : actors.find((a) => a.role === role)!;
+  const actor = role === 'manager' && !ownerView ? actorById('maya') : actors.find((a) => a.role === role)!;
   const isOwner = actor.id === company.owner;
 
   // The demo switch changes the active company's state; grants end on suspension or exit (D-27, D-28).

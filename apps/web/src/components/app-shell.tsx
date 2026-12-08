@@ -245,14 +245,14 @@ function RoleSwitcher() {
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
-        {role === 'admin' && (
+        {role === 'manager' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Admin yang aktif</DropdownMenuLabel>
+              <DropdownMenuLabel>Manajer yang aktif</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={ownerView ? 'owner' : 'other'} onValueChange={(v) => setOwnerView(v === 'owner')}>
                 <DropdownMenuRadioItem value="owner" closeOnClick>Andi Pratama, pemilik bisnis</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, Admin lain</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, manajer lain</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </>

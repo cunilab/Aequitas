@@ -7,7 +7,7 @@ Use **Pajak** (Tax) → **Bukti potong** (Withholding slips) and **Setor & lapor
 
 ## Before you start [#before-you-start]
 
-Select the company and tax month. Gather the invoice or payroll evidence, the actual withholding amount and trigger date, the applicable tax rule, slip records, validated deposit receipt and filing receipt. A **Penyusun** (Preparer) records slip evidence and a **Peninjau** (Reviewer) reviews and posts the underlying journal. The authorized signer issues the slip in Coretax. Determine the withholding trigger under the loaded rule, such as payment, availability for payment, or the due date. In this preview, **Penutup Buku** (Closer) records deposit evidence. Only **Admin** (Administrator) can record PKP changes. **Auditor** can read.
+Select the company and tax month. Gather the invoice or payroll evidence, the actual withholding amount and trigger date, the applicable tax rule, slip records, validated deposit receipt and filing receipt. A **Penyusun** (Preparer) records slip evidence and a **Peninjau** (Reviewer) reviews and posts the underlying journal. The authorized signer issues the slip in Coretax. Determine the withholding trigger under the loaded rule, such as payment, availability for payment, or the due date. In this preview, **Penutup Buku** (Closer) records deposit evidence. Only **Manajer** (Manager) can record PKP changes. **Auditor** can read.
 
 ## Check the slip, deposit and filing [#steps]
 
@@ -33,7 +33,7 @@ Select the company and tax month. Gather the invoice or payroll evidence, the ac
 
    ![PKP status history, the two PKP dates and the start of the applicable rules](/guide/config/settings-tax-pkp.webp)
 
-2. As **Admin**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter, the first collection masa if applicable, and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Retain the history and document the review of earlier supplies when registration was late or official.
+2. As **Manajer**, choose **Catat perubahan status** (Record status change). Use **Catat perubahan status PKP** (Record PKP status change) to copy the new status, the effective date from the letter, the first collection masa if applicable, and the letter number. Click **Simpan** (Save), then verify the dated new row and audit history in a working system. The preview only simulates saving. Retain the history and document the review of earlier supplies when registration was late or official.
 
    ![PKP status change dialog with status, effective month and letter reference](/guide/g4/g4-pkp-dialog.webp)
 
@@ -106,7 +106,7 @@ flowchart TB
 ## Common errors and recovery [#common-errors]
 
 - **NTPN harus 16 huruf atau angka.** (NTPN must be 16 letters or digits.) Copy the official number, remove formatting spaces, and check the matched payment. Do not use the billing code in place of NTPN.
-- **Nomor surat wajib diisi** (Letter reference is required). Retrieve the complete SPPKP or revocation reference and verify its effective date. Ask **Admin** to record the change if the button is guarded.
+- **Nomor surat wajib diisi** (Letter reference is required). Retrieve the complete SPPKP or revocation reference and verify its effective date. Ask **Manajer** to record the change if the button is guarded.
 - A withheld amount lacks a slip or **Aturan yang berlaku** shows that the calculation is unavailable. Obtain the missing Coretax evidence and record the actual transaction with its applicable trigger date. Confirm the tax object and treatment with your consultant.
 
 ![Validation error for a four-character NTPN](/guide/g4/g4-deposit-error.webp)

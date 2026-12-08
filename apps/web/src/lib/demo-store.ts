@@ -290,7 +290,7 @@ export function signInHere(identity: string, company?: string) {
 /** Owner revokes one member's context in this company only; the person's other companies are untouched. */
 export function revokeContext(company: string, actor: string, by: string, reason: string) {
   setMember(actor, { session: undefined });
-  appendTrail(company, { actor: by, role: 'admin', action: 'MEMBERSHIP', target: actorById(actor).name, summary: 'Sesi di perusahaan ini dicabut', reason });
+  appendTrail(company, { actor: by, role: 'manager', action: 'MEMBERSHIP', target: actorById(actor).name, summary: 'Sesi di perusahaan ini dicabut', reason });
 }
 
 // ---------------------------------------------------------------------------
@@ -303,8 +303,8 @@ export function acceptTransfer(company: string) {
     transfer: { ...s.transfer, [company]: undefined },
     grant: { ...s.grant, [company]: { ...s.grant[company], status: s.grant[company].status === 'active' ? 'revoked' : s.grant[company].status === 'pending' ? 'none' : s.grant[company].status } },
     members: s.members.map((m) =>
-      m.actor === t.to ? { ...m, roles: (m.roles.includes('admin') ? m.roles : [...m.roles, 'admin']) as RoleId[] } : m.actor === t.from && t.deactivate ? { ...m, active: false, session: undefined } : m,
+      m.actor === t.to ? { ...m, roles: (m.roles.includes('manager') ? m.roles : [...m.roles, 'manager']) as RoleId[] } : m.actor === t.from && t.deactivate ? { ...m, active: false, session: undefined } : m,
     ),
   }));
-  appendTrail(company, { actor: t.to, role: 'admin', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan diterima dengan MFA: ${actorById(t.from).name} → ${actorById(t.to).name}. ${t.deactivate ? 'Keanggotaan pemilik lama dinonaktifkan.' : 'Pemilik lama tetap Admin.'} Semua akses dukungan dicabut.`, reason: t.reason });
+  appendTrail(company, { actor: t.to, role: 'manager', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan diterima dengan MFA: ${actorById(t.from).name} → ${actorById(t.to).name}. ${t.deactivate ? 'Keanggotaan pemilik lama dinonaktifkan.' : 'Pemilik lama tetap Admin.'} Semua akses dukungan dicabut.`, reason: t.reason });
 }
