@@ -340,4 +340,65 @@ mod tests {
         );
         assert!(second.is_err());
     }
+
+    #[test]
+    fn transfer_leaves_one_active_owner() {
+        let connection = open();
+        connection
+            .execute(
+                "INSERT INTO companies (id, name, status, seat_limit) VALUES ('co', 'Acme', 'active', 2)",
+                [],
+            )
+            .expect("company");
+        identity(&connection, "old", "old@example.com");
+        identity(&connection, "new", "new@example.com");
+        connection
+            .execute(
+                "INSERT INTO memberships (id, company_id, identity_id, status)
+                 VALUES ('old-m', 'co', 'old', 'active'), ('new-m', 'co', 'new', 'active')",
+                [],
+            )
+            .expect("memberships");
+        connection
+            .execute(
+                "INSERT INTO membership_roles (company_id, membership_id, role, status)
+                 VALUES ('co', 'old-m', 'owner', 'active'), ('co', 'new-m', 'manager', 'active')",
+                [],
+            )
+            .expect("roles");
+        connection
+            .execute(
+                "UPDATE membership_roles SET status = 'inactive' WHERE company_id = 'co' AND membership_id = 'new-m' AND role <> 'owner'",
+                [],
+            )
+            .expect("clear successor roles");
+        connection
+            .execute(
+                "UPDATE membership_roles SET membership_id = 'new-m' WHERE company_id = 'co' AND membership_id = 'old-m' AND role = 'owner'",
+                [],
+            )
+            .expect("move owner");
+        connection
+            .execute(
+                "UPDATE memberships SET status = 'inactive' WHERE company_id = 'co' AND id = 'old-m'",
+                [],
+            )
+            .expect("deactivate outgoing");
+        let owners: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM membership_roles WHERE company_id = 'co' AND role = 'owner' AND status = 'active'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("owners");
+        let holder: String = connection
+            .query_row(
+                "SELECT membership_id FROM membership_roles WHERE company_id = 'co' AND role = 'owner' AND status = 'active'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("holder");
+        assert_eq!(owners, 1);
+        assert_eq!(holder, "new-m");
+    }
 }

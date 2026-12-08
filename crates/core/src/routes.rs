@@ -30,6 +30,12 @@ pub enum ApiRoute {
     LoginRequest {
         company_id: String,
     },
+    StartTransfer {
+        company_id: String,
+    },
+    AcceptTransfer {
+        company_id: String,
+    },
     DecideRequest {
         request_id: String,
     },
@@ -102,6 +108,17 @@ fn company_session(method: &str, path: &str) -> Option<ApiRoute> {
         return Some(ApiRoute::LoginRequest {
             company_id: company_id.to_string(),
         });
+    }
+    if kind == "transfer" && method == "POST" {
+        return match parts.next() {
+            None => Some(ApiRoute::StartTransfer {
+                company_id: company_id.to_string(),
+            }),
+            Some("accept") if parts.next().is_none() => Some(ApiRoute::AcceptTransfer {
+                company_id: company_id.to_string(),
+            }),
+            _ => None,
+        };
     }
     if kind != "sessions" {
         return None;

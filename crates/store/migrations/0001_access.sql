@@ -120,6 +120,21 @@ CREATE TABLE operator_roles (
   role TEXT NOT NULL CHECK (role = 'platform_owner')
 ) STRICT;
 
+CREATE TABLE ownership_transfers (
+  id TEXT PRIMARY KEY,
+  company_id TEXT NOT NULL REFERENCES companies (id),
+  from_membership_id TEXT NOT NULL,
+  to_membership_id TEXT NOT NULL,
+  reason TEXT NOT NULL,
+  keep_outgoing INTEGER NOT NULL DEFAULT 0 CHECK (keep_outgoing IN (0, 1)),
+  status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'cancelled')),
+  created_at TEXT NOT NULL
+) STRICT;
+
+CREATE UNIQUE INDEX ownership_transfers_one_pending
+  ON ownership_transfers (company_id)
+  WHERE status = 'pending';
+
 CREATE TABLE login_requests (
   id TEXT PRIMARY KEY,
   company_id TEXT NOT NULL REFERENCES companies (id),

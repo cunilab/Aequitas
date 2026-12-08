@@ -42,6 +42,8 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             context_id,
         } => revoke_context(&req, &env, &company_id, &context_id).await,
         ApiRoute::LoginRequest { company_id } => login_request(&mut req, &env, &company_id).await,
+        ApiRoute::StartTransfer { company_id } => start_transfer(&mut req, &env, &company_id).await,
+        ApiRoute::AcceptTransfer { company_id } => accept_transfer(&mut req, &env, &company_id).await,
         ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
         ApiRoute::CompanyMember {
             company_id,
@@ -1407,6 +1409,147 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     Response::from_json(&json!({"ok": true}))
 }
 
+async fn start_transfer(req: &mut Request, env: &Env, company_id: &str) -> Result<Response> {
+    let body: TransferBody = json_body(req).await?;
+    let db = env.d1("DB")?;
+    let Some(actor) = permission_company(
+        req,
+        &db,
+        company_id,
+        aequitas_core::access::Permission::OwnershipTransfer,
+    )
+    .await?
+    else {
+        return error(404, "not_found");
+    };
+    if !step_up_is_fresh(field(&actor, "step_up_at").as_deref()) {
+        return error(401, "step_up_required");
+    }
+    if body.reason.trim().is_empty() {
+        return error(400, "reason_required");
+    }
+    let from_membership = field(&actor, "membership_id").unwrap_or_default();
+    if body.successor_membership_id == from_membership {
+        return error(400, "invalid_successor");
+    }
+    let successor = first(
+        &db,
+        "SELECT id FROM memberships WHERE company_id = ?1 AND id = ?2 AND status = 'active'",
+        &[
+            JsValue::from_str(company_id),
+            JsValue::from_str(&body.successor_membership_id),
+        ],
+    )
+    .await?;
+    if successor.is_none() {
+        return error(404, "not_found");
+    }
+    let id = new_id().await?;
+    run(
+        &db,
+        "INSERT INTO ownership_transfers (
+            id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7)",
+        &[
+            JsValue::from_str(&id),
+            JsValue::from_str(company_id),
+            JsValue::from_str(&from_membership),
+            JsValue::from_str(&body.successor_membership_id),
+            JsValue::from_str(body.reason.trim()),
+            JsValue::from_f64(if body.keep_outgoing { 1.0 } else { 0.0 }),
+            JsValue::from_str(&now_iso()),
+        ],
+    )
+    .await?;
+    Response::from_json(&json!({"ok": true, "id": id}))
+}
+
+async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Result<Response> {
+    let body: PasswordBody = json_body(req).await?;
+    let db = env.d1("DB")?;
+    let Some(actor) = load_actor(req, &db).await? else {
+        return error(401, "signed_out");
+    };
+    if field(&actor, "company_id").as_deref() != Some(company_id) {
+        return error(404, "not_found");
+    }
+    let membership_id = field(&actor, "membership_id").unwrap_or_default();
+    let transfer = first(
+        &db,
+        "SELECT id, from_membership_id, to_membership_id, keep_outgoing FROM ownership_transfers
+         WHERE company_id = ?1 AND to_membership_id = ?2 AND status = 'pending'",
+        &[JsValue::from_str(company_id), JsValue::from_str(&membership_id)],
+    )
+    .await?;
+    let Some(transfer) = transfer else {
+        return error(404, "not_found");
+    };
+    let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    let credential = first(
+        &db,
+        "SELECT password_hash, salt, params_version FROM credentials WHERE identity_id = ?1 AND status = 'active'",
+        &[JsValue::from_str(&identity_id)],
+    )
+    .await?;
+    let Some(credential) = credential else {
+        return error(401, "invalid_login");
+    };
+    let pepper = access::pepper_from_env(env).await?;
+    let matched = access::verify_password(
+        &body.password,
+        &field(&credential, "salt").unwrap_or_default(),
+        &field(&credential, "password_hash").unwrap_or_default(),
+        &field(&credential, "params_version").unwrap_or_default(),
+        &pepper,
+    )
+    .await?;
+    if !matched {
+        return error(401, "invalid_login");
+    }
+    let from_membership = field(&transfer, "from_membership_id").unwrap_or_default();
+    let keep = transfer.get("keep_outgoing").and_then(Value::as_i64).unwrap_or(0) == 1;
+    let now = now_iso();
+    let mut statements = vec![
+        db.prepare(
+            "UPDATE membership_roles SET status = 'inactive'
+             WHERE company_id = ?1 AND membership_id = ?2 AND role <> 'owner'",
+        )
+        .bind(&[JsValue::from_str(company_id), JsValue::from_str(&membership_id)])?,
+        db.prepare(
+            "UPDATE membership_roles SET membership_id = ?2
+             WHERE company_id = ?1 AND membership_id = ?3 AND role = 'owner' AND status = 'active'",
+        )
+        .bind(&[
+            JsValue::from_str(company_id),
+            JsValue::from_str(&membership_id),
+            JsValue::from_str(&from_membership),
+        ])?,
+    ];
+    if !keep {
+        statements.push(
+            db.prepare("UPDATE memberships SET status = 'inactive' WHERE company_id = ?1 AND id = ?2")
+                .bind(&[JsValue::from_str(company_id), JsValue::from_str(&from_membership)])?,
+        );
+        statements.push(
+            db.prepare(
+                "UPDATE session_contexts SET revoked_at = ?3, active = 0
+                 WHERE company_id = ?1 AND membership_id = ?2 AND revoked_at IS NULL",
+            )
+            .bind(&[
+                JsValue::from_str(company_id),
+                JsValue::from_str(&from_membership),
+                JsValue::from_str(&now),
+            ])?,
+        );
+    }
+    statements.push(
+        db.prepare("UPDATE ownership_transfers SET status = 'accepted' WHERE id = ?1")
+            .bind(&[JsValue::from_str(&field(&transfer, "id").unwrap_or_default())])?,
+    );
+    db.batch(statements).await?;
+    Response::from_json(&json!({"ok": true}))
+}
+
 async fn permission_company(
     req: &Request,
     db: &D1Database,
@@ -1561,6 +1704,14 @@ struct TokenBody {
 struct AcceptBody {
     token: String,
     password: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TransferBody {
+    successor_membership_id: String,
+    reason: String,
+    #[serde(default)]
+    keep_outgoing: bool,
 }
 
 #[derive(Deserialize)]

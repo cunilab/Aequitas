@@ -506,6 +506,14 @@ mod tests {
             ),
             AccessDecision::Forbidden,
         );
+        assert!(!has_permission(
+            &[CustomerRole::Manager],
+            Permission::OwnershipTransfer
+        ));
+        assert!(has_permission(
+            &[CustomerRole::Owner],
+            Permission::OwnershipTransfer
+        ));
         assert_eq!(
             company_decision(
                 &[CustomerRole::Owner],
