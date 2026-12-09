@@ -15,10 +15,10 @@ import { useTranslations } from 'next-intl';
 export default function ChartOfAccountsPage() {
   const t = useTranslations();
 const KINDS: { id: AccountKind; label: string }[] = [
-  { id: 'asset', label: t('dashboard.aset') },
-  { id: 'liability', label: t('dashboard.liabilitas') },
-  { id: 'equity', label: t('dashboard.ekuitas') },
-  { id: 'revenue', label: t('salesNew.pendapatan') },
+  { id: 'asset', label: t('dashboard.assets') },
+  { id: 'liability', label: t('dashboard.liabilities') },
+  { id: 'equity', label: t('dashboard.equity') },
+  { id: 'revenue', label: t('salesNew.revenue') },
   { id: 'expense', label: 'Beban' },
 ];
 
@@ -26,21 +26,21 @@ const KINDS: { id: AccountKind; label: string }[] = [
   return (
     <>
       <PageHeader
-        title={t('settingsAccounts.pengaturan')}
-        description={t('settingsAccounts.bagan-akun-hanya-akun-aktif-yang-bisa-dipa')}
-        actions={<GuardedButton allowed={can('settings')} onClick={() => fakeSave(undefined, t('settingsAccounts.formulir-akun-baru-akan-dibuka'))}><Plus /> {t('settingsAccounts.tambah-akun')}</GuardedButton>}
+        title={t('settingsAccounts.settings')}
+        description={t('settingsAccounts.chartAccountsOnlyActiveAccount')}
+        actions={<GuardedButton allowed={can('settings')} onClick={() => fakeSave(undefined, t('settingsAccounts.theNewAccountFormWill'))}><Plus /> {t('settingsAccounts.addAnAccount')}</GuardedButton>}
       />
       <SubNav items={settingsNav} />
       <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-28 pl-5">{t('settingsAccounts.kode')}</TableHead>
-              <TableHead>{t('settingsAccounts.nama-akun')}</TableHead>
-              <TableHead className="hidden sm:table-cell">{t('settingsAccounts.kelompok')}</TableHead>
+              <TableHead className="w-28 pl-5">{t('settingsAccounts.code')}</TableHead>
+              <TableHead>{t('settingsAccounts.accountName')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('settingsAccounts.group')}</TableHead>
               <TableHead>{t('settingsAccounts.status')}</TableHead>
-              <TableHead className="text-right">{t('settingsAccounts.saldo-rp')}</TableHead>
-              <TableHead className="pr-5 text-right"><span className="sr-only">{t('settingsAccounts.tindakan')}</span></TableHead>
+              <TableHead className="text-right">{t('settingsAccounts.balanceRp')}</TableHead>
+              <TableHead className="pr-5 text-right"><span className="sr-only">{t('settingsAccounts.action')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -54,7 +54,7 @@ const KINDS: { id: AccountKind; label: string }[] = [
                     <TableCell className="num pl-5 text-muted-foreground">{a.code}</TableCell>
                     <TableCell>{a.name}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{a.group}</TableCell>
-                    <TableCell>{a.active ? <Pill tone="accent">{t('settingsAccounts.aktif')}</Pill> : <Pill tone="muted">{t('settingsAccounts.diarsipkan')}</Pill>}</TableCell>
+                    <TableCell>{a.active ? <Pill tone="accent">{t('settingsAccounts.active')}</Pill> : <Pill tone="muted">{t('settingsAccounts.archived')}</Pill>}</TableCell>
                     <TableCell className="num text-right">{num(company.hasData ? balanceOf(a.code) : 0)}</TableCell>
                     <TableCell className="pr-5">
                       <div className="flex items-start justify-end gap-2">
@@ -62,9 +62,9 @@ const KINDS: { id: AccountKind; label: string }[] = [
                           record={`Akun ${a.code} ${a.name}`}
                           versions={simpleHistory(
                             `account:${a.code}`,
-                            { Kode: a.code, Nama: a.name, Kelompok: a.group, Status: t('settingsAccounts.aktif') },
+                            { Kode: a.code, Nama: a.name, Kelompok: a.group, Status: t('settingsAccounts.active') },
                             { at: '2026-12-01T08:40', by: 'Andi Pratama', action: 'Dibuat dari templat' },
-                            a.active ? [] : [{ at: '2026-12-02T10:00', by: 'Andi Pratama', action: 'Diarsipkan', reason: t('settingsAccounts.tidak-dipakai-gunakan-beban-jasa'), set: { Status: t('settingsAccounts.diarsipkan') } }],
+                            a.active ? [] : [{ at: '2026-12-02T10:00', by: 'Andi Pratama', action: 'Diarsipkan', reason: t('settingsAccounts.notUseUseServiceExpense'), set: { Status: t('settingsAccounts.archived') } }],
                           )}
                           restore={can('settings')}
                           onRestore={(m) => fakeSave(undefined, m)}
@@ -72,12 +72,12 @@ const KINDS: { id: AccountKind; label: string }[] = [
                         <ConfirmAction
                           variant="outline"
                           allowed={can('settings')}
-                          label={a.active ? t('settingsAccounts.arsipkan') : t('settingsAccounts.aktifkan-kembali')}
-                          title={`${a.active ? t('settingsAccounts.arsipkan') : t('settingsAccounts.aktifkan-kembali')} ${a.code} ${a.name}?`}
-                          description={a.active ? t('settingsAccounts.akun-tidak-bisa-dipilih-di-jurnal-baru-sal') : t('settingsAccounts.akun-bisa-dipilih-lagi-di-jurnal-baru-peru')}
-                          confirmLabel={a.active ? 'Arsipkan akun' : t('settingsAccounts.aktifkan-kembali')}
+                          label={a.active ? t('settingsAccounts.archive') : t('settingsAccounts.activateAgain')}
+                          title={`${a.active ? t('settingsAccounts.archive') : t('settingsAccounts.activateAgain')} ${a.code} ${a.name}?`}
+                          description={a.active ? t('settingsAccounts.theAccountCannotChosenNew') : t('settingsAccounts.theAccountCanChosenAgain')}
+                          confirmLabel={a.active ? 'Arsipkan akun' : t('settingsAccounts.activateAgain')}
                           needReason
-                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.p0-akan-p1', { p0: a.code, p1: a.active ? 'diarsipkan' : 'diaktifkan kembali' }))}
+                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.accountcodeWillBeAction', { accountCode: a.code, action: a.active ? 'diarsipkan' : 'diaktifkan kembali' }))}
                         />
                       </div>
                     </TableCell>

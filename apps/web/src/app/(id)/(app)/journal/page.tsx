@@ -17,17 +17,17 @@ import { useTranslations } from 'next-intl';
 export default function JournalListPage() {
   const t = useTranslations();
 const FILTERS = [
-  { id: 'all', label: t('audit.semua') },
-  { id: 'draft', label: t('docViews.draf') },
-  { id: 'posted', label: t('docViews.diposting') },
+  { id: 'all', label: t('audit.all') },
+  { id: 'draft', label: t('docViews.draft') },
+  { id: 'posted', label: t('docViews.posted') },
 ] as const;
 const SOURCE: Record<string, string> = {
-  manual: t('journalNew.jurnal-umum'),
-  sales_tax_invoice: t('contactsIdContactDetail.faktur-penjualan'),
-  purchase_bill: t('contactsIdContactDetail.tagihan-pembelian'),
+  manual: t('journalNew.generalJournal'),
+  sales_tax_invoice: t('contactsIdContactDetail.salesInvoice'),
+  purchase_bill: t('contactsIdContactDetail.purchaseBills'),
   payment: t('appShell.navPayments'),
-  vat_settlement: t('journal.setoran-ppn'),
-  reversal: t('audit.pembalikan'),
+  vat_settlement: t('journal.ppnSettlement'),
+  reversal: t('audit.reversal'),
 };
   const fmt = useFormat();
 
@@ -44,13 +44,13 @@ const SOURCE: Record<string, string> = {
   return (
     <>
       <PageHeader
-        title={t('journal.jurnal')}
-        description={t('journal.semua-entri-periode-desember-2026-entri-ya')}
-        actions={can('draft').ok ? <LinkButton href="/journal/new">{t('journal.buat-jurnal')}</LinkButton> : undefined}
+        title={t('journal.journal')}
+        description={t('journal.allEntriesDecember2026Posted')}
+        actions={can('draft').ok ? <LinkButton href="/journal/new">{t('journal.newJournal')}</LinkButton> : undefined}
       />
       <NoDataYet>
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div role="group" aria-label={t('journal.saring-status')} className="inline-flex rounded-md border bg-card p-0.5">
+          <div role="group" aria-label={t('journal.filterByStatus')} className="inline-flex rounded-md border bg-card p-0.5">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -68,8 +68,8 @@ const SOURCE: Record<string, string> = {
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <label htmlFor="search" className="sr-only">{t('journal.cari-jurnal')}</label>
-            <Input id="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('journal.cari-nomor-keterangan-pihak')} className="h-9 bg-card pl-8" />
+            <label htmlFor="search" className="sr-only">{t('journal.searchJournals')}</label>
+            <Input id="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('journal.searchNumberMemoParty')} className="h-9 bg-card pl-8" />
           </div>
         </div>
 
@@ -77,20 +77,20 @@ const SOURCE: Record<string, string> = {
           {rows.length === 0 ? (
             <EmptyState
               icon={SearchX}
-              title={t('journal.tidak-ada-jurnal-yang-cocok')}
-              action={<Button variant="outline" onClick={() => { setQ(''); setStatus('all'); }}>{t('journal.hapus-filter')}</Button>}
+              title={t('journal.noJournalsMatch')}
+              action={<Button variant="outline" onClick={() => { setQ(''); setStatus('all'); }}>{t('journal.clearFilters')}</Button>}
             >
-              {t('journal.tidak-ada-entri-dengan-kata')}{q}{t('journal.pada-filter-ini-periksa-ejaan-atau-hapus-f')} </EmptyState>
+              {t('journal.noEntriesContainPrefix')}{q}{t('journal.noMatchFilterSuffix')} </EmptyState>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-28 pl-5">{t('journal.tanggal')}</TableHead>
-                  <TableHead className="w-44">{t('journal.nomor')}</TableHead>
-                  <TableHead>{t('journal.keterangan')}</TableHead>
-                  <TableHead className="hidden md:table-cell">{t('journal.sumber')}</TableHead>
+                  <TableHead className="w-28 pl-5">{t('journal.date')}</TableHead>
+                  <TableHead className="w-44">{t('journal.number')}</TableHead>
+                  <TableHead>{t('journal.memo')}</TableHead>
+                  <TableHead className="hidden md:table-cell">{t('journal.source')}</TableHead>
                   <TableHead className="w-28">{t('journal.status')}</TableHead>
-                  <TableHead className="pr-5 text-right">{t('journal.jumlah-rp')}</TableHead>
+                  <TableHead className="pr-5 text-right">{t('journal.amountRp')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -116,7 +116,7 @@ const SOURCE: Record<string, string> = {
           )}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {rows.length} {t('journal.dari')} {entries.length} {t('journal.entri-total-debit-entri-diposting-rp')} {num(entries.filter((e) => e.status === 'posted').reduce((a, e) => a + entryTotal(e), 0))}.
+          {rows.length} {t('journal.of')} {entries.length} {t('journal.entriesTotalDebitsPostedEntries')} {num(entries.filter((e) => e.status === 'posted').reduce((a, e) => a + entryTotal(e), 0))}.
         </p>
       </NoDataYet>
     </>

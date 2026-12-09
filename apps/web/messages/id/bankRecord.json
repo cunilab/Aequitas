@@ -1,13 +1,13 @@
 {
-  "arah": "Arah",
+  "direction": "Arah",
   "bank": "Bank",
-  "baris-rekening-koran": "Baris rekening koran",
-  "catat-baris-rekening-koran-satu-per-satu-m": "Catat baris rekening koran satu per satu, misalnya bila bank tidak menyediakan CSV.",
-  "jumlah-rp": "Jumlah (Rp)",
-  "tambah-ke-kertas-kerja": "Tambah ke kertas kerja",
-  "tanggal": "Tanggal",
-  "uraian-bank": "Uraian bank",
-  "baris-akan-masuk-kertas-kerja-rekonsiliasi": "Baris akan masuk kertas kerja rekonsiliasi tanpa membuat jurnal.",
-  "uang-masuk": "Uang masuk",
-  "uang-keluar": "Uang keluar"
+  "statementLine": "Baris rekening koran",
+  "enterStatementLinesOneOne": "Catat baris rekening koran satu per satu, misalnya bila bank tidak menyediakan CSV.",
+  "amountRp": "Jumlah (Rp)",
+  "addToTheWorksheet": "Tambah ke kertas kerja",
+  "date": "Tanggal",
+  "bankDescription": "Uraian bank",
+  "theLinesWillEnterReconciliation": "Baris akan masuk kertas kerja rekonsiliasi tanpa membuat jurnal.",
+  "moneyIn": "Uang masuk",
+  "moneyOut": "Uang keluar"
 }

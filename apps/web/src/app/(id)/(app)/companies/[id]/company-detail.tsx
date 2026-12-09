@@ -43,7 +43,7 @@ const SUB_NOTE = {
   ended: 'Tidak ada yang bisa memposting. Pemilik bisnis memakai portal ekspor selama masa retensi.',
 };
 
-const LIMITS_KEY = 'companiesIdCompanyDetail.batas-akses' as const;
+const LIMITS_KEY = 'companiesIdCompanyDetail.readOnlyOneAreaNpwp' as const;
 
 /**
  * "Beri akses dukungan" (proactive: operator, one area, optional records, reason, 1 to 24 hours) or
@@ -69,9 +69,9 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
     : !area
       ? { field: 'area', text: 'Pilih satu area.' }
       : !Number.isInteger(h) || h < 1 || h > maxHours
-        ? { field: 'hours', text: request ? t('companiesIdCompanyDetail.durasi-1-sampai-p0-jam-tidak-lebih-dari', { p0: maxHours }) : 'Durasi 1 sampai 24 jam.' }
+        ? { field: 'hours', text: request ? t('companiesIdCompanyDetail.duration1MaxhoursHoursNot', { maxHours: maxHours }) : 'Durasi 1 sampai 24 jam.' }
         : reason.trim().length < 5
-          ? { field: 'reason', text: t('confirm.tulis-alasan-minimal-5-karakter') }
+          ? { field: 'reason', text: t('confirm.writeReasonLeast5Characters') }
           : null;
   const err = (field: string) => (tried && problem?.field === field ? { 'aria-invalid': true as const, 'aria-describedby': 'grant-error' } : {});
   const close = (o: boolean) => { onOpenChange(o); if (!o) { setStep('form'); setTried(false); setCode(''); } };
@@ -81,29 +81,29 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{request ? t('companiesIdCompanyDetail.persempit-permintaan-akses') : t('companiesIdCompanyDetail.beri-akses-dukungan')}</DialogTitle>
+          <DialogTitle>{request ? t('companiesIdCompanyDetail.narrowTheAccessRequest') : t('companiesIdCompanyDetail.grantSupportAccess')}</DialogTitle>
           <DialogDescription>
             {step === 'mfa'
-              ? t('companiesIdCompanyDetail.konfirmasi-dengan-kode-autentikator-untuk-')
+              ? t('companiesIdCompanyDetail.confirmAuthenticatorCodeGrantAccess')
               : request
-                ? t('companiesIdCompanyDetail.anda-hanya-bisa-mempersempit-anggota-tim-d')
-                : t('companiesIdCompanyDetail.akses-berakhir-otomatis-pada-waktunya-dan-')}
+                ? t('companiesIdCompanyDetail.youCanOnlyNarrowTeam')
+                : t('companiesIdCompanyDetail.accessEndsTimeYouCan')}
           </DialogDescription>
         </DialogHeader>
         {step === 'form' ? (
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label htmlFor="grant-operator" className="text-sm font-medium">{t('companiesIdCompanyDetail.anggota-tim-aequitas')}</label>
+              <label htmlFor="grant-operator" className="text-sm font-medium">{t('companiesIdCompanyDetail.aequitasTeamMember')}</label>
               <Choice id="grant-operator" value={operator} onChange={setOperator} options={operators.map((o) => ({ value: o.id, label: o.name, disabled: !!request && o.id !== request.operator }))} {...err('operator')} />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="grant-area" className="text-sm font-medium">{t('companiesIdCompanyDetail.area-satu-saja')}</label>
+              <label htmlFor="grant-area" className="text-sm font-medium">{t('companiesIdCompanyDetail.areaOneOnly')}</label>
               <Choice id="grant-area" value={area} onChange={(v) => { setArea(v); setRecords([]); }} options={SUPPORT_AREAS.map((a) => ({ value: a.value, label: supportAreaLabel(t, a.value), disabled: !!request && a.value !== request.area }))} {...err('area')} />
             </div>
             {area && (
               <fieldset className="space-y-1.5">
-                <legend className="text-sm font-medium">{t('companiesIdCompanyDetail.catatan-tertentu-opsional')}</legend>
-                <p className="text-xs text-muted-foreground">{records.length ? t('companiesIdCompanyDetail.p0-catatan-dipilih-hanya-catatan-ini-yan', { p0: records.length }) : t('companiesIdCompanyDetail.tidak-ada-yang-dipilih', { p0: request?.records.length ? t('companiesIdCompanyDetail.catatan-dalam-permintaan') : t('companiesIdCompanyDetail.seluruh-area', { p0: areaLabel(t, area) }) })}</p>
+                <legend className="text-sm font-medium">{t('companiesIdCompanyDetail.specificRecordsOptional')}</legend>
+                <p className="text-xs text-muted-foreground">{records.length ? t('companiesIdCompanyDetail.recordcountRecordsSelectedOnlyRecords', { recordCount: records.length }) : t('companiesIdCompanyDetail.nothingIsSelectedFallbackscope', { fallbackScope: request?.records.length ? t('companiesIdCompanyDetail.recordsInTheRequest') : t('companiesIdCompanyDetail.allOfAreaname', { areaName: areaLabel(t, area) }) })}</p>
                 {choices.length ? (
                   <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-card p-2.5">
                     {choices.map((r) => (
@@ -114,21 +114,21 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
                     ))}
                   </div>
                 ) : (
-                  <p className="text-xs text-muted-foreground">{t('companiesIdCompanyDetail.belum-ada-catatan-di-area-ini')}</p>
+                  <p className="text-xs text-muted-foreground">{t('companiesIdCompanyDetail.thereNoRecordsAreaYet')}</p>
                 )}
               </fieldset>
             )}
             <div className="space-y-1.5">
-              <label htmlFor="grant-hours" className="text-sm font-medium">{t('companiesIdCompanyDetail.durasi-jam')}</label>
+              <label htmlFor="grant-hours" className="text-sm font-medium">{t('companiesIdCompanyDetail.durationHours')}</label>
               <Input id="grant-hours" type="number" min={1} max={maxHours} step={1} value={hours} onChange={(e) => setHours(e.target.value)} className="num block h-9 w-28 bg-card" {...err('hours')} />
-              <p className="text-xs text-muted-foreground">{request ? t('companiesIdCompanyDetail.paling-lama-maxhours-jam-sesuai-permintaan', { maxHours }) : t('companiesIdCompanyDetail.bawaan-1-jam-paling-lama-24-jam-tidak-bisa')}</p>
+              <p className="text-xs text-muted-foreground">{request ? t('companiesIdCompanyDetail.atMostMaxhoursHoursRequested', { maxHours }) : t('companiesIdCompanyDetail.theDefault1HourMaximum')}</p>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="grant-reason" className="text-sm font-medium">{t('companiesIdCompanyDetail.alasan-dicatat-di-jejak-audit')}</label>
+              <label htmlFor="grant-reason" className="text-sm font-medium">{t('companiesIdCompanyDetail.reasonRecordedAuditTrail')}</label>
               {request ? (
                 <p id="grant-reason" className="rounded-md border bg-background px-3 py-2 text-sm">{request.reason}</p>
               ) : (
-                <Textarea id="grant-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('companiesIdCompanyDetail.contoh-minta-bantuan-memeriksa-selisih-kas')} className="bg-card" {...err('reason')} />
+                <Textarea id="grant-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('companiesIdCompanyDetail.exampleAskHelpCheckingCash')} className="bg-card" {...err('reason')} />
               )}
             </div>
             <Notice tone="info" icon={Eye}>{t(LIMITS_KEY)}</Notice>
@@ -137,17 +137,17 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
         ) : (
           <div className="space-y-3">
             <p className="text-sm">
-              {operatorName(operator!)} {t('companiesIdCompanyDetail.dapat-membaca')} <span className="font-medium">{grantScope(t, form)}</span> {t('companiesIdCompanyDetail.selama')} <span className="num font-medium">{h} {t('companiesIdCompanyDetail.jam')}</span>.
+              {operatorName(operator!)} {t('companiesIdCompanyDetail.canRead')} <span className="font-medium">{grantScope(t, form)}</span> {t('companiesIdCompanyDetail.during')} <span className="num font-medium">{h} {t('companiesIdCompanyDetail.hours')}</span>.
             </p>
             <div className="space-y-1.5">
-              <label htmlFor="grant-code" className="text-sm font-medium">{t('companiesIdCompanyDetail.kode-autentikator-6-digit')}</label>
+              <label htmlFor="grant-code" className="text-sm font-medium">{t('companiesIdCompanyDetail.authenticatorCode6Digits')}</label>
               <Input id="grant-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} aria-invalid={tried && code.length !== 6 ? true : undefined} aria-describedby={tried && code.length !== 6 ? 'grant-code-error' : undefined} className="num block h-9 w-40 bg-card tracking-[0.3em]" />
-              {tried && code.length !== 6 && <p id="grant-code-error" className="text-xs text-destructive">{t('companiesIdCompanyDetail.masukkan-6-digit-dari-aplikasi-autentikato')}</p>}
+              {tried && code.length !== 6 && <p id="grant-code-error" className="text-xs text-destructive">{t('companiesIdCompanyDetail.enter6DigitsAuthenticatorApp')}</p>}
             </div>
           </div>
         )}
         <DialogFooter>
-          <Button variant="outline" onClick={() => (step === 'mfa' ? (setStep('form'), setTried(false)) : close(false))}>{step === 'mfa' ? t('companiesIdCompanyDetail.kembali') : t('companiesIdCompanyDetail.batal')}</Button>
+          <Button variant="outline" onClick={() => (step === 'mfa' ? (setStep('form'), setTried(false)) : close(false))}>{step === 'mfa' ? t('companiesIdCompanyDetail.back') : t('companiesIdCompanyDetail.cancel')}</Button>
           {step === 'form' ? (
             <Button
               onClick={() => {
@@ -157,10 +157,10 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
                 setStep('mfa');
               }}
             >
-              {t('companiesIdCompanyDetail.lanjut-ke-konfirmasi-mfa')} </Button>
+              {t('companiesIdCompanyDetail.continueToMfaConfirmation')} </Button>
           ) : (
             <Button onClick={() => { setTried(true); if (code.length !== 6) return document.getElementById('grant-code')?.focus(); close(false); onDone(form); }}>
-              <ShieldCheck aria-hidden /> {t('companiesIdCompanyDetail.beri-akses')} </Button>
+              <ShieldCheck aria-hidden /> {t('companiesIdCompanyDetail.grantAccess')} </Button>
           )}
         </DialogFooter>
       </DialogContent>
@@ -178,80 +178,80 @@ function SupportPanel() {
   const receipts = trail.filter((e) => e.receipt).reverse();
   const [grantOpen, setGrantOpen] = useState(false);
   const [narrowing, setNarrowing] = useState(false);
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik-akses') };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.onlyBusinessOwnerCanGrant') };
   const restricted = opAllowed('support');
   const grantAllowed = !ownerOnly.ok ? ownerOnly : !restricted.ok ? restricted : { ok: true };
   const shown = grant.status === 'revoked' ? 'none' : grant.status;
-  const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'manager', action: 'ACCESS', target: t('companiesIdCompanyDetail.akses-dukungan'), summary, reason });
+  const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'manager', action: 'ACCESS', target: t('companiesIdCompanyDetail.supportAccess'), summary, reason });
   const give = (g: GrantForm, how: string) => {
     grantNow(company.id, g);
-    log(t('companiesIdCompanyDetail.p0-dengan-mfa-p1-p2-baca-saja-p3-jam', { p0: how, p1: operatorName(g.operator), p2: grantScope(t, g), p3: g.hours }), g.reason);
-    fakeSave(undefined, t('companiesIdCompanyDetail.akses-p0-selama-p1-jam-diberikan', { p0: grantScope(t, g), p1: g.hours }));
+    log(t('companiesIdCompanyDetail.actionMfaOperatornameScopeRead', { action: how, operatorName: operatorName(g.operator), scope: grantScope(t, g), hours: g.hours }), g.reason);
+    fakeSave(undefined, t('companiesIdCompanyDetail.accessScopeGrantedHoursHours', { scope: grantScope(t, g), hours: g.hours }));
   };
 
   return (
     <Panel
-      title={t('companiesIdCompanyDetail.akses-dukungan')}
-      description={t('companiesIdCompanyDetail.tim-aequitas-hanya-bisa-membaca-buku-anda-')}
+      title={t('companiesIdCompanyDetail.supportAccess')}
+      description={t('companiesIdCompanyDetail.theAequitasTeamCanRead')}
       action={
         entitled && (
           <div className="flex items-center gap-2">
             <span className="rounded-sm bg-warning px-1.5 py-px text-[11px] font-semibold text-white">{t('companiesIdCompanyDetail.demo')}</span>
             <Segmented
-              label={t('companiesIdCompanyDetail.kontrol-demo-keadaan-akses-dukungan')}
+              label={t('companiesIdCompanyDetail.demoControlSupportAccessState')}
               value={shown}
               onChange={(v) => demoGrant(company.id, v)}
-              options={[{ id: 'none', label: t('companiesIdCompanyDetail.tanpa-permintaan') }, { id: 'pending', label: t('companiesIdCompanyDetail.menunggu') }, { id: 'active', label: t('profile.aktif') }, { id: 'expired', label: t('companiesIdCompanyDetail.kedaluwarsa') }]}
+              options={[{ id: 'none', label: t('companiesIdCompanyDetail.noRequest') }, { id: 'pending', label: t('companiesIdCompanyDetail.waiting') }, { id: 'active', label: t('profile.on') }, { id: 'expired', label: t('companiesIdCompanyDetail.expired') }]}
             />
           </div>
         )
       }
     >
       {!entitled && (
-        <p className="text-sm text-muted-foreground">{t('companiesIdCompanyDetail.akses-dukungan-tidak-tersedia-saat-langgan')}</p>
+        <p className="text-sm text-muted-foreground">{t('companiesIdCompanyDetail.supportAccessNotAvailableWhile')}</p>
       )}
 
       {entitled && shown === 'none' && (
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            {grant.status === 'revoked' ? t('companiesIdCompanyDetail.akses-terakhir-sudah-dicabut-dan-sesi-duku') : ''}{t('companiesIdCompanyDetail.tidak-ada-permintaan-atau-akses-aktif-tanp')} </p>
-          <GuardedButton allowed={grantAllowed} onClick={() => { setNarrowing(false); setGrantOpen(true); }}><KeyRound /> {t('companiesIdCompanyDetail.beri-akses-dukungan')}</GuardedButton>
+            {grant.status === 'revoked' ? t('companiesIdCompanyDetail.theLatestAccessRevokedSupport') : ''}{t('companiesIdCompanyDetail.thereNoActiveRequestGrant')} </p>
+          <GuardedButton allowed={grantAllowed} onClick={() => { setNarrowing(false); setGrantOpen(true); }}><KeyRound /> {t('companiesIdCompanyDetail.grantSupportAccess')}</GuardedButton>
         </div>
       )}
 
       {entitled && shown === 'pending' && (
         <div className="space-y-4">
           <Notice icon={Eye}>
-            <span className="font-medium">{operatorName(grant.operator)} {t('companiesIdCompanyDetail.meminta-akses-dukungan')}</span> {t('companiesIdCompanyDetail.tanpa-jawaban-permintaan-berakhir')} {fmt.dateTime(plusHours(grant.requestedAt, 48))} {t('companiesIdCompanyDetail.48-jam')} </Notice>
+            <span className="font-medium">{operatorName(grant.operator)} {t('companiesIdCompanyDetail.requestedSupportAccess')}</span> {t('companiesIdCompanyDetail.withoutAnswerRequestEnds')} {fmt.dateTime(plusHours(grant.requestedAt, 48))} {t('companiesIdCompanyDetail.hours48Suffix')} </Notice>
           <Facts
             items={[
-              { label: t('companiesIdCompanyDetail.area'), value: grantScope(t, grant) },
-              { label: t('companiesIdCompanyDetail.durasi'), value: t('companiesIdCompanyDetail.p0-jam-sejak-disetujui', { p0: grant.hours }) },
-              { label: t('settingsUsers.diminta'), value: <span className="num">{fmt.dateTime(grant.requestedAt)}</span> },
-              { label: t('adminTaxRulesCalendar.alasan'), value: grant.reason },
-              { label: t('companiesIdCompanyDetail.yang-boleh-dilakukan'), value: t(LIMITS_KEY) },
+              { label: t('companiesIdCompanyDetail.areaLabel'), value: grantScope(t, grant) },
+              { label: t('companiesIdCompanyDetail.duration'), value: t('companiesIdCompanyDetail.hoursHoursSinceApproval', { hours: grant.hours }) },
+              { label: t('settingsUsers.requested'), value: <span className="num">{fmt.dateTime(grant.requestedAt)}</span> },
+              { label: t('adminTaxRulesCalendar.reason'), value: grant.reason },
+              { label: t('companiesIdCompanyDetail.whatYouCanDo'), value: t(LIMITS_KEY) },
             ]}
           />
           <div className="flex flex-wrap items-start gap-2">
             <ConfirmAction
               allowed={grantAllowed}
-              label={t('companiesIdCompanyDetail.setujui')}
-              title={t('companiesIdCompanyDetail.setujui-akses-dukungan')}
-              description={t('companiesIdCompanyDetail.p0-dapat-membaca-p1-selama-p2-jam-p3', { p0: operatorName(grant.operator), p1: grantScope(t, grant), p2: grant.hours, p3: t(LIMITS_KEY) })}
-              confirmLabel={t('companiesIdCompanyDetail.setujui-akses')}
+              label={t('companiesIdCompanyDetail.approve')}
+              title={t('companiesIdCompanyDetail.confirmApproveSupportAccess')}
+              description={t('companiesIdCompanyDetail.operatornameCanReadScopeHours', { operatorName: operatorName(grant.operator), scope: grantScope(t, grant), hours: grant.hours, limitsNote: t(LIMITS_KEY) })}
+              confirmLabel={t('companiesIdCompanyDetail.approveAccess')}
               stepUp
               onConfirm={() => give(grant, 'Disetujui')}
             />
-            <GuardedButton variant="outline" allowed={grantAllowed} onClick={() => { setNarrowing(true); setGrantOpen(true); }}>{t('companiesIdCompanyDetail.persempit')}</GuardedButton>
+            <GuardedButton variant="outline" allowed={grantAllowed} onClick={() => { setNarrowing(true); setGrantOpen(true); }}>{t('companiesIdCompanyDetail.narrow')}</GuardedButton>
             <ConfirmAction
               variant="outline"
               allowed={grantAllowed}
-              label={t('companiesIdCompanyDetail.tolak')}
-              title={t('companiesIdCompanyDetail.tolak-permintaan-akses')}
-              description={t('companiesIdCompanyDetail.tim-aequitas-mendapat-pemberitahuan-permin')}
-              confirmLabel={t('companiesIdCompanyDetail.tolak-permintaan')}
+              label={t('companiesIdCompanyDetail.decline')}
+              title={t('companiesIdCompanyDetail.confirmDeclineTheAccessRequest')}
+              description={t('companiesIdCompanyDetail.theAequitasTeamNotifiedRequest')}
+              confirmLabel={t('companiesIdCompanyDetail.rejectRequest')}
               needReason
-              onConfirm={(reason) => { setGrantStatus(company.id, 'none'); log(t('companiesIdCompanyDetail.permintaan-p0-ditolak', { p0: operatorName(grant.operator) }), reason); fakeSave(undefined, t('errors.origin')); }}
+              onConfirm={(reason) => { setGrantStatus(company.id, 'none'); log(t('companiesIdCompanyDetail.requestFromOperatornameWasRejected', { operatorName: operatorName(grant.operator) }), reason); fakeSave(undefined, t('errors.origin')); }}
             />
           </div>
         </div>
@@ -261,20 +261,20 @@ function SupportPanel() {
         <div className="space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground">
             <div>
-              <p className="font-medium">{t('companiesIdCompanyDetail.akses-dukungan-aktif')}</p>
-              <p>{operatorName(grant.operator)} {t('companiesIdCompanyDetail.membaca')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.sampai')} <span className="num">{until && fmt.dateTime(until)}</span>.</p>
-              <p className="mt-1 text-xs">{t('companiesIdCompanyDetail.alasan')} {grant.reason}</p>
+              <p className="font-medium">{t('companiesIdCompanyDetail.supportAccessIsActive')}</p>
+              <p>{operatorName(grant.operator)} {t('companiesIdCompanyDetail.read')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.until')} <span className="num">{until && fmt.dateTime(until)}</span>.</p>
+              <p className="mt-1 text-xs">{t('companiesIdCompanyDetail.reason')} {grant.reason}</p>
             </div>
-            <p className="num text-2xl font-semibold tracking-tight"><span className="sr-only">{t('companiesIdCompanyDetail.sisa-waktu')} </span>{clock}</p>
+            <p className="num text-2xl font-semibold tracking-tight"><span className="sr-only">{t('companiesIdCompanyDetail.timeLeft')} </span>{clock}</p>
           </div>
           <ConfirmAction
             variant="destructive"
             allowed={ownerOnly}
-            label={t('companiesIdCompanyDetail.cabut-akses')}
-            title={t('companiesIdCompanyDetail.cabut-akses-dukungan-sekarang')}
-            description={t('companiesIdCompanyDetail.sesi-dukungan-ditutup-dan-permintaan-berik')}
-            confirmLabel={t('companiesIdCompanyDetail.cabut-akses')}
-            onConfirm={() => { setGrantStatus(company.id, 'revoked'); log(t('companiesIdCompanyDetail.akses-p0-dicabut-oleh-pemilik-sesi-dukun', { p0: operatorName(grant.operator) })); fakeSave(undefined, t('companiesIdCompanyDetail.akses-dukungan-dicabut')); }}
+            label={t('companiesIdCompanyDetail.revokeAccess')}
+            title={t('companiesIdCompanyDetail.confirmRevokeSupportAccessNow')}
+            description={t('companiesIdCompanyDetail.theSupportSessionClosedNext')}
+            confirmLabel={t('companiesIdCompanyDetail.revokeAccess')}
+            onConfirm={() => { setGrantStatus(company.id, 'revoked'); log(t('companiesIdCompanyDetail.accessOperatornameRevokedOwnerSupport', { operatorName: operatorName(grant.operator) })); fakeSave(undefined, t('companiesIdCompanyDetail.supportAccessRevoked')); }}
           />
         </div>
       )}
@@ -282,16 +282,16 @@ function SupportPanel() {
       {entitled && shown === 'expired' && (
         <div className="space-y-4">
           <Notice icon={Eye}>
-            <span className="font-medium">{t('companiesIdCompanyDetail.akses-dukungan-berakhir')}{until ? ` ${fmt.dateTime(until)}` : ''}.</span> {t('companiesIdCompanyDetail.waktu-izin')} {operatorName(grant.operator)} {t('companiesIdCompanyDetail.untuk')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.habis-dan-sesi-dukungan-ditutup-tim-aequit')} </Notice>
-          <GuardedButton allowed={grantAllowed} onClick={() => { setNarrowing(false); setGrantOpen(true); }}><KeyRound /> {t('companiesIdCompanyDetail.beri-akses-dukungan')}</GuardedButton>
+            <span className="font-medium">{t('companiesIdCompanyDetail.supportAccessEnded')}{until ? ` ${fmt.dateTime(until)}` : ''}.</span> {t('companiesIdCompanyDetail.grantTime')} {operatorName(grant.operator)} {t('companiesIdCompanyDetail.forConnector')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.endedSupportSessionClosedAequitas')} </Notice>
+          <GuardedButton allowed={grantAllowed} onClick={() => { setNarrowing(false); setGrantOpen(true); }}><KeyRound /> {t('companiesIdCompanyDetail.grantSupportAccess')}</GuardedButton>
         </div>
       )}
 
       {(shown === 'active' || shown === 'expired' || receipts.length > 0) && (
         <div className="mt-5">
           <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-medium">{t('companiesIdCompanyDetail.tanda-terima-tampilan')}</h3>
-            <Link href="/audit" className="text-sm text-primary hover:underline">{t('companiesIdCompanyDetail.lihat-di-jejak-audit')}</Link>
+            <h3 className="text-sm font-medium">{t('companiesIdCompanyDetail.viewReceipt')}</h3>
+            <Link href="/audit" className="text-sm text-primary hover:underline">{t('companiesIdCompanyDetail.viewInTheAuditTrail')}</Link>
           </div>
           {receipts.length ? (
             <ul className="divide-y rounded-md border text-sm">
@@ -303,7 +303,7 @@ function SupportPanel() {
               ))}
             </ul>
           ) : (
-            <p className="rounded-md border px-3 py-3 text-sm text-muted-foreground">{t('companiesIdCompanyDetail.belum-ada-tampilan-tanda-terima-ditulis-se')}</p>
+            <p className="rounded-md border px-3 py-3 text-sm text-muted-foreground">{t('companiesIdCompanyDetail.noViewsYetReceiptWritten')}</p>
           )}
         </div>
       )}
@@ -329,45 +329,45 @@ function TransferPanel() {
   const transfer = s.transfer[company.id];
   const [successor, setSuccessor] = useState<string | null>(null);
   const [deactivateMe, setDeactivateMe] = useState(true);
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik') };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.onlyBusinessOwnerCanDo') };
   const restricted = opAllowed('transfer');
   const allowed = !ownerOnly.ok ? ownerOnly : !restricted.ok ? restricted : { ok: true };
   const candidates = (company.hasData ? s.members : []).filter((m) => m.active && m.actor !== company.owner && !m.roles.includes('auditor'));
 
   return (
-    <Panel title={t('companiesIdCompanyDetail.alihkan-kepemilikan')}>
+    <Panel title={t('companiesIdCompanyDetail.transferOwnership')}>
       <div className="space-y-4 text-sm">
-        <p className="text-muted-foreground">{t('companiesIdCompanyDetail.pemilik-memulai-dengan-mfa-lalu-penerus-me')}</p>
+        <p className="text-muted-foreground">{t('companiesIdCompanyDetail.theOwnerStartsMfaSuccessor')}</p>
         {transfer ? (
           <>
             <Notice icon={UserRoundCog}>
-              <span className="font-medium">{t('companiesIdCompanyDetail.menunggu')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.menerima')}</span> {t('companiesIdCompanyDetail.dimulai')} {fmt.dateTime(transfer.at)}{t('companiesIdCompanyDetail.sampai-diterima')} {actorById(transfer.from).name} {t('companiesIdCompanyDetail.tetap-pemilik-bisnis')} {transfer.deactivate ? t('companiesIdCompanyDetail.keanggotaan-pemilik-lama-dinonaktifkan-set') : t('companiesIdCompanyDetail.pemilik-lama-tetap-admin')}
+              <span className="font-medium">{t('companiesIdCompanyDetail.waiting')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.accepts')}</span> {t('companiesIdCompanyDetail.started')} {fmt.dateTime(transfer.at)}{t('companiesIdCompanyDetail.untilAcceptedPrefix')} {actorById(transfer.from).name} {t('companiesIdCompanyDetail.staysTheBusinessOwner')} {transfer.deactivate ? t('companiesIdCompanyDetail.thePreviousOwnersMembershipDeactivated') : t('companiesIdCompanyDetail.thePreviousOwnerStaysAdmin')}
             </Notice>
             {actorId === transfer.to ? (
               <ConfirmAction
                 allowed={restricted}
-                label={<><Crown /> {t('companiesIdCompanyDetail.terima-kepemilikan')}</>}
-                title={t('companiesIdCompanyDetail.terima-kepemilikan-p0', { p0: company.name })}
-                description={t('companiesIdCompanyDetail.anda-menjadi-pemilik-bisnis-dan-admin-p0', { p0: actorById(transfer.from).name, p1: transfer.deactivate ? t('companiesIdCompanyDetail.dinonaktifkan') : t('companiesIdCompanyDetail.tetap-admin') })}
-                confirmLabel={t('companiesIdCompanyDetail.terima-kepemilikan')}
+                label={<><Crown /> {t('companiesIdCompanyDetail.acceptOwnership')}</>}
+                title={t('companiesIdCompanyDetail.confirmAcceptOwnershipOfCompanyname', { companyName: company.name })}
+                description={t('companiesIdCompanyDetail.youBecomeBusinessOwnerAdmin', { previousOwnerName: actorById(transfer.from).name, previousOwnerOutcome: transfer.deactivate ? t('companiesIdCompanyDetail.deactivated') : t('companiesIdCompanyDetail.staysAnAdmin') })}
+                confirmLabel={t('companiesIdCompanyDetail.acceptOwnership')}
                 stepUp
-                onConfirm={() => { acceptTransfer(company.id); fakeSave(undefined, t('companiesIdCompanyDetail.kepemilikan-diterima-anda-sekarang-pemilik')); }}
+                onConfirm={() => { acceptTransfer(company.id); fakeSave(undefined, t('companiesIdCompanyDetail.ownershipAcceptedYouNowBusiness')); }}
               />
             ) : (
-              <p className="text-xs text-muted-foreground">{t('companiesIdCompanyDetail.hanya')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.yang-bisa-menerima-dari-akunnya-sendiri-de')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.untuk-mencoba')}</p>
+              <p className="text-xs text-muted-foreground">{t('companiesIdCompanyDetail.only')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.whoCanAcceptTheirOwn')} {actorById(transfer.to).name} {t('companiesIdCompanyDetail.toTryIt')}</p>
             )}
             {isOwner && (
               <ConfirmAction
                 variant="outline"
                 allowed={{ ok: true }}
-                label={t('companiesIdCompanyDetail.batalkan-alih')}
-                title={t('companiesIdCompanyDetail.batalkan-alih-kepemilikan')}
-                description={t('companiesIdCompanyDetail.permintaan-ke-penerus-dibatalkan-dan-tetap')}
-                confirmLabel={t('companiesIdCompanyDetail.batalkan-alih')}
+                label={t('companiesIdCompanyDetail.cancelTransfer')}
+                title={t('companiesIdCompanyDetail.cancelTheOwnershipTransfer')}
+                description={t('companiesIdCompanyDetail.theRequestSuccessorCancelledStays')}
+                confirmLabel={t('companiesIdCompanyDetail.cancelTransfer')}
                 needReason
                 onConfirm={(reason) => {
                   update((x) => ({ transfer: { ...x.transfer, [company.id]: undefined } }));
-                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: t('companiesIdCompanyDetail.alih-kepemilikan-ke-p0-dibatalkan', { p0: actorById(transfer.to).name }), reason });
+                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.businessOwner'), summary: t('companiesIdCompanyDetail.theTransferTargetnameCancelled', { targetName: actorById(transfer.to).name }), reason });
                 }}
               />
             )}
@@ -376,34 +376,34 @@ function TransferPanel() {
           <>
             {candidates.length ? (
               <div className="space-y-1.5">
-                <label htmlFor="successor" className="font-medium">{t('companiesIdCompanyDetail.penerus')}</label>
-                <Choice id="successor" value={successor} onChange={setSuccessor} placeholder={t('companiesIdCompanyDetail.pilih-anggota-aktif')} options={candidates.map((m) => ({ value: m.actor, label: actorById(m.actor).name }))} />
+                <label htmlFor="successor" className="font-medium">{t('companiesIdCompanyDetail.successor')}</label>
+                <Choice id="successor" value={successor} onChange={setSuccessor} placeholder={t('companiesIdCompanyDetail.chooseAnActiveMember')} options={candidates.map((m) => ({ value: m.actor, label: actorById(m.actor).name }))} />
               </div>
             ) : (
-              <p className="text-muted-foreground">{t('companiesIdCompanyDetail.belum-ada-anggota-aktif-lain-yang-bisa-men')}</p>
+              <p className="text-muted-foreground">{t('companiesIdCompanyDetail.thereNoOtherActiveMember')}</p>
             )}
             <label htmlFor="deactivate-me" className="flex items-start gap-2.5">
               <Checkbox id="deactivate-me" checked={deactivateMe} onCheckedChange={(v) => setDeactivateMe(!!v)} className="mt-0.5" />
-              <span>{t('companiesIdCompanyDetail.nonaktifkan-keanggotaan-saya-setelah-alih-')}</span>
+              <span>{t('companiesIdCompanyDetail.deactivateMyMembershipAfterTransfer')}</span>
             </label>
             <ConfirmAction
               variant="outline"
               allowed={!allowed.ok ? allowed : !successor ? { ok: false, reason: 'Pilih penerus dulu.' } : { ok: true }}
-              label={<><UserRoundCog /> {t('companiesIdCompanyDetail.alihkan-kepemilikan')}</>}
-              title={t('companiesIdCompanyDetail.mulai-alih-kepemilikan')}
-              description={t('companiesIdCompanyDetail.p0-harus-menerima-dengan-mfa-sampai-dite', { p0: successor ? actorById(successor).name : t('companiesIdCompanyDetail.penerus'), p1: deactivateMe ? t('companiesIdCompanyDetail.keanggotaan-anda-dinonaktifkan-setelah-ali') : t('companiesIdCompanyDetail.keanggotaan-anda-tetap-aktif-sebagai-admin') })}
-              confirmLabel={t('companiesIdCompanyDetail.kirim-ke-penerus')}
+              label={<><UserRoundCog /> {t('companiesIdCompanyDetail.transferOwnership')}</>}
+              title={t('companiesIdCompanyDetail.confirmStartTheOwnershipTransfer')}
+              description={t('companiesIdCompanyDetail.successornameMustAcceptMfaUntil', { successorName: successor ? actorById(successor).name : t('companiesIdCompanyDetail.successor'), membershipEffect: deactivateMe ? t('companiesIdCompanyDetail.yourMembershipDeactivatedAfterTransfer') : t('companiesIdCompanyDetail.yourMembershipStaysActiveAdmin') })}
+              confirmLabel={t('companiesIdCompanyDetail.sendToTheSuccessor')}
               needReason
               stepUp
               onConfirm={(reason) => {
                 update((x) => ({ transfer: { ...x.transfer, [company.id]: { from: company.owner, to: successor!, deactivate: deactivateMe, reason, at: demoIso() } } }));
-                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: t('companiesIdCompanyDetail.alih-kepemilikan-dimulai-dengan-mfa-menu', { p0: actorById(successor!).name }), reason });
-                fakeSave(undefined, t('companiesIdCompanyDetail.permintaan-alih-kepemilikan-dikirim-ke-pen'));
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.businessOwner'), summary: t('companiesIdCompanyDetail.ownershipTransferStartedMfaWaiting', { successorName: actorById(successor!).name }), reason });
+                fakeSave(undefined, t('companiesIdCompanyDetail.theOwnershipTransferRequestSent'));
               }}
             />
           </>
         )}
-        <Notice tone="info">{t('companiesIdCompanyDetail.alih-kepemilikan-hanya-dengan-persetujuan-')}</Notice>
+        <Notice tone="info">{t('companiesIdCompanyDetail.ownershipMovesOnlyCurrentOwners')}</Notice>
       </div>
     </Panel>
   );
@@ -417,43 +417,43 @@ export function CompanyDetail({ id }: { id: string }) {
   const s = useStore();
   const c = companies.find((x) => x.id === id)!;
   const cancelAt = s.cancelAt[c.id];
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik') };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.onlyBusinessOwnerCanDo') };
   const exportAllowed = !ownerOnly.ok ? ownerOnly : opAllowed('export');
 
   if (c.id !== company.id)
     return (
       <>
-        <PageHeader back={{ href: '/companies', label: t('admin.perusahaan') }} title={c.name} description={`NPWP ${c.npwp}`} actions={<SubscriptionPill state={s.sub[c.id]} />} />
+        <PageHeader back={{ href: '/companies', label: t('admin.company') }} title={c.name} description={`NPWP ${c.npwp}`} actions={<SubscriptionPill state={s.sub[c.id]} />} />
         <Panel>
-          <p className="mb-4 text-sm text-muted-foreground">{t('companiesIdCompanyDetail.anda-sedang-membuka')} {company.name}{t('companiesIdCompanyDetail.beralih-ke-perusahaan-ini-untuk-melihat-la')}</p>
-          <Button className="h-9" onClick={() => setCompanyId(c.id)}>{t('companiesIdCompanyDetail.beralih-ke')} {c.name}</Button>
+          <p className="mb-4 text-sm text-muted-foreground">{t('companiesIdCompanyDetail.youAreViewing')} {company.name}{t('companiesIdCompanyDetail.switchToCompanyHintSuffix')}</p>
+          <Button className="h-9" onClick={() => setCompanyId(c.id)}>{t('companiesIdCompanyDetail.switchTo')} {c.name}</Button>
         </Panel>
       </>
     );
 
   return (
     <>
-      <PageHeader back={{ href: '/companies', label: t('admin.perusahaan') }} title={c.name} description={`NPWP ${c.npwp}`} actions={<SubscriptionPill state={subscription} />} />
+      <PageHeader back={{ href: '/companies', label: t('admin.company') }} title={c.name} description={`NPWP ${c.npwp}`} actions={<SubscriptionPill state={subscription} />} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
-          <Panel title={t('companiesIdCompanyDetail.langganan-dan-kepemilikan')} description={t('companiesIdCompanyDetail.status-langganan-diubah-oleh-tim-aequitas-')}>
+          <Panel title={t('companiesIdCompanyDetail.subscriptionAndOwnership')} description={t('companiesIdCompanyDetail.theSubscriptionStatusChangedAequitas')}>
             <Facts
               items={[
                 {
-                  label: t('companiesIdCompanyDetail.status-langganan'),
+                  label: t('companiesIdCompanyDetail.subscriptionStatus'),
                   value: (
                     <span className="flex flex-col items-start gap-1">
                       <SubscriptionPill state={subscription} />
                       <span className="text-xs text-muted-foreground">{SUB_NOTE[subscription]}</span>
-                      {cancelAt && <span className="text-xs font-medium text-warning">{t('companiesIdCompanyDetail.pembatalan-terjadwal-berlaku')} {fmt.date(cancelAt)}.</span>}
+                      {cancelAt && <span className="text-xs font-medium text-warning">{t('companiesIdCompanyDetail.scheduledCancellationEffective')} {fmt.date(cancelAt)}.</span>}
                     </span>
                   ),
                 },
-                { label: t('admin.pemilik-bisnis'), value: <span className="flex items-center gap-1.5"><Crown className="size-3.5 text-primary" aria-hidden />{actorById(company.owner).name}</span> },
-                { label: t('companiesIdCompanyDetail.akun-aktif'), value: <SeatCount used={seatsUsed(s, c.id)} limit={company.seats} /> },
+                { label: t('admin.businessOwner'), value: <span className="flex items-center gap-1.5"><Crown className="size-3.5 text-primary" aria-hidden />{actorById(company.owner).name}</span> },
+                { label: t('companiesIdCompanyDetail.activeAccounts'), value: <SeatCount used={seatsUsed(s, c.id)} limit={company.seats} /> },
               ]}
             />
-            <p className="mt-4 text-xs text-muted-foreground">{t('companiesIdCompanyDetail.kursi-dihitung-dari-akun-aktif-termasuk-au')}</p>
+            <p className="mt-4 text-xs text-muted-foreground">{t('companiesIdCompanyDetail.seatsCountedActiveAccountsIncluding')}</p>
           </Panel>
           <SupportPanel />
         </div>
@@ -461,20 +461,20 @@ export function CompanyDetail({ id }: { id: string }) {
         <aside className="space-y-6">
           <TransferPanel />
 
-          <Panel title={t('companiesIdCompanyDetail.ekspor-lengkap')}>
+          <Panel title={t('companiesIdCompanyDetail.fullExport')}>
             <div className="space-y-4 text-sm">
-              <p className="text-muted-foreground">{t('companiesIdCompanyDetail.seluruh-buku-pada-satu-titik-waktu-laporan')}</p>
+              <p className="text-muted-foreground">{t('companiesIdCompanyDetail.theWholeBooksOnePoint')}</p>
               <ConfirmAction
                 variant="outline"
                 allowed={exportAllowed}
-                label={<><FileDown /> {t('companiesIdCompanyDetail.ekspor-lengkap')}</>}
-                title={t('companiesIdCompanyDetail.buat-ekspor-lengkap')}
-                description={t('companiesIdCompanyDetail.pembuatan-dan-pengunduhan-dicatat-di-jejak')}
-                confirmLabel={t('companiesIdCompanyDetail.buat-ekspor')}
+                label={<><FileDown /> {t('companiesIdCompanyDetail.fullExport')}</>}
+                title={t('companiesIdCompanyDetail.confirmCreateAFullExport')}
+                description={t('companiesIdCompanyDetail.creatingDownloadingRecordedAuditTrail')}
+                confirmLabel={t('companiesIdCompanyDetail.createExport')}
                 stepUp
                 onConfirm={() => {
-                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'EXPORT', target: t('companiesIdCompanyDetail.ekspor-lengkap'), summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam' });
-                  fakeSave(undefined, t('companiesIdCompanyDetail.ekspor-lengkap-akan-dibuat-simulasi-tautan'));
+                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'EXPORT', target: t('companiesIdCompanyDetail.fullExport'), summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam' });
+                  fakeSave(undefined, t('companiesIdCompanyDetail.aFullExportWillCreated'));
                 }}
               />
             </div>

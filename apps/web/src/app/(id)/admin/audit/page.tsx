@@ -34,7 +34,7 @@ export default function PlatformAuditPage() {
         if (!cancel) setRows(body.events ?? []);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : t('adminAudit.tidak-dapat-dimuat'));
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('adminAudit.thePlatformAuditCouldNot'));
       });
     return () => {
       cancel = true;
@@ -42,16 +42,16 @@ export default function PlatformAuditPage() {
   }, []);
   return (
     <>
-      <PageHeader title={t('adminAudit.audit-platform')} description={t('adminAudit.tindakan-yang-tercatat-di-platform-audit-p')} />
+      <PageHeader title={t('adminAudit.platformAudit')} description={t('adminAudit.actionsRecordedPlatformAuditNewest')} />
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="overflow-x-auto rounded-lg border bg-card">
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">{t('adminAudit.waktu')}</TableHead>
-              <TableHead>{t('adminAudit.pelaku')}</TableHead>
-              <TableHead>{t('adminAudit.pelanggan')}</TableHead>
-              <TableHead>{t('adminAudit.tindakan')}</TableHead>
+              <TableHead className="pl-5">{t('adminAudit.time')}</TableHead>
+              <TableHead>{t('adminAudit.actor')}</TableHead>
+              <TableHead>{t('adminAudit.customer')}</TableHead>
+              <TableHead>{t('adminAudit.action')}</TableHead>
               <TableHead className="pr-5">{t('adminAudit.target')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -66,11 +66,11 @@ export default function PlatformAuditPage() {
                 <TableCell className="whitespace-nowrap">{row.action}</TableCell>
                 <TableCell className="pr-5 whitespace-normal">
                   {row.target}
-                  {row.reason && <span className="block text-xs text-muted-foreground">{t('adminAudit.alasan')} {row.reason}</span>}
+                  {row.reason && <span className="block text-xs text-muted-foreground">{t('adminAudit.reason')} {row.reason}</span>}
                 </TableCell>
               </TableRow>
             ))}
-            {!rows.length && !error && <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">{t('adminAudit.belum-ada-catatan')}</TableCell></TableRow>}
+            {!rows.length && !error && <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">{t('adminAudit.thereAreNoRecordsYet')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>

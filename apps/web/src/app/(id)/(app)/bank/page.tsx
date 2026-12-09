@@ -30,12 +30,12 @@ export default function BankPage() {
     <>
       <PageHeader
         title={t('bank.bank')}
-        description={t('bank.kertas-kerja-rekonsiliasi-p0-31-des-2026', { p0: bankStatement.account })}
+        description={t('bank.reconciliationWorksheetAccountname31Dec', { accountName: bankStatement.account })}
       />
       <SubNav items={bankNav} />
       <NoDataYet>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-          <Panel title={t('bank.rekonsiliasi')} flush>
+          <Panel title={t('bank.reconciliation')} flush>
             <table className="w-full text-sm">
               <tbody>
                 {rows.map(([label, value, kind], i) => (
@@ -47,17 +47,17 @@ export default function BankPage() {
               </tbody>
             </table>
             <p className="flex items-center gap-2 bg-accent px-5 py-3 text-sm text-accent-foreground" role="status">
-              <CheckCircle2 className="size-4" aria-hidden /> {t('bank.selisih')} {rp(adjustedBank - book)}{t('bank.bank-dan-buku-cocok')} </p>
+              <CheckCircle2 className="size-4" aria-hidden /> {t('bank.difference')} {rp(adjustedBank - book)}{t('bank.bankAndBooksMatchSuffix')} </p>
           </Panel>
 
-          <Panel title={t('bank.mutasi-rekening-koran')} description={t('bank.dari-csv-yang-diunggah-31-des-2026')} flush>
+          <Panel title={t('bank.bankStatementLines')} description={t('bank.fromCsvUploaded31Dec')} flush>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">{t('bank.tanggal')}</TableHead>
-                  <TableHead>{t('bank.uraian-bank')}</TableHead>
-                  <TableHead className="text-right">{t('bank.jumlah-rp')}</TableHead>
-                  <TableHead className="pr-5">{t('bank.dicocokkan')}</TableHead>
+                  <TableHead className="pl-5">{t('bank.date')}</TableHead>
+                  <TableHead>{t('bank.bankDescription')}</TableHead>
+                  <TableHead className="text-right">{t('bank.amountRp')}</TableHead>
+                  <TableHead className="pr-5">{t('bank.matched')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -76,7 +76,7 @@ export default function BankPage() {
                     <TableCell className="num pl-5 text-muted-foreground">{fmt.date(o.date)}</TableCell>
                     <TableCell className="max-w-[24ch] truncate">{o.description}</TableCell>
                     <TableCell className="num text-right">{num(o.amount)}</TableCell>
-                    <TableCell className="pr-5"><Pill tone="warning">{t('bank.belum-di-bank')}</Pill></TableCell>
+                    <TableCell className="pr-5"><Pill tone="warning">{t('bank.notBankStatementYet')}</Pill></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -84,7 +84,7 @@ export default function BankPage() {
           </Panel>
         </div>
         <p className="mt-4 max-w-[80ch] text-xs leading-relaxed text-muted-foreground">
-          {t('bank.mencocokkan-baris-tidak-memposting-apa-pun')} </p>
+          {t('bank.matchingLinePostsNothingBank')} </p>
       </NoDataYet>
     </>
   );

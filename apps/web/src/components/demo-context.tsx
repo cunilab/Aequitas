@@ -124,27 +124,27 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   };
 
   const opAllowed: Demo['opAllowed'] = (op) => {
-    if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.langganan-ditangguhkan-anggota') };
-    if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.langganan-berakhir-portal') };
+    if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.subscriptionSuspendedMemberChangesOwnership') };
+    if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.subscriptionEndedOnlyOwnersExport') };
     return { ok: true };
   };
 
   const can: Demo['can'] = (action, entry) => {
-    if (subscription === 'suspended') return { ok: false, reason: t('demoContext.langganan-ditangguhkan-buku') };
-    if (subscription === 'ended') return { ok: false, reason: t('demoContext.langganan-berakhir-tulis') };
+    if (subscription === 'suspended') return { ok: false, reason: t('demoContext.subscriptionSuspendedBooksReadOnly') };
+    if (subscription === 'ended') return { ok: false, reason: t('demoContext.subscriptionEndedNobodyCanWrite') };
     const acting = live ? apiRoles : [role];
     if (acting.includes('auditor') || (live && acting.length === 0)) {
-      return { ok: false, reason: acting.includes('auditor') ? t('demoContext.auditor-hanya-membaca') : t('demoContext.sesi-tanpa-peran') };
+      return { ok: false, reason: acting.includes('auditor') ? t('demoContext.anAuditorCanOnlyRead') : t('demoContext.thisSessionHasNoRole') };
     }
     const allowed = whoCan(action);
     const allowedRole = acting.some((name) => allowed.includes(name));
     if (!allowedRole) {
       const who = allowed.map((id) => roleLabel(t, id)).join(t('labels.or'));
-      return { ok: false, reason: t('demoContext.hanya-p0-yang-dapat-melakukan-ini', { p0: who }) };
+      return { ok: false, reason: t('demoContext.onlyRolenameCanDoThis', { roleName: who }) };
     }
-    if (action === 'post' && periodLocked) return { ok: false, reason: t('demoContext.periode-terkunci') };
+    if (action === 'post' && periodLocked) return { ok: false, reason: t('demoContext.december2026LockedPostingRefused') };
     if (action === 'post' && entry && entry.draftedBy === actor.id && !selfApproval)
-      return { ok: false, reason: t('demoContext.anda-menyusun-draf') };
+      return { ok: false, reason: t('demoContext.youPreparedDraftSomeoneElse') };
     return { ok: true };
   };
 
@@ -152,19 +152,19 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const d = can('draft');
     if (!d.ok) return d;
     const myRoles = store.members.find((m) => m.actor === actor.id)?.roles ?? [actor.role];
-    if (draftedBy !== actor.id) return { ok: false, reason: t('demoContext.hanya-penyusun-draf-ini-p0-yang-dapat-me', { p0: actorById(draftedBy).name }) };
-    if (!myRoles.includes('preparer')) return { ok: false, reason: t('demoContext.hanya-penyusun-membuang') };
+    if (draftedBy !== actor.id) return { ok: false, reason: t('demoContext.onlyPreparerDraftPreparernameCan', { preparerName: actorById(draftedBy).name }) };
+    if (!myRoles.includes('preparer')) return { ok: false, reason: t('demoContext.onlyPreparerCanDiscardDraft') };
     return { ok: true };
   };
 
   const recordPost: Demo['recordPost'] = (entry, reason) => {
     const self = entry.draftedBy === actor.id;
     const total = entry.lines.reduce((s, l) => s + l.debit, 0);
-    appendTrail(company.id, { actor: actor.id, role, action: 'POSTING', target: entry.id, summary: t('demoContext.draf-diposting-senilai-p0-p1', { p0: rp(total), p1: self ? t('demoContext.oleh-penyusunnya-sendiri') : '' }), reason: reason || undefined, selfPosted: self || undefined });
+    appendTrail(company.id, { actor: actor.id, role, action: 'POSTING', target: entry.id, summary: t('demoContext.draftPostedForAmountSelfapprovalsuffix', { amount: rp(total), selfApprovalSuffix: self ? t('demoContext.byPreparerSuffix') : '' }), reason: reason || undefined, selfPosted: self || undefined });
   };
 
   const fakeSave: Demo['fakeSave'] = (href, message) => {
-    toast(t('demoContext.prototipe-data-tidak-disimpan'), { description: message });
+    toast(t('demoContext.prototypeNothingIsSaved'), { description: message });
     if (href) router.push(href);
   };
 

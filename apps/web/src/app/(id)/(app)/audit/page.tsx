@@ -16,19 +16,19 @@ import { useTranslations } from 'next-intl';
 const FILTERS = ['ALL', 'POSTING', 'DRAFT', 'SETTINGS', 'LOCK', 'ACCESS', 'MEMBERSHIP', 'SUBSCRIPTION', 'HISTORY', 'EXPORT'] as const;
 export default function AuditPage() {
   const t = useTranslations();
-const actorName = (e: AuditEvent) => (e.actor === 'operator' ? t('audit.tim-aequitas') : e.actor === 'system' ? t('audit.sistem') : actorById(e.actor).name);
+const actorName = (e: AuditEvent) => (e.actor === 'operator' ? t('audit.aequitasTeam') : e.actor === 'system' ? t('audit.system') : actorById(e.actor).name);
 const ACTION_LABEL: Record<AuditEvent['action'], string> = {
-  POSTING: t('dashboard.posting'),
-  REVERSAL: t('audit.pembalikan'),
-  LOCK: t('audit.kunci-periode'),
-  UNLOCK: t('audit.buka-periode'),
+  POSTING: t('dashboard.post'),
+  REVERSAL: t('audit.reversal'),
+  LOCK: t('audit.lockPeriod'),
+  UNLOCK: t('audit.reopenPeriod'),
   SETTINGS: t('appShell.navSettings'),
-  DRAFT: t('audit.draf-dibuat'),
-  ACCESS: t('companiesIdCompanyDetail.akses-dukungan'),
-  MEMBERSHIP: t('profile.keanggotaan'),
-  SUBSCRIPTION: t('companies.langganan'),
-  HISTORY: t('history.riwayat'),
-  EXPORT: t('audit.ekspor'),
+  DRAFT: t('audit.draftCreated'),
+  ACCESS: t('companiesIdCompanyDetail.supportAccess'),
+  MEMBERSHIP: t('profile.memberships'),
+  SUBSCRIPTION: t('companies.subscription'),
+  HISTORY: t('history.history'),
+  EXPORT: t('audit.export'),
 };
   const fmt = useFormat();
 
@@ -42,40 +42,40 @@ const ACTION_LABEL: Record<AuditEvent['action'], string> = {
     .filter((e) => source === 'all' || (source === 'company' ? !e.platform : source === 'platform' ? e.platform : e.receipt));
   return (
     <>
-      <PageHeader title={t('audit.jejak-audit')} description={t('audit.catatan-berurutan-yang-hanya-bisa-ditambah')} />
+      <PageHeader title={t('audit.auditTrail')} description={t('audit.anAppendOnlyRecordIncluding')} />
       <NoDataYet>
         <div className="mb-3">
           <Segmented
-            label={t('audit.saring-sumber')}
+            label={t('audit.filterBySource')}
             value={source}
             onChange={setSource}
             options={[
-              { id: 'all', label: t('audit.semua-sumber') },
-              { id: 'company', label: t('audit.anggota-perusahaan') },
-              { id: 'platform', label: t('audit.dari-platform') },
-              { id: 'receipt', label: t('audit.tanda-terima-tampilan') },
+              { id: 'all', label: t('audit.allSources') },
+              { id: 'company', label: t('audit.companyMembers') },
+              { id: 'platform', label: t('audit.fromThePlatform') },
+              { id: 'receipt', label: t('audit.viewReceipt') },
             ]}
           />
         </div>
-        <div role="group" aria-label={t('audit.saring-tindakan')} className="mb-4 inline-flex flex-wrap rounded-md border bg-card p-0.5">
+        <div role="group" aria-label={t('audit.filterByAction')} className="mb-4 inline-flex flex-wrap rounded-md border bg-card p-0.5">
           {FILTERS.map((f) => (
             <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={cn('rounded-[5px] px-3 py-1.5 text-sm text-muted-foreground', filter === f && 'bg-secondary font-medium text-foreground')}>
-              {f === 'ALL' ? t('audit.semua') : f === 'LOCK' ? t('audit.kunci-dan-buka') : ACTION_LABEL[f]}
+              {f === 'ALL' ? t('audit.all') : f === 'LOCK' ? t('audit.lockAndReopen') : ACTION_LABEL[f]}
             </button>
           ))}
         </div>
         <div className="rounded-lg border bg-card">
           {rows.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-muted-foreground">{filter === 'LOCK' ? t('audit.belum-ada-periode-yang-dikunci-atau-dibuka') : t('audit.tidak-ada-catatan-untuk-saringan-ini')}</p>
+            <p className="px-5 py-10 text-center text-sm text-muted-foreground">{filter === 'LOCK' ? t('audit.noPeriodHasLockedReopened') : t('audit.thereNoRecordsFilter')}</p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-14 pl-5 text-right">{t('audit.no')}</TableHead>
-                  <TableHead>{t('audit.waktu')}</TableHead>
-                  <TableHead>{t('audit.pelaku')}</TableHead>
-                  <TableHead>{t('audit.tindakan')}</TableHead>
-                  <TableHead className="pr-5">{t('audit.ringkasan')}</TableHead>
+                  <TableHead className="w-14 pl-5 text-right">{t('audit.rowNumber')}</TableHead>
+                  <TableHead>{t('audit.time')}</TableHead>
+                  <TableHead>{t('audit.actor')}</TableHead>
+                  <TableHead>{t('audit.action')}</TableHead>
+                  <TableHead className="pr-5">{t('audit.summary')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -89,14 +89,14 @@ const ACTION_LABEL: Record<AuditEvent['action'], string> = {
                     </TableCell>
                     <TableCell>
                       <Pill tone={e.action === 'POSTING' ? 'accent' : e.action === 'DRAFT' ? 'neutral' : 'muted'}>{ACTION_LABEL[e.action]}</Pill>
-                      {e.selfPosted && <Pill tone="warning" className="ml-1.5">{t('audit.disetujui-sendiri')}</Pill>}
-                      {e.receipt && <Pill tone="warning" className="mt-1.5 block w-fit">{t('audit.tanda-terima-tampilan')}</Pill>}
-                      {e.platform && !e.receipt && <Pill tone="muted" className="mt-1.5 block w-fit">{t('audit.dari-platform')}</Pill>}
+                      {e.selfPosted && <Pill tone="warning" className="ml-1.5">{t('audit.selfApproved')}</Pill>}
+                      {e.receipt && <Pill tone="warning" className="mt-1.5 block w-fit">{t('audit.viewReceipt')}</Pill>}
+                      {e.platform && !e.receipt && <Pill tone="muted" className="mt-1.5 block w-fit">{t('audit.fromThePlatform')}</Pill>}
                     </TableCell>
                     <TableCell className="pr-5 whitespace-normal">
                       {e.target.startsWith('JE-') ? <Link href={`/journal/${e.target}`} className="num font-medium hover:underline">{e.target}</Link> : <span className="font-medium">{e.target}</span>}
                       <span className="block text-muted-foreground">{uiText(t, e.summary)}</span>
-                      {e.reason && <span className="block text-xs text-muted-foreground">{t('audit.alasan')} {uiText(t, e.reason)}</span>}
+                      {e.reason && <span className="block text-xs text-muted-foreground">{t('audit.reason')} {uiText(t, e.reason)}</span>}
                     </TableCell>
                   </TableRow>
                 ))}

@@ -75,7 +75,7 @@ function SheetContent({
           >
             <XIcon
             />
-            <span className="sr-only">{t('uiSheet.tutup')}</span>
+            <span className="sr-only">{t('uiSheet.close')}</span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>

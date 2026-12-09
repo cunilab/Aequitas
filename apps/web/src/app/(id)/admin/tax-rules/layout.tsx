@@ -6,7 +6,7 @@ export default async function TaxRulesLayout({ children }: { children: ReactNode
 
   return (
     <>
-      <p className="mb-4 rounded-lg border border-dashed px-4 py-2 text-sm text-muted-foreground">{t('adminTaxRulesLayout.data-contoh-perubahan-aturan-pajak-belum-d')}</p>
+      <p className="mb-4 rounded-lg border border-dashed px-4 py-2 text-sm text-muted-foreground">{t('adminTaxRulesLayout.sampleDataTaxRuleChanges')}</p>
       {children}
     </>
   );

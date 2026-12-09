@@ -14,7 +14,7 @@ const AS_OF = '2026-12-31';
 const openDocs = (kind: Invoice['kind']) => invoices.filter((i) => i.kind === kind && ['posted', 'partial'].includes(invoiceStatus(i)));
 const age = (due: string) => {
   const days = Math.round((Date.parse(AS_OF) - Date.parse(due)) / 86_400_000);
-  return days <= 0 ? 'reportsOpenDocuments.belum-jatuh-tempo' : days <= 30 ? 'reportsOpenDocuments.hari-1-30' : days <= 60 ? 'reportsOpenDocuments.hari-31-60' : 'reportsOpenDocuments.lebih-dari-60';
+  return days <= 0 ? 'reportsOpenDocuments.notYetDue' : days <= 30 ? 'reportsOpenDocuments.days1To30' : days <= 60 ? 'reportsOpenDocuments.days31To60' : 'reportsOpenDocuments.moreThan60Days';
 };
 
 function Section({ title, kind, ledger, account }: { title: string; kind: Invoice['kind']; ledger: number; account: string }) {
@@ -29,11 +29,11 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
         <table className="w-full min-w-[680px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
-              <th scope="col" className="py-2.5 pl-5 font-medium">{t('reportsOpenDocuments.dokumen')}</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.pihak')}</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.jatuh-tempo')}</th>
-              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.umur-per-31-des')}</th>
-              <th scope="col" className="py-2.5 pr-5 text-right font-medium">{t('reportsOpenDocuments.sisa-rp')}</th>
+              <th scope="col" className="py-2.5 pl-5 font-medium">{t('reportsOpenDocuments.document')}</th>
+              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.party')}</th>
+              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.due')}</th>
+              <th scope="col" className="px-3 py-2.5 font-medium">{t('reportsOpenDocuments.ageAt31Dec')}</th>
+              <th scope="col" className="py-2.5 pr-5 text-right font-medium">{t('reportsOpenDocuments.remainingRp')}</th>
             </tr>
           </thead>
           <tbody>
@@ -49,7 +49,7 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
           </tbody>
           <tfoot>
             <tr className="bg-muted/50 font-semibold">
-              <td className="py-3 pl-5" colSpan={4}>{t('reportsOpenDocuments.jumlah')}</td>
+              <td className="py-3 pl-5" colSpan={4}>{t('reportsOpenDocuments.amount')}</td>
               <td className="num pr-5 text-right">{num(total)}</td>
             </tr>
           </tfoot>
@@ -57,7 +57,7 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
       </div>
       <p className="flex items-center gap-2 border-t px-5 py-3 text-xs text-muted-foreground">
         <CheckCircle2 className="size-3.5 text-primary" aria-hidden />
-        {t('reportsOpenDocuments.sama-dengan-saldo-akun')} {account} {t('reportsOpenDocuments.di-buku-besar')}{rp(ledger)}).
+        {t('reportsOpenDocuments.matchesTheAccountBalance')} {account} {t('reportsOpenDocuments.inTheGeneralLedger')}{rp(ledger)}).
       </p>
     </Panel>
   );
@@ -68,17 +68,17 @@ export default function OpenDocumentsPage() {
 
   return (
     <>
-      <PageHeader title={t('reportsOpenDocuments.laporan')} description={t('reportsOpenDocuments.faktur-dan-tagihan-yang-belum-lunas-per-ta')} actions={<><Framework /><ExportButtons what="daftar dokumen belum lunas" /></>} />
+      <PageHeader title={t('reportsOpenDocuments.reports')} description={t('reportsOpenDocuments.unsettledInvoicesBillsReportDate')} actions={<><Framework /><ExportButtons what="daftar dokumen belum lunas" /></>} />
       <SubNav items={[
-        { href: '/reports/financial-position', label: t('reportsReportFrame.posisi-keuangan') },
-        { href: '/reports/income-statement', label: t('reportsReportFrame.laba-rugi') },
-        { href: '/reports/notes', label: t('reportsReportFrame.catatan-calk') },
-        { href: '/reports/open-documents', label: t('reportsReportFrame.dokumen-belum-lunas') },
+        { href: '/reports/financial-position', label: t('reportsReportFrame.financialPosition') },
+        { href: '/reports/income-statement', label: t('reportsReportFrame.incomeStatement') },
+        { href: '/reports/notes', label: t('reportsReportFrame.notesCalk') },
+        { href: '/reports/open-documents', label: t('reportsReportFrame.openDocuments') },
       ]} />
       <NoDataYet>
         <div className="space-y-6">
-          <Section title={t('reportsOpenDocuments.piutang-usaha')} kind="sales" ledger={balanceOf('1-1020')} account="1-1020 Piutang usaha" />
-          <Section title={t('reportsOpenDocuments.utang-usaha')} kind="purchases" ledger={balanceOf('2-1010')} account="2-1010 Utang usaha" />
+          <Section title={t('reportsOpenDocuments.accountsReceivable')} kind="sales" ledger={balanceOf('1-1020')} account="1-1020 Piutang usaha" />
+          <Section title={t('reportsOpenDocuments.accountsPayable')} kind="purchases" ledger={balanceOf('2-1010')} account="2-1010 Utang usaha" />
         </div>
       </NoDataYet>
     </>

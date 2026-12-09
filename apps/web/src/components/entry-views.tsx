@@ -18,10 +18,10 @@ export function EntryLinesTable({ entry }: { entry: JournalEntry }) {
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead className="pl-5">{t('entryViews.akun')}</TableHead>
-          <TableHead className="hidden sm:table-cell">{t('entryViews.pihak')}</TableHead>
-          <TableHead className="text-right">{t('entryViews.debit-rp')}</TableHead>
-          <TableHead className="pr-5 text-right">{t('entryViews.kredit-rp')}</TableHead>
+          <TableHead className="pl-5">{t('entryViews.account')}</TableHead>
+          <TableHead className="hidden sm:table-cell">{t('entryViews.party')}</TableHead>
+          <TableHead className="text-right">{t('entryViews.debitRp')}</TableHead>
+          <TableHead className="pr-5 text-right">{t('entryViews.creditRp')}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -42,7 +42,7 @@ export function EntryLinesTable({ entry }: { entry: JournalEntry }) {
       </TableBody>
       <TableFooter>
         <TableRow>
-          <TableCell className="pl-5 font-medium">{t('entryViews.jumlah')}</TableCell>
+          <TableCell className="pl-5 font-medium">{t('entryViews.amount')}</TableCell>
           <TableCell className="hidden sm:table-cell" />
           <TableCell className="num text-right font-semibold">{num(total)}</TableCell>
           <TableCell className="num pr-5 text-right font-semibold">{num(total)}</TableCell>
@@ -74,14 +74,14 @@ export function EntrySheet({ entry, onClose }: { entry: JournalEntry | null; onC
               <Facts
                 className="lg:grid-cols-2"
                 items={[
-                  { label: t('bank.tanggal'), value: <span className="num">{fmt.date(entry.date)}</span> },
-                  { label: t('entryViews.pihak'), value: party?.name ?? 'Tanpa pihak' },
+                  { label: t('bank.date'), value: <span className="num">{fmt.date(entry.date)}</span> },
+                  { label: t('entryViews.party'), value: party?.name ?? 'Tanpa pihak' },
                   { label: 'NPWP', value: <span className="num">{party?.npwp ?? '—'}</span> },
                   { label: 'NITKU', value: <span className="num">{party?.nitku ?? '—'}</span> },
-                  { label: t('entryViews.disusun'), value: <>{actorById(entry.draftedBy).name}<br /><span className="num text-muted-foreground">{fmt.dateTime(entry.draftedAt)}</span></> },
+                  { label: t('entryViews.drafted'), value: <>{actorById(entry.draftedBy).name}<br /><span className="num text-muted-foreground">{fmt.dateTime(entry.draftedAt)}</span></> },
                   {
-                    label: t('docViews.diposting'),
-                    value: entry.postedBy ? <>{actorById(entry.postedBy).name}<br /><span className="num text-muted-foreground">{fmt.dateTime(entry.postedAt!)}</span></> : t('periodClose.belum'),
+                    label: t('docViews.posted'),
+                    value: entry.postedBy ? <>{actorById(entry.postedBy).name}<br /><span className="num text-muted-foreground">{fmt.dateTime(entry.postedAt!)}</span></> : t('periodClose.notYet'),
                   },
                 ]}
               />
@@ -91,10 +91,10 @@ export function EntrySheet({ entry, onClose }: { entry: JournalEntry | null; onC
             </div>
             <div className="flex gap-2 px-5 py-5">
               <Link href={`/journal/${entry.id}`} className={buttonVariants({ className: 'h-9 px-3.5' })} onClick={onClose}>
-                {t('entryViews.buka-detail-entri')} </Link>
+                {t('entryViews.openTheEntry')} </Link>
               {entry.taxDocId && (
                 <Link href={`/tax/${entry.taxDocId}`} className={buttonVariants({ variant: 'outline', className: 'h-9 px-3.5' })} onClick={onClose}>
-                  {t('entryViews.dokumen-pajak')} {entry.taxDocId}
+                  {t('entryViews.taxDocuments')} {entry.taxDocId}
                 </Link>
               )}
             </div>

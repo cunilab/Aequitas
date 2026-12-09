@@ -1,10 +1,10 @@
 {
-  "akun": "Account",
-  "buka-detail-entri": "Open the entry",
-  "debit-rp": "Debit (Rp)",
-  "dokumen-pajak": "Tax documents",
-  "jumlah": "Amount",
-  "kredit-rp": "Credit (Rp)",
-  "pihak": "Party",
-  "disusun": "Drafted"
+  "account": "Account",
+  "openTheEntry": "Open the entry",
+  "debitRp": "Debit (Rp)",
+  "taxDocuments": "Tax documents",
+  "amount": "Amount",
+  "creditRp": "Credit (Rp)",
+  "party": "Party",
+  "drafted": "Drafted"
 }

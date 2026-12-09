@@ -1,13 +1,13 @@
 {
-  "buat-pelanggan": "New customer",
-  "kursi": "Seats",
-  "pelanggan": "Customers",
-  "pemilik-bisnis": "Business owner",
-  "perusahaan": "Company",
-  "perusahaan-berlangganan-dan-status-langgan": "Subscribed companies and their subscription status. Service data only; the books are not shown here.",
-  "saring-status-langganan": "Filter by subscription status",
+  "newCustomer": "New customer",
+  "seats": "Seats",
+  "customers": "Customers",
+  "businessOwner": "Business owner",
+  "company": "Company",
+  "subscribedCompaniesTheirSubscriptionStatus": "Subscribed companies and their subscription status. Service data only; the books are not shown here.",
+  "filterBySubscriptionStatus": "Filter by subscription status",
   "status": "Status",
-  "tidak-ada-pelanggan-dengan-status-ini": "No customers have this status.",
-  "daftar-pelanggan-tidak-dapat-dimuat": "The customer list could not be loaded.",
-  "operator-title": "Aequitas — Operator"
+  "noCustomersHaveThisStatus": "No customers have this status.",
+  "theCustomerListCouldNot": "The customer list could not be loaded.",
+  "operatorTitle": "Aequitas — Operator"
 }

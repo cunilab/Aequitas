@@ -39,7 +39,7 @@ function DocRows({ docs }: { docs: TaxDocument[] }) {
             <td className="num px-3">{d.coretaxNumber ?? '—'}</td>
             <td className="num px-3 text-right">{num(d.dpp)}</td>
             <td className="num px-3 text-right">{num(d.tax)}</td>
-            <td className="pr-5">{reversed(d) ? <Pill tone="muted">{t('taxVat.dibatalkan')}</Pill> : !isPosted(d) ? <Pill tone="warning">{t('taxVat.belum-diposting')}</Pill> : excluded ? <Pill tone="warning">{t('taxVat.tertahan')}</Pill> : <Pill tone="accent">{t('taxVat.masuk')}</Pill>}</td>
+            <td className="pr-5">{reversed(d) ? <Pill tone="muted">{t('taxVat.voided')}</Pill> : !isPosted(d) ? <Pill tone="warning">{t('taxVat.notPostedYet')}</Pill> : excluded ? <Pill tone="warning">{t('taxVat.held')}</Pill> : <Pill tone="accent">{t('taxVat.signIn')}</Pill>}</td>
           </tr>
         );
       })}
@@ -50,29 +50,29 @@ function DocRows({ docs }: { docs: TaxDocument[] }) {
 export default function VatSummaryPage() {
   const t = useTranslations();
 const checks = [
-  { label: t('taxVat.faktur-keluaran-belum-terbit'), docs: outputDocs.filter((d) => !d.coretaxNumber), note: t('taxVat.ppn-tetap-terutang') },
-  { label: t('taxVat.penyerahan-belum-diposting'), docs: outputDocs.filter((d) => !isPosted(d)), note: t('taxVat.jurnal-masih-draf') },
-  { label: t('taxVat.tanggal-faktur-lebih-lambat-dari-titik-paj'), docs: vatDocs.filter((d) => d.taxInvoiceDate && d.taxInvoiceDate > d.taxPointDate), note: t('taxVat.faktur-saat-penyerahan') },
-  { label: t('taxVat.faktur-ditolak-djp'), docs: vatDocs.filter((d) => d.tracks.djp === 'djp_rejected'), note: '' },
-  { label: t('taxVat.ppn-masukan-tertahan'), docs: inputDocs.filter((d) => d.tracks.credit === 'pending'), note: t('taxVat.tidak-ikut-usulan') },
+  { label: t('taxVat.outputTaxInvoiceNotIssued'), docs: outputDocs.filter((d) => !d.coretaxNumber), note: t('taxVat.ppnRemainsPayableTaxPoint') },
+  { label: t('taxVat.theDeliveryNotPostedYet'), docs: outputDocs.filter((d) => !isPosted(d)), note: t('taxVat.theJournalStillDraftPpn') },
+  { label: t('taxVat.theInvoiceDateLaterTax'), docs: vatDocs.filter((d) => d.taxInvoiceDate && d.taxInvoiceDate > d.taxPointDate), note: t('taxVat.theFakturMustIssuedGoods') },
+  { label: t('taxVat.taxInvoiceRejectedByDjp'), docs: vatDocs.filter((d) => d.tracks.djp === 'djp_rejected'), note: '' },
+  { label: t('taxVat.inputVatHeld'), docs: inputDocs.filter((d) => d.tracks.credit === 'pending'), note: t('taxVat.itStaysOutRemittanceProposal') },
 ];
   const fmt = useFormat();
 
   const { can, fakeSave } = useDemo();
   return (
     <>
-      <PageHeader title={t('taxVat.ringkasan-ppn-masa')} phase={2} description={t('taxVat.bahan-spt-masa-ppn-desember-2026-dari-bari')}
-        actions={<CalculationBasis title={t('taxVat.ringkasan-ppn-masa-desember-2026')} items={[basisOf('vat-ordinary', 'DPP dan PPN', 'Titik pajak, masa Desember 2026'), basisOf('vat-rounding', 'Pembulatan'), basisOf('deposit-filing', 'Tenggat setor dan lapor PPN', 'Akhir masa Desember 2026')]} />}
+      <PageHeader title={t('taxVat.ppnSummaryForThePeriod')} phase={2} description={t('taxVat.workingPapersDecember2026Ppn')}
+        actions={<CalculationBasis title={t('taxVat.ppnSummaryForDecember2026')} items={[basisOf('vat-ordinary', 'DPP dan PPN', 'Titik pajak, masa Desember 2026'), basisOf('vat-rounding', 'Pembulatan'), basisOf('deposit-filing', 'Tenggat setor dan lapor PPN', 'Akhir masa Desember 2026')]} />}
       />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="space-y-6">
           <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">
             {[
-              [t('taxVat.ppn-keluaran'), rp(outPosted)],
-              [t('taxVat.ppn-masukan-dikreditkan'), `−${rp(inCredit)}`],
-              [t('taxVat.kurang-bayar'), rp(outPosted - inCredit)],
-              [t('taxVat.disetor'), t('taxVat.p0-30-des', { p0: rp(396_000) })],
+              [t('taxVat.outputPpn'), rp(outPosted)],
+              [t('taxVat.inputPpnCredited'), `−${rp(inCredit)}`],
+              [t('taxVat.underpaid'), rp(outPosted - inCredit)],
+              [t('taxVat.paidToTheTaxOffice'), t('taxVat.amount30Dec', { amount: rp(396_000) })],
             ].map(([l, v]) => (
               <div key={l} className="bg-card p-5">
                 <dt className="text-sm text-muted-foreground">{l}</dt>
@@ -81,7 +81,7 @@ const checks = [
             ))}
           </dl>
 
-          <Panel title={t('taxVat.pemeriksaan-sebelum-lapor')} flush>
+          <Panel title={t('taxVat.reviewBeforeFiling')} flush>
             <ul className="divide-y">
               {checks.map((c) => (
                 <li key={c.label} className="flex gap-3 px-5 py-3.5 text-sm">
@@ -89,7 +89,7 @@ const checks = [
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2">
                       <span className="font-medium">{c.label}</span>
-                      <span className="num text-muted-foreground">{c.docs.length ? `${c.docs.length} dokumen` : t('taxVat.tidak-ada')}</span>
+                      <span className="num text-muted-foreground">{c.docs.length ? `${c.docs.length} dokumen` : t('taxVat.thereIsNo')}</span>
                     </div>
                     {c.docs.length > 0 && (
                       <p className="text-muted-foreground">
@@ -102,19 +102,19 @@ const checks = [
             </ul>
           </Panel>
 
-          {([t('taxVat.faktur-keluaran'), t('taxVat.faktur-masukan')] as const).map((title) => (
+          {([t('taxVat.outputFaktur'), t('taxVat.inputFaktur')] as const).map((title) => (
             <Panel key={title} title={title} flush>
               <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[760px] text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs text-muted-foreground">
-                      <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxVat.dokumen')}</th>
-                      <th scope="col" className="px-3 py-2.5 font-medium">{title === t('taxVat.faktur-keluaran') ? t('taxVat.pembeli') : t('taxVat.penjual')}</th>
-                      <th scope="col" className="px-3 py-2.5 font-medium">{t('taxVat.titik-pajak')}</th>
-                      <th scope="col" className="px-3 py-2.5 font-medium">{t('taxVat.nomor-coretax')}</th>
-                      <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxVat.dpp-rp')}</th>
-                      <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxVat.ppn-rp')}</th>
-                      <th scope="col" className="py-2.5 pr-5 font-medium">{t('taxVat.dalam-setoran')}</th>
+                      <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxVat.document')}</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">{title === t('taxVat.outputFaktur') ? t('taxVat.customer') : t('taxVat.seller')}</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">{t('taxVat.taxPoint')}</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">{t('taxVat.coretaxNumber')}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxVat.dppRp')}</th>
+                      <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxVat.ppnRp')}</th>
+                      <th scope="col" className="py-2.5 pr-5 font-medium">{t('taxVat.inThePayment')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -126,16 +126,16 @@ const checks = [
           ))}
 
           <Panel
-            title={t('taxVat.usulan-setoran-ppn')}
-            description={t('taxVat.disusun-dan-diposting-penutup-buku-p0-di', { p0: settlement.id, p1: fmt.dateTime(settlement.postedAt!) })}
+            title={t('taxVat.proposedPpnPayment')}
+            description={t('taxVat.draftedPostedCloserSettlementidPosted', { settlementId: settlement.id, postedAt: fmt.dateTime(settlement.postedAt!) })}
             action={
               <ConfirmAction
                 allowed={can('lock').ok ? { ok: false, reason: 'Setoran Desember sudah diposting. Penyerahan baru (FK-2026-0002) perlu usulan tambahan setelah jurnalnya diposting.' } : can('lock')}
-                label={t('taxVat.posting-usulan-setoran')}
-                title={t('taxVat.posting-usulan-setoran-ppn')}
-                description={t('taxVat.saldo-ppn-keluaran-dan-ppn-masukan-masa-in')}
-                confirmLabel={t('taxVat.posting-setoran')}
-                onConfirm={() => fakeSave('/tax/vat', t('taxVat.usulan-setoran-akan-diposting'))}
+                label={t('taxVat.postTheProposedPayment')}
+                title={t('taxVat.confirmPostTheProposedPpnPayment')}
+                description={t('taxVat.thisPeriodsOutputPpnInput')}
+                confirmLabel={t('taxVat.postThePayment')}
+                onConfirm={() => fakeSave('/tax/vat', t('taxVat.theProposedPaymentWillPosted'))}
               />
             }
             flush

@@ -42,31 +42,31 @@ function Bar({ parts, label }: { parts: { label: string; value: number }[]; labe
 function Equation() {
   const t = useTranslations();
 const claimParts = [
-  { label: t('purchasesNew.utang-usaha'), value: balanceOf('2-1010'), kind: 'l' },
+  { label: t('purchasesNew.accountsPayable'), value: balanceOf('2-1010'), kind: 'l' },
   { label: 'Utang PPh', value: balanceOf('2-1030') + balanceOf('2-1040'), kind: 'l' },
   { label: 'Modal disetor', value: s.paidIn, kind: 'e' },
   { label: 'Laba tahun berjalan', value: s.profit, kind: 'e' },
 ];
 const assetParts = [
   { label: t('paymentsPaymentForm.kas'), value: balanceOf('1-1010') },
-  { label: t('reportsOpenDocuments.piutang-usaha'), value: balanceOf('1-1020') },
-  { label: t('purchasesNew.persediaan'), value: balanceOf('1-1030') },
+  { label: t('reportsOpenDocuments.accountsReceivable'), value: balanceOf('1-1020') },
+  { label: t('purchasesNew.inventoryAccount'), value: balanceOf('1-1030') },
 ];
 
   return (
-    <section aria-label={t('dashboard.persamaan-neraca')} className="rounded-lg border bg-card p-5 sm:p-6">
+    <section aria-label={t('dashboard.balanceEquation')} className="rounded-lg border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-[15px] font-semibold">{t('dashboard.posisi-keuangan-per-31-des-2026')}</h2>
+        <h2 className="text-[15px] font-semibold">{t('dashboard.financialPosition31Dec2026')}</h2>
         <span className="flex items-center gap-1.5 text-sm text-primary">
-          <CheckCircle2 className="size-4" aria-hidden /> {t('dashboard.seimbang')} </span>
+          <CheckCircle2 className="size-4" aria-hidden /> {t('dashboard.balanced')} </span>
       </div>
       <div className="mt-5 grid grid-cols-1 gap-y-3 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-end sm:gap-x-6">
         {[
-          [t('dashboard.aset'), s.assets],
+          [t('dashboard.assets'), s.assets],
           ['=', null],
-          [t('dashboard.liabilitas'), s.liabilities],
+          [t('dashboard.liabilities'), s.liabilities],
           ['+', null],
-          [t('dashboard.ekuitas'), s.equity],
+          [t('dashboard.equity'), s.equity],
         ].map(([label, value]) =>
           value === null ? (
             <span key={label as string} className="hidden pb-1 text-2xl text-muted-foreground sm:block" aria-hidden>
@@ -81,8 +81,8 @@ const assetParts = [
         )}
       </div>
       <div className="mt-6 space-y-5">
-        <Bar parts={assetParts} label={t('dashboard.komposisi-aset')} />
-        <Bar parts={claimParts} label={t('dashboard.komposisi-liabilitas-dan-ekuitas')} />
+        <Bar parts={assetParts} label={t('dashboard.assetMix')} />
+        <Bar parts={claimParts} label={t('dashboard.liabilityAndEquityMix')} />
       </div>
     </section>
   );
@@ -97,7 +97,7 @@ export default function DashboardPage() {
   const [confirm, setConfirm] = useState<JournalEntry | null>(null);
   const figures = [
     { label: t('paymentsPaymentForm.kas'), code: '1-1010', value: balanceOf('1-1010'), href: '/ledger?account=1-1010' },
-    { label: t('reportsOpenDocuments.piutang-usaha'), code: '1-1020', value: balanceOf('1-1020'), href: '/ledger?account=1-1020' },
+    { label: t('reportsOpenDocuments.accountsReceivable'), code: '1-1020', value: balanceOf('1-1020'), href: '/ledger?account=1-1020' },
     { label: 'Laba tahun berjalan', value: s.profit, href: '/reports/income-statement' },
     { label: 'Utang pajak (PPh)', value: balanceOf('2-1030') + balanceOf('2-1040'), href: '/tax' },
   ];
@@ -105,9 +105,9 @@ export default function DashboardPage() {
   return (
     <>
       <PageHeader
-        title={t('dashboard.dasbor')}
-        description={t('dashboard.p0-periode-desember-2026', { p0: company.name })}
-        actions={company.hasData && can('draft').ok ? <LinkButton href="/journal/new">{t('dashboard.buat-jurnal')}</LinkButton> : undefined}
+        title={t('dashboard.dashboard')}
+        description={t('dashboard.companynameDecember2026Period', { companyName: company.name })}
+        actions={company.hasData && can('draft').ok ? <LinkButton href="/journal/new">{t('dashboard.newJournal')}</LinkButton> : undefined}
       />
       <NoDataYet>
         <div className="space-y-6">
@@ -135,7 +135,7 @@ export default function DashboardPage() {
           </dl>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Panel title={t('dashboard.menunggu-posting')} description={t('dashboard.draf-disusun-satu-orang-dan-diposting-oran')} flush>
+            <Panel title={t('dashboard.waitingToPost')} description={t('dashboard.onePersonDraftsEntrySomeone')} flush>
               <ul className="divide-y">
                 {drafts.map((d) => {
                   const allowed = can('post', d);
@@ -144,21 +144,21 @@ export default function DashboardPage() {
                       <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2">
                           <span className="num text-sm font-medium">{d.id}</span>
-                          <span className="text-xs text-muted-foreground">{t('dashboard.oleh')} {actorById(d.draftedBy).name}</span>
+                          <span className="text-xs text-muted-foreground">{t('dashboard.by')} {actorById(d.draftedBy).name}</span>
                         </div>
                         <p className="truncate text-sm text-muted-foreground">{d.memo}</p>
                       </div>
                       <span className="num text-sm font-medium">{rp(entryTotal(d))}</span>
                       <div className="ml-auto flex gap-2 sm:ml-0">
                         <Button variant="outline" className="h-8" onClick={() => setInspect(d)}>
-                          {t('dashboard.periksa')} </Button>
+                          {t('dashboard.review')} </Button>
                         <Button
                           className="h-8"
                           disabled={!allowed.ok}
                           title={allowed.reason}
                           onClick={() => setConfirm(d)}
                         >
-                          {t('dashboard.posting')} </Button>
+                          {t('dashboard.post')} </Button>
                       </div>
                       {!allowed.ok && <p className="w-full text-xs text-muted-foreground">{allowed.reason}</p>}
                     </li>
@@ -167,34 +167,34 @@ export default function DashboardPage() {
               </ul>
             </Panel>
 
-            <Panel title={t('dashboard.perlu-perhatian')} flush>
+            <Panel title={t('dashboard.needsAttention')} flush>
               <ul className="divide-y text-sm">
                 <li className="flex gap-3 px-5 py-4">
                   <FileWarning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
-                    <Link href="/tax/FK-2026-0002" className="font-medium hover:underline">{t('dashboard.faktur-fk-2026-0002-belum-terbit')}</Link>
-                    <p className="text-muted-foreground">{t('dashboard.ppn-rp-660-000-tetap-terutang-untuk-masa-d')}</p>
+                    <Link href="/tax/FK-2026-0002" className="font-medium hover:underline">{t('dashboard.fakturFk20260002Not')}</Link>
+                    <p className="text-muted-foreground">{t('dashboard.ppnRp660000Stays')}</p>
                   </div>
                 </li>
                 <li className="flex gap-3 px-5 py-4">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
-                    <Link href="/tax/BP-2026-0001" className="font-medium hover:underline">{t('dashboard.bukti-potong-pph-23-belum-disetujui')}</Link>
-                    <p className="text-muted-foreground">{t('dashboard.setor-rp-48-000-paling-lambat-15-jan-2027')}</p>
+                    <Link href="/tax/BP-2026-0001" className="font-medium hover:underline">{t('dashboard.thePph23WithholdingSlip')}</Link>
+                    <p className="text-muted-foreground">{t('dashboard.payRp48000By15Jan2027')}</p>
                   </div>
                 </li>
                 <li className="flex gap-3 px-5 py-4">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                   <div>
-                    <Link href="/bank" className="font-medium hover:underline">{t('dashboard.rekonsiliasi-bank-cocok')}</Link>
-                    <p className="text-muted-foreground">{t('dashboard.selisih-rp-0-setelah-1-pembayaran-dalam-pe')}</p>
+                    <Link href="/bank" className="font-medium hover:underline">{t('dashboard.theBankReconciliationMatches')}</Link>
+                    <p className="text-muted-foreground">{t('dashboard.differenceZeroAfterTransit')}</p>
                   </div>
                 </li>
               </ul>
             </Panel>
           </div>
 
-          <Panel title={t('dashboard.jurnal-terakhir-diposting')} action={<Link href="/journal" className="text-sm text-primary hover:underline">{t('dashboard.lihat-semua-jurnal')}</Link>} flush>
+          <Panel title={t('dashboard.recentlyPostedJournals')} action={<Link href="/journal" className="text-sm text-primary hover:underline">{t('dashboard.viewAllJournals')}</Link>} flush>
             <ul className="divide-y">
               {[...posted].reverse().slice(0, 4).map((e) => (
                 <li key={e.id}>
@@ -214,13 +214,13 @@ export default function DashboardPage() {
       <AlertDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('dashboard.posting')} {confirm?.id}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('dashboard.post')} {confirm?.id}?</AlertDialogTitle>
             <AlertDialogDescription>
-              {confirm?.memo}{t('dashboard.senilai')} {confirm && rp(entryTotal(confirm))}{t('dashboard.setelah-diposting-entri-tidak-bisa-diubah-')} </AlertDialogDescription>
+              {confirm?.memo}{t('dashboard.forAmountPrefix')} {confirm && rp(entryTotal(confirm))}{t('dashboard.postedEntryImmutableSuffix')} </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('dashboard.batal')}</AlertDialogCancel>
-            <Button onClick={() => { fakeSave(undefined, t('dashboard.p0-akan-diposting-ke-buku-besar', { p0: confirm!.id })); setConfirm(null); }}>{t('dashboard.posting')}</Button>
+            <AlertDialogCancel>{t('dashboard.cancel')}</AlertDialogCancel>
+            <Button onClick={() => { fakeSave(undefined, t('dashboard.entryidWillPostedGeneralLedger', { entryId: confirm!.id })); setConfirm(null); }}>{t('dashboard.post')}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

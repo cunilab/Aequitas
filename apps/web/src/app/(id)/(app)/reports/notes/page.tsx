@@ -14,9 +14,9 @@ import { useTranslations } from 'next-intl';
 export default function NotesPage() {
   const t = useTranslations();
 const INITIAL = [
-  { title: t('paymentsPaymentForm.kas'), text: t('reportsNotes.kas-terdiri-dari-rekening-giro-bca-saldo', { p0: rp(balanceOf('1-1010')) }) },
-  { title: t('reportsOpenDocuments.piutang-usaha'), text: t('reportsNotes.piutang-kepada-pt-cahaya-abadi-teknik-p0', { p0: rp(balanceOf('1-1020')) }) },
-  { title: t('reportsNotes.peristiwa-setelah-periode-pelaporan'), text: '' },
+  { title: t('paymentsPaymentForm.kas'), text: t('reportsNotes.cashBalanceNote', { balance: rp(balanceOf('1-1010')) }) },
+  { title: t('reportsOpenDocuments.accountsReceivable'), text: t('reportsNotes.receivableNote', { balance: rp(balanceOf('1-1020')) }) },
+  { title: t('reportsNotes.eventsAfterTheReportingPeriod'), text: '' },
 ];
 
   const { company, can, fakeSave } = useDemo();
@@ -25,39 +25,39 @@ const INITIAL = [
 
   return (
     <>
-      <PageHeader title={t('reportsNotes.laporan')} description={t('reportsNotes.catatan-atas-laporan-keuangan-bagian-dasar')} actions={<><Framework /><ExportButtons what="catatan atas laporan keuangan" /></>} />
+      <PageHeader title={t('reportsNotes.reports')} description={t('reportsNotes.notesFinancialStatementsBasisPreparation')} actions={<><Framework /><ExportButtons what="catatan atas laporan keuangan" /></>} />
       <SubNav items={[
-        { href: '/reports/financial-position', label: t('reportsReportFrame.posisi-keuangan') },
-        { href: '/reports/income-statement', label: t('reportsReportFrame.laba-rugi') },
-        { href: '/reports/notes', label: t('reportsReportFrame.catatan-calk') },
-        { href: '/reports/open-documents', label: t('reportsReportFrame.dokumen-belum-lunas') },
+        { href: '/reports/financial-position', label: t('reportsReportFrame.financialPosition') },
+        { href: '/reports/income-statement', label: t('reportsReportFrame.incomeStatement') },
+        { href: '/reports/notes', label: t('reportsReportFrame.notesCalk') },
+        { href: '/reports/open-documents', label: t('reportsReportFrame.openDocuments') },
       ]} />
       <NoDataYet>
         <article className="rounded-lg border bg-card">
           <header className="border-b px-6 py-5">
             <p className="text-sm text-muted-foreground">{company.name}</p>
-            <h2 className="mt-0.5 text-lg font-semibold">{t('reportsNotes.catatan-atas-laporan-keuangan')}</h2>
-            <p className="text-sm text-muted-foreground">{t('reportsNotes.untuk-periode-yang-berakhir-31-desember-20')}</p>
+            <h2 className="mt-0.5 text-lg font-semibold">{t('reportsNotes.notesToTheFinancialStatements')}</h2>
+            <p className="text-sm text-muted-foreground">{t('reportsNotes.forPeriodEnded31December')}</p>
           </header>
           <div className="space-y-6 px-6 py-6 text-sm leading-relaxed">
             <section>
-              <h3 className="font-semibold">{t('reportsNotes.1-informasi-umum')}</h3>
-              <p className="mt-1 text-muted-foreground">{company.name} {t('reportsNotes.adalah-perseroan-terbatas-dengan-npwp')} <span className="num">{company.npwp}</span>{t('reportsNotes.dikukuhkan-sebagai-pengusaha-kena-pajak-se')}</p>
+              <h3 className="font-semibold">{t('reportsNotes.section1GeneralInfo')}</h3>
+              <p className="mt-1 text-muted-foreground">{company.name} {t('reportsNotes.isLimitedCompanyNpwp')} <span className="num">{company.npwp}</span>{t('reportsNotes.pkpRegisteredSuffix')}</p>
             </section>
             <section>
-              <h3 className="font-semibold">{t('reportsNotes.2-dasar-penyusunan')}</h3>
-              <p className="mt-1 text-muted-foreground">{t('reportsNotes.laporan-keuangan-disusun-sesuai-standar-ak')}</p>
+              <h3 className="font-semibold">{t('reportsNotes.section2BasisOfPreparation')}</h3>
+              <p className="mt-1 text-muted-foreground">{t('reportsNotes.theFinancialStatementsPreparedUnder')}</p>
             </section>
             <section>
-              <h3 className="font-semibold">{t('reportsNotes.3-kebijakan-akuntansi-penting')}</h3>
+              <h3 className="font-semibold">{t('reportsNotes.section3AccountingPolicies')}</h3>
               <ul className="mt-1 list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>{t('reportsNotes.pendapatan-diakui-saat-barang-diserahkan-a')}</li>
-                <li>{t('reportsNotes.persediaan-dicatat-sebesar-biaya-perolehan')}</li>
-                <li>{t('reportsNotes.ppn-keluaran-dan-ppn-masukan-yang-dapat-di')}</li>
-                <li>{t('reportsNotes.laba-tahun-berjalan-dihitung-dari-pendapat')}</li>
+                <li>{t('reportsNotes.revenueRecognizedGoodsDeliveredService')}</li>
+                <li>{t('reportsNotes.inventoryBasisNote')}</li>
+                <li>{t('reportsNotes.outputPpnCreditableInputPpn')}</li>
+                <li>{t('reportsNotes.currentYearProfitCalculatedRevenue')}</li>
               </ul>
             </section>
-            <p className="rounded-md border border-dashed bg-background px-4 py-3 text-xs text-muted-foreground">{t('reportsNotes.bagian-1-sampai-3-dibuat-dari-pengaturan-p')}</p>
+            <p className="rounded-md border border-dashed bg-background px-4 py-3 text-xs text-muted-foreground">{t('reportsNotes.sections13ComeCompany')}</p>
             {notes.map((n, i) => (
               <section key={i} className="space-y-1.5">
                 <label htmlFor={`note-${i}`} className="block font-semibold">{i + 4}. {n.title}</label>
@@ -66,7 +66,7 @@ const INITIAL = [
                   rows={3}
                   value={n.text}
                   disabled={!allowed.ok}
-                  placeholder={t('reportsNotes.belum-ada-pengungkapan-untuk-periode-ini')}
+                  placeholder={t('reportsNotes.thereNoDisclosurePeriodYet')}
                   onChange={(e) => setNotes(notes.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))}
                   className="bg-card"
                 />
@@ -74,8 +74,8 @@ const INITIAL = [
             ))}
           </div>
           <footer className="flex flex-wrap items-start gap-3 border-t px-6 py-4">
-            <GuardedButton allowed={allowed} onClick={() => fakeSave(undefined, t('reportsNotes.pengungkapan-periode-desember-2026-akan-di'))}>{t('reportsNotes.simpan-pengungkapan')}</GuardedButton>
-            {allowed.ok && <Button variant="outline" className="h-9" onClick={() => setNotes([...notes, { title: t('reportsNotes.pengungkapan-lain'), text: '' }])}><Plus /> {t('reportsNotes.tambah-bagian')}</Button>}
+            <GuardedButton allowed={allowed} onClick={() => fakeSave(undefined, t('reportsNotes.theDecember2026DisclosuresWill'))}>{t('reportsNotes.saveTheDisclosure')}</GuardedButton>
+            {allowed.ok && <Button variant="outline" className="h-9" onClick={() => setNotes([...notes, { title: t('reportsNotes.otherDisclosures'), text: '' }])}><Plus /> {t('reportsNotes.addASection')}</Button>}
           </footer>
         </article>
       </NoDataYet>

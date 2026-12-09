@@ -16,10 +16,10 @@ export function ExportButtons({ what }: { what: string }) {
   const { fakeSave } = useDemo();
   return (
     <>
-      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.di-aplikasi-sungguhan-p0-diunduh-sebagai', { p0: what }))}>
+      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.downloadPdfNotice', { reportName: what }))}>
         <Download /> PDF
       </Button>
-      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.di-aplikasi-sungguhan-p0-diunduh-sebagai-2', { p0: what }))}>
+      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.downloadXlsxNotice', { reportName: what }))}>
         <Download /> XLSX
       </Button>
     </>
@@ -32,10 +32,10 @@ export function Framework() {
   const t = useTranslations();
 
   return (
-    <div role="radiogroup" aria-label={t('reportsReportFrame.kerangka-pelaporan')} className="inline-flex items-center rounded-md border bg-card p-0.5 text-sm">
-      <span role="radio" aria-checked="true" tabIndex={0} className="rounded-[5px] bg-secondary px-3 py-1.5 font-medium">{t('reportsReportFrame.sak-emkm')}</span>
+    <div role="radiogroup" aria-label={t('reportsReportFrame.reportingFramework')} className="inline-flex items-center rounded-md border bg-card p-0.5 text-sm">
+      <span role="radio" aria-checked="true" tabIndex={0} className="rounded-[5px] bg-secondary px-3 py-1.5 font-medium">{t('reportsReportFrame.sakEmkm')}</span>
       <span role="radio" aria-checked="false" aria-disabled="true" className="flex cursor-not-allowed items-center gap-2 px-3 py-1.5 text-muted-foreground">
-        {t('reportsReportFrame.sak-ep')} <span className="rounded-full border px-1.5 text-[11px]">{t('reportsReportFrame.segera-hadir')}</span>
+        {t('reportsReportFrame.sakEp')} <span className="rounded-full border px-1.5 text-[11px]">{t('reportsReportFrame.comingSoon')}</span>
       </span>
     </div>
   );
@@ -44,8 +44,8 @@ export function Framework() {
 export function ReportFrame({ title, subtitle, rows, note }: { title: string; subtitle: string; rows: ReportRow[]; note?: ReactNode }) {
   const t = useTranslations();
   const COMPARE = [
-    { value: 'prior', label: t('reportsReportFrame.periode-sebelumnya-nov-2026') },
-    { value: 'none', label: t('reportsReportFrame.tanpa-komparatif') },
+    { value: 'prior', label: t('reportsReportFrame.previousPeriodNov2026') },
+    { value: 'none', label: t('reportsReportFrame.noComparative') },
   ];
 
   const { company } = useDemo();
@@ -54,8 +54,8 @@ export function ReportFrame({ title, subtitle, rows, note }: { title: string; su
   return (
     <>
       <PageHeader
-        title={t('reportsReportFrame.laporan')}
-        description={t('reportsReportFrame.laporan-keuangan-dihitung-dari-entri-yang-')}
+        title={t('reportsReportFrame.reports')}
+        description={t('reportsReportFrame.theFinancialStatementsCalculatedPosted')}
         actions={
           <>
             <Framework />
@@ -64,19 +64,19 @@ export function ReportFrame({ title, subtitle, rows, note }: { title: string; su
         }
       />
       <SubNav items={[
-        { href: '/reports/financial-position', label: t('reportsReportFrame.posisi-keuangan') },
-        { href: '/reports/income-statement', label: t('reportsReportFrame.laba-rugi') },
-        { href: '/reports/notes', label: t('reportsReportFrame.catatan-calk') },
-        { href: '/reports/open-documents', label: t('reportsReportFrame.dokumen-belum-lunas') },
+        { href: '/reports/financial-position', label: t('reportsReportFrame.financialPosition') },
+        { href: '/reports/income-statement', label: t('reportsReportFrame.incomeStatement') },
+        { href: '/reports/notes', label: t('reportsReportFrame.notesCalk') },
+        { href: '/reports/open-documents', label: t('reportsReportFrame.openDocuments') },
       ]} />
       <NoDataYet>
         <div className="mb-4 flex flex-wrap items-end gap-4">
           <div className="w-44 space-y-1.5">
-            <label htmlFor="period" className="text-sm font-medium">{t('reportsReportFrame.periode')}</label>
-            <Choice id="period" value="2026-12" onChange={() => {}} options={[{ value: '2026-12', label: t('periodClose.desember-2026') }]} />
+            <label htmlFor="period" className="text-sm font-medium">{t('reportsReportFrame.period')}</label>
+            <Choice id="period" value="2026-12" onChange={() => {}} options={[{ value: '2026-12', label: t('periodClose.december2026') }]} />
           </div>
           <div className="w-64 space-y-1.5">
-            <label htmlFor="comparative" className="text-sm font-medium">{t('reportsReportFrame.kolom-komparatif')}</label>
+            <label htmlFor="comparative" className="text-sm font-medium">{t('reportsReportFrame.comparativeColumn')}</label>
             <Choice id="comparative" value={compare} onChange={setCompare} options={COMPARE} />
           </div>
         </div>
@@ -90,9 +90,9 @@ export function ReportFrame({ title, subtitle, rows, note }: { title: string; su
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
-                  <th scope="col" className="px-6 py-2.5 text-left font-medium">{t('reportsReportFrame.pos')}</th>
-                  <th scope="col" className="w-40 px-3 py-2.5 text-right font-medium">{t('reportsReportFrame.des-2026-rp')}</th>
-                  {compare === 'prior' && <th scope="col" className="w-40 px-6 py-2.5 text-right font-medium">{t('reportsReportFrame.nov-2026-rp')}</th>}
+                  <th scope="col" className="px-6 py-2.5 text-left font-medium">{t('reportsReportFrame.lineItem')}</th>
+                  <th scope="col" className="w-40 px-3 py-2.5 text-right font-medium">{t('reportsReportFrame.dec2026Rp')}</th>
+                  {compare === 'prior' && <th scope="col" className="w-40 px-6 py-2.5 text-right font-medium">{t('reportsReportFrame.nov2026Rp')}</th>}
                 </tr>
               </thead>
               <tbody>

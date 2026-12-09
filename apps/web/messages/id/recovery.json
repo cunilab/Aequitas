@@ -1,11 +1,11 @@
 {
-  "buat-kata-sandi-baru": "Buat kata sandi baru",
-  "buka-tautan-dari-email-pemulihan-tautan-be": "Buka tautan dari email pemulihan. Tautan berlaku 4 jam dan hanya sekali.",
-  "kata-sandi-baru": "Kata sandi baru",
-  "kata-sandi-lama-tidak-dipakai-lagi-sesi-ya": "Kata sandi lama tidak dipakai lagi. Sesi yang masih terbuka ikut berakhir.",
-  "minimal-12-karakter": "Minimal 12 karakter.",
-  "minta-tautan-baru": "Minta tautan baru",
-  "simpan-kata-sandi": "Simpan kata sandi",
-  "tautan-tidak-valid": "Tautan tidak valid",
-  "ulangi-kata-sandi-baru": "Ulangi kata sandi baru"
+  "createANewPassword": "Buat kata sandi baru",
+  "openLinkRecoveryEmailLink": "Buka tautan dari email pemulihan. Tautan berlaku 4 jam dan hanya sekali.",
+  "newPassword": "Kata sandi baru",
+  "theOldPasswordNoLonger": "Kata sandi lama tidak dipakai lagi. Sesi yang masih terbuka ikut berakhir.",
+  "atLeast12Characters": "Minimal 12 karakter.",
+  "requestANewLink": "Minta tautan baru",
+  "savePassword": "Simpan kata sandi",
+  "theLinkIsNotValid": "Tautan tidak valid",
+  "repeatTheNewPassword": "Ulangi kata sandi baru"
 }

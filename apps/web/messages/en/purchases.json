@@ -1,5 +1,5 @@
 {
-  "catat-tagihan": "Record a bill",
-  "pembelian": "Purchases",
-  "tagihan-dari-pemasok-ppn-masukan-masuk-ant": "A bill from a supplier. Input PPN joins the credit queue and is credited only after DJP approves the faktur and it is reviewed."
+  "recordABill": "Record a bill",
+  "purchases": "Purchases",
+  "aBillSupplierInputPpn": "A bill from a supplier. Input PPN joins the credit queue and is credited only after DJP approves the faktur and it is reviewed."
 }

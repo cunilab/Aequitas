@@ -36,7 +36,7 @@ export default function CustomersPage() {
         if (!cancel) setRows(body.companies ?? []);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : t('admin.daftar-pelanggan-tidak-dapat-dimuat'));
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('admin.theCustomerListCouldNot'));
       });
     return () => {
       cancel = true;
@@ -46,18 +46,18 @@ export default function CustomersPage() {
   return (
     <>
       <PageHeader
-        title={t('admin.pelanggan')}
-        description={t('admin.perusahaan-berlangganan-dan-status-langgan')}
-        actions={<LinkButton href="/admin/customers/new"><Plus /> {t('admin.buat-pelanggan')}</LinkButton>}
+        title={t('admin.customers')}
+        description={t('admin.subscribedCompaniesTheirSubscriptionStatus')}
+        actions={<LinkButton href="/admin/customers/new"><Plus /> {t('admin.newCustomer')}</LinkButton>}
       />
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mb-4">
         <Segmented
-          label={t('admin.saring-status-langganan')}
+          label={t('admin.filterBySubscriptionStatus')}
           value={state}
           onChange={setState}
           options={[
-            { id: 'all', label: t('audit.semua'), count: rows.length },
+            { id: 'all', label: t('audit.all'), count: rows.length },
             ...STATES.map((item) => ({ id: item, label: subscriptionLabel(t, item), count: rows.filter((row) => row.status === item).length })),
           ]}
         />
@@ -66,10 +66,10 @@ export default function CustomersPage() {
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">{t('admin.perusahaan')}</TableHead>
-              <TableHead>{t('admin.pemilik-bisnis')}</TableHead>
+              <TableHead className="pl-5">{t('admin.company')}</TableHead>
+              <TableHead>{t('admin.businessOwner')}</TableHead>
               <TableHead>{t('admin.status')}</TableHead>
-              <TableHead className="pr-5 text-right">{t('admin.kursi')}</TableHead>
+              <TableHead className="pr-5 text-right">{t('admin.seats')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -84,7 +84,7 @@ export default function CustomersPage() {
               </TableRow>
             ))}
             {!shown.length && !error && (
-              <TableRow><TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">{t('admin.tidak-ada-pelanggan-dengan-status-ini')}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">{t('admin.noCustomersHaveThisStatus')}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>

@@ -1,10 +1,10 @@
 {
-  "bayar-pemasok": "Bayar pemasok",
-  "pembayaran": "Pembayaran",
-  "pembayaran-dialokasikan-ke-faktur-atau-tag": "Pembayaran dialokasikan ke faktur atau tagihan. Jumlah yang dilunasi sama dengan kas ditambah pajak yang dipotong; kelebihan bayar ditolak.",
-  "saring-pembayaran": "Saring pembayaran",
-  "tampilkan-semua": "Tampilkan semua",
-  "terima-pembayaran": "Terima pembayaran",
-  "tidak-ada-pembayaran": "Tidak ada pembayaran",
-  "tidak-ada-pembayaran-pada-filter-ini": "Tidak ada pembayaran pada filter ini."
+  "paySupplier": "Bayar pemasok",
+  "payments": "Pembayaran",
+  "paymentsAllocatedInvoicesBillsSettled": "Pembayaran dialokasikan ke faktur atau tagihan. Jumlah yang dilunasi sama dengan kas ditambah pajak yang dipotong; kelebihan bayar ditolak.",
+  "filterPayments": "Saring pembayaran",
+  "showAll": "Tampilkan semua",
+  "receivePayment": "Terima pembayaran",
+  "thereAreNoPayments": "Tidak ada pembayaran",
+  "noPaymentsMatchThisFilter": "Tidak ada pembayaran pada filter ini."
 }

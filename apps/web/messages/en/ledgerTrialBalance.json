@@ -1,12 +1,12 @@
 {
-  "akun": "Account",
-  "buku-besar": "General ledger",
+  "account": "Account",
+  "generalLedger": "General ledger",
   "debit": "Debit",
-  "debit-rp": "Debit (Rp)",
-  "jumlah": "Amount",
-  "kode": "Code",
-  "kredit-rp": "Credit (Rp)",
-  "neraca-saldo-per-31-des-2026-dari-entri-ya": "Trial balance at 31 Dec 2026 from posted entries. Accounts with a zero balance are not shown.",
-  "ppn-keluaran-dan-ppn-masukan-sudah-disetor": ". Output PPN and input PPN have been paid, so the balance is zero.",
-  "sama-dengan-kredit": "equals credits"
+  "debitRp": "Debit (Rp)",
+  "amount": "Amount",
+  "code": "Code",
+  "creditRp": "Credit (Rp)",
+  "trialBalance31Dec2026": "Trial balance at 31 Dec 2026 from posted entries. Accounts with a zero balance are not shown.",
+  "vatClearedSuffix": ". Output PPN and input PPN have been paid, so the balance is zero.",
+  "equalsCredits": "equals credits"
 }

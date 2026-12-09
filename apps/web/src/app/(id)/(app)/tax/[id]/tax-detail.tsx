@@ -51,12 +51,12 @@ function xmlFor(id: string) {
 export function TaxDetail({ id }: { id: string }) {
   const t = useTranslations();
 const EVENT_OPTIONS = [
-  { value: 'submitted', label: t('taxIdTaxDetail.coretax-diunggah') },
-  { value: 'djp_approved', label: t('taxIdTaxDetail.coretax-disetujui-djp') },
-  { value: 'djp_rejected', label: t('taxIdTaxDetail.coretax-ditolak-djp') },
-  { value: 'reported', label: t('taxIdTaxDetail.pelaporan-dilaporkan-di-spt-masa') },
+  { value: 'submitted', label: t('taxIdTaxDetail.coretaxUploaded') },
+  { value: 'djp_approved', label: t('taxIdTaxDetail.coretaxApprovedByDjp') },
+  { value: 'djp_rejected', label: t('taxIdTaxDetail.coretaxRejectedByDjp') },
+  { value: 'reported', label: t('taxIdTaxDetail.filingReportedMonthlyReturn') },
 ];
-const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: t('login.kredit'), report: t('taxIdTaxDetail.pelaporan') } as const;
+const TRACK_LABEL = { review: t('tax.review'), djp: t('tax.coretax'), credit: t('login.credit'), report: t('taxIdTaxDetail.filing') } as const;
   const fmt = useFormat();
 
   const { can, fakeSave } = useDemo();
@@ -69,8 +69,8 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
   const usesLocal = doc.id === 'BP-2026-0001' && localRuleUsed(localState);
   const basis =
     doc.taxType === 'PPN'
-      ? [basisOf('vat-ordinary', 'DPP dan PPN', t('taxIdTaxDetail.titik-pajak-p0', { p0: fmt.date(doc.taxPointDate) })), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.masa-faktur-p0', { p0: fmt.period(doc.invoicePeriod) }))] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
-      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, t('taxIdTaxDetail.saat-terutang-p0', { p0: fmt.date(doc.taxPointDate) })), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${fmt.period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState, t)] : [])];
+      ? [basisOf('vat-ordinary', 'DPP dan PPN', t('taxIdTaxDetail.taxPointTaxpointdate', { taxPointDate: fmt.date(doc.taxPointDate) })), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.invoicePeriodInvoiceperiod', { invoicePeriod: fmt.period(doc.invoicePeriod) }))] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
+      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, t('taxIdTaxDetail.dueOnTaxpointdate', { taxPointDate: fmt.date(doc.taxPointDate) })), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${fmt.period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState, t)] : [])];
 
   return (
     <>
@@ -82,7 +82,7 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
           <>
           <CalculationBasis title={`${doc.id}, ${taxKindLabel(t, doc.kind)} ${doc.taxType}`} items={basis} />
           <HistoryButton
-            record={t('taxIdTaxDetail.dokumen-pajak-p0', { p0: doc.id })}
+            record={t('taxIdTaxDetail.taxDocumentDocumentid', { documentId: doc.id })}
             versions={simpleHistory(
               `tax:${doc.id}`,
               { 'Status terakhir': doc.events[0].label, Catatan: doc.events[0].note ?? '—', DPP: rp(doc.dpp), Pajak: rp(doc.tax) },
@@ -98,23 +98,23 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
 
       {usesLocal && (
         <p className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <LocalRuleBadge /> {t('taxIdTaxDetail.tenggat-setornya-dihitung-dengan')} <Link href="/settings/tax/local-rules" className="text-primary hover:underline">{localRule.id}</Link>.
+          <LocalRuleBadge /> {t('taxIdTaxDetail.itsPaymentDeadlineCalculated')} <Link href="/settings/tax/local-rules" className="text-primary hover:underline">{localRule.id}</Link>.
         </p>
       )}
 
       {doc.flag && (
         <p className="mb-6 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>{doc.flag && uiText(t, doc.flag)} {t('taxIdTaxDetail.ini-catatan-kelengkapan-dokumen-jurnal-tid')}</span>
+          <span>{doc.flag && uiText(t, doc.flag)} {t('taxIdTaxDetail.thisDocumentCompletenessNoteJournal')}</span>
         </p>
       )}
 
-      <section aria-label={t('taxIdTaxDetail.status-per-jalur')} className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+      <section aria-label={t('taxIdTaxDetail.statusByPath')} className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
         {[
-          [t('taxIdTaxDetail.tinjauan-internal'), <ReviewBadge key="r" doc={doc} />, t('taxIdTaxDetail.data-kita-sudah-diperiksa-bukan-persetujua')],
-          [t('taxIdTaxDetail.coretax-djp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? t('taxIdTaxDetail.nomor-p0', { p0: doc.coretaxNumber }) : t('taxIdTaxDetail.nomor-faktur-belum-ada')],
-          [t('taxIdTaxDetail.pengkreditan'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? t('taxIdTaxDetail.batas-kredit-p0', { p0: fmt.period('2027-03') }) : t('taxIdTaxDetail.hanya-untuk-faktur-masukan')],
-          [t('taxIdTaxDetail.pelaporan'), <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? t('taxIdTaxDetail.spt-masa-sudah-dilaporkan') : t('taxIdTaxDetail.belum-masuk-spt-masa')],
+          [t('taxIdTaxDetail.internalReview'), <ReviewBadge key="r" doc={doc} />, t('taxIdTaxDetail.ourDataHasReviewedNot')],
+          [t('taxIdTaxDetail.coretaxDjp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? t('taxIdTaxDetail.numberCoretaxnumber', { coretaxNumber: doc.coretaxNumber }) : t('taxIdTaxDetail.thereNoInvoiceNumberYet')],
+          [t('taxIdTaxDetail.credit'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? t('taxIdTaxDetail.creditDeadlineCreditdeadline', { creditDeadline: fmt.period('2027-03') }) : t('taxIdTaxDetail.inputFakturOnly')],
+          [t('taxIdTaxDetail.filing'), <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? t('taxIdTaxDetail.theSptMasaHasFiled') : t('taxIdTaxDetail.notSptMasaYet')],
         ].map(([label, badge, note], i) => (
           <div key={i} className="bg-card p-5">
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -126,45 +126,45 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <Panel title={t('taxIdTaxDetail.data-dokumen')}>
+          <Panel title={t('taxIdTaxDetail.documentData')}>
             <Facts
               items={[
-                { label: t('docViews.pihak'), value: party.name },
+                { label: t('docViews.party'), value: party.name },
                 { label: 'NPWP', value: <span className="num">{party.npwp}</span> },
                 { label: 'NITKU', value: <span className="num">{party.nitku}</span> },
-                { label: t('tax.titik-pajak'), value: <span className="num">{fmt.date(doc.taxPointDate)}</span> },
-                { label: t('taxInputVat.tanggal-faktur'), value: doc.taxInvoiceDate ? <span className="num">{fmt.date(doc.taxInvoiceDate)}</span> : t('settingsTax.belum-ada') },
-                { label: t('taxIdTaxDetail.masa-faktur'), value: fmt.period(doc.invoicePeriod) },
+                { label: t('tax.taxPoint'), value: <span className="num">{fmt.date(doc.taxPointDate)}</span> },
+                { label: t('taxInputVat.invoiceDate'), value: doc.taxInvoiceDate ? <span className="num">{fmt.date(doc.taxInvoiceDate)}</span> : t('settingsTax.noneYet') },
+                { label: t('taxIdTaxDetail.invoicePeriod'), value: fmt.period(doc.invoicePeriod) },
                 { label: doc.taxType === 'PPN' ? 'Harga jual' : 'Penghasilan bruto', value: <span className="num">{rp(doc.sellingPrice)}</span> },
-                { label: doc.taxType === 'PPN' ? t('salesNew.dpp-11-12') : 'Dasar pemotongan', value: <span className="num">{rp(doc.dpp)}</span> },
+                { label: doc.taxType === 'PPN' ? t('salesNew.dpp11Over12') : 'Dasar pemotongan', value: <span className="num">{rp(doc.dpp)}</span> },
                 { label: doc.taxType, value: <span className="num font-semibold">{rp(doc.tax)}</span> },
-                { label: t('invoiceDetail.jurnal-terkait'), value: <Link href={`/journal/${doc.entryId}`} className="num text-primary hover:underline">{doc.entryId}</Link> },
+                { label: t('invoiceDetail.relatedJournal'), value: <Link href={`/journal/${doc.entryId}`} className="num text-primary hover:underline">{doc.entryId}</Link> },
               ]}
             />
           </Panel>
 
           {isOutputTaxInvoice && (
             <Panel
-              title={t('taxIdTaxDetail.pratinjau-xml-coretax')}
-              description={t('taxIdTaxDetail.untuk-diunggah-manual-ke-coretax-ekspor-ti')}
+              title={t('taxIdTaxDetail.coretaxXmlPreview')}
+              description={t('taxIdTaxDetail.forManualUploadCoretaxExport')}
               action={
-                <Button variant="outline" className="h-8" onClick={() => { void navigator.clipboard?.writeText(xmlFor(doc.id)); fakeSave(undefined, t('taxIdTaxDetail.xml-disalin-ke-papan-klip')); }}>
-                  <Copy /> {t('taxIdTaxDetail.salin-xml')} </Button>
+                <Button variant="outline" className="h-8" onClick={() => { void navigator.clipboard?.writeText(xmlFor(doc.id)); fakeSave(undefined, t('taxIdTaxDetail.xmlCopiedToTheClipboard')); }}>
+                  <Copy /> {t('taxIdTaxDetail.copyXml')} </Button>
               }
               flush
             >
-              <pre className="overflow-x-auto bg-muted/50 px-5 py-4 font-mono text-xs leading-relaxed" tabIndex={0} aria-label={t('taxIdTaxDetail.isi-xml')}>{xmlFor(doc.id)}</pre>
+              <pre className="overflow-x-auto bg-muted/50 px-5 py-4 font-mono text-xs leading-relaxed" tabIndex={0} aria-label={t('taxIdTaxDetail.xmlContents')}>{xmlFor(doc.id)}</pre>
             </Panel>
           )}
 
-          <Panel title={t('taxIdTaxDetail.riwayat-status')} description={t('taxIdTaxDetail.setiap-langkah-ditambahkan-sebagai-catatan')}>
+          <Panel title={t('taxIdTaxDetail.statusHistory')} description={t('taxIdTaxDetail.eachStepAddedNewRecord')}>
             <ol className="relative space-y-5 border-l pl-5">
               {doc.events.map((e, i) => (
                 <li key={i} className="relative">
                   <span className="absolute top-1.5 -left-[24.5px] size-2 rounded-full bg-primary ring-4 ring-card" aria-hidden />
                   <div className="text-sm">
                     <span className="font-medium">{e.label}</span>
-                    <span className="text-muted-foreground"> {t('taxIdTaxDetail.di-jalur')} {TRACK_LABEL[e.track]}{t('taxIdTaxDetail.oleh')} {actorById(e.by).name}</span>
+                    <span className="text-muted-foreground"> {t('taxIdTaxDetail.onThePath')} {TRACK_LABEL[e.track]}{t('taxIdTaxDetail.byCommaPrefix')} {actorById(e.by).name}</span>
                   </div>
                   <div className="num text-xs text-muted-foreground">{fmt.dateTime(e.at)}</div>
                   {e.note && <p className="mt-1 text-sm text-muted-foreground">{e.note}</p>}
@@ -175,24 +175,24 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
         </div>
 
         <aside>
-          <Panel title={t('taxIdTaxDetail.catat-status-dari-coretax')}>
+          <Panel title={t('taxIdTaxDetail.recordTheStatusFromCoretax')}>
             <form
               className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                fakeSave(`/tax/${doc.id}`, t('taxIdTaxDetail.status-akan-ditambahkan-ke-riwayat-dokumen'));
+                fakeSave(`/tax/${doc.id}`, t('taxIdTaxDetail.theStatusWillAddedDocument'));
               }}
             >
-              <Field label={t('taxIdTaxDetail.status-baru')} htmlFor="status">
+              <Field label={t('taxIdTaxDetail.newStatus')} htmlFor="status">
                 <Choice id="status" value={event} onChange={setEvent} options={EVENT_OPTIONS} />
               </Field>
-              <Field label={t('taxIdTaxDetail.nomor-faktur-dari-coretax')} htmlFor="number" hint={t('taxIdTaxDetail.salin-dari-coretax-aequitas-tidak-membuat-')}>
+              <Field label={t('taxIdTaxDetail.invoiceNumberFromCoretax')} htmlFor="number" hint={t('taxIdTaxDetail.copyCoretaxAequitasDoesNot')}>
                 <Input id="number" placeholder="04002600000000" className="num h-9 bg-card" />
               </Field>
-              <Field label={t('taxIdTaxDetail.tanggal-di-coretax')} htmlFor="djp-date">
+              <Field label={t('taxIdTaxDetail.dateInCoretax')} htmlFor="djp-date">
                 <Input id="djp-date" type="date" defaultValue="2026-12-31" className="num h-9 bg-card" />
               </Field>
-              <GuardedButton type="submit" allowed={can('tax')}>{t('taxIdTaxDetail.catat-status')}</GuardedButton>
+              <GuardedButton type="submit" allowed={can('tax')}>{t('taxIdTaxDetail.recordTheStatus')}</GuardedButton>
             </form>
           </Panel>
         </aside>

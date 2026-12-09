@@ -17,17 +17,17 @@ export default function TrialBalancePage() {
 
   return (
     <>
-      <PageHeader title={t('ledgerTrialBalance.buku-besar')} actions={<ExportButtons what="neraca saldo" />} description={t('ledgerTrialBalance.neraca-saldo-per-31-des-2026-dari-entri-ya')} />
+      <PageHeader title={t('ledgerTrialBalance.generalLedger')} actions={<ExportButtons what="neraca saldo" />} description={t('ledgerTrialBalance.trialBalance31Dec2026')} />
       <SubNav items={ledgerNav} />
       <NoDataYet>
         <div className="rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-28 pl-5">{t('ledgerTrialBalance.kode')}</TableHead>
-                <TableHead>{t('ledgerTrialBalance.akun')}</TableHead>
-                <TableHead className="w-48 text-right">{t('ledgerTrialBalance.debit-rp')}</TableHead>
-                <TableHead className="w-48 pr-5 text-right">{t('ledgerTrialBalance.kredit-rp')}</TableHead>
+                <TableHead className="w-28 pl-5">{t('ledgerTrialBalance.code')}</TableHead>
+                <TableHead>{t('ledgerTrialBalance.account')}</TableHead>
+                <TableHead className="w-48 text-right">{t('ledgerTrialBalance.debitRp')}</TableHead>
+                <TableHead className="w-48 pr-5 text-right">{t('ledgerTrialBalance.creditRp')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -45,7 +45,7 @@ export default function TrialBalancePage() {
             <TableFooter>
               <TableRow>
                 <TableCell className="pl-5" />
-                <TableCell className="font-medium">{t('ledgerTrialBalance.jumlah')}</TableCell>
+                <TableCell className="font-medium">{t('ledgerTrialBalance.amount')}</TableCell>
                 <TableCell className="num text-right font-semibold">{num(tb.debit)}</TableCell>
                 <TableCell className="num pr-5 text-right font-semibold">{num(tb.credit)}</TableCell>
               </TableRow>
@@ -53,7 +53,7 @@ export default function TrialBalancePage() {
           </Table>
           <p className="flex items-center gap-2 border-t bg-accent px-5 py-3 text-sm text-accent-foreground" role="status">
             <CheckCircle2 className="size-4" aria-hidden />
-            {t('ledgerTrialBalance.debit')} {rp(tb.debit)} {t('ledgerTrialBalance.sama-dengan-kredit')} {rp(tb.credit)}{t('ledgerTrialBalance.ppn-keluaran-dan-ppn-masukan-sudah-disetor')} </p>
+            {t('ledgerTrialBalance.debit')} {rp(tb.debit)} {t('ledgerTrialBalance.equalsCredits')} {rp(tb.credit)}{t('ledgerTrialBalance.vatClearedSuffix')} </p>
         </div>
       </NoDataYet>
     </>

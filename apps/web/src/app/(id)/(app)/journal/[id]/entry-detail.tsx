@@ -25,7 +25,7 @@ export function EntryDetail({ id }: { id: string }) {
   const party = partyById(entry.partyId);
   const history = [...auditEvents, ...trail].filter((a) => a.target === entry.id);
   const reversedBy = entries.find((e) => e.reversalOf === entry.id);
-  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: t('journalIdEntryDetail.sudah-dibalik-oleh-p0-entri-hanya-bisa-d', { p0: reversedBy.id }) } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.entri-pembalik-tidak-dapat-dibalik-lagi') } : periodLocked ? { ok: false, reason: t('journalIdEntryDetail.periode-terkunci-pembalikan-harus-dipostin') } : { ok: true };
+  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: t('journalIdEntryDetail.reverse.alreadyReversed', { reversedById: reversedBy.id }) } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.reverse.cannotReverseAgain') } : periodLocked ? { ok: false, reason: t('journalIdEntryDetail.reverse.periodLocked') } : { ok: true };
 
   return (
     <>
@@ -36,12 +36,12 @@ export function EntryDetail({ id }: { id: string }) {
         actions={
           <>
             <HistoryButton
-              record={t('journalIdEntryDetail.entri-jurnal-p0', { p0: entry.id })}
+              record={t('journalIdEntryDetail.journalEntryEntryid', { entryId: entry.id })}
               versions={simpleHistory(
                 `journal:${entry.id}`,
-                { Tanggal: fmt.date(entry.date), Memo: entry.memo, Pihak: party?.name ?? 'Tanpa pihak', Baris: `${entry.lines.length} baris`, 'Total debit': rp(entryTotal(entry)), Status: t('docViews.draf') },
+                { Tanggal: fmt.date(entry.date), Memo: entry.memo, Pihak: party?.name ?? 'Tanpa pihak', Baris: `${entry.lines.length} baris`, 'Total debit': rp(entryTotal(entry)), Status: t('docViews.draft') },
                 { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
-                entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('docViews.diposting') } }] : [],
+                entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('docViews.posted') } }] : [],
               )}
               restore={entry.status === 'posted' ? RESTORE_POSTED : can('draft')}
               onRestore={(m) => fakeSave(undefined, m)}
@@ -55,81 +55,81 @@ export function EntryDetail({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: t('journalIdEntryDetail.tanggal-entri'), value: <span className="num">{fmt.date(entry.date)}</span> },
-                { label: t('docViews.pihak'), value: party?.name ?? 'Tanpa pihak' },
-                { label: t('journalIdEntryDetail.npwp-pihak'), value: <span className="num">{party?.npwp ?? '—'}</span> },
+                { label: t('journalIdEntryDetail.entryDate'), value: <span className="num">{fmt.date(entry.date)}</span> },
+                { label: t('docViews.party'), value: party?.name ?? 'Tanpa pihak' },
+                { label: t('journalIdEntryDetail.counterpartyNpwp'), value: <span className="num">{party?.npwp ?? '—'}</span> },
                 { label: 'NITKU', value: <span className="num">{party?.nitku ?? '—'}</span> },
-                { label: t('entryViews.dokumen-pajak'), value: entry.taxDocId ? <Link className="num text-primary hover:underline" href={`/tax/${entry.taxDocId}`}>{entry.taxDocId}</Link> : t('adminTaxRules.tidak-ada') },
-                { label: t('reportsReportFrame.periode'), value: t('periodClose.desember-2026') },
-                ...(entry.reversalOf ? [{ label: t('journalIdEntryDetail.membalik-entri'), value: <Link className="num text-primary hover:underline" href={`/journal/${entry.reversalOf}`}>{entry.reversalOf}</Link> }] : []),
-                ...(reversedBy ? [{ label: t('journalIdEntryDetail.dibalik-oleh'), value: <Link className="num text-primary hover:underline" href={`/journal/${reversedBy.id}`}>{reversedBy.id}</Link> }] : []),
+                { label: t('entryViews.taxDocuments'), value: entry.taxDocId ? <Link className="num text-primary hover:underline" href={`/tax/${entry.taxDocId}`}>{entry.taxDocId}</Link> : t('adminTaxRules.none') },
+                { label: t('reportsReportFrame.period'), value: t('periodClose.december2026') },
+                ...(entry.reversalOf ? [{ label: t('journalIdEntryDetail.reverseAnEntry'), value: <Link className="num text-primary hover:underline" href={`/journal/${entry.reversalOf}`}>{entry.reversalOf}</Link> }] : []),
+                ...(reversedBy ? [{ label: t('journalIdEntryDetail.reversedBy'), value: <Link className="num text-primary hover:underline" href={`/journal/${reversedBy.id}`}>{reversedBy.id}</Link> }] : []),
               ]}
             />
           </Panel>
-          <Panel title={t('journalIdEntryDetail.baris-jurnal')} flush>
+          <Panel title={t('journalIdEntryDetail.journalLines')} flush>
             <EntryLinesTable entry={entry} />
           </Panel>
         </div>
 
         <aside className="space-y-6">
-          <Panel title={entry.status === 'draft' ? t('journalIdEntryDetail.tindakan') : t('journalIdEntryDetail.koreksi')}>
+          <Panel title={entry.status === 'draft' ? t('journalIdEntryDetail.action') : t('journalIdEntryDetail.correction')}>
             {entry.status === 'draft' ? (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">{t('journalIdEntryDetail.posting-memasukkan-entri-ke-buku-besar-set')}</p>
+                <p className="text-sm text-muted-foreground">{t('journalIdEntryDetail.postingPutsEntryGeneralLedger')}</p>
                 <ConfirmAction
                   allowed={can('post', entry)}
-                  label={t('journalIdEntryDetail.posting-entri')}
-                  title={t('journalIdEntryDetail.posting-p0', { p0: entry.id })}
-                  description={t('journalIdEntryDetail.entri-masuk-ke-buku-besar-dan-laporan-se', { p0: self ? t('journalIdEntryDetail.anda-memposting-draf-sendiri-persetujuan-s') : '' })}
-                  confirmLabel={t('dashboard.posting')}
+                  label={t('journalIdEntryDetail.post.button')}
+                  title={t('journalIdEntryDetail.post.confirmTitle', { entryId: entry.id })}
+                  description={t('journalIdEntryDetail.post.confirmDescription', { selfApprovalNote: self ? t('journalIdEntryDetail.selfApprovalNotice') : '' })}
+                  confirmLabel={t('dashboard.post')}
                   needReason={self}
-                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(undefined, t('journalIdEntryDetail.p0-diposting-ke-buku-besar', { p0: entry.id })); }}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(undefined, t('journalIdEntryDetail.post.successToast', { entryId: entry.id })); }}
                 />
                 <ConfirmAction
                   variant="outline"
                   allowed={canDiscard(entry.draftedBy)}
-                  label={t('journalIdEntryDetail.buang-draf')}
-                  title={t('journalIdEntryDetail.buang-draf-ini')}
-                  description={t('journalIdEntryDetail.draf-berstatus-dibuang-tidak-muncul-di-daf')}
-                  confirmLabel={t('journalIdEntryDetail.buang-draf')}
+                  label={t('journalIdEntryDetail.discard.button')}
+                  title={t('journalIdEntryDetail.discard.confirmTitle')}
+                  description={t('journalIdEntryDetail.theDraftDiscardedLeavesLists')}
+                  confirmLabel={t('journalIdEntryDetail.discard.button')}
                   needReason
-                  onConfirm={() => fakeSave('/journal', t('journalIdEntryDetail.draf-akan-dibuang-baris-tetap-tercatat-di'))}
+                  onConfirm={() => fakeSave('/journal', t('journalIdEntryDetail.discard.confirmDescription'))}
                 />
               </div>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  {t('journalIdEntryDetail.entri-diposting-bersifat-tetap-untuk-mengo')} </p>
+                  {t('journalIdEntryDetail.aPostedEntryPermanentCorrect')} </p>
                 <ConfirmAction
                   variant="outline"
                   allowed={reverseAllowed}
-                  label={<><Undo2 /> {t('journalIdEntryDetail.buat-entri-pembalik')}</>}
-                  title={t('journalIdEntryDetail.balik-p0', { p0: entry.id })}
-                  description={t('journalIdEntryDetail.draf-entri-baru-dengan-debit-dan-kredit-di')}
-                  confirmLabel={t('journalIdEntryDetail.buat-draf-pembalik')}
+                  label={<><Undo2 /> {t('journalIdEntryDetail.reverse.button')}</>}
+                  title={t('journalIdEntryDetail.reverse.confirmTitle', { entryId: entry.id })}
+                  description={t('journalIdEntryDetail.reverse.confirmDescription')}
+                  confirmLabel={t('journalIdEntryDetail.reverse.confirmLabel')}
                   needReason
-                  onConfirm={() => fakeSave('/journal', t('journalIdEntryDetail.draf-p0-rev-akan-dibuat-untuk-diposting', { p0: entry.id }))}
+                  onConfirm={() => fakeSave('/journal', t('journalIdEntryDetail.reverse.draftCreated', { entryId: entry.id }))}
                 />
               </div>
             )}
           </Panel>
 
-          <Panel title={t('journalIdEntryDetail.kronologi')}>
+          <Panel title={t('journalIdEntryDetail.timeline')}>
             <ol className="space-y-4 text-sm">
               <li>
-                <div className="font-medium">{t('journalIdEntryDetail.disusun-oleh')} {actorById(entry.draftedBy).name}</div>
+                <div className="font-medium">{t('journalIdEntryDetail.preparedBy')} {actorById(entry.draftedBy).name}</div>
                 <div className="num text-xs text-muted-foreground">{fmt.dateTime(entry.draftedAt)}</div>
               </li>
               {entry.postedBy && (
                 <li>
-                  <div className="font-medium">{t('journalIdEntryDetail.diposting-oleh')} {actorById(entry.postedBy).name}</div>
+                  <div className="font-medium">{t('journalIdEntryDetail.postedBy')} {actorById(entry.postedBy).name}</div>
                   <div className="num text-xs text-muted-foreground">{fmt.dateTime(entry.postedAt!)}</div>
                 </li>
               )}
               {history.map((h) => (
                 <li key={h.seq} className="text-xs text-muted-foreground">
-                  {t('journalIdEntryDetail.jejak-audit')}{h.seq}: {uiText(t, h.summary)} {h.role && `(${roleLabel(t, h.role)})`}
-                  {h.selfPosted && h.reason && <span className="block text-foreground">{t('journalIdEntryDetail.alasan-persetujuan-sendiri')} {h.reason}</span>}
+                  {t('journalIdEntryDetail.auditTrail')}{h.seq}: {uiText(t, h.summary)} {h.role && `(${roleLabel(t, h.role)})`}
+                  {h.selfPosted && h.reason && <span className="block text-foreground">{t('journalIdEntryDetail.reasonForSelfApproval')} {h.reason}</span>}
                 </li>
               ))}
             </ol>

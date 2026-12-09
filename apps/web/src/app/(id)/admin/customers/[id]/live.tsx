@@ -60,19 +60,19 @@ export function CustomerLive({ id }: { id: string }) {
   if (error) {
     return (
       <>
-        <PageHeader back={{ href: '/admin', label: t('adminCustomersIdLive.pelanggan') }} title={t('adminCustomersIdLive.pelanggan')} />
+        <PageHeader back={{ href: '/admin', label: t('adminCustomersIdLive.customer') }} title={t('adminCustomersIdLive.customer')} />
         <p role="alert" className="text-sm text-destructive">{error}</p>
       </>
     );
   }
-  if (!detail) return <p className="text-sm text-muted-foreground">{t('adminCustomersIdLive.memuat-pelanggan')}</p>;
+  if (!detail) return <p className="text-sm text-muted-foreground">{t('adminCustomersIdLive.loadingTheCustomer')}</p>;
 
   return (
     <>
       <PageHeader
-        back={{ href: '/admin', label: t('adminCustomersIdLive.pelanggan') }}
+        back={{ href: '/admin', label: t('adminCustomersIdLive.customer') }}
         title={detail.name}
-        description={t('adminCustomersIdLive.data-layanan-saja-kursi-status-langganan-s')}
+        description={t('adminCustomersIdLive.serviceDataOnlySeatsSubscription')}
         actions={<SubscriptionPill state={detail.status} />}
       />
       {notice && <Notice className="mb-4">{notice}</Notice>}
@@ -81,23 +81,23 @@ export function CustomerLive({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: t('admin.pemilik-bisnis'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
-                { label: t('companiesIdCompanyDetail.status-langganan'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{subscriptionLabel(t, detail.status)}{t('adminCustomersIdLive.perubahan-langganan-belum-tersedia')}</span></span> },
-                { label: t('adminCustomersIdLive.tautan-penyiapan'), value: detail.setup ? <span className="num">{t('adminCustomersIdLive.menunggu-berlaku-sampai')} {fmt.dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
+                { label: t('admin.businessOwner'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
+                { label: t('companiesIdCompanyDetail.subscriptionStatus'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{subscriptionLabel(t, detail.status)}{t('adminCustomersIdLive.subscriptionChangeUnavailableSuffix')}</span></span> },
+                { label: t('adminCustomersIdLive.setupLink'), value: detail.setup ? <span className="num">{t('adminCustomersIdLive.waitingValidUntil')} {fmt.dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
               ]}
             />
             <div className="mt-4">
-              <Button variant="outline" className="h-9" disabled={!detail.owner} onClick={sendSetup}>{t('adminCustomersIdLive.kirim-tautan-penyiapan')}</Button>
+              <Button variant="outline" className="h-9" disabled={!detail.owner} onClick={sendSetup}>{t('adminCustomersIdLive.sendTheSetupLink')}</Button>
             </div>
           </Panel>
-          <Panel title={t('adminCustomersIdLive.sesi')} description={t('adminCustomersIdLive.sesi-yang-masih-terbuka-di-perusahaan-ini')} flush>
+          <Panel title={t('adminCustomersIdLive.session')} description={t('adminCustomersIdLive.sessionsStillOpenCompany')} flush>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">{t('adminCustomersIdLive.mulai')}</TableHead>
-                  <TableHead>{t('adminCustomersIdLive.perangkat')}</TableHead>
-                  <TableHead>{t('adminCustomersIdLive.tempat')}</TableHead>
-                  <TableHead className="pr-5"><span className="sr-only">{t('adminCustomersIdLive.tindakan')}</span></TableHead>
+                  <TableHead className="pl-5">{t('adminCustomersIdLive.start')}</TableHead>
+                  <TableHead>{t('adminCustomersIdLive.device')}</TableHead>
+                  <TableHead>{t('adminCustomersIdLive.place')}</TableHead>
+                  <TableHead className="pr-5"><span className="sr-only">{t('adminCustomersIdLive.action')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,10 +109,10 @@ export function CustomerLive({ id }: { id: string }) {
                     <TableCell className="pr-5 text-right">
                       <ConfirmAction
                         allowed={{ ok: true }}
-                        label={t('adminCustomersIdLive.cabut')}
-                        title={t('adminCustomersIdLive.cabut-sesi-ini')}
-                        description={t('adminCustomersIdLive.sesi-di-perusahaan-ini-berakhir-pada-permi')}
-                        confirmLabel={t('adminCustomersIdLive.cabut')}
+                        label={t('adminCustomersIdLive.revoke')}
+                        title={t('adminCustomersIdLive.confirmRevokeThisSession')}
+                        description={t('adminCustomersIdLive.theSessionCompanyEndsNext')}
+                        confirmLabel={t('adminCustomersIdLive.revoke')}
                         variant="outline"
                         className="h-8"
                         onConfirm={() => {
@@ -127,14 +127,14 @@ export function CustomerLive({ id }: { id: string }) {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{t('adminCustomersIdLive.tidak-ada-sesi-terbuka')}</TableCell></TableRow>}
+                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{t('adminCustomersIdLive.thereAreNoOpenSessions')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </Panel>
         </div>
-        <Panel title={t('adminCustomersIdLive.kursi')}>
+        <Panel title={t('adminCustomersIdLive.seats')}>
           <p className="num text-2xl font-semibold">{detail.seats_used} / {detail.seat_limit}</p>
-          <p className="mt-2 text-sm text-muted-foreground">{t('adminCustomersIdLive.akun-aktif-termasuk-auditor-perubahan-bata')}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('adminCustomersIdLive.activeAccountsIncludingAuditorsChanging')}</p>
         </Panel>
       </div>
     </>

@@ -75,7 +75,7 @@ function DialogContent({
           >
             <XIcon
             />
-            <span className="sr-only">{t('uiDialog.tutup')}</span>
+            <span className="sr-only">{t('uiDialog.srClose')}</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

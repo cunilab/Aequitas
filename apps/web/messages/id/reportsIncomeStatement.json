@@ -1,5 +1,5 @@
 {
-  "laporan-laba-rugi": "Laporan laba rugi",
-  "periode-1-sampai-31-desember-2026": "Periode 1 sampai 31 Desember 2026",
-  "catatan": "Kolom komparatif adalah rentang sebelumnya yang sama panjang (November 2026) dan bernilai nol karena Desember 2026 adalah bulan pertama pembukuan. Pajak penghasilan badan tidak dihitung dalam laporan ini."
+  "incomeStatement": "Laporan laba rugi",
+  "period1To31December2026": "Periode 1 sampai 31 Desember 2026",
+  "theComparativeColumnPreviousSpan": "Kolom komparatif adalah rentang sebelumnya yang sama panjang (November 2026) dan bernilai nol karena Desember 2026 adalah bulan pertama pembukuan. Pajak penghasilan badan tidak dihitung dalam laporan ini."
 }

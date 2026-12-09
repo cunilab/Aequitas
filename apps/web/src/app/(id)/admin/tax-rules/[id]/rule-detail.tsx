@@ -27,11 +27,11 @@ const TODAY = DEMO_NOW.slice(0, 10);
 
 function Steps({ stage }: { stage: Stage }) {
   const t = useTranslations();
-const STEPS = [t('adminTaxRulesIdRuleDetail.buat-versi'), t('adminTaxRulesIdRuleDetail.uji-contoh'), t('adminTaxRulesIdRuleDetail.bandingkan-dampak'), t('adminTaxRulesIdRuleDetail.tinjau-atau-terbitkan')];
+const STEPS = [t('adminTaxRulesIdRuleDetail.newVersion'), t('adminTaxRulesIdRuleDetail.testTheExamples'), t('adminTaxRulesIdRuleDetail.compareTheImpact'), t('adminTaxRulesIdRuleDetail.reviewOrPublish')];
 
   const at = STEP_OF[stage];
   return (
-    <ol aria-label={t('adminTaxRulesIdRuleDetail.langkah-versi-baru')} className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <ol aria-label={t('adminTaxRulesIdRuleDetail.newVersionStep')} className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
       {STEPS.map((s, i) => (
         <li key={s} aria-current={i === at ? 'step' : undefined} className={cn('flex items-center gap-2 rounded-md border px-3 py-2 text-sm', i === at ? 'border-primary bg-accent font-medium' : i < at ? 'text-foreground' : 'text-muted-foreground')}>
           <span className={cn('num flex size-5 shrink-0 items-center justify-center rounded-full border text-xs', i < at && 'border-primary bg-primary text-primary-foreground')}>{i + 1}</span>
@@ -79,7 +79,7 @@ export function RuleDetail({ id }: { id: string }) {
   }, [stage]);
 
   const changed = JSON.stringify(params) !== JSON.stringify(latest.params);
-  const formProblem = paramProblem(params, t) ?? (!/^\d{4}-\d{2}-\d{2}$/.test(from) ? t('settingsCompanyDefaults.isi-tanggal-mulai-berlaku') : latest.from && from <= latest.from ? t('adminTaxRulesIdRuleDetail.mulai-berlaku-harus-setelah-p0-versi-v-p', { p0: fmt.date(latest.from), p1: latest.v }) : source.label.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.isi-instrumen') : !/^https:\/\/\S+$/.test(source.url.trim()) ? t('adminTaxRulesIdRuleDetail.isi-url') : note.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.tulis-catatan') : null);
+  const formProblem = paramProblem(params, t) ?? (!/^\d{4}-\d{2}-\d{2}$/.test(from) ? t('settingsCompanyDefaults.enterTheEffectiveDate') : latest.from && from <= latest.from ? t('adminTaxRulesIdRuleDetail.theEffectiveDateMustAfter', { latestDate: fmt.date(latest.from), latestVersion: latest.v }) : source.label.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.enterSourceInstrumentArticle') : !/^https:\/\/\S+$/.test(source.url.trim()) ? t('adminTaxRulesIdRuleDetail.enterOfficialSourceUrlHttps') : note.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.writeChangeNoteIndonesian') : null);
   const results = f.cases.map((c, i) => {
     const actual = paramProblem(params, t) ? '—' : c.run(params);
     return { ...c, expected: expected[i], actual, pass: actual === expected[i] };
@@ -89,7 +89,7 @@ export function RuleDetail({ id }: { id: string }) {
   const impact = changed ? f.impact : { companies: 0, drafts: 0, periods: 0, unknown: 0 };
   const remaining = coolStart ? coolStart + COOLING_MS - now : COOLING_MS;
   const coolEndsDemo = plusHours(DEMO_NOW, 24);
-  const fastProblem = !/^\d{4}-\d{2}-\d{2}$/.test(fastForm.deadline) ? 'Isi tanggal tenggat dari undang-undang.' : fastForm.deadline >= coolEndsDemo.slice(0, 10) ? t('adminTaxRulesIdRuleDetail.jalur-cepat-hanya-untuk-tenggat-sebelum', { p0: fmt.dateTime(coolEndsDemo) }) : fastForm.reason.trim().length < 5 ? 'Tulis alasan jalur cepat.' : null;
+  const fastProblem = !/^\d{4}-\d{2}-\d{2}$/.test(fastForm.deadline) ? 'Isi tanggal tenggat dari undang-undang.' : fastForm.deadline >= coolEndsDemo.slice(0, 10) ? t('adminTaxRulesIdRuleDetail.theFastPathOnlyDeadline', { coolingEndsAt: fmt.dateTime(coolEndsDemo) }) : fastForm.reason.trim().length < 5 ? 'Tulis alasan jalur cepat.' : null;
   const nextV = latest.v + 1;
   const shownV = stage === 'published' ? latest.v : nextV;
 
@@ -107,28 +107,28 @@ export function RuleDetail({ id }: { id: string }) {
     setPublished([...published, { v: nextV, from, summary: note.trim(), source: { label: source.label.trim(), url: source.url.trim() }, params, recorded: { at: DEMO_NOW, by: 'Rizky Hidayat' }, note: how }]);
     setNotified(impact.companies);
     setStage('published');
-    fakeAdminSave(t('adminTaxRulesIdRuleDetail.v-p0-diterbitkan-mulai-berlaku-p1-pember', { p0: nextV, p1: fmt.date(from) }));
+    fakeAdminSave(t('adminTaxRulesIdRuleDetail.vVersionPublishedEffectiveEffectivedate', { version: nextV, effectiveDate: fmt.date(from) }));
   };
 
   const history = all.map((v) => ({
     v: v.v,
     at: v.recorded.at,
     actor: v.recorded.by,
-    action: v.v === 1 ? t('adminTaxRulesIdRuleDetail.dimuat-ke-pustaka') : t('adminTaxRulesIdRuleDetail.versi-diterbitkan'),
+    action: v.v === 1 ? t('adminTaxRulesIdRuleDetail.loadedIntoTheLibrary') : t('adminTaxRulesIdRuleDetail.versionPublished'),
     reason: v.note,
-    values: { [t('adminTaxRulesIdRuleDetail.mulai-berlaku')]: v.from ? fmt.date(v.from) : t('adminTaxRules.sebelum-riwayat'), Isi: v.summary, Sumber: v.source.label, ...Object.fromEntries(v.params.map((p) => [p.label, paramText(p)])) },
+    values: { [t('adminTaxRulesIdRuleDetail.effectiveFrom')]: v.from ? fmt.date(v.from) : t('adminTaxRules.beforeHistory'), Isi: v.summary, Sumber: v.source.label, ...Object.fromEntries(v.params.map((p) => [p.label, paramText(p)])) },
   }));
 
   return (
     <>
       <PageHeader
-        back={{ href: '/admin/tax-rules', label: t('adminTaxRules.pustaka-aturan-pajak') }}
+        back={{ href: '/admin/tax-rules', label: t('adminTaxRules.taxRuleLibrary') }}
         title={f.name}
-        description={t('adminTaxRulesIdRuleDetail.p0-kalkulator-p1-dasar-tanggal-p2', { p0: groupLabel(t, f.group), p1: f.calculator, p2: f.dateBasis })}
+        description={t('adminTaxRulesIdRuleDetail.groupnameCalculatorCalculatorDateBasis', { groupName: groupLabel(t, f.group), calculator: f.calculator, dateBasis: f.dateBasis })}
         actions={
           <>
-            <HistoryButton record={`Aturan ${f.name}`} versions={history} restore={{ ok: false, reason: t('adminTaxRulesIdRuleDetail.versi-aturan-tidak-dipulihkan-buat-versi-b') }} onRestore={fakeAdminSave} />
-            {stage === 'none' || stage === 'published' ? <Button className="h-9 px-3.5" onClick={start}>{t('adminTaxRulesIdRuleDetail.buat-versi')}</Button> : null}
+            <HistoryButton record={`Aturan ${f.name}`} versions={history} restore={{ ok: false, reason: t('adminTaxRulesIdRuleDetail.aRuleVersionNotRestored') }} onRestore={fakeAdminSave} />
+            {stage === 'none' || stage === 'published' ? <Button className="h-9 px-3.5" onClick={start}>{t('adminTaxRulesIdRuleDetail.newVersion')}</Button> : null}
           </>
         }
       />
@@ -136,19 +136,19 @@ export function RuleDetail({ id }: { id: string }) {
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <PhaseLabel phase={f.phase} />
         <CapabilityLabel family={f} />
-        {!f.auto && <span className="text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.versi-tetap-dicatat-tetapi-aplikasi-tidak-')}</span>}
+        {!f.auto && <span className="text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.theVersionStaysRecordedBut')}</span>}
       </div>
 
       <div className="space-y-6">
-        <Panel title={t('adminTaxRulesIdRuleDetail.versi-berlaku')} description={t('adminTaxRulesIdRuleDetail.nilai-yang-dipakai-perusahaan-untuk-tangga')}>
+        <Panel title={t('adminTaxRulesIdRuleDetail.versionInEffect')} description={t('adminTaxRulesIdRuleDetail.theValueCompanyUsesEvent')}>
           <Facts
             className="mb-5"
             items={[
-              { label: t('adminTaxRulesIdRuleDetail.mulai-berlaku'), value: <span className="num">{cur.from ? fmt.date(cur.from) : t('adminTaxRulesIdRuleDetail.sebelum-riwayat-dimuat')}</span> },
-              { label: t('history.versi'), value: `v${cur.v}, ${cur.summary}` },
-              { label: t('adminTaxRules.sumber'), value: <a href={cur.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{cur.source.label}</a> },
-              { label: t('adminTaxRules.versi-berikutnya'), value: f.next ? <><span className="num">{fmt.date(f.next.from)}</span>: {uiText(t, f.next.summary)}</> : published.length ? <><span className="num">{fmt.date(latest.from)}</span>{t('adminTaxRulesIdRuleDetail.v')}{latest.v}{t('adminTaxRulesIdRuleDetail.terjadwal')}</> : t('adminTaxRules.tidak-ada') },
-              { label: t('settingsCompanyDefaults.dicatat'), value: <span className="num">{cur.recorded.by}, {fmt.dateTime(cur.recorded.at)}</span> },
+              { label: t('adminTaxRulesIdRuleDetail.effectiveFrom'), value: <span className="num">{cur.from ? fmt.date(cur.from) : t('adminTaxRulesIdRuleDetail.beforeHistoryIsLoaded')}</span> },
+              { label: t('history.version'), value: `v${cur.v}, ${cur.summary}` },
+              { label: t('adminTaxRules.source'), value: <a href={cur.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{cur.source.label}</a> },
+              { label: t('adminTaxRules.nextVersion'), value: f.next ? <><span className="num">{fmt.date(f.next.from)}</span>: {uiText(t, f.next.summary)}</> : published.length ? <><span className="num">{fmt.date(latest.from)}</span>{t('adminTaxRulesIdRuleDetail.versionColonPrefix')}{latest.v}{t('adminTaxRulesIdRuleDetail.scheduledSuffix')}</> : t('adminTaxRules.none') },
+              { label: t('settingsCompanyDefaults.recorded'), value: <span className="num">{cur.recorded.by}, {fmt.dateTime(cur.recorded.at)}</span> },
             ]}
           />
           <ParamList params={cur.params} />
@@ -156,42 +156,42 @@ export function RuleDetail({ id }: { id: string }) {
         </Panel>
 
         {stage !== 'none' && (
-          <Panel title={stage === 'published' ? t('adminTaxRulesIdRuleDetail.v-shownv-diterbitkan', { shownV }) : t('adminTaxRulesIdRuleDetail.versi-baru-v-shownv', { shownV })} description={t('adminTaxRulesIdRuleDetail.setiap-perubahan-pada-kandidat-membuat-rev')}>
+          <Panel title={stage === 'published' ? t('adminTaxRulesIdRuleDetail.vShownvIsPublished', { shownV }) : t('adminTaxRulesIdRuleDetail.newVersionVShownv', { shownV })} description={t('adminTaxRulesIdRuleDetail.eachChangeCandidateCreatesNew')}>
             <Steps stage={stage} />
 
             {stage === 'edit' && (
               <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!formProblem) setStage('test'); }}>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label={t('adminTaxRulesIdRuleDetail.mulai-berlaku')} htmlFor="from" hint={from < TODAY ? t('adminTaxRulesIdRuleDetail.tanggal-lampau-dokumen-terposting-dibandin') : t('adminTaxRulesIdRuleDetail.tanggal-sipil-indonesia-termasuk-hari-itu')}>
+                  <Field label={t('adminTaxRulesIdRuleDetail.effectiveFrom')} htmlFor="from" hint={from < TODAY ? t('adminTaxRulesIdRuleDetail.aPastDatePostedDocuments') : t('adminTaxRulesIdRuleDetail.anIndonesianCivilDateIncluding')}>
                     <Input id="from" type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="num h-9 w-48 bg-card" />
                   </Field>
-                  <Field label={t('adminTaxRulesIdRuleDetail.instrumen-dan-pasal')} htmlFor="source-label"><Input id="source-label" value={source.label} onChange={(e) => setSource({ ...source, label: e.target.value })} placeholder={latest.source.label} className="h-9 bg-card" /></Field>
-                  <Field label={t('adminTaxRulesIdRuleDetail.url-sumber-resmi')} htmlFor="source-url"><Input id="source-url" type="url" value={source.url} onChange={(e) => setSource({ ...source, url: e.target.value })} placeholder="https://jdih.kemenkeu.go.id/…" className="h-9 bg-card" /></Field>
-                  <Field label={t('adminTaxRulesIdRuleDetail.catatan-perubahan')} htmlFor="note" hint={t('adminTaxRulesIdRuleDetail.ditampilkan-ke-perusahaan-di-pemberitahuan')}><Textarea id="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="bg-card" /></Field>
+                  <Field label={t('adminTaxRulesIdRuleDetail.instrumentAndArticle')} htmlFor="source-label"><Input id="source-label" value={source.label} onChange={(e) => setSource({ ...source, label: e.target.value })} placeholder={latest.source.label} className="h-9 bg-card" /></Field>
+                  <Field label={t('adminTaxRulesIdRuleDetail.officialSourceUrl')} htmlFor="source-url"><Input id="source-url" type="url" value={source.url} onChange={(e) => setSource({ ...source, url: e.target.value })} placeholder="https://jdih.kemenkeu.go.id/…" className="h-9 bg-card" /></Field>
+                  <Field label={t('adminTaxRulesIdRuleDetail.changeNote')} htmlFor="note" hint={t('adminTaxRulesIdRuleDetail.shownCompanyTaxRulesChanged')}><Textarea id="note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className="bg-card" /></Field>
                 </div>
                 <div className="border-t pt-4">
                   <h3 className="mb-3 text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.parameter')}</h3>
                   <ParamEditor params={params} onChange={setParams} />
-                  <p className="mt-3 text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.hanya-isian-bertipe-untuk-kalkulator')} {f.calculator}{t('adminTaxRulesIdRuleDetail.rumus-bebas-skrip-dan-sql-tidak-diterima-m')}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.onlyFieldsTheCalculatorUses')} {f.calculator}{t('adminTaxRulesIdRuleDetail.noFreeFormFormulaSuffix')}</p>
                 </div>
                 {tried && formProblem && <p role="alert" className="text-sm text-destructive">{formProblem}</p>}
                 <div className="flex flex-wrap gap-2">
-                  <Button type="submit" className="h-9">{t('adminTaxRulesIdRuleDetail.lanjut-ke-uji-contoh')}</Button>
-                  <Button type="button" variant="outline" className="h-9" onClick={() => setStage('none')}>{t('adminTaxRulesIdRuleDetail.buang-kandidat')}</Button>
+                  <Button type="submit" className="h-9">{t('adminTaxRulesIdRuleDetail.continueToTestExamples')}</Button>
+                  <Button type="button" variant="outline" className="h-9" onClick={() => setStage('none')}>{t('adminTaxRulesIdRuleDetail.discardTheCandidate')}</Button>
                 </div>
               </form>
             )}
 
             {stage === 'test' && (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.contoh-baku-dengan-nilai-harapan-dari-sumb')}</p>
+                <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.standardExamplesExpectedValuesIndependent')}</p>
                 <div className="relative overflow-x-auto rounded-md border">
                   <table className="w-full min-w-[720px] text-sm">
                     <thead>
                       <tr className="border-b text-left text-xs text-muted-foreground">
-                        <th scope="col" className="py-2 pl-4 font-medium">{t('adminTaxRulesIdRuleDetail.contoh')}</th>
-                        <th scope="col" className="px-3 py-2 font-medium">{t('adminTaxRulesIdRuleDetail.harapan')}</th>
-                        <th scope="col" className="px-3 py-2 font-medium">{t('adminTaxRulesIdRuleDetail.hasil-kandidat')}</th>
+                        <th scope="col" className="py-2 pl-4 font-medium">{t('adminTaxRulesIdRuleDetail.example')}</th>
+                        <th scope="col" className="px-3 py-2 font-medium">{t('adminTaxRulesIdRuleDetail.expected')}</th>
+                        <th scope="col" className="px-3 py-2 font-medium">{t('adminTaxRulesIdRuleDetail.candidateResult')}</th>
                         <th scope="col" className="py-2 pr-4 font-medium">{t('adminTaxRulesIdRuleDetail.status')}</th>
                       </tr>
                     </thead>
@@ -201,35 +201,35 @@ export function RuleDetail({ id }: { id: string }) {
                           <td className="py-2.5 pl-4">{r.input}</td>
                           <td className="px-3"><Input aria-label={`Harapan: ${r.input}`} value={r.expected} onChange={(e) => setExpected(expected.map((x, k) => (k === i ? e.target.value : x)))} className="num h-8 min-w-48 bg-card" /></td>
                           <td className="num px-3">{r.actual}</td>
-                          <td className="pr-4">{r.pass ? <Pill tone="accent"><CheckCircle2 className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.lulus')}</Pill> : <Pill tone="danger"><XCircle className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.gagal')}</Pill>}</td>
+                          <td className="pr-4">{r.pass ? <Pill tone="accent"><CheckCircle2 className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.passed')}</Pill> : <Pill tone="danger"><XCircle className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.failed')}</Pill>}</td>
                         </tr>
                       ))}
                       <tr>
-                        <td className="py-2.5 pl-4">{t('adminTaxRulesIdRuleDetail.batas-tanggal')} {fmt.date(addDays(from, -1))} {t('adminTaxRulesIdRuleDetail.dan')} {fmt.date(from)}</td>
-                        <td className="px-3">{t('adminTaxRulesIdRuleDetail.v-2')}{latest.v}{t('adminTaxRulesIdRuleDetail.lalu-v')}{nextV}</td>
-                        <td className="px-3">{boundaryOk ? t('adminTaxRulesIdRuleDetail.v-p0-lalu-v-p1', { p0: latest.v, p1: nextV }) : '—'}</td>
-                        <td className="pr-4">{boundaryOk ? <Pill tone="accent"><CheckCircle2 className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.lulus')}</Pill> : <Pill tone="danger">{t('adminTaxRulesIdRuleDetail.gagal')}</Pill>}</td>
+                        <td className="py-2.5 pl-4">{t('adminTaxRulesIdRuleDetail.dateLimit')} {fmt.date(addDays(from, -1))} {t('adminTaxRulesIdRuleDetail.and')} {fmt.date(from)}</td>
+                        <td className="px-3">{t('adminTaxRulesIdRuleDetail.versionPrefix')}{latest.v}{t('adminTaxRulesIdRuleDetail.thenVersionPrefix')}{nextV}</td>
+                        <td className="px-3">{boundaryOk ? t('adminTaxRulesIdRuleDetail.vCurrentversionThenVNextversion', { currentVersion: latest.v, nextVersion: nextV }) : '—'}</td>
+                        <td className="pr-4">{boundaryOk ? <Pill tone="accent"><CheckCircle2 className="size-3" aria-hidden />{t('adminTaxRulesIdRuleDetail.passed')}</Pill> : <Pill tone="danger">{t('adminTaxRulesIdRuleDetail.failed')}</Pill>}</td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-                {!allPass && <Notice tone="danger">{t('adminTaxRulesIdRuleDetail.ada-contoh-yang-gagal-penerbitan-diblokir-')}</Notice>}
+                {!allPass && <Notice tone="danger">{t('adminTaxRulesIdRuleDetail.anExampleFailedPublishingBlocked')}</Notice>}
                 <div className="flex flex-wrap gap-2">
-                  <Button className="h-9" disabled={!allPass} onClick={() => setStage('impact')}>{t('adminTaxRulesIdRuleDetail.lanjut-ke-bandingkan-dampak')}</Button>
-                  <Button variant="outline" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.kembali-ke-buat-versi')}</Button>
+                  <Button className="h-9" disabled={!allPass} onClick={() => setStage('impact')}>{t('adminTaxRulesIdRuleDetail.continueToCompareImpact')}</Button>
+                  <Button variant="outline" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.backToNewVersion')}</Button>
                 </div>
               </div>
             )}
 
             {stage === 'impact' && (
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.aturan-lama-dan-kandidat-dijalankan-pada-d')}</p>
+                <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.theOldRuleCandidateRun')}</p>
                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
                   {[
-                    [t('adminTaxRulesIdRuleDetail.perusahaan-dengan-draf-terdampak'), impact.companies],
-                    [t('adminTaxRulesIdRuleDetail.draf-terdampak'), impact.drafts],
-                    [t('adminTaxRulesIdRuleDetail.masa-terposting-untuk-dibandingkan'), impact.periods],
-                    [t('adminTaxRulesIdRuleDetail.kasus-tidak-diketahui'), impact.unknown],
+                    [t('adminTaxRulesIdRuleDetail.companiesWithAffectedDrafts'), impact.companies],
+                    [t('adminTaxRulesIdRuleDetail.affectedDrafts'), impact.drafts],
+                    [t('adminTaxRulesIdRuleDetail.postedPeriodToCompare'), impact.periods],
+                    [t('adminTaxRulesIdRuleDetail.unknownCase'), impact.unknown],
                   ].map(([l, v]) => (
                     <div key={l} className="bg-card p-4">
                       <dt className="text-xs text-muted-foreground">{l}</dt>
@@ -237,37 +237,37 @@ export function RuleDetail({ id }: { id: string }) {
                     </div>
                   ))}
                 </dl>
-                {!changed && <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.parameter-sama-dengan-v')}{latest.v}{t('adminTaxRulesIdRuleDetail.hanya-tanggal-dan-sumber-yang-berubah-jadi')}</p>}
+                {!changed && <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.parametersMatchV')}{latest.v}{t('adminTaxRulesIdRuleDetail.dateAndSourceOnlyDiff')}</p>}
                 <div className="grid gap-4 border-t pt-4 lg:grid-cols-2">
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.dengan-peninjau-kedua')}</h3>
-                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.nadia-putri-meninjau-kandidat-tersegel-sum')}</p>
-                    <Button variant="outline" className="h-9" onClick={() => { setStage('review'); fakeAdminSave(t('adminTaxRulesIdRuleDetail.kandidat-diajukan-ke-nadia-putri')); }}>{t('adminTaxRulesIdRuleDetail.ajukan-tinjauan')}</Button>
+                    <h3 className="text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.withASecondReviewer')}</h3>
+                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.nadiaPutriReviewsSealedCandidate')}</p>
+                    <Button variant="outline" className="h-9" onClick={() => { setStage('review'); fakeAdminSave(t('adminTaxRulesIdRuleDetail.theCandidateSentNadiaPutri')); }}>{t('adminTaxRulesIdRuleDetail.submitForReview')}</Button>
                   </div>
                   <div className="space-y-2">
-                    <h3 className="text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.terbitkan-sendiri')}</h3>
-                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.tanpa-peninjau-masukkan-kata-sandi-lalu-ma')}</p>
+                    <h3 className="text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.publishYourself')}</h3>
+                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesIdRuleDetail.withoutReviewerEnterPasswordWait')}</p>
                     <ConfirmAction
                       allowed={{ ok: true }}
-                      label={t('adminTaxRulesIdRuleDetail.mulai-masa-tunggu')}
-                      title={t('adminTaxRulesIdRuleDetail.terbitkan-tanpa-peninjau')}
-                      description={t('adminTaxRulesIdRuleDetail.contoh-dan-dampak-di-atas-dicatat-bersama-')}
-                      confirmLabel={t('adminTaxRulesIdRuleDetail.mulai-masa-tunggu')}
+                      label={t('adminTaxRulesIdRuleDetail.startTheWaitingPeriod')}
+                      title={t('adminTaxRulesIdRuleDetail.confirmPublishWithoutAReviewer')}
+                      description={t('adminTaxRulesIdRuleDetail.theExamplesImpactAboveStored')}
+                      confirmLabel={t('adminTaxRulesIdRuleDetail.startTheWaitingPeriod')}
                       stepUp
                       onConfirm={() => { setCoolStart(Date.now()); setNow(Date.now()); setStage('cooling'); }}
                     />
                   </div>
                 </div>
-                <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.kembali-ke-buat-versi')}</Button>
+                <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.backToNewVersion')}</Button>
               </div>
             )}
 
             {stage === 'review' && (
               <div className="space-y-4">
-                <Notice tone="info" icon={Clock}>{t('adminTaxRulesIdRuleDetail.menunggu-tinjauan-nadia-putri-sejak')} {fmt.dateTime(DEMO_NOW)}{t('adminTaxRulesIdRuleDetail.peninjau-hanya-melihat-pustaka-dan-contoh-')}</Notice>
+                <Notice tone="info" icon={Clock}>{t('adminTaxRulesIdRuleDetail.waitingNadiaPutrisReviewSince')} {fmt.dateTime(DEMO_NOW)}{t('adminTaxRulesIdRuleDetail.reviewerScopeSuffix')}</Notice>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button variant="outline" className="h-9 border-dashed" onClick={() => setStage('approved')}>{t('adminTaxRulesIdRuleDetail.demo-setujui-sebagai-nadia-putri')}</Button>
-                  <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.ubah-kandidat')}</Button>
+                  <Button variant="outline" className="h-9 border-dashed" onClick={() => setStage('approved')}>{t('adminTaxRulesIdRuleDetail.demoApproveAsNadiaPutri')}</Button>
+                  <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.changeTheCandidate')}</Button>
                 </div>
               </div>
             )}
@@ -275,34 +275,34 @@ export function RuleDetail({ id }: { id: string }) {
             {(stage === 'approved' || stage === 'cooling') && (
               <div className="space-y-4">
                 {stage === 'approved' ? (
-                  <Notice tone="info" icon={CheckCircle2}>{t('adminTaxRulesIdRuleDetail.disetujui-nadia-putri-untuk-revisi-ini-pen')}</Notice>
+                  <Notice tone="info" icon={CheckCircle2}>{t('adminTaxRulesIdRuleDetail.approvedNadiaPutriRevisionPublishing')}</Notice>
                 ) : (
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-warning">
                     <Clock className="size-5 shrink-0" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium">{t('adminTaxRulesIdRuleDetail.masa-tunggu-24-jam')}</p>
-                      <p className="text-sm">{t('adminTaxRulesIdRuleDetail.bisa-diterbitkan-mulai')} {fmt.dateTime(coolEndsDemo)} {t('adminTaxRulesIdRuleDetail.wib-mengubah-kandidat-memulai-ulang-masa-t')}</p>
+                      <p className="text-sm font-medium">{t('adminTaxRulesIdRuleDetail.wait24Hours')}</p>
+                      <p className="text-sm">{t('adminTaxRulesIdRuleDetail.canBePublishedFrom')} {fmt.dateTime(coolEndsDemo)} {t('adminTaxRulesIdRuleDetail.wibChangingCandidateRestartsWaiting')}</p>
                     </div>
-                    <p className="num text-2xl font-semibold tracking-tight" role="timer" aria-live="off" aria-label={t('adminTaxRulesIdRuleDetail.sisa-masa-tunggu')}>{remaining > 0 ? clock(remaining) : t('adminTaxRulesIdRuleDetail.selesai')}</p>
+                    <p className="num text-2xl font-semibold tracking-tight" role="timer" aria-live="off" aria-label={t('adminTaxRulesIdRuleDetail.waitingTimeLeft')}>{remaining > 0 ? clock(remaining) : t('adminTaxRulesIdRuleDetail.done')}</p>
                   </div>
                 )}
                 <div className="flex flex-wrap items-start gap-2">
                   <ConfirmAction
-                    allowed={stage === 'cooling' && remaining > 0 ? { ok: false, reason: t('adminTaxRulesIdRuleDetail.masa-tunggu-berakhir-p0-wib-gunakan-jalu', { p0: fmt.dateTime(coolEndsDemo) }) } : { ok: true }}
-                    label={t('adminTaxRulesIdRuleDetail.terbitkan')}
-                    title={t('adminTaxRulesIdRuleDetail.terbitkan-v-p0-mulai-berlaku-p1', { p0: nextV, p1: fmt.date(from) })}
-                    description={t('adminTaxRulesIdRuleDetail.aturan-jejak-audit-dan-pemberitahuan-atura')}
-                    confirmLabel={t('adminTaxRulesIdRuleDetail.terbitkan')}
+                    allowed={stage === 'cooling' && remaining > 0 ? { ok: false, reason: t('adminTaxRulesIdRuleDetail.theWaitingPeriodEndsCoolingendsat', { coolingEndsAt: fmt.dateTime(coolEndsDemo) }) } : { ok: true }}
+                    label={t('adminTaxRulesIdRuleDetail.publish')}
+                    title={t('adminTaxRulesIdRuleDetail.confirmPublishVVersionEffectiveEffectivedate', { version: nextV, effectiveDate: fmt.date(from) })}
+                    description={t('adminTaxRulesIdRuleDetail.theRuleAuditTrailTax')}
+                    confirmLabel={t('adminTaxRulesIdRuleDetail.publish')}
                     stepUp
                     onConfirm={() => publish(stage === 'approved' ? 'Ditinjau Nadia Putri' : 'Diterbitkan sendiri setelah masa tunggu 24 jam')}
                   />
                   {stage === 'cooling' && remaining > 0 && (
                     <>
-                      <Button variant="outline" className="h-9" onClick={() => { setFastTried(false); setFastForm({ deadline: '', reason: '' }); setFast(true); }}>{t('adminTaxRulesIdRuleDetail.jalur-cepat')}</Button>
-                      <Button variant="outline" className="h-9 border-dashed" onClick={() => setCoolStart(Date.now() - COOLING_MS)}>{t('adminTaxRulesIdRuleDetail.demo-lewati-24-jam')}</Button>
+                      <Button variant="outline" className="h-9" onClick={() => { setFastTried(false); setFastForm({ deadline: '', reason: '' }); setFast(true); }}>{t('adminTaxRulesIdRuleDetail.fastPath')}</Button>
+                      <Button variant="outline" className="h-9 border-dashed" onClick={() => setCoolStart(Date.now() - COOLING_MS)}>{t('adminTaxRulesIdRuleDetail.demoSkip24Hours')}</Button>
                     </>
                   )}
-                  <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.ubah-kandidat')}</Button>
+                  <Button variant="ghost" className="h-9" onClick={() => setStage('edit')}>{t('adminTaxRulesIdRuleDetail.changeTheCandidate')}</Button>
                 </div>
               </div>
             )}
@@ -310,15 +310,15 @@ export function RuleDetail({ id }: { id: string }) {
             {stage === 'published' && (
               <div className="space-y-3">
                 <Notice tone="info" icon={BellRing}>
-                  {t('adminTaxRulesIdRuleDetail.v-2')}{shownV} {t('adminTaxRulesIdRuleDetail.terjadwal-mulai-berlaku')} {fmt.date(from)}. {notified ? <>{t('adminTaxRulesIdRuleDetail.pemberitahuan')} <span className="font-medium">{t('adminTaxRulesIdRuleDetail.aturan-pajak-berubah')}</span> {t('adminTaxRulesIdRuleDetail.dikirim-di-aplikasi-ke')} {notified} {t('adminTaxRulesIdRuleDetail.perusahaan-terdampak-beserta-admin-nya')}</> : t('adminTaxRulesIdRuleDetail.hasil-perhitungan-tidak-berubah-jadi-tidak')}
+                  {t('adminTaxRulesIdRuleDetail.versionPrefix')}{shownV} {t('adminTaxRulesIdRuleDetail.scheduledToTakeEffect')} {fmt.date(from)}. {notified ? <>{t('adminTaxRulesIdRuleDetail.notice')} <span className="font-medium">{t('adminTaxRulesIdRuleDetail.taxRulesChanged')}</span> {t('adminTaxRulesIdRuleDetail.sentInTheAppTo')} {notified} {t('adminTaxRulesIdRuleDetail.affectedCompaniesAndTheirAdmins')}</> : t('adminTaxRulesIdRuleDetail.theCalculationDidNotChange')}
                 </Notice>
-                {expedited && <Notice>{t('adminTaxRulesIdRuleDetail.jalur-cepat-tenggat')} {fmt.date(expedited.deadline)}{t('adminTaxRulesIdRuleDetail.alasan')} {expedited.reason}{t('adminTaxRulesIdRuleDetail.cek-ulang-wajib-pada-hari-kerja-berikutnya')} {fmt.date(addDays(TODAY, 1))}.</Notice>}
+                {expedited && <Notice>{t('adminTaxRulesIdRuleDetail.fastPathDeadline')} {fmt.date(expedited.deadline)}{t('adminTaxRulesIdRuleDetail.reasonSuffix')} {expedited.reason}{t('adminTaxRulesIdRuleDetail.recheckNextWorkingDaySuffix')} {fmt.date(addDays(TODAY, 1))}.</Notice>}
               </div>
             )}
           </Panel>
         )}
 
-        <Panel title={t('adminTaxRulesIdRuleDetail.riwayat-versi')} description={t('adminTaxRulesIdRuleDetail.mulai-berlaku-termasuk-hari-itu-berakhir-s')}>
+        <Panel title={t('adminTaxRulesIdRuleDetail.versionHistory')} description={t('adminTaxRulesIdRuleDetail.effectiveDayInclusiveEndsDay')}>
           <VersionHistory versions={all} next={published.length ? undefined : f.next} current={cur.v} />
         </Panel>
       </div>
@@ -326,17 +326,17 @@ export function RuleDetail({ id }: { id: string }) {
       <Dialog open={fast} onOpenChange={setFast}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t('adminTaxRulesIdRuleDetail.terbitkan-lewat-jalur-cepat')}</DialogTitle>
-            <DialogDescription>{t('adminTaxRulesIdRuleDetail.hanya-bila-tenggat-undang-undang-jatuh-seb')}</DialogDescription>
+            <DialogTitle>{t('adminTaxRulesIdRuleDetail.publishOnTheFastPath')}</DialogTitle>
+            <DialogDescription>{t('adminTaxRulesIdRuleDetail.onlyStatutoryDeadlineFallsBefore')}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
-            <Field label={t('adminTaxRulesIdRuleDetail.tenggat-menurut-peraturan')} htmlFor="fast-deadline"><Input id="fast-deadline" type="date" value={fastForm.deadline} onChange={(e) => setFastForm({ ...fastForm, deadline: e.target.value })} className="num h-9 w-48 bg-card" /></Field>
-            <Field label={t('adminTaxRulesIdRuleDetail.alasan-2')} htmlFor="fast-reason"><Textarea id="fast-reason" rows={3} value={fastForm.reason} onChange={(e) => setFastForm({ ...fastForm, reason: e.target.value })} className="bg-card" /></Field>
+            <Field label={t('adminTaxRulesIdRuleDetail.deadlineInTheRegulation')} htmlFor="fast-deadline"><Input id="fast-deadline" type="date" value={fastForm.deadline} onChange={(e) => setFastForm({ ...fastForm, deadline: e.target.value })} className="num h-9 w-48 bg-card" /></Field>
+            <Field label={t('adminTaxRulesIdRuleDetail.reason')} htmlFor="fast-reason"><Textarea id="fast-reason" rows={3} value={fastForm.reason} onChange={(e) => setFastForm({ ...fastForm, reason: e.target.value })} className="bg-card" /></Field>
             {fastTried && fastProblem && <p role="alert" className="text-sm text-destructive">{fastProblem}</p>}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setFast(false)}>{t('adminTaxRulesIdRuleDetail.batal')}</Button>
-            <Button onClick={() => { setFastTried(true); if (fastProblem) return; setFast(false); setExpedited({ deadline: fastForm.deadline, reason: fastForm.reason.trim() }); publish(t('adminTaxRulesIdRuleDetail.jalur-cepat-tenggat-p0-p1', { p0: fmt.date(fastForm.deadline), p1: fastForm.reason.trim() })); }}>{t('adminTaxRulesIdRuleDetail.terbitkan-sekarang')}</Button>
+            <Button variant="outline" onClick={() => setFast(false)}>{t('adminTaxRulesIdRuleDetail.cancel')}</Button>
+            <Button onClick={() => { setFastTried(true); if (fastProblem) return; setFast(false); setExpedited({ deadline: fastForm.deadline, reason: fastForm.reason.trim() }); publish(t('adminTaxRulesIdRuleDetail.fastPathDeadlineDeadlineReason', { deadline: fmt.date(fastForm.deadline), reason: fastForm.reason.trim() })); }}>{t('adminTaxRulesIdRuleDetail.publishNow')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

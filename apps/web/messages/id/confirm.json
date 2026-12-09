@@ -1,8 +1,8 @@
 {
-  "alasan-dicatat-di-jejak-audit": "Alasan (dicatat di jejak audit)",
-  "batal": "Batal",
-  "isi-kata-sandi": "Isi kata sandi.",
-  "langkah-ini-meminta-kata-sandi-akun-anda": "Langkah ini meminta kata sandi akun Anda.",
-  "masukkan-kata-sandi": "Masukkan kata sandi",
-  "tulis-alasan-minimal-5-karakter": "Tulis alasan minimal 5 karakter."
+  "reasonRecordedAuditTrail": "Alasan (dicatat di jejak audit)",
+  "cancel": "Batal",
+  "enterThePassword": "Isi kata sandi.",
+  "thisStepAsksYourAccount": "Langkah ini meminta kata sandi akun Anda.",
+  "enterYourPassword": "Masukkan kata sandi",
+  "writeReasonLeast5Characters": "Tulis alasan minimal 5 karakter."
 }

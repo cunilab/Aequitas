@@ -69,10 +69,10 @@ const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: t('rul
             <label htmlFor={id} className="pt-2 text-sm text-muted-foreground">{p.label}</label>
             {p.kind === 'fraction' ? (
               <div className="flex items-center gap-2">
-                <Input id={id} aria-label={t('ruleViews.p0-pembilang', { p0: p.label })} inputMode="numeric" value={Number.isNaN(p.num) ? '' : p.num} onChange={(e) => set(i, { ...p, num: n(e.target.value) })} className="num h-9 w-20 bg-card" />
+                <Input id={id} aria-label={t('ruleViews.labelNumerator', { label: p.label })} inputMode="numeric" value={Number.isNaN(p.num) ? '' : p.num} onChange={(e) => set(i, { ...p, num: n(e.target.value) })} className="num h-9 w-20 bg-card" />
                 <span aria-hidden>/</span>
-                <Input aria-label={t('ruleViews.p0-penyebut', { p0: p.label })} inputMode="numeric" value={Number.isNaN(p.den) ? '' : p.den} onChange={(e) => set(i, { ...p, den: n(e.target.value) })} aria-invalid={!(p.den > 0) || undefined} className="num h-9 w-20 bg-card" />
-                {!(p.den > 0) && <span className="text-xs text-destructive">{t('ruleViews.penyebut-harus-lebih-dari-0')}</span>}
+                <Input aria-label={t('ruleViews.labelDenominator', { label: p.label })} inputMode="numeric" value={Number.isNaN(p.den) ? '' : p.den} onChange={(e) => set(i, { ...p, den: n(e.target.value) })} aria-invalid={!(p.den > 0) || undefined} className="num h-9 w-20 bg-card" />
+                {!(p.den > 0) && <span className="text-xs text-destructive">{t('ruleViews.denominatorMustBePositive')}</span>}
               </div>
             ) : p.kind === 'rates' || p.kind === 'amounts' ? (
               <table id={id} className="w-full text-sm">
@@ -117,15 +117,15 @@ const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: t('rul
 }
 
 /** Invalid when a number is missing or negative, or a denominator is not positive. */
-type RuleCopy = (key: 'ruleViews.p0-isi-pembilang-dan-penyebut-positif' | 'ruleViews.p0-isi-angka-0-atau-lebih' | 'ruleViews.p0-tarif-paling-tinggi-100' | 'ruleViews.p0-setiap-tarif-0-sampai-100', values: { p0: string }) => string;
+type RuleCopy = (key: 'ruleViews.labelEnterPositiveNumeratorDenominator' | 'ruleViews.labelEnterNumber0More' | 'ruleViews.rateMax100Error' | 'ruleViews.rateRange0To100Error', values: { label: string }) => string;
 
 export function paramProblem(params: Param[], say: RuleCopy) {
   for (const p of params) {
-    if (p.kind === 'fraction' && (!(p.den > 0) || !(p.num >= 0))) return say('ruleViews.p0-isi-pembilang-dan-penyebut-positif', { p0: p.label });
-    if ((p.kind === 'rate' || p.kind === 'amount' || p.kind === 'count') && !(p.value >= 0)) return say('ruleViews.p0-isi-angka-0-atau-lebih', { p0: p.label });
-    if (p.kind === 'rate' && p.value > 100) return say('ruleViews.p0-tarif-paling-tinggi-100', { p0: p.label });
-    if (p.kind === 'rates' && p.rows.some((r) => !(r.rate >= 0 && r.rate <= 100))) return say('ruleViews.p0-setiap-tarif-0-sampai-100', { p0: p.label });
-    if (p.kind === 'amounts' && p.rows.some((r) => !(r.value >= 0))) return say('ruleViews.p0-isi-angka-0-atau-lebih', { p0: p.label });
+    if (p.kind === 'fraction' && (!(p.den > 0) || !(p.num >= 0))) return say('ruleViews.labelEnterPositiveNumeratorDenominator', { label: p.label });
+    if ((p.kind === 'rate' || p.kind === 'amount' || p.kind === 'count') && !(p.value >= 0)) return say('ruleViews.labelEnterNumber0More', { label: p.label });
+    if (p.kind === 'rate' && p.value > 100) return say('ruleViews.rateMax100Error', { label: p.label });
+    if (p.kind === 'rates' && p.rows.some((r) => !(r.rate >= 0 && r.rate <= 100))) return say('ruleViews.rateRange0To100Error', { label: p.label });
+    if (p.kind === 'amounts' && p.rows.some((r) => !(r.value >= 0))) return say('ruleViews.labelEnterNumber0More', { label: p.label });
   }
   return null;
 }
@@ -158,7 +158,7 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
         ))}
         {next && (
           <div style={{ width: `${Math.max(((millis(ends) - millis(next.from)) / span) * 100, 10)}%` }} className="flex min-w-0 items-center rounded-r-md border border-dashed border-primary/50 px-2 text-xs whitespace-nowrap text-primary">
-            <span className="truncate">{t('ruleViews.terjadwal')}</span>
+            <span className="truncate">{t('ruleViews.scheduled')}</span>
           </div>
         )}
       </div>
@@ -166,17 +166,17 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 font-medium">{t('ruleViews.versi')}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.mulai-berlaku')}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.berlaku-sampai')}</th>
-              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.isi')}</th>
-              <th scope="col" className="py-2 pl-3 font-medium">{t('ruleViews.sumber')}</th>
+              <th scope="col" className="py-2 pr-3 font-medium">{t('ruleViews.version')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.effectiveFrom')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.effectiveUntil')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.contents')}</th>
+              <th scope="col" className="py-2 pl-3 font-medium">{t('ruleViews.source')}</th>
             </tr>
           </thead>
           <tbody>
             {next && (
               <tr className="border-b text-primary">
-                <td className="py-2.5 pr-3"><Pill tone="muted" className="border-dashed text-primary">{t('ruleViews.terjadwal')}</Pill></td>
+                <td className="py-2.5 pr-3"><Pill tone="muted" className="border-dashed text-primary">{t('ruleViews.scheduled')}</Pill></td>
                 <td className="num px-3">{fmt.date(next.from)}</td>
                 <td className="px-3">—</td>
                 <td className="px-3">{next.summary}</td>
@@ -185,9 +185,9 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
             )}
             {[...versions].reverse().map((v) => (
               <tr key={v.v} className={cn('border-b last:border-b-0 align-top', v.v !== current && 'text-muted-foreground')}>
-                <td className="py-2.5 pr-3"><Pill tone={v.v === current ? 'accent' : 'neutral'}>{t('ruleViews.v')}{v.v}</Pill>{v.v === current && <span className="ml-1.5 text-xs">{t('ruleViews.berlaku')}</span>}</td>
-                <td className="num px-3 whitespace-nowrap">{v.from ? fmt.date(v.from) : t('ruleViews.sebelum-riwayat')}</td>
-                <td className="num px-3 whitespace-nowrap">{v.to ? fmt.date(addDays(v.to, -1)) : t('ruleViews.tanpa-akhir')}</td>
+                <td className="py-2.5 pr-3"><Pill tone={v.v === current ? 'accent' : 'neutral'}>{t('ruleViews.v')}{v.v}</Pill>{v.v === current && <span className="ml-1.5 text-xs">{t('ruleViews.inEffect')}</span>}</td>
+                <td className="num px-3 whitespace-nowrap">{v.from ? fmt.date(v.from) : t('ruleViews.beforeHistory')}</td>
+                <td className="num px-3 whitespace-nowrap">{v.to ? fmt.date(addDays(v.to, -1)) : t('ruleViews.noEnd')}</td>
                 <td className="px-3 text-foreground">{v.summary}</td>
                 <td className="pl-3"><a href={v.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{v.source.label}</a></td>
               </tr>
@@ -213,7 +213,7 @@ export interface BasisItem {
 export function LocalRuleBadge() {
   const t = useTranslations();
 
-  return <Pill tone="warning">{t('ruleViews.menggunakan-aturan-khusus-perusahaan')}</Pill>;
+  return <Pill tone="warning">{t('ruleViews.usesTheCompanyEmergencyRule')}</Pill>;
 }
 
 /** "Lihat dasar perhitungan": which version, date basis and source produced a result. */
@@ -224,12 +224,12 @@ export function CalculationBasis({ title, items }: { title: string; items: Basis
   return (
     <>
       <Button variant="outline" className="h-9 px-3.5" onClick={() => setOpen(true)}>
-        <Scale aria-hidden /> {t('ruleViews.lihat-dasar-perhitungan')} </Button>
+        <Scale aria-hidden /> {t('ruleViews.viewTheCalculationBasis')} </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-lg">
           <SheetHeader className="border-b px-5 py-4">
-            <SheetTitle>{t('ruleViews.dasar-perhitungan')}</SheetTitle>
-            <SheetDescription>{title}{t('ruleViews.versi-aturan-disematkan-saat-dokumen-disim')}</SheetDescription>
+            <SheetTitle>{t('ruleViews.calculationBasis')}</SheetTitle>
+            <SheetDescription>{title}{t('ruleViews.pinnedVersionSuffix')}</SheetDescription>
           </SheetHeader>
           <ul className="divide-y">
             {items.map((i) => (
@@ -239,15 +239,15 @@ export function CalculationBasis({ title, items }: { title: string; items: Basis
                   {i.local && <LocalRuleBadge />}
                 </div>
                 <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">{t('ruleViews.aturan')}</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.rule')}</dt>
                   <dd>{i.rule}</dd>
-                  <dt className="text-muted-foreground">{t('ruleViews.versi')}</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.version')}</dt>
                   <dd>{i.version}</dd>
-                  <dt className="text-muted-foreground">{t('ruleViews.berlaku-2')}</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.inEffectLabel')}</dt>
                   <dd className="num">{i.effective}</dd>
-                  <dt className="text-muted-foreground">{t('ruleViews.dasar-tanggal')}</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.dateBasis')}</dt>
                   <dd>{i.dateBasis}</dd>
-                  <dt className="text-muted-foreground">{t('ruleViews.sumber')}</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.source')}</dt>
                   <dd><a href={i.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{i.source.label}</a></dd>
                 </dl>
                 {i.local && <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">{i.local}</p>}
@@ -266,11 +266,11 @@ export function basisFor(f: RuleFamily, v: RuleVersion, label: string, dateBasis
 }
 
 /** Basis item for the company emergency rule, kept on original snapshots after supersession. */
-export function localBasis(state: LocalRuleState, say: (key: 'ruleViews.revisi-r-p0-p1', values: { p0: number; p1: string }) => string): BasisItem {
+export function localBasis(state: LocalRuleState, say: (key: 'ruleViews.revisionRRevisionState', values: { revision: number; state: string }) => string): BasisItem {
   return {
     label: uiText(say as never, 'Hari libur untuk tenggat 15 Jan 2027'),
     rule: `${localRule.id} ${localRule.title}`,
-    version: say('ruleViews.revisi-r-p0-p1', { p0: localRule.revision, p1: localStateLabel(say as never, state) }),
+    version: say('ruleViews.revisionRRevisionState', { revision: localRule.revision, state: localStateLabel(say as never, state) }),
     dateBasis: uiText(say as never, 'Tanggal tenggat sebenarnya'),
     source: { label: localRule.instrument, url: localRule.url },
     effective: interval(localRule.from, localRule.to),

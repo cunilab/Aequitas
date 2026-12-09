@@ -30,43 +30,43 @@ export default function InputVatQueuePage() {
   const rows = docs.filter((d) => (d.tracks.credit ?? 'pending') === tab);
   return (
     <>
-      <PageHeader title={t('taxInputVat.antrean-ppn-masukan')} phase={2} description={t('taxInputVat.ppn-dari-faktur-yang-belum-disetujui-djp-a')}
-        actions={<CalculationBasis title={t('taxInputVat.antrean-ppn-masukan')} items={[basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.masa-faktur')), basisOf('vat-ordinary', 'DPP dan PPN masukan', 'Titik pajak penjual')]} />}
+      <PageHeader title={t('taxInputVat.inputVatQueue')} phase={2} description={t('taxInputVat.ppnFakturDjpHasNot')}
+        actions={<CalculationBasis title={t('taxInputVat.inputVatQueue')} items={[basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.invoicePeriod')), basisOf('vat-ordinary', 'DPP dan PPN masukan', 'Titik pajak penjual')]} />}
       />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="mb-4">
           <Segmented
-            label={t('taxInputVat.saring-status-pengkreditan')}
+            label={t('taxInputVat.filterByCreditStatus')}
             value={tab}
             onChange={setTab}
             options={[
-              { id: 'pending', label: t('adminRequests.menunggu'), count: docs.filter((d) => (d.tracks.credit ?? 'pending') === 'pending').length },
-              { id: 'creditable', label: t('taxTracks.dapat-dikreditkan'), count: docs.filter((d) => d.tracks.credit === 'creditable').length },
-              { id: 'non_creditable', label: t('taxTracks.tidak-dapat-dikreditkan'), count: docs.filter((d) => d.tracks.credit === 'non_creditable').length },
+              { id: 'pending', label: t('adminRequests.waiting'), count: docs.filter((d) => (d.tracks.credit ?? 'pending') === 'pending').length },
+              { id: 'creditable', label: t('taxTracks.creditable'), count: docs.filter((d) => d.tracks.credit === 'creditable').length },
+              { id: 'non_creditable', label: t('taxTracks.notCreditable'), count: docs.filter((d) => d.tracks.credit === 'non_creditable').length },
             ]}
           />
         </div>
         <div className="rounded-lg border bg-card">
           {rows.length === 0 ? (
-            <EmptyState icon={Inbox} title={tab === 'pending' ? t('taxInputVat.tidak-ada-ppn-masukan-yang-tertahan') : t('taxInputVat.tidak-ada-faktur-pada-status-ini')}>
+            <EmptyState icon={Inbox} title={tab === 'pending' ? t('taxInputVat.thereNoInputPpnHold') : t('taxInputVat.noInvoicesHaveThisStatus')}>
               {tab === 'pending'
-                ? t('taxInputVat.semua-faktur-masukan-desember-sudah-disetu')
-                : t('taxInputVat.faktur-yang-ditandai-tidak-dapat-dikreditk')}
+                ? t('taxInputVat.everyDecemberInputFakturHas')
+                : t('taxInputVat.anInvoiceMarkedNotCreditable')}
             </EmptyState>
           ) : (
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxInputVat.faktur')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.penjual')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.tanggal-faktur')}</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxInputVat.ppn-rp')}</th>
+                    <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxInputVat.invoice')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.seller')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.invoiceDate')}</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxInputVat.ppnRp')}</th>
                     <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.coretax')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.kredit')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.dikreditkan-di')}</th>
-                    <th scope="col" className="py-2.5 pr-5 font-medium">{t('taxInputVat.batas-kredit')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.credit')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxInputVat.creditedIn')}</th>
+                    <th scope="col" className="py-2.5 pr-5 font-medium">{t('taxInputVat.creditLimit')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -87,11 +87,11 @@ export default function InputVatQueuePage() {
             </div>
           )}
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">{t('taxInputVat.pengingat-tiga-masa-setelah-masa-faktur-at')}</p>
+        <p className="mt-3 text-xs text-muted-foreground">{t('taxInputVat.aReminderThreePeriodsAfter')}</p>
 
-        <Panel title={t('taxInputVat.persetujuan-pengkreditan')} className="mt-6" description={t('taxInputVat.memindahkan-ppn-dari-akun-ditangguhkan-ke-')}>
+        <Panel title={t('taxInputVat.creditApproval')} className="mt-6" description={t('taxInputVat.movesPpnDeferredAccountInput')}>
           <div className="flex flex-wrap items-start gap-3">
-            <GuardedButton allowed={can('draft').ok ? { ok: false, reason: t('taxInputVat.tidak-ada-faktur-tertahan-untuk-disetujui') } : can('draft')} onClick={() => fakeSave()}>{t('taxInputVat.siapkan-pemindahan')}</GuardedButton>
+            <GuardedButton allowed={can('draft').ok ? { ok: false, reason: t('taxInputVat.thereNoHeldInvoicesApprove') } : can('draft')} onClick={() => fakeSave()}>{t('taxInputVat.prepareTheTransfer')}</GuardedButton>
           </div>
         </Panel>
       </NoDataYet>

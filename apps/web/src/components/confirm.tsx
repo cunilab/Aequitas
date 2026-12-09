@@ -98,7 +98,7 @@ export function ConfirmAction({
           {children}
           {needReason && (
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-reason`} className="text-sm font-medium">{t('confirm.alasan-dicatat-di-jejak-audit')}</label>
+              <label htmlFor={`${uid}-reason`} className="text-sm font-medium">{t('confirm.reasonRecordedAuditTrail')}</label>
               <Textarea
                 ref={reasonRef}
                 id={`${uid}-reason`}
@@ -109,12 +109,12 @@ export function ConfirmAction({
                 aria-describedby={tried && missing ? `${uid}-reason-error` : undefined}
                 className="bg-card"
               />
-              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">{t('confirm.tulis-alasan-minimal-5-karakter')}</p>}
+              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">{t('confirm.writeReasonLeast5Characters')}</p>}
             </div>
           )}
           {stepUp && (
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-password`} className="text-sm font-medium">{t('confirm.masukkan-kata-sandi')}</label>
+              <label htmlFor={`${uid}-password`} className="text-sm font-medium">{t('confirm.enterYourPassword')}</label>
               <Input
                 ref={passwordRef}
                 id={`${uid}-password`}
@@ -127,12 +127,12 @@ export function ConfirmAction({
                 className="block h-9 bg-card"
               />
               <p id={`${uid}-password-hint`} className="text-xs text-muted-foreground">
-                {errorText ? <span className="text-destructive">{errorText}</span> : tried && missingPassword ? <span className="text-destructive">{t('confirm.isi-kata-sandi')}</span> : t('confirm.langkah-ini-meminta-kata-sandi-akun-anda')}
+                {errorText ? <span className="text-destructive">{errorText}</span> : tried && missingPassword ? <span className="text-destructive">{t('confirm.enterThePassword')}</span> : t('confirm.thisStepAsksYourAccount')}
               </p>
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>{t('confirm.batal')}</AlertDialogCancel>
+            <AlertDialogCancel>{t('confirm.cancel')}</AlertDialogCancel>
             <Button
               variant={variant === 'destructive' ? 'destructive' : 'default'}
               disabled={pending}
