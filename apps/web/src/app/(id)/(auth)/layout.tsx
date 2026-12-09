@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </svg>
           Aequitas
         </Link>
-        <span className="ml-auto text-xs text-muted-foreground">Prototipe tampilan. Tidak ada yang disimpan.</span>
+        <span className="ml-auto text-xs text-muted-foreground">Aktivasi dan pemulihan kata sandi</span>
       </header>
       <main id="content" className="flex flex-1 justify-center px-4 py-10 sm:py-16">{children}</main>
     </div>

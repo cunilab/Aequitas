@@ -6,6 +6,11 @@ import { toast } from 'sonner';
 import { actorById, actors, companies, roleLabel, type Company, type JournalEntry, type RoleId, type Subscription } from '@/lib/demo-data';
 import { appendTrail, setSubscription as storeSubscription, useStore } from '@/lib/demo-store';
 import { rp } from '@/lib/format';
+import { api, ApiError, type Session } from '@/lib/api';
+import { apiErrorText } from '@/lib/api-errors';
+import { useSession } from './session-context';
+
+const BOOK_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
 type Action = 'draft' | 'post' | 'lock' | 'settings' | 'tax';
 /** Account operations with an explicit allowlist while the subscription is restricted (D-28). */
@@ -16,6 +21,13 @@ const ENDED_ALLOWS: AccountOp[] = ['export'];
 interface Demo {
   company: Company;
   setCompanyId: (id: string) => void;
+  /** Company id the switcher should mark. A live session uses the API id, not the demo book id. */
+  activeCompanyId: string;
+  switchCompanies: { id: string; name: string }[];
+  live: boolean;
+  session: Session | null;
+  refreshSession: () => Promise<void>;
+  logout: () => Promise<void>;
   role: RoleId;
   setRole: (r: RoleId) => void;
   actorId: string;
@@ -24,7 +36,7 @@ interface Demo {
   setSelfApproval: (v: boolean) => void;
   periodLocked: boolean;
   setPeriodLocked: (v: boolean) => void;
-  /** Demo: with the Admin role, act as the business owner (Andi) or as another Admin (Maya). */
+  /** Demo: with the Manajer role, act as the business owner (Andi) or as another Manajer (Maya). */
   ownerView: boolean;
   setOwnerView: (v: boolean) => void;
   isOwner: boolean;
@@ -55,22 +67,54 @@ const WHO_CAN: Record<Action, RoleId[]> = {
 
 export function DemoProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { state, refresh } = useSession();
+  const session = state.status === 'live' ? state.session : null;
+  const live = session !== null;
   const [companyId, setCompany] = useState(companies[0].id);
-  const [role, setRole] = useState<RoleId>('reviewer');
+  const [roleState, setRole] = useState<RoleId>('reviewer');
   const [selfApproval, setSelfApproval] = useState(false);
   const [periodLocked, setPeriodLocked] = useState(false);
   const [ownerView, setOwnerView] = useState(true);
   const store = useStore();
   const base = companies.find((c) => c.id === companyId)!;
   // Subscription, owner and seat limit live in the shared store, per company.
-  const company: Company = { ...base, subscription: store.sub[base.id], owner: store.owner[base.id], seats: store.seats[base.id] };
+  // Book rows stay on this demo company. A live session only replaces the displayed name.
+  const company: Company = {
+    ...base,
+    name: session?.company?.name || base.name,
+    subscription: store.sub[base.id],
+    owner: store.owner[base.id],
+    seats: store.seats[base.id],
+  };
   const subscription = company.subscription;
-  const actor = role === 'manager' && !ownerView ? actorById('maya') : actors.find((a) => a.role === role)!;
-  const isOwner = actor.id === company.owner;
+  const apiRoles = (session?.company?.roles ?? []).filter((name): name is RoleId => BOOK_ROLES.includes(name as RoleId));
+  const role: RoleId = live ? (apiRoles[0] ?? 'auditor') : roleState;
+  const actor = role === 'manager' && !ownerView && !live ? actorById('maya') : actors.find((a) => a.role === role) ?? actors[0];
+  const isOwner = live ? (session?.company?.roles.includes('owner') ?? false) : actor.id === company.owner;
+  const actorName = session?.identity.name || actor.name;
 
   // The demo switch changes the active company's state; grants end on suspension or exit (D-27, D-28).
   const setSubscription = (s: Subscription) => storeSubscription(company.id, s, undefined, 'demo');
-  const setCompanyId = (id: string) => setCompany(id);
+  const setCompanyId = (id: string) => {
+    if (session?.companies.some((item) => item.id === id)) {
+      void api('/api/session/company', { method: 'POST', body: JSON.stringify({ company_id: id }) })
+        .then(() => refresh())
+        .catch((error: unknown) => {
+          toast(error instanceof ApiError ? error.message : apiErrorText('unavailable'));
+        });
+      return;
+    }
+    if (!live) setCompany(id);
+  };
+  const logout = async () => {
+    try {
+      await api('/api/logout', { method: 'POST' });
+    } catch {
+      // Leave the page even when the API is down.
+    }
+    await refresh();
+    router.push('/login');
+  };
 
   const opAllowed: Demo['opAllowed'] = (op) => {
     if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: 'Langganan ditangguhkan: perubahan anggota, kepemilikan dan akses dukungan dinonaktifkan sampai diaktifkan kembali.' };
@@ -81,8 +125,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const can: Demo['can'] = (action, entry) => {
     if (subscription === 'suspended') return { ok: false, reason: 'Langganan ditangguhkan: buku hanya bisa dibaca. Penulisan dan posting diblokir.' };
     if (subscription === 'ended') return { ok: false, reason: 'Langganan berakhir: tidak ada yang bisa menulis atau memposting.' };
-    if (role === 'auditor') return { ok: false, reason: 'Auditor hanya dapat membaca.' };
-    if (!WHO_CAN[action].includes(role)) {
+    if (live ? apiRoles.includes('auditor') && apiRoles.length === 1 : role === 'auditor') return { ok: false, reason: 'Auditor hanya dapat membaca.' };
+    const allowedRole = live ? apiRoles.some((name) => WHO_CAN[action].includes(name)) : WHO_CAN[action].includes(role);
+    if (!allowedRole) {
       const who = WHO_CAN[action].map(roleLabel).join(' atau ');
       return { ok: false, reason: `Hanya ${who} yang dapat melakukan ini.` };
     }
@@ -117,10 +162,18 @@ export function DemoProvider({ children }: { children: ReactNode }) {
       value={{
         company,
         setCompanyId,
+        activeCompanyId: session?.company?.id ?? company.id,
+        switchCompanies: session
+          ? session.companies.map((item) => ({ id: item.id, name: item.name }))
+          : companies.map((item) => ({ id: item.id, name: item.name })),
+        live,
+        session,
+        refreshSession: refresh,
+        logout,
         role,
         setRole,
         actorId: actor.id,
-        actorName: actor.name,
+        actorName,
         selfApproval,
         setSelfApproval,
         periodLocked,

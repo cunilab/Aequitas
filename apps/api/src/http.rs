@@ -45,6 +45,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::StartTransfer { company_id } => start_transfer(&mut req, &env, &company_id).await,
         ApiRoute::AcceptTransfer { company_id } => accept_transfer(&mut req, &env, &company_id).await,
         ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
+        ApiRoute::ListRequests => list_requests(&req, &env).await,
         ApiRoute::CompanyMember {
             company_id,
             membership_id,
@@ -78,7 +79,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
         &[JsValue::from_str(&email)],
     )
     .await?;
-    let (identity_id, matched) = match row.as_ref().and_then(|row| field(row, "password_hash")) {
+    let (identity_id, kind, matched) = match row.as_ref().and_then(|row| field(row, "password_hash")) {
         Some(_) => {
             let row = row.expect("row");
             let matched = access::verify_password(
@@ -91,6 +92,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
             .await?;
             (
                 field(&row, "id"),
+                field(&row, "kind"),
                 matched && field(&row, "status").as_deref() == Some("active"),
             )
         }
@@ -103,7 +105,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
                 &pepper,
             )
             .await?;
-            (None, false)
+            (None, None, false)
         }
     };
     if failures >= routes::FAILURE_LIMIT || !matched {
@@ -118,9 +120,13 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
             &now,
         )
         .await?;
+        if failures >= routes::FAILURE_LIMIT {
+            return error(429, "too_many_attempts");
+        }
         return error(401, "invalid_login");
     }
     let identity_id = identity_id.unwrap_or_default();
+    let kind = kind.unwrap_or_else(|| "customer".to_string());
     let raw = access::random_bytes(HASH_LEN).await?;
     let token = password::encode_hex(&raw);
     let token_hash = sha256_hex(&raw).await?;
@@ -155,7 +161,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
         ])?,
         db.prepare(
             "INSERT INTO sign_in_events (id, identity_id, session_id, at, user_agent, approximate_place)
-             VALUES (?1, ?2, ?3, ?4, ?5, 'unknown')",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         )
         .bind(&[
             JsValue::from_str(&new_id().await?),
@@ -163,6 +169,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
             JsValue::from_str(&session_id),
             JsValue::from_str(&now),
             JsValue::from_str(&user_agent),
+            JsValue::from_str(&approximate_place(req)),
         ])?,
         db.prepare(
             "UPDATE login_failures SET failures = 0, window_started_at = ?2 WHERE email_normalized = ?1",
@@ -191,16 +198,7 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
         );
     }
     db.batch(statements).await?;
-    audit(
-        &db,
-        "customer",
-        &identity_id,
-        None,
-        "login",
-        &identity_id,
-        &now,
-    )
-    .await?;
+    audit(&db, &kind, &identity_id, None, "login", &identity_id, &now).await?;
     let mut response = Response::from_json(&json!({"ok": true}))?;
     response
         .headers_mut()
@@ -236,9 +234,26 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
     if field(&row, "status").as_deref() != Some("active") {
         return error(401, "signed_out");
     }
+    let identity_id = field(&row, "identity_id").unwrap_or_default();
+    let companies = membership_views(&db, &identity_id).await?;
+    let active_id = field(&row, "company_id");
+    let company = companies.iter().find(|item| {
+        item.get("id").and_then(Value::as_str) == active_id.as_deref()
+    }).cloned();
+    let members = match active_id.as_deref() {
+        Some(company_id) => company_members(&db, company_id).await?,
+        None => Vec::new(),
+    };
     Response::from_json(&json!({
-        "email": field(&row, "email"),
-        "company_id": field(&row, "company_id"),
+        "identity": {
+            "id": identity_id,
+            "email": field(&row, "email"),
+            "name": field(&row, "name"),
+            "kind": field(&row, "kind"),
+        },
+        "company": company,
+        "companies": companies,
+        "members": members,
     }))
 }
 
@@ -604,9 +619,9 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
 }
 
 async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
-    if current_operator(req, env).await?.is_none() {
+    let Some(operator_id) = current_operator(req, env).await? else {
         return error(403, "forbidden");
-    }
+    };
     let body: CompanyBody = json_body(req).await?;
     if body.seat_limit < 1 || body.name.trim().is_empty() {
         return error(400, "invalid_company");
@@ -672,7 +687,7 @@ async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
     audit(
         &db,
         "operator",
-        "platform_owner",
+        &operator_id,
         Some(&company_id),
         "company_create",
         &company_id,
@@ -1021,7 +1036,7 @@ async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
         "SELECT s.id AS session_id, s.identity_id AS identity_id, s.status AS status,
                 s.created_at AS created_at, s.last_seen_at AS last_seen_at,
                 s.absolute_expires_at AS absolute_expires_at, s.step_up_at AS step_up_at,
-                i.email_normalized AS email,
+                i.email_normalized AS email, i.name AS name, i.kind AS kind,
                 c.company_id AS company_id, c.membership_id AS membership_id
          FROM sessions s
          JOIN identities i ON i.id = s.identity_id
@@ -1217,6 +1232,7 @@ async fn revoke_context(
     };
     let now = now_iso();
     let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    let kind = identity_kind(&actor);
     run(
         &db,
         "UPDATE session_contexts SET revoked_at = ?3, active = 0 WHERE id = ?1 AND company_id = ?2",
@@ -1230,7 +1246,7 @@ async fn revoke_context(
     let _ = context;
     audit(
         &db,
-        "customer",
+        &kind,
         &identity_id,
         Some(company_id),
         "session_revoke",
@@ -1285,10 +1301,12 @@ async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result
         ],
     )
     .await?;
+    let actor_id = field(&actor, "identity_id").unwrap_or_default();
+    let kind = identity_kind(&actor);
     audit(
         &db,
-        "customer",
-        &field(&actor, "identity_id").unwrap_or_default(),
+        &kind,
+        &actor_id,
         Some(company_id),
         "login_request",
         &id,
@@ -1296,6 +1314,24 @@ async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result
     )
     .await?;
     Response::from_json(&json!({"ok": true, "id": id}))
+}
+
+async fn list_requests(req: &Request, env: &Env) -> Result<Response> {
+    if current_operator(req, env).await?.is_none() {
+        return error(403, "forbidden");
+    }
+    let db = env.d1("DB")?;
+    let rows = all(
+        &db,
+        "SELECT r.id AS id, r.company_id AS company_id, c.name AS company_name,
+                r.email_normalized AS email, r.roles_json AS roles_json, r.purpose AS purpose, r.status AS status
+         FROM login_requests r
+         JOIN companies c ON c.id = r.company_id
+         WHERE r.status = 'pending'",
+        &[],
+    )
+    .await?;
+    Response::from_json(&json!({"requests": rows}))
 }
 
 async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Result<Response> {
@@ -1650,6 +1686,85 @@ async fn json_body<T: for<'de> Deserialize<'de>>(req: &mut Request) -> Result<T>
 
 fn field(row: &Value, name: &str) -> Option<String> {
     row.get(name)?.as_str().map(str::to_string)
+}
+
+fn identity_kind(row: &Value) -> String {
+    field(row, "kind").unwrap_or_else(|| "customer".to_string())
+}
+
+/// City and country from Cloudflare. Local requests have no `cf` object.
+fn approximate_place(req: &Request) -> String {
+    let Some(cf) = req.cf() else {
+        return "unknown".to_string();
+    };
+    let city = cf.city().filter(|value| !value.is_empty());
+    let country = cf.country().filter(|value| !value.is_empty());
+    match (city, country) {
+        (Some(city), Some(country)) => format!("{city}, {country}"),
+        (Some(city), None) => city,
+        (None, Some(country)) => country,
+        (None, None) => "unknown".to_string(),
+    }
+}
+
+async fn role_names(db: &D1Database, company_id: &str, membership_id: &str) -> Result<Vec<String>> {
+    let rows = all(
+        db,
+        "SELECT role FROM membership_roles
+         WHERE company_id = ?1 AND membership_id = ?2 AND status = 'active'",
+        &[JsValue::from_str(company_id), JsValue::from_str(membership_id)],
+    )
+    .await?;
+    Ok(rows.iter().filter_map(|row| field(row, "role")).collect())
+}
+
+async fn membership_views(db: &D1Database, identity_id: &str) -> Result<Vec<Value>> {
+    let rows = all(
+        db,
+        "SELECT m.id AS membership_id, m.company_id AS id, c.name AS name, c.status AS status
+         FROM memberships m
+         JOIN companies c ON c.id = m.company_id
+         WHERE m.identity_id = ?1 AND m.status = 'active'",
+        &[JsValue::from_str(identity_id)],
+    )
+    .await?;
+    let mut views = Vec::new();
+    for row in rows {
+        let company_id = field(&row, "id").unwrap_or_default();
+        let membership_id = field(&row, "membership_id").unwrap_or_default();
+        views.push(json!({
+            "id": company_id,
+            "name": field(&row, "name"),
+            "status": field(&row, "status"),
+            "membership_id": membership_id,
+            "roles": role_names(db, &company_id, &membership_id).await?,
+        }));
+    }
+    Ok(views)
+}
+
+async fn company_members(db: &D1Database, company_id: &str) -> Result<Vec<Value>> {
+    let rows = all(
+        db,
+        "SELECT m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
+         FROM memberships m
+         JOIN identities i ON i.id = m.identity_id
+         WHERE m.company_id = ?1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let mut members = Vec::new();
+    for row in rows {
+        let membership_id = field(&row, "membership_id").unwrap_or_default();
+        members.push(json!({
+            "membership_id": membership_id,
+            "email": field(&row, "email"),
+            "name": field(&row, "name"),
+            "status": field(&row, "status"),
+            "roles": role_names(db, company_id, &membership_id).await?,
+        }));
+    }
+    Ok(members)
 }
 
 fn error(status: u16, code: &str) -> Result<Response> {

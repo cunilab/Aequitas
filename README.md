@@ -53,7 +53,9 @@ apps/
 
 Dependencies point inward only:
 
-`apps/api -> crates/store -> crates/core` (enforced by Cargo crate boundaries), while `apps/web` sits outside the Rust backend and communicates over HTTP. Both `crates/core` and `crates/store` stay platform-independent with no native Linux/TCP server assumptions; Cloudflare bindings and secrets stay server-side in Worker `Env`. Shared JS/TS packages will be promoted under `packages/` only when reused by more than one app.
+`apps/api -> crates/store -> crates/core` (enforced by Cargo crate boundaries), while `apps/web` sits outside the Rust backend and communicates over HTTP.
+
+Locally, run the API Worker on port 8787 and the web app on port 3000. `next dev` rewrites `/api` to that Worker. The deployment note is in the private docs under Workers deployment. `pnpm test:api` runs the API integration tests against local D1. Both `crates/core` and `crates/store` stay platform-independent with no native Linux/TCP server assumptions; Cloudflare bindings and secrets stay server-side in Worker `Env`. Shared JS/TS packages will be promoted under `packages/` only when reused by more than one app.
 
 ### Mirrored product areas
 

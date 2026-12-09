@@ -28,6 +28,7 @@ import { actorById, LOGIN_REQUEST_LABEL, loginRequests, roleLabel, roles, simple
 import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { settingsNav } from '../nav';
+import { LiveUsers } from './live';
 
 const WRITE_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager'];
 
@@ -62,7 +63,7 @@ const REQUEST_TONE = { pending: 'warning', fulfilled: 'accent', declined: 'dange
 type MemberAction = { kind: 'deactivate' | 'reactivate' | 'revoke'; member: Member };
 
 export default function UsersPage() {
-  const { role, actorId, company, isOwner, fakeSave, selfApproval, setSelfApproval, opAllowed, can } = useDemo();
+  const { role, actorId, company, isOwner, fakeSave, selfApproval, setSelfApproval, opAllowed, can, live } = useDemo();
   const store = useStore();
   const used = seatsUsed(store, company.id);
   const [reRoles, setReRoles] = useState<RoleId[]>([]);
@@ -108,12 +109,14 @@ export default function UsersPage() {
   const missing = reason.trim().length < 5;
   const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? `Kursi penuh: ${used} dari ${company.seats} kursi terpakai. Nonaktifkan akun lain atau minta tim Aequitas menaikkan batas.` : roleProblem(reRoles)) : null;
 
+  if (live) return <LiveUsers />;
+
   return (
     <>
       <PageHeader title="Pengaturan" description="Anggota, peran dan aturan persetujuan perusahaan ini. Setiap perubahan dicatat di jejak audit." />
       <SubNav items={settingsNav} />
       {role !== 'manager' ? (
-        <Denied reason="Hanya Admin yang dapat melihat dan mengelola pengguna.">Ganti peran demo ke Admin untuk mencoba.</Denied>
+        <Denied reason="Hanya Manajer yang dapat melihat dan mengelola pengguna.">Ganti peran demo ke Manajer untuk mencoba.</Denied>
       ) : (
         <div className="space-y-6">
           <Panel
@@ -124,7 +127,7 @@ export default function UsersPage() {
           >
             {!isOwner && (
               <p className="border-b px-5 py-3 text-sm text-muted-foreground">
-                Anda masuk sebagai Admin, bukan pemilik bisnis. Anda bisa mengubah peran dan status anggota biasa. Akun pemilik, keanggotaan Anda sendiri, daftar sesi dan permintaan akun hanya dikelola pemilik.
+                Anda masuk sebagai Manajer, bukan pemilik bisnis. Anda bisa mengubah peran dan status anggota biasa. Akun pemilik, keanggotaan Anda sendiri, daftar sesi dan permintaan akun hanya dikelola pemilik.
               </p>
             )}
             <div className="relative overflow-x-auto">
@@ -298,7 +301,7 @@ export default function UsersPage() {
               value={edit.roles}
               onChange={(r) => setEdit({ ...edit, roles: r })}
               idPrefix="edit"
-              locked={!isOwner && !edit.roles.includes('manager') ? { role: 'manager', reason: 'Hanya pemilik bisnis yang dapat memberi peran Admin.' } : undefined}
+              locked={!isOwner && !edit.roles.includes('manager') ? { role: 'manager', reason: 'Hanya pemilik bisnis yang dapat memberi peran Manajer.' } : undefined}
             />
           )}
           <div className="space-y-1.5">

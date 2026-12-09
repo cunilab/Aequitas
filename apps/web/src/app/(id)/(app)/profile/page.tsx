@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertCircle, MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/compone
 import { companies, roleLabel } from '@/lib/demo-data';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
+import { api, ApiError } from '@/lib/api';
 
 // Decorative stand-in for the enrolment QR code (prototype only).
 const QR = Array.from({ length: 21 * 21 }, (_, i) => ((i * 7919) % 13 < 6 ? 1 : 0));
@@ -28,7 +29,7 @@ function TwoStep() {
     >
       {stage === 'off' && (
         <div className="space-y-4">
-          {required && <Notice>Autentikasi dua langkah wajib untuk Admin{isOwner ? ' dan pemilik bisnis' : ''}. Pasang sekarang agar akses Anda tidak dibatasi.</Notice>}
+          {required && <Notice>Autentikasi dua langkah wajib untuk Manajer{isOwner ? ' dan pemilik bisnis' : ''}. Pasang sekarang agar akses Anda tidak dibatasi.</Notice>}
           <Button className="h-9" onClick={() => setStage('setup')}>Pasang autentikasi dua langkah</Button>
         </div>
       )}
@@ -65,7 +66,7 @@ function TwoStep() {
   );
 }
 
-export default function ProfilePage() {
+function DemoProfile() {
   const { actorId, actorName, fakeSave, company, opAllowed } = useDemo();
   const store = useStore();
   const me = store.members.find((m) => m.actor === actorId)!;
@@ -77,7 +78,7 @@ export default function ProfilePage() {
   const pwProblem = !pw.old ? 'Isi kata sandi lama.' : pw.next.length < 12 ? 'Kata sandi baru minimal 12 karakter.' : pw.next !== pw.again ? 'Konfirmasi kata sandi tidak sama.' : null;
   return (
     <>
-      <PageHeader title="Profil akun" description="Data akun Anda berlaku di semua perusahaan. Peran diatur per perusahaan oleh Admin." />
+      <PageHeader title="Profil akun" description="Data akun Anda berlaku di semua perusahaan. Peran diatur per perusahaan oleh Manajer." />
       <div className="grid max-w-4xl grid-cols-1 gap-6">
         <TwoStep />
         <Panel title="Sesi" description="Akun hanya bisa masuk di satu perangkat. Masuk di perangkat lain mengakhiri sesi ini." flush>
@@ -154,4 +155,74 @@ export default function ProfilePage() {
       </div>
     </>
   );
+}
+
+function LiveProfile() {
+  const { session, logout, refreshSession } = useDemo();
+  const [signIns, setSignIns] = useState<{ id: string; at: string; user_agent: string; approximate_place: string }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancel = false;
+    api<{ sign_ins: { id: string; at: string; user_agent: string; approximate_place: string }[] }>('/api/profile/sign-ins')
+      .then((body) => {
+        if (!cancel) setSignIns(body.sign_ins ?? []);
+      })
+      .catch((err: unknown) => {
+        if (!cancel) setError(err instanceof ApiError ? err.message : 'Permintaan gagal. Coba lagi.');
+      });
+    return () => {
+      cancel = true;
+    };
+  }, []);
+  const me = session?.identity;
+  return (
+    <>
+      <PageHeader title="Profil akun" description="Sesi ini dan riwayat masuk akun Anda." />
+      <div className="grid max-w-4xl gap-6">
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Panel title="Data diri">
+          <p className="text-sm font-medium">{me?.name}</p>
+          <p className="text-sm text-muted-foreground">{me?.email}</p>
+        </Panel>
+        <Panel title="Sesi" description="Akun hanya bisa masuk di satu perangkat. Masuk di perangkat lain mengakhiri sesi ini.">
+          <p className="mb-3 text-sm">Perangkat ini sedang masuk{session?.company ? ` di ${session.company.name}` : ''}.</p>
+          <Button
+            variant="outline"
+            className="h-9"
+            onClick={() => {
+              void logout().then(() => refreshSession());
+            }}
+          >
+            Keluar
+          </Button>
+        </Panel>
+        <Panel title="Riwayat masuk terakhir" flush>
+          <ul className="divide-y text-sm">
+            {signIns.map((item) => (
+              <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
+                <span>{item.user_agent || 'Perangkat'}, {item.approximate_place || 'unknown'}</span>
+                <span className="num text-xs text-muted-foreground">{item.at}</span>
+              </li>
+            ))}
+            {!signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">Belum ada riwayat masuk.</li>}
+          </ul>
+        </Panel>
+        <Panel title="Keanggotaan" flush>
+          <ul className="divide-y text-sm">
+            {(session?.companies ?? []).map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <span className="font-medium">{item.name}</span>
+                <span className="flex flex-wrap gap-1.5">{item.roles.map((role) => <Pill key={role}>{role}</Pill>)}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+export default function ProfilePage() {
+  const { live } = useDemo();
+  return live ? <LiveProfile /> : <DemoProfile />;
 }

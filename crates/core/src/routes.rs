@@ -39,6 +39,7 @@ pub enum ApiRoute {
     DecideRequest {
         request_id: String,
     },
+    ListRequests,
     RevokeContext {
         company_id: String,
         context_id: String,
@@ -65,6 +66,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
         ("POST", "/api/step-up") => ApiRoute::StepUp,
+        ("GET", "/api/admin/requests") => ApiRoute::ListRequests,
         ("POST", path) if path.starts_with("/api/admin/requests/") => decide_request(path),
         ("GET" | "POST", path) => company_member(path)
             .or_else(|| company_session(method, path))
@@ -201,6 +203,7 @@ mod tests {
         assert_eq!(match_route("POST", "/api/login/totp"), ApiRoute::NotFound);
         assert_eq!(match_route("GET", "/api/profile/mfa"), ApiRoute::NotFound);
         assert_eq!(match_route("POST", "/api/login"), ApiRoute::Login);
+        assert_eq!(match_route("GET", "/api/admin/requests"), ApiRoute::ListRequests);
         assert_eq!(
             match_route("GET", "/api/companies/co-b/members/mem-b"),
             ApiRoute::CompanyMember {
