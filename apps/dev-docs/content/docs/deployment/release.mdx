@@ -23,7 +23,7 @@ flowchart TD
 
 Source: `.github/workflows/staging.yml`, `scripts/smoke-workers.sh`
 
-Deploy order is the API, the public docs, the private docs, then the web Worker. The web Worker binds the other public Workers, so they exist first. Smoke sets `SMOKE_BASE_URL` to `https://aequitas.staging.andresholivin.tech` and `SMOKE_WORKER_SUFFIX`, which skips the `workers.dev` checks. It sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` from the `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` repository secrets.
+Deploy order is the API, the public docs, the private docs, then the web Worker. The web Worker binds the other public Workers, so they exist first. Smoke sets `SMOKE_BASE_URL` to `https://aequitas.staging.andresholivin.tech` and `SMOKE_WORKER_SUFFIX`, which skips the `workers.dev` checks. It calls the staging host directly. `/dev-docs` must answer `302` to `andresholivin.cloudflareaccess.com`. The rest of the host is public, so the script sends no Access token.
 
 `aequitas-dev-docs` is not a separate manual workflow. The staging job deploys `aequitas-dev-docs-staging`.
 

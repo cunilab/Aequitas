@@ -3,7 +3,7 @@ title: System map
 description: "Production and staging: which Worker answers each hostname, and where D1, secrets, and mail sit."
 ---
 
-Two hostnames. Production is the public site. Staging is the copy behind Cloudflare Access, and it is the only host for private docs.
+Two hostnames. Both sites are public. Staging is the only host for private docs, and Cloudflare Access covers only that `/dev-docs` path.
 
 ## Production
 
@@ -28,14 +28,14 @@ The store bindings on the production API are `PASSWORD_PEPPER` (secret `AEQUITAS
 
 ## Staging
 
-The browser talks to `aequitas.staging.andresholivin.tech`. Cloudflare Access, group `aequitas team`, sits in front of the whole hostname. A Service Auth policy lets the smoke script through. A request for `/dev-docs` is a zone route to `aequitas-dev-docs-staging`. Every other path is the `aequitas-web-staging` custom domain. That Worker forwards `/api` and `/docs` to the staging Workers. The staging API holds D1 `aequitas-staging`.
+The browser talks to `aequitas.staging.andresholivin.tech`. The hostname is public. A request for `/dev-docs` is a zone route to `aequitas-dev-docs-staging`, and Cloudflare Access, group `aequitas team`, sits on that path only. Every other path is the `aequitas-web-staging` custom domain. That Worker forwards `/api` and `/docs` to the staging Workers. The staging API holds D1 `aequitas-staging`.
 
 ```mermaid
 flowchart TD
-  accTitle: Staging Workers, Access, D1, and Resend
-  browser["Browser"] --> access["Cloudflare Access"]
-  access --> host["aequitas.staging.andresholivin.tech"]
-  host -->|"/dev-docs zone route"| devdocs["aequitas-dev-docs-staging"]
+  accTitle: Staging Workers, D1, and Resend
+  browser["Browser"] --> host["aequitas.staging.andresholivin.tech"]
+  host -->|"/dev-docs zone route"| access["Cloudflare Access"]
+  access --> devdocs["aequitas-dev-docs-staging"]
   host -->|"custom domain"| web["aequitas-web-staging"]
   web -->|"path /api"| api["aequitas-api-staging"]
   web -->|"path /docs"| docs["aequitas-docs-staging"]
@@ -68,10 +68,10 @@ On staging, the zone route runs before the custom domain. `/api` is still not it
 ```mermaid
 flowchart TD
   accTitle: Staging path split
-  req["Request host aequitas.staging.andresholivin.tech"] --> access["Cloudflare Access"]
-  access --> path{"Path"}
-  path -->|"/dev-docs"| devdocs["aequitas-dev-docs-staging"]
-  path -->|"/dev-docs/*"| devdocs
+  req["Request host aequitas.staging.andresholivin.tech"] --> path{"Path"}
+  path -->|"/dev-docs"| access["Cloudflare Access"]
+  path -->|"/dev-docs/*"| access
+  access --> devdocs["aequitas-dev-docs-staging"]
   path -->|"anything else"| web["aequitas-web-staging"]
   web --> inner{"pathname in worker.mjs"}
   inner -->|"/api or /api/"| api["env.API aequitas-api-staging"]

@@ -77,9 +77,4 @@ jobs:
         env:
           SMOKE_BASE_URL: https://aequitas.staging.andresholivin.tech
           SMOKE_WORKER_SUFFIX: "-staging"
-          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
-          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
-        run: |
-          : "${CF_ACCESS_CLIENT_ID:?Set the CF_ACCESS_CLIENT_ID repository secret}"
-          : "${CF_ACCESS_CLIENT_SECRET:?Set the CF_ACCESS_CLIENT_SECRET repository secret}"
-          bash scripts/smoke-workers.sh
+        run: bash scripts/smoke-workers.sh
