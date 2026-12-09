@@ -11,5 +11,11 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS",
     "base_path": "/docs/"
+  },
+  "env": {
+    "staging": {
+      "workers_dev": false,
+      "preview_urls": false
+    }
   }
 }

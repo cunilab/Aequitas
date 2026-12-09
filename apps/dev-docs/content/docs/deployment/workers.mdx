@@ -1,15 +1,31 @@
 ---
 title: Workers deployment
-description: Aequitas runs on three Cloudflare Workers.
+description: "Production on aequitas.andresholivin.tech, and staging on aequitas.staging.andresholivin.tech."
 ---
 
-The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, including Indonesian documentation at `/docs/id`, to the documentation Worker. That forward happens inside `apps/web/worker.mjs` after Cloudflare has already chosen `aequitas-web` for the hostname.
+Production and staging are separate Workers. Production stays on `https://aequitas.andresholivin.tech`. Staging is `https://aequitas.staging.andresholivin.tech`. A push to `main` deploys staging. A published GitHub release deploys production.
 
-Private technical docs are a separate Worker, `aequitas-dev-docs`, at `https://aequitas.andresholivin.tech/dev-docs`. Its Wrangler config uses two zone routes, `aequitas.andresholivin.tech/dev-docs` and `aequitas.andresholivin.tech/dev-docs/*`. `workers_dev` and `preview_urls` stay false.
+## Production
+
+The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, including Indonesian documentation at `/docs/id`, to the documentation Worker. That forward happens inside `apps/web/worker.mjs` after Cloudflare has already chosen `aequitas-web` for the hostname. `/api` is not its own route.
+
+Private technical docs are not on this host. The top-level `aequitas-dev-docs` config has no zone routes.
+
+`aequitas-web`, `aequitas-api`, and `aequitas-docs` set `workers_dev` to true and `preview_urls` to false. The API Worker uses D1 `aequitas`. Its Secrets Store bindings are `PASSWORD_PEPPER` (`AEQUITAS_PASSWORD_PEPPER`) and `RESEND_API_KEY` (`AEQUITAS_RESEND_API_KEY`).
+
+## Staging
+
+`env.staging` deploys `aequitas-web-staging`, `aequitas-api-staging`, `aequitas-docs-staging`, and `aequitas-dev-docs-staging`. Every staging block sets `workers_dev` and `preview_urls` to false, so there is no `workers.dev` URL.
+
+`aequitas-web-staging` owns the custom domain `aequitas.staging.andresholivin.tech`. Its service bindings are `API` → `aequitas-api-staging` and `DOCS` → `aequitas-docs-staging`. The same `worker.mjs` forwards `/api` and `/docs`.
+
+`aequitas-dev-docs-staging` has two zone routes, `aequitas.staging.andresholivin.tech/dev-docs` and `aequitas.staging.andresholivin.tech/dev-docs/*`. A route on the same hostname runs before the custom domain. Cloudflare documents this under [Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/): routes take precedence over a custom domain on that hostname, and the more specific pattern wins (`example.com/hello/*` beats `example.com/*`). [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) says a Worker on a custom domain is the origin, and a route in front of it runs first. Requests under `/dev-docs` reach `aequitas-dev-docs-staging`. Every other path reaches `aequitas-web-staging`, which forwards `/api` to the API service binding.
+
+The staging hostname is public. Cloudflare Access, group `aequitas team`, covers only `/dev-docs` and `/dev-docs/*`. An anonymous request there is a `302` to `andresholivin.cloudflareaccess.com`. The smoke script expects that redirect and does not send an Access service token.
+
+The staging API uses D1 `aequitas-staging`. `PUBLIC_ORIGIN` is `https://aequitas.staging.andresholivin.tech`. `MAIL_FROM` stays `Aequitas <noreply@andresholivin.tech>`. `PASSWORD_PEPPER` reads `AEQUITAS_STAGING_PASSWORD_PEPPER`, a different 64-hex value, so a password hash copied from production does not match until the person resets the password on staging. `RESEND_API_KEY` reads the same `AEQUITAS_RESEND_API_KEY` as production.
 
 The [system map](/dev-docs/development/system-map) draws this routing. The [release pipeline](/dev-docs/deployment/release) draws the deploy workflows.
-
-A route on the same hostname runs before the custom domain. Cloudflare documents this under [Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/): routes take precedence over a custom domain on that hostname, and the more specific pattern wins (`example.com/hello/*` beats `example.com/*`). [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) says a Worker on a custom domain is the origin, and a route in front of it runs first. `aequitas-web` keeps the hostname custom domain. Requests under `/dev-docs` are selected for `aequitas-dev-docs` before that Worker runs. `/api` is different: it is not its own route. `aequitas-web` receives it and forwards it to the API service binding.
 
 Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with the body `ok`.
 
@@ -18,6 +34,8 @@ Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with 
 `AEQUITAS_PASSWORD_PEPPER` in Secrets Store `default_secrets_store` must be 64 hex characters. Create it with `openssl rand -hex 32`, save that value in a password manager, then paste it when Wrangler prompts. Do not pass the value on the command line.
 
 Changing the pepper after any password has been stored makes every existing password invalid. Login then fails as a wrong password, not as a missing pepper. Replace it only when you intend to reset every password.
+
+Staging binds `PASSWORD_PEPPER` to `AEQUITAS_STAGING_PASSWORD_PEPPER` in the same store. Create that secret with a new `openssl rand -hex 32` value. Do not copy the production pepper. Hashes copied from production fail on staging until the person uses forgot-password there.
 
 A missing or malformed pepper makes login and password recovery return `503` with `{"error":"unavailable"}`. The Worker logs `password pepper must be 64 hex characters` and does not log the value.
 

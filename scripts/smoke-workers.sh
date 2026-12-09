@@ -1,18 +1,32 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-subdomain=${CLOUDFLARE_WORKERS_SUBDOMAIN:?Set CLOUDFLARE_WORKERS_SUBDOMAIN to the account workers.dev subdomain}
-public=https://aequitas.andresholivin.tech
-api="https://aequitas-api.$subdomain.workers.dev"
-web="https://aequitas-web.$subdomain.workers.dev"
-docs="https://aequitas-docs.$subdomain.workers.dev"
+public=${SMOKE_BASE_URL:-https://aequitas.andresholivin.tech}
+suffix=${SMOKE_WORKER_SUFFIX:-}
+
+curl_common=(--silent --show-error --max-time 20)
 
 get() {
-  curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 20 "$1"
+  curl --fail --retry 5 --retry-all-errors --retry-delay 2 "${curl_common[@]}" "$1"
 }
 
 expect_missing() {
-  test "$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' "$1")" = 404
+  test "$(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1")" = 404
+}
+
+expect_access_login() {
+  local attempt headers code location
+  for attempt in 1 2 3 4 5; do
+    headers=$(curl "${curl_common[@]}" --dump-header - --output /dev/null "$1" || true)
+    code=$(printf '%s\n' "$headers" | awk 'BEGIN{c=""} /^HTTP/{c=$2} END{print c}')
+    location=$(printf '%s\n' "$headers" | awk 'tolower($1)=="location:"{print $2}' | tr -d '\r')
+    if [[ $code == 302 && $location == *andresholivin.cloudflareaccess.com* ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  printf 'expected 302 to andresholivin.cloudflareaccess.com for %s, got %s\n' "$1" "${code:-none}" >&2
+  return 1
 }
 
 check_assets() {
@@ -45,15 +59,24 @@ check_docs() {
 }
 
 test "$(get "$public/api/health?smoke=1")" = 'ok'
-test "$(curl --silent --show-error --max-time 20 --write-out '\n%{http_code}' "$public/api")" = $'{"error":"not_found"}\n404'
+test "$(curl "${curl_common[@]}" --write-out '\n%{http_code}' "$public/api")" = $'{"error":"not_found"}\n404'
 expect_missing "$public/health"
 check_web "$public"
 check_docs "$public"
 
-test "$(get "$api/health")" = 'ok'
-expect_missing "$api/"
-check_web "$web"
-[[ $(get "$docs/") == *'Open Documentation'* ]]
-check_docs "$docs"
+if [[ -z $suffix ]]; then
+  subdomain=${CLOUDFLARE_WORKERS_SUBDOMAIN:?Set CLOUDFLARE_WORKERS_SUBDOMAIN to the account workers.dev subdomain}
+  api="https://aequitas-api.$subdomain.workers.dev"
+  web="https://aequitas-web.$subdomain.workers.dev"
+  docs="https://aequitas-docs.$subdomain.workers.dev"
 
-printf 'Smoke checks passed for %s and all three workers.dev endpoints\n' "$public"
+  test "$(get "$api/health")" = 'ok'
+  expect_missing "$api/"
+  check_web "$web"
+  [[ $(get "$docs/") == *'Open Documentation'* ]]
+  check_docs "$docs"
+  printf 'Smoke checks passed for %s and all three workers.dev endpoints\n' "$public"
+else
+  expect_access_login "$public/dev-docs"
+  printf 'Smoke checks passed for %s\n' "$public"
+fi

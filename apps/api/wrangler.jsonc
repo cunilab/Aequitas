@@ -31,5 +31,35 @@
   ],
   "build": {
     "command": "worker-build --release . --locked"
+  },
+  "env": {
+    "staging": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "aequitas-staging",
+          "database_id": "353b91ab-eac8-4985-9aad-aa18911abee6",
+          "migrations_dir": "../../crates/store/migrations"
+        }
+      ],
+      "vars": {
+        "PUBLIC_ORIGIN": "https://aequitas.staging.andresholivin.tech",
+        "MAIL_FROM": "Aequitas <noreply@andresholivin.tech>"
+      },
+      "secrets_store_secrets": [
+        {
+          "binding": "PASSWORD_PEPPER",
+          "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+          "secret_name": "AEQUITAS_STAGING_PASSWORD_PEPPER"
+        },
+        {
+          "binding": "RESEND_API_KEY",
+          "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+          "secret_name": "AEQUITAS_RESEND_API_KEY"
+        }
+      ]
+    }
   }
 }
