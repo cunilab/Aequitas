@@ -19,7 +19,9 @@ pnpm --filter @aequitas/web exec wrangler dev --cwd ../api --port 8787 --local
 pnpm --filter @aequitas/web dev
 ```
 
-Open `http://localhost:3000`. The browser stays on port 3000, and Next forwards `/api` to the API Worker. Create `apps/api/.dev.vars` (gitignored) with local `PASSWORD_PEPPER` (64 hex characters) and `RESEND_API_KEY` before `wrangler dev`. Do not put production secret values in that file.
+Open `http://localhost:3000`. The browser stays on port 3000, and Next forwards `/api` to the API Worker. Mail is sent as `Aequitas <noreply@andresholivin.tech>`. The public site stays `aequitas.andresholivin.tech`.
+
+The production Secrets Store `default_secrets_store` already has `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` (scope `workers`, active). The API Worker keeps the binding names `PASSWORD_PEPPER` and `RESEND_API_KEY` and reads those bindings. `wrangler dev` does not read the remote store. For a local run, create local test secrets with those same secret names. Do not copy the production values into the local store or into git.
 
 The book screens keep their example journals. Signed-in name, the active company, and roles come from `GET /api/session` when that call succeeds. The demo role switcher is compiled off unless `NEXT_PUBLIC_DEMO_SWITCHER=1` and the build is not production. A production build ignores the variable. When the session call succeeds, the switcher stays hidden.
 

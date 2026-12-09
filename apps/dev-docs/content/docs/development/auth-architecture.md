@@ -88,7 +88,7 @@ The access rules to implement are `accounts-access-history.md` and `platform-adm
 **How the hash is built.**
 
 1. PBKDF2-HMAC-SHA256, 100,000 iterations, 16-byte salt from `crypto.getRandomValues`, 32-byte output, through `crypto.subtle`. Do not implement PBKDF2 in Wasm.
-2. HMAC-SHA256 of that output under the pepper. The pepper is a 32-byte key, stored as 64 hex characters in the Secrets Store secret `PASSWORD_PEPPER`.
+2. HMAC-SHA256 of that output under the pepper. The pepper is a 32-byte key, stored as 64 hex characters in the Secrets Store secret `AEQUITAS_PASSWORD_PEPPER`.
 3. Constant-time compare of the tag.
 4. The credential row stores `algorithm` (`pbkdf2-sha256` now, `argon2id` after the Paid rehash) and `params_version` (iterations, pepper version, and later the argon2 memory and time settings).
 
@@ -206,16 +206,16 @@ Past due to Suspended is a scheduled change. The operator can suspend earlier wi
 
 | Field | Storage | Why |
 | --- | --- | --- |
-| Password | PBKDF2-SHA256 at 100,000 iterations, then HMAC-SHA256 with `PASSWORD_PEPPER`. After Paid, argon2id at the next login. | Never reversible. The algorithm and `params_version` are stored on the row. |
+| Password | PBKDF2-SHA256 at 100,000 iterations, then HMAC-SHA256 with `AEQUITAS_PASSWORD_PEPPER`. After Paid, argon2id at the next login. | Never reversible. The algorithm and `params_version` are stored on the row. |
 | Session token, invitation token | SHA-256 | Look up the hash. Never reversible. |
 | Bank account number | AES-256-GCM envelope | Support masks it (D-28). A database copy should not show it. The only field `DATA_KEK` wraps in this release. |
 | Everything else, including NPWP, NITKU, names, addresses, invoices, and journals | Normal columns, masked where the screen says so | Tax documents and reports have to show them. Encrypting them makes every report a decryption problem. |
 
-Envelope, only for bank account numbers: for each value, generate a random 256-bit data key, encrypt the value with AES-256-GCM, and wrap the data key with `DATA_KEK`. Store the ciphertext, the nonce, the wrapped data key, and `kek_version`. Rotation means a new secret version and a re-wrap of the data keys on the next read. Do not build a background re-encryptor. Do not put `DATA_KEK` or `PASSWORD_PEPPER` in D1, in git, or in the docs. There is no TOTP secret in this release, so `DATA_KEK` does not wrap one.
+Envelope, only for bank account numbers: for each value, generate a random 256-bit data key, encrypt the value with AES-256-GCM, and wrap the data key with `DATA_KEK`. Store the ciphertext, the nonce, the wrapped data key, and `kek_version`. Rotation means a new secret version and a re-wrap of the data keys on the next read. Do not build a background re-encryptor. Do not put `DATA_KEK` or `AEQUITAS_PASSWORD_PEPPER` in D1, in git, or in the docs. There is no TOTP secret in this release, so `DATA_KEK` does not wrap one.
 
-**Where the secrets live.** Every app secret lives in Cloudflare Secrets Store. That is `PASSWORD_PEPPER`, `DATA_KEK`, `RESEND_API_KEY`, and any secret added later. They are not `wrangler secret put` values, and the secret values are not in `wrangler.jsonc`, git, D1, or the docs. The bench's `PEPPER` was a one-off Worker secret on the deleted throwaway Worker. Production does not copy that pattern.
+**Where the secrets live.** Every app secret lives in Cloudflare Secrets Store. That is `AEQUITAS_PASSWORD_PEPPER`, `DATA_KEK`, `AEQUITAS_RESEND_API_KEY`, and any secret added later. They are not `wrangler secret put` values, and the secret values are not in `wrangler.jsonc`, git, D1, or the docs. The bench's `PEPPER` was a one-off Worker secret on the deleted throwaway Worker. Production does not copy that pattern.
 
-The store is already on this Free account. Checked 2026-12-08 with `wrangler secrets-store store list --remote`: one store, name `default_secrets_store`, id `276d4d35c03b4fec9303b1f46e67379c`, created 2026-05-01. The quota API returned usage 2 of quota 100. Those two existing secrets are not Aequitas keys. This check did not create, edit, or delete a secret, and it did not deploy a Worker that calls `get()`.
+The store is already on this Free account. Checked 2026-12-08 with `wrangler secrets-store store list --remote`: one store, name `default_secrets_store`, id `276d4d35c03b4fec9303b1f46e67379c`, created 2026-05-01. The quota API returned usage 2 of quota 100. Those two secrets at that time were not Aequitas keys. The owner has since created `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` in that store, scope `workers`, active, and has verified `andresholivin.tech` at Resend. This page does not read the secret values.
 
 Secrets Store is still open beta ([overview](https://developers.cloudflare.com/secrets-store/), `dateModified` 2026-08-14). The published limits, read the same day, are one store per account, 100 secrets, and a string of at most 65,536 bytes ([manage secrets](https://developers.cloudflare.com/secrets-store/manage-secrets/), `dateModified` 2026-12-08). The May 2025 changelog put that 100-secret quota on free and pay-as-you-go plans ([changelog](https://developers.cloudflare.com/changelog/post/2025-05-19-paygo-updates/)). This account's quota of 100 is the live Free-account number, not only the changelog.
 
@@ -223,9 +223,9 @@ All three named secrets fit:
 
 | Secret | Stored value | Why it fits |
 | --- | --- | --- |
-| `PASSWORD_PEPPER` | 64 hex characters, the 32-byte HMAC key | A string, far under 65,536 bytes. Scope `workers`. |
+| `AEQUITAS_PASSWORD_PEPPER` | 64 hex characters, the 32-byte HMAC key | A string, far under 65,536 bytes. Scope `workers`. |
 | `DATA_KEK` | 64 hex characters, the 32-byte key-encryption key | Same. A separate secret from the pepper. |
-| `RESEND_API_KEY` | The Resend key string | Already a string. Scope `workers`. |
+| `AEQUITAS_RESEND_API_KEY` | The Resend key string | Already a string. Scope `workers`. |
 
 A future secret fits the same way if it is a string of at most 65,536 bytes and its scope includes `workers`. One store for the account. New Aequitas names go in `default_secrets_store`. Do not create a second store. The docs say the beta allows only one.
 
@@ -235,9 +235,11 @@ A future secret fits the same way if it is a string of at most 65,536 bytes and 
 - A value that is not a string, or a string longer than 65,536 bytes. None of the three are.
 - The operator alert email. It is not a secret. It stays a plain variable. It may be put in the store later only if someone decides the address itself is sensitive.
 
-**How the Worker reads them.** `worker` 0.8.7, the crate `apps/api` already pins, has the binding. No JS shim. In `wrangler.jsonc`, one `secrets_store_secrets` entry per secret: `binding`, `store_id` `276d4d35c03b4fec9303b1f46e67379c`, and `secret_name` ([Workers integration](https://developers.cloudflare.com/secrets-store/integrations/workers/)). In Rust:
+**How the Worker reads them.** `worker` 0.8.7, the crate `apps/api` already pins, has the binding. No JS shim. In `wrangler.jsonc`, one `secrets_store_secrets` entry per secret: `binding`, `store_id` `276d4d35c03b4fec9303b1f46e67379c`, and `secret_name` ([Workers integration](https://developers.cloudflare.com/secrets-store/integrations/workers/)). The binding names stay `PASSWORD_PEPPER` and `RESEND_API_KEY`. The store secret names are `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY`. Both are in `default_secrets_store`, scope `workers`, active. Rust reads the binding, not the store name:
 
 `env.secret_store("PASSWORD_PEPPER")?.get().await`
+
+`RESEND_API_KEY` is read the same way. `MAIL_FROM` is `Aequitas <noreply@andresholivin.tech>`. The domain `andresholivin.tech` is verified at Resend. The public site stays `aequitas.andresholivin.tech`.
 
 `get` returns `Result<Option<String>>`. `None` means the secret is missing. A missing pepper or `DATA_KEK` fails the request. It does not fall back to an empty key. Decode the hex after `get`. Do not log the string, do not put it on a response, and do not write it to D1. Call `get` inside the handler that needs the key. Do not cache it in a global for the life of the isolate, or a rotation waits on old isolates.
 
@@ -251,17 +253,17 @@ A JS shim is the wrong extra path. The crate already returns the string. A shim 
 
 **Offline copy, before the value is saved.** The owner writes each secret into a password manager first, then creates it in the store. The entry has the store id, the secret name, the version, the date, and the value. It is not in git, D1, the docs, or a chat. Take the copy at creation time. There is no later read-back.
 
-- Losing `PASSWORD_PEPPER` with no copy means every password check fails until those credentials are reset.
+- Losing `AEQUITAS_PASSWORD_PEPPER` with no copy means every password check fails until those credentials are reset.
 - Losing `DATA_KEK` with no copy makes bank account numbers unreadable. They cannot be rebuilt from D1.
-- Losing `RESEND_API_KEY` stops mail. Resend can issue a new key. Back it up anyway so a lost laptop does not stop invitations.
+- Losing `AEQUITAS_RESEND_API_KEY` stops mail. Resend can issue a new key. Back it up anyway so a lost laptop does not stop invitations.
 
 On a rotation, add the new password-manager entry before the store write. Keep the old entry until the old store secret is deleted and a restore has used the new value.
 
 **Rotation, per secret.** An in-place edit replaces the value in every Worker bound to that secret, immediately, and the store keeps no previous value ([how to edit](https://developers.cloudflare.com/secrets-store/manage-secrets/how-to/)). Do that only for a secret that no stored row depends on.
 
-- `PASSWORD_PEPPER`. Do not overwrite it. Create `PASSWORD_PEPPER_V2` in the same store, bind it beside the old one, and record the version in `params_version`. New passwords use the new secret. A check uses the version on the credential row. Delete the old secret only after every active credential has been rewritten, on a password change or on the later argon2id rehash. Overwriting the only pepper makes every current login fail.
+- `AEQUITAS_PASSWORD_PEPPER`. Do not overwrite it. Create `AEQUITAS_PASSWORD_PEPPER_V2` in the same store, bind it beside the old one, and record the version in `params_version`. New passwords use the new secret. A check uses the version on the credential row. Delete the old secret only after every active credential has been rewritten, on a password change or on the later argon2id rehash. Overwriting the only pepper makes every current login fail.
 - `DATA_KEK`. Do not overwrite it. Create `DATA_KEK_V2`, bind it, and stamp `kek_version` on new wraps. On read, unwrap with the version the row names, then re-wrap with the current key and write that wrap back. Delete the old secret only when no row still names it. Overwriting the only key makes every bank number unreadable.
-- `RESEND_API_KEY`. In-place edit is safe, because no ciphertext depends on it. Create the new key at Resend, save it in the password manager, update the store secret, send one test message, then revoke the old key at Resend. A bad edit stops mail only. Invitations are already committed and can be resent.
+- `AEQUITAS_RESEND_API_KEY`. In-place edit is safe, because no ciphertext depends on it. Create the new key at Resend, save it in the password manager, update the store secret, send one test message, then revoke the old key at Resend. A bad edit stops mail only. Invitations are already committed and can be resent.
 - A future secret. If old rows need the old value, add a versioned name and follow the pepper rule. If it is only an upstream API credential, follow the Resend rule.
 
 **Decide before the first real customer.** History tables are append-only. A plaintext NPWP or bank number written into a snapshot cannot be encrypted later without rewriting history, and the product forbids that rewrite. These are still open. Recommendations are in "Decisions still open."
@@ -373,7 +375,7 @@ There is no `POST /api/register`. Phase 2 adds the support-request, grant, revok
 
 **Operator accounts.** `kind = operator` is a different principal, with role `platform_owner`, its own password, its own single session, and its own alert email. Support is a context on that session, granted by the company owner, not a second login and not a customer membership (`platform-administration.md:6`, `accounts-access-history.md:16`). Opening the books that way is phase 2. There is no CS role.
 
-**Invitations.** Four hours, single use, and a replacement supersedes the previous token. The email is sent with Resend's HTTPS API. The API key is the Secrets Store secret `RESEND_API_KEY`. A failed send leaves the invitation row in place so the operator can resend, which issues a new token and kills the old one. The message body is not stored. Resend is a D-31 subprocessor. Name it in the launch note to counsel. Cloudflare Email Sending stays off the Free design. Reconsider it after Paid.
+**Invitations.** Four hours, single use, and a replacement supersedes the previous token. The email is sent with Resend's HTTPS API from `Aequitas <noreply@andresholivin.tech>`. The API key is the Secrets Store secret `AEQUITAS_RESEND_API_KEY`. The Worker binding is `RESEND_API_KEY`. The domain `andresholivin.tech` is verified at Resend. A failed send leaves the invitation row in place so the operator can resend, which issues a new token and kills the old one. The message body is not stored. Resend is a D-31 subprocessor. Name it in the launch note to counsel. Cloudflare Email Sending stays off the Free design. Reconsider it after Paid.
 
 ### 8. Where the code lives
 
@@ -455,8 +457,8 @@ Each PR is shippable on its own and leaves the public site's health check green.
 | --- | --- | --- |
 | 1 | D1 binding, empty migration directory wired up. No `cpu_ms`. | `wrangler d1 migrations list` runs. `GET /api/health` is still `ok`. A config that sets `cpu_ms` is not part of this PR. This account rejects it with error 100328. |
 | 2 | `0001_access.sql` and the core permission checks, no HTTP yet. The encryption page in dev-docs is added in the docs PR, and this PR's schema matches that page. | Core tests in section 11 pass. A trigger test aborts an audit update. |
-| 3 | Password set: WebCrypto PBKDF2 at 100,000, pepper HMAC, `algorithm` and `params_version`. `PASSWORD_PEPPER` is a Secrets Store binding. The value is not committed. | Release build asserts 100,000 and the pepper version. A test vector matches. The table holds the tag, not the password. One preview read of the binding returns the key and does not log it. |
-| 4 | Platform-owner seed command, invitation preview and accept, Resend send, 4-hour single-use link, password login that sets the session cookie, forgot-password link, operator setup link. | A second login kills the first. A replacement link kills the previous token. `/api/register` is 404. `/api/login/totp` is not a route. The setup link does not move the `owner` role. `RESEND_API_KEY` is a Secrets Store binding. |
+| 3 | Password set: WebCrypto PBKDF2 at 100,000, pepper HMAC, `algorithm` and `params_version`. `AEQUITAS_PASSWORD_PEPPER` is the Secrets Store secret. The Worker binding is `PASSWORD_PEPPER`. The value is not committed. | Release build asserts 100,000 and the pepper version. A test vector matches. The table holds the tag, not the password. One preview read of the binding returns the key and does not log it. |
+| 4 | Platform-owner seed command, invitation preview and accept, Resend send, 4-hour single-use link, password login that sets the session cookie, forgot-password link, operator setup link. | A second login kills the first. A replacement link kills the previous token. `/api/register` is 404. `/api/login/totp` is not a route. The setup link does not move the `owner` role. `AEQUITAS_RESEND_API_KEY` is the Secrets Store secret. The Worker binding is `RESEND_API_KEY`. |
 | 5 | Company switch, permission checks, subscription checks, seat check. | Cross-company 404. A reviewer cannot draft. A manager cannot post their own draft unless D-18 is on. Suspended write is rejected. Concurrent last-seat accepts once. |
 | 6 | Owner session list and company-context revoke. Sign-in notice records. Idle 2 hours, absolute 12 hours, password step-up of 10 minutes. | Owner of A does not see B's context. Revoke removes A's context and leaves another company on that session. A stale step-up is rejected. |
 | 7 | Login-request queue and platform-owner fulfill or decline. | A manager receives 403. Fulfill sends one invitation and supersedes a reissue. |
@@ -523,14 +525,14 @@ The API decides. A page may hide a value. The page is not the control.
 - **Business record.** Company name, company address, company NPWP, NITKU, invoices, and journals. Stored as normal columns. Reports and tax exports read them directly.
 - **Personal data.** A natural person's name, email, phone, address, individual NPWP, and NIK if a form ever collects it. Stored as normal columns so an invoice and a login lookup work. Masked in support, in logs, and in any export that is not the owner's full export or the document that must print the value.
 - **Payment identifier.** A bank account number. Encrypted in the application with AES-256-GCM before it is written. The screen shows the last four digits from a separate column. Support never sees the full value.
-- **Secret.** A password, a session token, or an invitation token. Only a hash is stored. The password is PBKDF2-HMAC-SHA256 at 100,000 iterations through WebCrypto, then HMAC-SHA256 with `PASSWORD_PEPPER` from Cloudflare Secrets Store. The row stores `algorithm` and `params_version`. 100,000 is below OWASP's 600,000. There is no second sign-in step. The pepper only stops offline guessing from a database copy. The failure counter, the 12-character minimum, the single session with its sign-in notice, and the audit trail are the other controls. They are not a claim that the hash meets that sheet. After the API Worker moves to Workers Paid, the next successful login rehashes that password to argon2id (`m=19456`, `t=2`, `p=1`) and retires the old row. Session and invitation tokens are SHA-256 only.
+- **Secret.** A password, a session token, or an invitation token. Only a hash is stored. The password is PBKDF2-HMAC-SHA256 at 100,000 iterations through WebCrypto, then HMAC-SHA256 with `AEQUITAS_PASSWORD_PEPPER` from Cloudflare Secrets Store. The row stores `algorithm` and `params_version`. 100,000 is below OWASP's 600,000. There is no second sign-in step. The pepper only stops offline guessing from a database copy. The failure counter, the 12-character minimum, the single session with its sign-in notice, and the audit trail are the other controls. They are not a claim that the hash meets that sheet. After the API Worker moves to Workers Paid, the next successful login rehashes that password to argon2id (`m=19456`, `t=2`, `p=1`) and retires the old row. Session and invitation tokens are SHA-256 only.
 - **Not in this release.** No authenticator secret and no recovery code. `DATA_KEK` does not wrap either. If a second factor is added later, its secret is encrypted before it is stored, and this page is updated in that PR.
 
 **Keys**
 
-The data key for each encrypted value is random. `DATA_KEK` wraps that data key. `PASSWORD_PEPPER` is a separate 32-byte key and is not the data key. Both live in Cloudflare Secrets Store, in the account's one store, and the values are not in git. The owner copies each value into a password manager before it is saved, with the store id, the secret name, the version, and the date. Cloudflare will not show the value again.
+The data key for each encrypted value is random. `DATA_KEK` wraps that data key. `AEQUITAS_PASSWORD_PEPPER` is a separate 32-byte key and is not the data key. Both live in Cloudflare Secrets Store, in the account's one store, and the values are not in git. The owner copies each value into a password manager before it is saved, with the store id, the secret name, the version, and the date. Cloudflare will not show the value again.
 
-Do not overwrite `DATA_KEK` or `PASSWORD_PEPPER` in place. Add a new versioned secret, and keep the old one bound until every row has moved. `DATA_KEK` re-wraps bank-number data keys on the next read. The pepper version is the one stored on the credential. `RESEND_API_KEY` may be replaced in place after a new Resend key is confirmed. Losing `DATA_KEK` makes bank numbers unreadable. Losing `PASSWORD_PEPPER` makes every current password check fail. There is no second copy in the database.
+Do not overwrite `DATA_KEK` or `AEQUITAS_PASSWORD_PEPPER` in place. Add a new versioned secret, and keep the old one bound until every row has moved. `DATA_KEK` re-wraps bank-number data keys on the next read. The pepper version is the one stored on the credential. `AEQUITAS_RESEND_API_KEY` may be replaced in place after a new Resend key is confirmed. Losing `DATA_KEK` makes bank numbers unreadable. Losing `AEQUITAS_PASSWORD_PEPPER` makes every current password check fail. There is no second copy in the database.
 
 **What must stay out of history and logs**
 
@@ -652,18 +654,18 @@ The checklist is OWASP ASVS 5.0.0 (May 2025), Level 2, used as a design list. Th
 | V15 Secure Coding and Architecture | Trust boundary is the Worker. |
 | V16 Security Logging and Error Handling | Platform audit and customer audit. Errors return a stable code, not a SQL string. |
 
-Headers, supply chain, and logging are unchanged in intent. Request logs carry `request_id`, route, status, and duration. They do not carry passwords, cookies, invitation tokens, bank numbers, the pepper, or full NPWP. `DATA_KEK`, `PASSWORD_PEPPER`, and `RESEND_API_KEY` are Secrets Store secrets. They are not copied into GitHub. The GitHub Actions token only needs Secrets Store Edit so a deploy can bind them, and the log must not print the values.
+Headers, supply chain, and logging are unchanged in intent. Request logs carry `request_id`, route, status, and duration. They do not carry passwords, cookies, invitation tokens, bank numbers, the pepper, or full NPWP. `DATA_KEK`, `AEQUITAS_PASSWORD_PEPPER`, and `AEQUITAS_RESEND_API_KEY` are Secrets Store secrets. They are not copied into GitHub. The GitHub Actions token only needs Secrets Store Edit so a deploy can bind them, and the log must not print the values.
 
 `release.yml` already installs with `pnpm install --frozen-lockfile` and pins `worker-build` 0.8.7. Add `pnpm audit` and `cargo deny` when the first auth dependency lands. The pepper path needs no new crate. WebCrypto is the platform.
 
 ### Backups
 
-D1 Time Travel on Free keeps 7 days, and 30 days on Paid (`https://developers.cloudflare.com/d1/platform/limits/`). While this account is Free, the operational undo is 7 days. It is not the ten-year archive. `accounts-access-history.md:117` already requires a separate encrypted backup of D1, of private files, and of the keys those files need. That backup has to include `DATA_KEK` and `PASSWORD_PEPPER`, which are not inside the D1 snapshot. A restore that has the rows and not the keys cannot read bank numbers or check passwords. Run an isolated restore once the first real company exists. A Time Travel restore of production is a manual operator action, audited, and limited by Cloudflare to 10 restores per 10 minutes per database.
+D1 Time Travel on Free keeps 7 days, and 30 days on Paid (`https://developers.cloudflare.com/d1/platform/limits/`). While this account is Free, the operational undo is 7 days. It is not the ten-year archive. `accounts-access-history.md:117` already requires a separate encrypted backup of D1, of private files, and of the keys those files need. That backup has to include `DATA_KEK` and `AEQUITAS_PASSWORD_PEPPER`, which are not inside the D1 snapshot. A restore that has the rows and not the keys cannot read bank numbers or check passwords. Run an isolated restore once the first real company exists. A Time Travel restore of production is a manual operator action, audited, and limited by Cloudflare to 10 restores per 10 minutes per database.
 
 ### Incident response
 
 1. Detect from `platform_audit`, from Cloudflare error 1102, from error 1027 (the Free daily request cap), and from D1's overloaded error.
-2. Contain by revoking the affected sessions, suspending the company if the books are at risk, and adding `DATA_KEK_V2` in Secrets Store so new wraps use the new key. Do not overwrite the old key. Old wraps are re-wrapped on read. Add `PASSWORD_PEPPER_V2` the same way. Do not overwrite the pepper, or every login fails. Replace `RESEND_API_KEY` in place only after a new Resend key works, then revoke the old key at Resend. Rotate the Cloudflare API token in GitHub if the CI secret leaked. That token is not in Secrets Store.
+2. Contain by revoking the affected sessions, suspending the company if the books are at risk, and adding `DATA_KEK_V2` in Secrets Store so new wraps use the new key. Do not overwrite the old key. Old wraps are re-wrapped on read. Add `AEQUITAS_PASSWORD_PEPPER_V2` the same way. Do not overwrite the pepper, or every login fails. Replace `AEQUITAS_RESEND_API_KEY` in place only after a new Resend key works, then revoke the old key at Resend. Rotate the Cloudflare API token in GitHub if the CI secret leaked. That token is not in Secrets Store.
 3. Recover from Time Travel when the damage is inside the 7-day Free window, or from the independent backup when it is not. Compare the ledger totals before opening the company again. Restore the keys from the password manager before declaring the data readable.
 4. Tell the affected person in writing within 3 × 24 hours of becoming aware of a personal-data protection failure (UU PDP Pasal 46). Also notify the lembaga within that same clock once counsel has named it. This proposal does not invent the regulator's address. The research that read Pasal 46 did not verify that the lembaga is operating.
 
@@ -749,7 +751,7 @@ Settled choices are not listed here. They are the body of this proposal. What fo
    - Recommendation: do not claim the books are in Indonesia. Counsel reads UU PDP Pasal 56 against this hosting, and reads PP 33/2026 from the State Gazette before 16 January 2027. Firm alerts are not the regulation. This proposal did not read the gazette.
 
 4. **UU KUP and 10-year retention. This is the rest of D-31.**
-   - Recommendation: the owner's export is the customer's copy. Before the first real company, also keep an encrypted backup of D1 and of `DATA_KEK` and `PASSWORD_PEPPER`, in a place the owner can produce the books from in Indonesia. Free Time Travel at 7 days is not that backup.
+   - Recommendation: the owner's export is the customer's copy. Before the first real company, also keep an encrypted backup of D1 and of `DATA_KEK` and `AEQUITAS_PASSWORD_PEPPER`, in a place the owner can produce the books from in Indonesia. Free Time Travel at 7 days is not that backup.
 
 5. **Who receives the Pasal 46 notice besides the affected person?**
    - Recommendation: notify the affected person within 3 × 24 hours. Counsel names the lembaga before the first customer. Do not invent the address. The clock itself is not optional.

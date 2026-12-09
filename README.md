@@ -55,7 +55,11 @@ Dependencies point inward only:
 
 `apps/api -> crates/store -> crates/core` (enforced by Cargo crate boundaries), while `apps/web` sits outside the Rust backend and communicates over HTTP.
 
-Locally, run the API Worker on port 8787 and the web app on port 3000. `next dev` rewrites `/api` to that Worker. The deployment note is in the private docs under Workers deployment. `pnpm test:api` runs the API integration tests against local D1. Both `crates/core` and `crates/store` stay platform-independent with no native Linux/TCP server assumptions; Cloudflare bindings and secrets stay server-side in Worker `Env`. Shared JS/TS packages will be promoted under `packages/` only when reused by more than one app.
+Locally, run the API Worker on port 8787 and the web app on port 3000. `next dev` rewrites `/api` to that Worker. The deployment note is in the private docs under Workers deployment. `pnpm test:api` runs the API integration tests against local D1.
+
+The Secrets Store `default_secrets_store` already has `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` (scope `workers`, active). The API Worker binds them as `PASSWORD_PEPPER` and `RESEND_API_KEY`. Mail is sent from `Aequitas <noreply@andresholivin.tech>`. The domain `andresholivin.tech` is verified at Resend. The public site remains `https://aequitas.andresholivin.tech`.
+
+Both `crates/core` and `crates/store` stay platform-independent with no native Linux/TCP server assumptions; Cloudflare bindings and secrets stay server-side in Worker `Env`. Shared JS/TS packages will be promoted under `packages/` only when reused by more than one app.
 
 ### Mirrored product areas
 

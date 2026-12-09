@@ -141,8 +141,8 @@ async function putSecret(name, value) {
 try {
   await rm(persist, { recursive: true, force: true });
   const pepper = randomBytes(32).toString('hex');
-  await putSecret('PASSWORD_PEPPER', pepper);
-  await putSecret('RESEND_API_KEY', 'local-test-key');
+  await putSecret('AEQUITAS_PASSWORD_PEPPER', pepper);
+  await putSecret('AEQUITAS_RESEND_API_KEY', 'local-test-key');
 
   const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
