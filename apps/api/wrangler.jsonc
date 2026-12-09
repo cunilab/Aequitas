@@ -8,8 +8,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "aequitas",
-      "database_id": "7ede8c42-0e92-459c-8b23-ec59b7dd2b12",
+      "database_name": "aequitas-prod",
+      "database_id": "7fc1d956-9a7f-420f-b35a-c84fa02d8dd5",
       "migrations_dir": "../../crates/store/migrations"
     }
   ],

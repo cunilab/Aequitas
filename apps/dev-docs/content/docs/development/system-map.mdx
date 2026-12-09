@@ -7,7 +7,7 @@ Two hostnames. Both sites are public. Staging is the only host for private docs,
 
 ## Production
 
-The browser talks to `aequitas.andresholivin.tech`. There is no `/dev-docs` route on this host. Every path is the `aequitas-web` custom domain. That Worker forwards `/api` and `/docs` through service bindings. The API Worker holds D1 `aequitas`, the production pepper, the Resend key, and the call to Resend.
+The browser talks to `aequitas.andresholivin.tech`. There is no `/dev-docs` route on this host. Every path is the `aequitas-web` custom domain. That Worker forwards `/api` and `/docs` through service bindings. The API Worker holds D1 `aequitas-prod`, the production pepper, the Resend key, and the call to Resend. The old D1 `aequitas` is a read-only backup from before v0.4.0.
 
 ```mermaid
 flowchart TD
@@ -17,7 +17,7 @@ flowchart TD
   web -->|"path /api"| api["aequitas-api"]
   web -->|"path /docs"| docs["aequitas-docs"]
   web -->|"any other path"| site["Next site in aequitas-web"]
-  api --> d1["D1 database aequitas"]
+  api --> d1["D1 database aequitas-prod"]
   api --> store["Secrets Store"]
   api --> resend["Resend email API"]
 ```

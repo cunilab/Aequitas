@@ -51,7 +51,7 @@ async function wrangler(args) {
 
 async function sql(statement) {
   const result = await wrangler([
-    'd1', 'execute', 'aequitas', '--local', '--json',
+    'd1', 'execute', 'aequitas-prod', '--local', '--json',
     '--persist-to', persist,
     '--cwd', apiDir,
     '--command', statement,
@@ -146,7 +146,7 @@ try {
   await putSecret('AEQUITAS_PASSWORD_PEPPER', pepper);
   await putSecret('AEQUITAS_RESEND_API_KEY', 'local-test-key');
 
-  const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas', '--local', '--persist-to', persist, '--cwd', apiDir]);
+  const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
 
   server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {

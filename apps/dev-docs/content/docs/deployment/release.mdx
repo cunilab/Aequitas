@@ -29,14 +29,14 @@ Deploy order is the API, the public docs, the private docs, then the web Worker.
 
 ## Published release
 
-The workflow starts when a GitHub release is published. It checks the commit, builds, migrates production D1, deploys in a fixed order, then runs the smoke script. The concurrency group is `aequitas-workers-production`.
+The workflow starts when a GitHub release is published. It checks the commit, builds, migrates production D1 `aequitas-prod`, deploys in a fixed order, then runs the smoke script. The old D1 `aequitas` is a read-only backup from before v0.4.0. The concurrency group is `aequitas-workers-production`.
 
 ```mermaid
 flowchart TD
   accTitle: Deploy release workflow
   published["GitHub release published"] --> ancestry["HEAD is that commit and is on main"]
   ancestry --> build["Build web and docs, dry-run api, web, and docs"]
-  build --> migrate["wrangler d1 migrations apply aequitas --remote"]
+  build --> migrate["wrangler d1 migrations apply aequitas-prod --remote"]
   migrate --> api["wrangler deploy aequitas-api"]
   api --> docs["wrangler deploy aequitas-docs"]
   docs --> web["wrangler deploy aequitas-web"]
