@@ -155,7 +155,7 @@ export default function LandingPage() {
             <SignInForm />
           </Suspense>
           <p className="mt-5 text-sm text-muted-foreground">
-            Punya tautan aktivasi? Buka tautan dari email Anda. <Link href="/invitation?token=nsp-fajar-7c2d" className="text-primary hover:underline">Contoh: aktifkan akun</Link>
+            Punya tautan aktivasi? Buka tautan dari email Anda.
           </p>
           <p className="mt-2 text-sm text-muted-foreground">
             Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan. Permintaan akses segera hadir.

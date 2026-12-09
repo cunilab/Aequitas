@@ -1,7 +1,7 @@
 [
   { "name": "journal-history-as-of", "route": "/journal/JE-2026-1207-DRF", "ready": "JE-2026-1207-DRF", "steps": "Open the draft and choose Riwayat. The panel heading is Lihat per tanggal dan jam, with a datetime control. JE-2026-1208-DRF has only the created version, so this shot uses JE-2026-1207-DRF." },
   { "name": "journal-restore-comparison", "route": "/journal/JE-2026-1207-DRF", "ready": "JE-2026-1207-DRF", "steps": "Open Riwayat, keep version 2 selected, and choose Pulihkan. The dialog compares the current draft with that version." },
-  { "name": "company-full-export", "route": "/companies/nsp", "ready": "PT Nusantara Solusi Persada", "steps": "Demo: Admin (owner). Choose Ekspor lengkap. The dialog asks for a six-digit authenticator code." },
+  { "name": "company-full-export", "route": "/companies/nsp", "ready": "PT Nusantara Solusi Persada", "steps": "Demo: Admin (owner). Choose Ekspor lengkap. The dialog asks for the account password, Masukkan kata sandi." },
   { "name": "users-members-seats", "route": "/settings/users", "ready": "Pengaturan", "steps": "Demo: Admin (owner). The members table shows Kursi: 6 dari 8 terpakai, current sessions, and the start of Status permintaan." },
   { "name": "users-account-request", "route": "/settings/users", "ready": "Pengaturan", "steps": "Demo: Admin (owner). Scroll to Minta akun baru. The notice says each active account uses one seat and an invitation can be accepted only while a seat is free. Statuses Menunggu, Dipenuhi, Ditolak, and Ditarik are beside it." },
   { "name": "users-role-editor", "route": "/settings/users", "ready": "Pengaturan", "steps": "Demo: Admin (owner). On Budi Santoso, choose Kelola then Ubah peran, and enter an audit reason." },

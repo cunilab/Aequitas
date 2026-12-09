@@ -46,6 +46,9 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::AcceptTransfer { company_id } => accept_transfer(&mut req, &env, &company_id).await,
         ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
         ApiRoute::ListRequests => list_requests(&req, &env).await,
+        ApiRoute::ListCompanies => list_companies(&req, &env).await,
+        ApiRoute::CompanyAdmin { company_id } => company_admin(&req, &env, &company_id).await,
+        ApiRoute::ListAudit => list_audit(&req, &env).await,
         ApiRoute::CompanyMember {
             company_id,
             membership_id,
@@ -351,6 +354,7 @@ async fn company_member(
         .as_deref()
         .and_then(aequitas_core::access::parse_subscription_state)
         .unwrap_or(aequitas_core::access::SubscriptionState::Ended);
+    let day = past_due_day(&db, company_id).await?;
     let roles = actor_roles(
         &db,
         company_id,
@@ -361,7 +365,7 @@ async fn company_member(
         &roles,
         aequitas_core::access::Permission::MembershipManage,
         state,
-        1,
+        day,
         aequitas_core::access::CompanyAction::Write,
     ) == aequitas_core::access::AccessDecision::Forbidden
     {
@@ -454,7 +458,25 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(invite) = invite else {
         return error(404, "not_found");
     };
+    let roles_json = field(&invite, "roles_json").unwrap_or_else(|| "[]".to_string());
+    let Some(roles) = parsed_invitation_roles(&roles_json) else {
+        return error(400, "invalid_role");
+    };
     let company_id = field(&invite, "company_id").unwrap_or_default();
+    // Owner is granted only for a company-setup link: roles are exactly owner, and the company has none yet.
+    // Ownership transfer moves the existing owner row and does not come through this path.
+    if roles.iter().any(|role| role == "owner") {
+        let owners: i64 = scalar(
+            &db,
+            "SELECT COUNT(*) AS n FROM membership_roles
+             WHERE company_id = ?1 AND role = 'owner' AND status = 'active'",
+            &[JsValue::from_str(&company_id)],
+        )
+        .await?;
+        if owners > 0 {
+            return error(400, "invalid_role");
+        }
+    }
     let email = field(&invite, "email_normalized").unwrap_or_default();
     let seats: i64 = scalar(
         &db,
@@ -486,7 +508,7 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
         if session_id.as_deref() != field(&invite, "identity_id").as_deref() {
             return error(401, "sign_in_required");
         }
-        if !activate_membership(&db, &invite, &now).await? {
+        if !activate_membership(&db, &invite, &now, &roles).await? {
             return error(409, "seats_full");
         }
         return Response::from_json(&json!({"ok": true}));
@@ -529,11 +551,8 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
     if !claim_seat(&db, &company_id, &membership_id).await? {
         return error(409, "seats_full");
     }
-    let statements = vec![
-        db.prepare(
-            "INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES (?1, ?2, 'owner', 'active')",
-        )
-        .bind(&[JsValue::from_str(&company_id), JsValue::from_str(&membership_id)])?,
+    let mut statements = role_statements(&db, &company_id, &membership_id, &roles)?;
+    statements.push(
         db.prepare(
             "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7)",
@@ -547,9 +566,11 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
             JsValue::from_str(&credential.params_version),
             JsValue::from_str(&now),
         ])?,
+    );
+    statements.push(
         db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1")
             .bind(&[JsValue::from_str(&field(&invite, "id").unwrap_or_default())])?,
-    ];
+    );
     db.batch(statements).await?;
     Response::from_json(&json!({"ok": true}))
 }
@@ -567,7 +588,7 @@ async fn recovery_start(req: &mut Request, env: &Env) -> Result<Response> {
     if let Some(row) = row {
         let identity_id = field(&row, "id").unwrap_or_default();
         if let Err(error) =
-            send_personal_link(env, &db, "recovery", None, &email, Some(&identity_id)).await
+            send_personal_link(env, &db, "recovery", None, &email, Some(&identity_id), "[]").await
         {
             let _ = error;
         }
@@ -691,6 +712,7 @@ async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
         Some(&company_id),
         &email,
         Some(&identity_id),
+        "[\"owner\"]",
     )
     .await;
     audit(
@@ -725,7 +747,7 @@ async fn setup_link(req: &Request, env: &Env, identity_id: &str) -> Result<Respo
     };
     let email = field(&row, "email_normalized").unwrap_or_default();
     let before = scalar(&db, "SELECT COUNT(*) AS n FROM membership_roles", &[]).await?;
-    if send_personal_link(env, &db, "setup", None, &email, Some(identity_id))
+    if send_personal_link(env, &db, "setup", None, &email, Some(identity_id), "[]")
         .await
         .is_err()
     {
@@ -745,12 +767,8 @@ async fn send_personal_link(
     company_id: Option<&str>,
     email: &str,
     identity_id: Option<&str>,
+    roles_json: &str,
 ) -> Result<()> {
-    let roles = if kind == "invitation" {
-        "[\"owner\"]"
-    } else {
-        "[]"
-    };
     run(
         db,
         "UPDATE invitations SET status = 'superseded'
@@ -777,7 +795,7 @@ async fn send_personal_link(
             JsValue::from_str(email),
             identity_id.map(|value| JsValue::from_str(value)).unwrap_or(JsValue::NULL),
             JsValue::from_str(&token_hash),
-            JsValue::from_str(roles),
+            JsValue::from_str(roles_json),
             JsValue::from_str(kind),
             JsValue::from_str(&expires),
         ],
@@ -813,24 +831,66 @@ async fn send_personal_link(
     Ok(())
 }
 
-async fn activate_membership(db: &D1Database, invite: &Value, now: &str) -> Result<bool> {
+async fn activate_membership(
+    db: &D1Database,
+    invite: &Value,
+    now: &str,
+    roles: &[String],
+) -> Result<bool> {
     let company_id = field(invite, "company_id").unwrap_or_default();
     let identity_id = field(invite, "identity_id").unwrap_or_default();
     let membership_id = membership_id(db, &company_id, &identity_id).await?;
     if !claim_seat(db, &company_id, &membership_id).await? {
         return Ok(false);
     }
-    let statements = vec![
-        db.prepare(
-            "INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES (?1, ?2, 'owner', 'active')",
-        )
-        .bind(&[JsValue::from_str(&company_id), JsValue::from_str(&membership_id)])?,
+    let mut statements = role_statements(db, &company_id, &membership_id, roles)?;
+    statements.push(
         db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1")
             .bind(&[JsValue::from_str(&field(invite, "id").unwrap_or_default())])?,
-    ];
+    );
     db.batch(statements).await?;
     let _ = now;
     Ok(true)
+}
+
+/// Known, compatible roles from an invitation. `["owner"]` is a company-setup link. Any other list must not include owner.
+fn parsed_invitation_roles(roles_json: &str) -> Option<Vec<String>> {
+    let names: Vec<String> = serde_json::from_str(roles_json).ok()?;
+    let mut parsed = Vec::new();
+    for name in &names {
+        parsed.push(aequitas_core::access::parse_customer_role(name)?);
+    }
+    if !aequitas_core::access::roles_compatible(&parsed) {
+        return None;
+    }
+    if parsed.contains(&aequitas_core::access::CustomerRole::Owner) && parsed.len() != 1 {
+        return None;
+    }
+    Some(names)
+}
+
+fn role_statements(
+    db: &D1Database,
+    company_id: &str,
+    membership_id: &str,
+    roles: &[String],
+) -> Result<Vec<worker::D1PreparedStatement>> {
+    let mut statements = Vec::new();
+    for role in roles {
+        statements.push(
+            db.prepare(
+                "INSERT INTO membership_roles (company_id, membership_id, role, status)
+                 VALUES (?1, ?2, ?3, 'active')
+                 ON CONFLICT(company_id, membership_id, role) DO UPDATE SET status = 'active'",
+            )
+            .bind(&[
+                JsValue::from_str(company_id),
+                JsValue::from_str(membership_id),
+                JsValue::from_str(role),
+            ])?,
+        );
+    }
+    Ok(statements)
 }
 
 async fn claim_seat(db: &D1Database, company_id: &str, membership_id: &str) -> Result<bool> {
@@ -1209,6 +1269,9 @@ async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<
     if owner_company(req, &db, company_id).await?.is_none() {
         return error(404, "not_found");
     }
+    if !subscription_open(&db, company_id, aequitas_core::access::CompanyAction::SessionRevoke).await? {
+        return error(404, "not_found");
+    }
     let rows = all(
         &db,
         "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
@@ -1232,6 +1295,9 @@ async fn revoke_context(
     let Some(actor) = owner_company(req, &db, company_id).await? else {
         return error(404, "not_found");
     };
+    if !subscription_open(&db, company_id, aequitas_core::access::CompanyAction::SessionRevoke).await? {
+        return error(404, "not_found");
+    }
     let context = first(
         &db,
         "SELECT id, session_id FROM session_contexts
@@ -1326,6 +1392,130 @@ async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result
     )
     .await?;
     Response::from_json(&json!({"ok": true, "id": id}))
+}
+
+async fn list_companies(req: &Request, env: &Env) -> Result<Response> {
+    if current_operator(req, env).await?.is_none() {
+        return error(403, "forbidden");
+    }
+    let db = env.d1("DB")?;
+    let rows = all(
+        &db,
+        "SELECT id, name, status, seat_limit FROM companies ORDER BY name",
+        &[],
+    )
+    .await?;
+    let mut companies = Vec::new();
+    for row in rows {
+        let id = field(&row, "id").unwrap_or_default();
+        let seats_used = scalar(
+            &db,
+            "SELECT COUNT(*) AS n FROM memberships WHERE company_id = ?1 AND status = 'active'",
+            &[JsValue::from_str(&id)],
+        )
+        .await?;
+        let owner = company_owner(&db, &id).await?;
+        companies.push(json!({
+            "id": id,
+            "name": field(&row, "name"),
+            "status": field(&row, "status"),
+            "seat_limit": number(&row, "seat_limit"),
+            "seats_used": seats_used,
+            "owner_name": owner.as_ref().and_then(|item| field(item, "name")),
+            "owner_email": owner.as_ref().and_then(|item| field(item, "email")),
+        }));
+    }
+    Response::from_json(&json!({"companies": companies}))
+}
+
+async fn company_admin(req: &Request, env: &Env, company_id: &str) -> Result<Response> {
+    if current_operator(req, env).await?.is_none() {
+        return error(403, "forbidden");
+    }
+    let db = env.d1("DB")?;
+    let company = first(
+        &db,
+        "SELECT id, name, status, seat_limit FROM companies WHERE id = ?1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let Some(company) = company else {
+        return error(404, "not_found");
+    };
+    let seats_used = scalar(
+        &db,
+        "SELECT COUNT(*) AS n FROM memberships WHERE company_id = ?1 AND status = 'active'",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let owner = company_owner(&db, company_id).await?;
+    let sessions = all(
+        &db,
+        "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
+         FROM session_contexts c
+         JOIN sessions s ON s.id = c.session_id
+         LEFT JOIN sign_in_events e ON e.session_id = s.id
+         WHERE c.company_id = ?1 AND c.revoked_at IS NULL",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let setup = first(
+        &db,
+        "SELECT expires_at, kind FROM invitations
+         WHERE company_id = ?1 AND status = 'pending' AND kind IN ('invitation', 'setup')
+         ORDER BY expires_at DESC LIMIT 1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    Response::from_json(&json!({
+        "id": field(&company, "id"),
+        "name": field(&company, "name"),
+        "status": field(&company, "status"),
+        "seat_limit": number(&company, "seat_limit"),
+        "seats_used": seats_used,
+        "owner": owner,
+        "sessions": sessions,
+        "setup": setup.as_ref().map(|row| json!({
+            "pending": true,
+            "kind": field(row, "kind"),
+            "expires_at": field(row, "expires_at"),
+        })),
+    }))
+}
+
+async fn list_audit(req: &Request, env: &Env) -> Result<Response> {
+    if current_operator(req, env).await?.is_none() {
+        return error(403, "forbidden");
+    }
+    let db = env.d1("DB")?;
+    let rows = all(
+        &db,
+        "SELECT a.id AS id, a.at AS at, a.actor_kind AS actor_kind, a.actor_id AS actor_id,
+                i.name AS actor_name, a.company_id AS company_id, c.name AS company_name,
+                a.action AS action, a.target AS target, a.reason AS reason
+         FROM platform_audit a
+         LEFT JOIN identities i ON i.id = a.actor_id
+         LEFT JOIN companies c ON c.id = a.company_id
+         ORDER BY a.at DESC
+         LIMIT 200",
+        &[],
+    )
+    .await?;
+    Response::from_json(&json!({"events": rows}))
+}
+
+async fn company_owner(db: &D1Database, company_id: &str) -> Result<Option<Value>> {
+    first(
+        db,
+        "SELECT i.id AS identity_id, i.name AS name, i.email_normalized AS email
+         FROM membership_roles r
+         JOIN memberships m ON m.company_id = r.company_id AND m.id = r.membership_id
+         JOIN identities i ON i.id = m.identity_id
+         WHERE r.company_id = ?1 AND r.role = 'owner' AND r.status = 'active'
+         LIMIT 1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await
 }
 
 async fn list_requests(req: &Request, env: &Env) -> Result<Response> {
@@ -1435,6 +1625,14 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
         )
         .await?;
     }
+    let stored_roles = field(&row, "roles_json").unwrap_or_else(|| "[]".to_string());
+    let Some(invite_roles) = parsed_invitation_roles(&stored_roles) else {
+        return error(400, "invalid_role");
+    };
+    if invite_roles.iter().any(|role| role == "owner") {
+        return error(400, "invalid_role");
+    }
+    let invite_roles_json = serde_json::to_string(&invite_roles).unwrap_or_else(|_| "[]".to_string());
     if send_personal_link(
         env,
         &db,
@@ -1442,6 +1640,7 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
         Some(&company_id),
         &email,
         Some(&identity_id),
+        &invite_roles_json,
     )
     .await
     .is_err()
@@ -1656,6 +1855,54 @@ pub(crate) fn step_up_is_fresh(step_up_at: Option<&str>) -> bool {
         return false;
     };
     step_up_age_secs(stamp).is_some_and(routes::step_up_fresh)
+}
+
+async fn past_due_day(db: &D1Database, company_id: &str) -> Result<u32> {
+    let row = first(
+        db,
+        "SELECT effective_at FROM subscription_events
+         WHERE company_id = ?1 AND to_status = 'past_due'
+         ORDER BY effective_at DESC
+         LIMIT 1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let Some(stamp) = row.as_ref().and_then(|row| field(row, "effective_at")) else {
+        return Ok(1);
+    };
+    let effective = js_sys::Date::parse(&stamp);
+    if !effective.is_finite() {
+        return Ok(1);
+    }
+    Ok(aequitas_core::access::past_due_day(
+        js_sys::Date::now() as i64,
+        effective as i64,
+    ))
+}
+
+async fn subscription_open(
+    db: &D1Database,
+    company_id: &str,
+    action: aequitas_core::access::CompanyAction,
+) -> Result<bool> {
+    let company = first(
+        db,
+        "SELECT status FROM companies WHERE id = ?1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let state = company
+        .as_ref()
+        .and_then(|row| field(row, "status"))
+        .as_deref()
+        .and_then(aequitas_core::access::parse_subscription_state)
+        .unwrap_or(aequitas_core::access::SubscriptionState::Ended);
+    let day = past_due_day(db, company_id).await?;
+    Ok(aequitas_core::access::subscription_allows(state, day, action))
+}
+
+fn number(row: &Value, name: &str) -> i64 {
+    row.get(name).and_then(Value::as_i64).unwrap_or(0)
 }
 
 async fn actor_roles(

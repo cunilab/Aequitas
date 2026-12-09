@@ -13,12 +13,14 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { api, ApiError } from '@/lib/api';
+import { apiErrorText } from '@/lib/api-errors';
 import { GuardedButton } from './kit';
 
 /**
  * A guarded button that asks before an irreversible step (post, lock, void, settle).
  * With `needReason`, the dialog requires a written reason, as the audit trail stores it.
- * With `stepUp`, it also asks for a fresh authenticator code (D-32: consent, transfer, full export).
+ * With `stepUp`, it asks for the account password via POST /api/step-up. MFA is deferred.
  */
 export function ConfirmAction({
   allowed,
@@ -49,17 +51,39 @@ export function ConfirmAction({
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [errorText, setErrorText] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   const [tried, setTried] = useState(false);
   const missing = needReason && reason.trim().length < 5;
-  const badCode = stepUp && !/^\d{6}$/.test(code);
+  const missingPassword = stepUp && password.length === 0;
   const uid = useId();
   const reasonRef = useRef<HTMLTextAreaElement>(null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
+  const confirm = async () => {
+    setTried(true);
+    if (missing) return reasonRef.current?.focus();
+    if (missingPassword) return passwordRef.current?.focus();
+    if (stepUp) {
+      setPending(true);
+      setErrorText(null);
+      try {
+        await api('/api/step-up', { method: 'POST', body: JSON.stringify({ password }) });
+      } catch (error) {
+        setPending(false);
+        setErrorText(error instanceof ApiError ? error.message : apiErrorText('unavailable'));
+        return;
+      }
+      setPending(false);
+    }
+    setOpen(false);
+    onConfirm(reason.trim());
+  };
 
   return (
     <>
-      <GuardedButton allowed={allowed} variant={variant} className={className} onClick={() => { setTried(false); setCode(''); setReason(''); setOpen(true); }}>
+      <GuardedButton allowed={allowed} variant={variant} className={className} onClick={() => { setTried(false); setPassword(''); setErrorText(null); setReason(''); setOpen(true); }}>
         {label}
       </GuardedButton>
       <AlertDialog open={open} onOpenChange={setOpen}>
@@ -87,32 +111,29 @@ export function ConfirmAction({
           )}
           {stepUp && (
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-code`} className="text-sm font-medium">Kode autentikator (6 digit)</label>
+              <label htmlFor={`${uid}-password`} className="text-sm font-medium">Masukkan kata sandi</label>
               <Input
-                ref={codeRef}
-                id={`${uid}-code`}
-                aria-describedby={`${uid}-code-hint`}
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                aria-invalid={tried && badCode ? true : undefined}
-                className="num block h-9 w-40 bg-card tracking-[0.3em]"
+                ref={passwordRef}
+                id={`${uid}-password`}
+                type="password"
+                autoComplete="current-password"
+                aria-describedby={`${uid}-password-hint`}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                aria-invalid={tried && (missingPassword || errorText) ? true : undefined}
+                className="block h-9 bg-card"
               />
-              <p id={`${uid}-code-hint`} className="text-xs text-muted-foreground">{tried && badCode ? <span className="text-destructive">Masukkan 6 digit dari aplikasi autentikator.</span> : 'Langkah ini memerlukan konfirmasi MFA ulang.'}</p>
+              <p id={`${uid}-password-hint`} className="text-xs text-muted-foreground">
+                {errorText ? <span className="text-destructive">{errorText}</span> : tried && missingPassword ? <span className="text-destructive">Isi kata sandi.</span> : 'Langkah ini meminta kata sandi akun Anda.'}
+              </p>
             </div>
           )}
           <AlertDialogFooter>
             <AlertDialogCancel>Batal</AlertDialogCancel>
             <Button
               variant={variant === 'destructive' ? 'destructive' : 'default'}
-              onClick={() => {
-                setTried(true);
-                if (missing) return reasonRef.current?.focus();
-                if (badCode) return codeRef.current?.focus();
-                setOpen(false);
-                onConfirm(reason.trim());
-              }}
+              disabled={pending}
+              onClick={() => void confirm()}
             >
               {confirmLabel}
             </Button>

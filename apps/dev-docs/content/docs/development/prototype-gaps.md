@@ -11,9 +11,10 @@ These notes list where the UI prototype differs from the approved rules; the use
 - effective dates and audit reasons missing in general settings
 - CSV validation and itemized opening-balance details simulated
 - per-company notification bell contents
-- role/override state is demo-only
+- role/override state is demo-only when there is no live session
 - self-approval override asks a reason only when enabling (not when disabling)
-- only Reviewer can draft in the demo
+- a live session uses the same permission list as `role_permissions`; the demo switcher does too
+- journal posting is not on the API. `check_post` must be called by the journal post endpoint when the ledger lands. Maker-checker stays deferred until then.
 - demo fee fixture Rp 50.000 vs guide example Rp 150.000.
 
 ## G2 (daily bookkeeping)

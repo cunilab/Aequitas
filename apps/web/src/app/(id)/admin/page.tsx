@@ -1,19 +1,44 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SubscriptionPill } from '@/components/account-views';
 import { LinkButton, PageHeader, Segmented } from '@/components/kit';
-import { customers, SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
-import { seatsUsed, useStore } from '@/lib/demo-store';
-import { date } from '@/lib/format';
+import { SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
+import { api, ApiError } from '@/lib/api';
+
+type CompanyRow = {
+  id: string;
+  name: string;
+  status: Subscription;
+  seat_limit: number;
+  seats_used: number;
+  owner_name: string | null;
+  owner_email: string | null;
+};
+
+const STATES = Object.keys(SUBSCRIPTION_LABEL) as Subscription[];
 
 export default function CustomersPage() {
   const [state, setState] = useState<'all' | Subscription>('all');
-  const store = useStore();
-  const rows = customers.filter((c) => state === 'all' || store.sub[c.id] === state);
+  const [rows, setRows] = useState<CompanyRow[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let cancel = false;
+    api<{ companies: CompanyRow[] }>('/api/admin/companies')
+      .then((body) => {
+        if (!cancel) setRows(body.companies ?? []);
+      })
+      .catch((err: unknown) => {
+        if (!cancel) setError(err instanceof ApiError ? err.message : 'Daftar pelanggan tidak dapat dimuat.');
+      });
+    return () => {
+      cancel = true;
+    };
+  }, []);
+  const shown = rows.filter((row) => state === 'all' || row.status === state);
   return (
     <>
       <PageHeader
@@ -21,14 +46,15 @@ export default function CustomersPage() {
         description="Perusahaan berlangganan dan status langganannya. Hanya data layanan; isi buku tidak terlihat di sini."
         actions={<LinkButton href="/admin/customers/new"><Plus /> Buat pelanggan</LinkButton>}
       />
+      {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mb-4">
         <Segmented
           label="Saring status langganan"
           value={state}
           onChange={setState}
           options={[
-            { id: 'all', label: 'Semua', count: customers.length },
-            ...(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => ({ id: s, label: SUBSCRIPTION_LABEL[s], count: customers.filter((c) => store.sub[c.id] === s).length })),
+            { id: 'all', label: 'Semua', count: rows.length },
+            ...STATES.map((item) => ({ id: item, label: SUBSCRIPTION_LABEL[item], count: rows.filter((row) => row.status === item).length })),
           ]}
         />
       </div>
@@ -39,25 +65,22 @@ export default function CustomersPage() {
               <TableHead className="pl-5">Perusahaan</TableHead>
               <TableHead>Pemilik bisnis</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Kursi</TableHead>
-              <TableHead className="pr-5">Keterangan</TableHead>
+              <TableHead className="pr-5 text-right">Kursi</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((c) => (
-              <TableRow key={c.id} className="align-top">
+            {shown.map((row) => (
+              <TableRow key={row.id}>
                 <TableCell className="pl-5">
-                  <Link href={`/admin/customers/${c.id}`} className="font-medium hover:underline">{c.name}</Link>
-                  <span className="num block text-xs text-muted-foreground">NPWP {c.npwp}. Pelanggan sejak {date(c.since)}</span>
+                  <Link href={`/admin/customers/${row.id}`} className="font-medium hover:underline">{row.name}</Link>
                 </TableCell>
-                <TableCell>{c.owner.name}<span className="block text-xs text-muted-foreground">{c.owner.email}</span></TableCell>
-                <TableCell><SubscriptionPill state={store.sub[c.id]} /></TableCell>
-                <TableCell className="num text-right">{seatsUsed(store, c.id)} / {store.seats[c.id]}</TableCell>
-                <TableCell className="pr-5 text-sm whitespace-normal text-muted-foreground">{store.sub[c.id] === c.state ? c.dueNote : 'Diubah di sesi demo ini'}{store.cancelAt[c.id] && `. Pembatalan terjadwal berlaku ${date(store.cancelAt[c.id]!)}`}</TableCell>
+                <TableCell>{row.owner_name || '—'}<span className="block text-xs text-muted-foreground">{row.owner_email}</span></TableCell>
+                <TableCell><SubscriptionPill state={row.status} /></TableCell>
+                <TableCell className="num pr-5 text-right">{row.seats_used} / {row.seat_limit}</TableCell>
               </TableRow>
             ))}
-            {!rows.length && (
-              <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">Tidak ada pelanggan dengan status ini.</TableCell></TableRow>
+            {!shown.length && !error && (
+              <TableRow><TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">Tidak ada pelanggan dengan status ini.</TableCell></TableRow>
             )}
           </TableBody>
         </Table>

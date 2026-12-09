@@ -239,6 +239,16 @@ pub fn has_operator_permission(role: OperatorRole, permission: OperatorPermissio
     }
 }
 
+/// Day 1 is the moment `effective_ms` is reached. Each full 24 hours after that adds one.
+/// A timestamp before the event is still day 1. Day 7 allows a write. Day 8 does not.
+pub fn past_due_day(now_ms: i64, effective_ms: i64) -> u32 {
+    if now_ms <= effective_ms {
+        return 1;
+    }
+    let elapsed = (now_ms - effective_ms) / 86_400_000;
+    u32::try_from(elapsed).unwrap_or(u32::MAX).saturating_add(1)
+}
+
 /// `day` is the past-due day, starting at 1. Day 7 still allows a write. Day 8 does not.
 pub fn subscription_allows(state: SubscriptionState, day: u32, action: CompanyAction) -> bool {
     match state {
@@ -478,6 +488,16 @@ mod tests {
             8,
             CompanyAction::Write
         ));
+    }
+
+    #[test]
+    fn past_due_day_counts_from_the_event() {
+        let day = 86_400_000;
+        assert_eq!(past_due_day(1_000, 1_000), 1);
+        assert_eq!(past_due_day(1_000, 5_000), 1);
+        assert_eq!(past_due_day(day * 6, 0), 7);
+        assert_eq!(past_due_day(day * 7, 0), 8);
+        assert_eq!(past_due_day(day * 7 + 1, 0), 8);
     }
 
     #[test]

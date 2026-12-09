@@ -238,7 +238,7 @@ export function RuleDetail({ id }: { id: string }) {
                   </div>
                   <div className="space-y-2">
                     <h3 className="text-sm font-semibold">Terbitkan sendiri</h3>
-                    <p className="text-sm text-muted-foreground">Tanpa peninjau: konfirmasi MFA, lalu masa tunggu 24 jam sejak revisi terakhir sebelum bisa diterbitkan.</p>
+                    <p className="text-sm text-muted-foreground">Tanpa peninjau: masukkan kata sandi, lalu masa tunggu 24 jam sejak revisi terakhir sebelum bisa diterbitkan.</p>
                     <ConfirmAction
                       allowed={{ ok: true }}
                       label="Mulai masa tunggu"
@@ -267,7 +267,7 @@ export function RuleDetail({ id }: { id: string }) {
             {(stage === 'approved' || stage === 'cooling') && (
               <div className="space-y-4">
                 {stage === 'approved' ? (
-                  <Notice tone="info" icon={CheckCircle2}>Disetujui Nadia Putri untuk revisi ini. Penerbitan tetap memerlukan MFA ulang.</Notice>
+                  <Notice tone="info" icon={CheckCircle2}>Disetujui Nadia Putri untuk revisi ini. Penerbitan tetap meminta kata sandi.</Notice>
                 ) : (
                   <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-warning">
                     <Clock className="size-5 shrink-0" aria-hidden />

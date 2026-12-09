@@ -4,6 +4,7 @@ import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { assertRolePermissionsMatch } from './check-role-permissions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiDir = path.join(root, 'apps/api');
@@ -116,7 +117,7 @@ async function seedOwner(email, companyName, seatLimit) {
   await sql(`INSERT INTO companies (id, name, status, seat_limit) VALUES ('${company}', '${companyName}', 'active', ${seatLimit})`);
   await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${person}', 'customer', '${email}', '${companyName} owner', 'active')`);
   await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${member}', '${company}', '${person}', 'pending')`);
-  await sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${company}', '${email}', '${person}', '${link.hash}', '[]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  await sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${company}', '${email}', '${person}', '${link.hash}', '["owner"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
   const accepted = await acceptLink(link.token);
   if (accepted.status !== 200) throw new Error(`accept ${email} ${accepted.status} ${JSON.stringify(accepted.json)}`);
   return { company, person, member, cookie: await login(email) };
@@ -139,6 +140,7 @@ async function putSecret(name, value) {
 }
 
 try {
+  assertRolePermissionsMatch();
   await rm(persist, { recursive: true, force: true });
   const pepper = randomBytes(32).toString('hex');
   await putSecret('AEQUITAS_PASSWORD_PEPPER', pepper);
@@ -300,6 +302,36 @@ try {
   await sql(`INSERT INTO invitations (id, company_id, email_normalized, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${ownerB.company}', '${id('late')}@example.test', '${expired.hash}', '[]', 'invitation', 'pending', '${hoursFromNow(-5)}')`);
   const expiredPreview = await call('POST', '/api/invitations/preview', { body: { token: expired.token } });
   check('link older than 4 hours is rejected', expiredPreview.status === 404, String(expiredPreview.status));
+
+  const prepEmail = `${id('prep')}@example.test`;
+  const prepPerson = id('id');
+  const prepMember = id('mem');
+  const prepLink = pair();
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${prepPerson}', 'customer', '${prepEmail}', 'Invited Preparer', 'active')`);
+  await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${prepMember}', '${ownerB.company}', '${prepPerson}', 'pending')`);
+  await sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${ownerB.company}', '${prepEmail}', '${prepPerson}', '${prepLink.hash}', '["preparer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  const prepAccepted = await acceptLink(prepLink.token);
+  const prepRoles = rows(await sql(`SELECT role, status FROM membership_roles WHERE company_id = '${ownerB.company}' AND membership_id = '${prepMember}' AND status = 'active'`)).filter((row) => row.role);
+  const prepOnly = prepRoles.length === 1 && prepRoles[0].role === 'preparer';
+  check('preparer invite yields only preparer', prepAccepted.status === 200 && prepOnly, `${prepAccepted.status} ${JSON.stringify(prepRoles)}`);
+
+  const listed = await call('GET', '/api/admin/companies', { cookie: second });
+  const hidden = await call('GET', '/api/admin/companies', { cookie: ownerA.cookie });
+  const names = (listed.json?.companies ?? []).map((row) => row.name);
+  check('operator can list companies', listed.status === 200 && names.includes('Company A') && names.includes('Company B'), `${listed.status} ${names.join(',')}`);
+  check('customer cannot list companies', hidden.status === 403, String(hidden.status));
+
+  await sql(`UPDATE companies SET status = 'past_due' WHERE id = '${ownerA.company}'`);
+  await sql(`INSERT INTO subscription_events (id, company_id, from_status, to_status, actor_id, reason, effective_at, recorded_at) VALUES ('${id('sub')}', '${ownerA.company}', 'active', 'past_due', '${ownerA.person}', 'day 8', '${hoursFromNow(-7 * 24)}', '${hoursFromNow(0)}')`);
+  const pastGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer' } });
+  await sql(`INSERT INTO subscription_events (id, company_id, from_status, to_status, actor_id, reason, effective_at, recorded_at) VALUES ('${id('sub')}', '${ownerA.company}', 'past_due', 'past_due', '${ownerA.person}', 'day 1', '${hoursFromNow(-1)}', '${hoursFromNow(0)}')`);
+  const duringGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer' } });
+  check('past-due day 8 blocks a role write', pastGrace.status === 403, String(pastGrace.status));
+  check('past-due day 1 still allows a role write', duringGrace.status === 200, String(duringGrace.status));
+
+  await sql(`UPDATE companies SET status = 'ended' WHERE id = '${ownerB.company}'`);
+  const endedSessions = await call('GET', `/api/companies/${ownerB.company}/sessions`, { cookie: ownerB.cookie });
+  check('ended company cannot list sessions', endedSessions.status === 404, String(endedSessions.status));
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   failures.push('suite');

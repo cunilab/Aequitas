@@ -90,14 +90,14 @@ export function StatusBanners() {
  * (which shows only the picker's own data); the active company's detail follows its own state.
  */
 export function AccountGate({ children }: { children: ReactNode }) {
-  const { subscription, isOwner, role, company } = useDemo();
+  const { subscription, isOwner, role, company, live } = useDemo();
   const pathname = usePathname();
   const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
   if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
   if (subscription === 'suspended' && !isOwner && role !== 'auditor')
-    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">Pilih perusahaan lain di halaman Perusahaan, atau ganti peran demo ke Admin (pemilik) atau Auditor.</Denied>;
+    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? 'Hubungi pemilik bisnis jika Anda memerlukan akses.' : 'Pilih perusahaan lain di halaman Perusahaan, atau ganti peran demo ke Admin (pemilik) atau Auditor.'}</Denied>;
   if (subscription === 'ended') {
-    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">Ganti peran demo ke Admin (pemilik bisnis) untuk melihatnya.</Denied>;
+    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? 'Hanya pemilik bisnis yang dapat membuka portal ini.' : 'Ganti peran demo ke Admin (pemilik bisnis) untuk melihatnya.'}</Denied>;
     if (pathname !== '/audit') return <ExportPortal />;
   }
   return <>{children}</>;

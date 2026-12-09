@@ -12,7 +12,7 @@ import { api, ApiError, type SessionMember } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { settingsNav } from '../nav';
 
-const BOOK: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager', 'auditor'];
+const BOOK: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
 type CompanySession = { id: string; started_at: string; user_agent: string | null; place: string | null };
 
