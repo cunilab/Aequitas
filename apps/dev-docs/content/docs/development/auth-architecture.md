@@ -502,7 +502,7 @@ The technical docs are private. They contain the threat model, the auth design, 
 
 Cloudflare Access on `dev-docs.andresholivin.tech`. The Access group is named `aequitas team`. For now that group contains only the owner. This proposal says "the owner's email" and does not write the address. One-time pin or the identity provider the Access account already uses. Set `workers_dev: false` and `preview_urls: false` so the `workers.dev` hostname is not a second front door. Do not add the worker to `aequitas-web`'s `services`. The public site then cannot reach the files even if a path is mis-typed.
 
-Access is account configuration, not application code. Until Access is on, do not attach the hostname and do not deploy the worker to a public route. The Access application was not created on 2026-12-08.
+Access is account configuration, not application code. The group `aequitas team` and the self-hosted app `Aequitas technical docs` are on `dev-docs.andresholivin.tech`. `apps/dev-docs/wrangler.jsonc` routes that hostname as a custom domain. `workers_dev` and `preview_urls` stay false. This pull request does not deploy the Worker.
 
 `deployment/` moves into the private app. Drop `workers.id.mdx`. The public URL 404s. The smoke test stops requiring it. That page is an engineering runbook. It is public today only because the production exclude covers `development/**` and not `deployment/`.
 
