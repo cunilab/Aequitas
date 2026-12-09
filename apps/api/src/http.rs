@@ -35,6 +35,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::SetupLink { identity_id } => setup_link(&req, &env, &identity_id).await,
         ApiRoute::SwitchCompany => switch_company(&mut req, &env).await,
         ApiRoute::SignIns => sign_ins(&req, &env).await,
+        ApiRoute::SetLocale => set_locale(&mut req, &env).await,
         ApiRoute::StepUp => step_up(&mut req, &env).await,
         ApiRoute::CompanySessions { company_id } => company_sessions(&req, &env, &company_id).await,
         ApiRoute::RevokeContext {
@@ -43,7 +44,9 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         } => revoke_context(&req, &env, &company_id, &context_id).await,
         ApiRoute::LoginRequest { company_id } => login_request(&mut req, &env, &company_id).await,
         ApiRoute::StartTransfer { company_id } => start_transfer(&mut req, &env, &company_id).await,
-        ApiRoute::AcceptTransfer { company_id } => accept_transfer(&mut req, &env, &company_id).await,
+        ApiRoute::AcceptTransfer { company_id } => {
+            accept_transfer(&mut req, &env, &company_id).await
+        }
         ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
         ApiRoute::ListRequests => list_requests(&req, &env).await,
         ApiRoute::ListCompanies => list_companies(&req, &env).await,
@@ -85,35 +88,36 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
         &[JsValue::from_str(&email)],
     )
     .await?;
-    let (identity_id, kind, matched) = match row.as_ref().and_then(|row| field(row, "password_hash")) {
-        Some(_) => {
-            let row = row.expect("row");
-            let matched = access::verify_password(
-                &body.password,
-                &field(&row, "salt").unwrap_or_default(),
-                &field(&row, "password_hash").unwrap_or_default(),
-                &field(&row, "params_version").unwrap_or_default(),
-                &pepper,
-            )
-            .await?;
-            (
-                field(&row, "id"),
-                field(&row, "kind"),
-                matched && field(&row, "status").as_deref() == Some("active"),
-            )
-        }
-        None => {
-            let _ = access::verify_password(
-                &body.password,
-                DUMMY_SALT,
-                DUMMY_HASH,
-                &password::params_version(),
-                &pepper,
-            )
-            .await?;
-            (None, None, false)
-        }
-    };
+    let (identity_id, kind, matched) =
+        match row.as_ref().and_then(|row| field(row, "password_hash")) {
+            Some(_) => {
+                let row = row.expect("row");
+                let matched = access::verify_password(
+                    &body.password,
+                    &field(&row, "salt").unwrap_or_default(),
+                    &field(&row, "password_hash").unwrap_or_default(),
+                    &field(&row, "params_version").unwrap_or_default(),
+                    &pepper,
+                )
+                .await?;
+                (
+                    field(&row, "id"),
+                    field(&row, "kind"),
+                    matched && field(&row, "status").as_deref() == Some("active"),
+                )
+            }
+            None => {
+                let _ = access::verify_password(
+                    &body.password,
+                    DUMMY_SALT,
+                    DUMMY_HASH,
+                    &password::params_version(),
+                    &pepper,
+                )
+                .await?;
+                (None, None, false)
+            }
+        };
     if failures >= routes::FAILURE_LIMIT || !matched {
         record_failure(&db, &email, &now, &hour_ago).await?;
         audit(
@@ -242,9 +246,10 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
     let identity_id = field(&row, "identity_id").unwrap_or_default();
     let companies = membership_views(&db, &identity_id).await?;
     let active_id = field(&row, "company_id");
-    let company = companies.iter().find(|item| {
-        item.get("id").and_then(Value::as_str) == active_id.as_deref()
-    }).cloned();
+    let company = companies
+        .iter()
+        .find(|item| item.get("id").and_then(Value::as_str) == active_id.as_deref())
+        .cloned();
     let members = match active_id.as_deref() {
         Some(company_id) => company_members(&db, company_id).await?,
         None => Vec::new(),
@@ -255,11 +260,54 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
             "email": field(&row, "email"),
             "name": field(&row, "name"),
             "kind": field(&row, "kind"),
+            "locale": field(&row, "locale").unwrap_or_else(|| "id".to_string()),
         },
         "company": company,
         "companies": companies,
         "members": members,
     }))
+}
+
+async fn set_locale(req: &mut Request, env: &Env) -> Result<Response> {
+    let body: LocaleBody = match json_body(req).await {
+        Ok(body) => body,
+        Err(_) => return error(400, "invalid_request"),
+    };
+    if body.locale != "id" && body.locale != "en" {
+        return error(400, "invalid_request");
+    }
+    let db = env.d1("DB")?;
+    let Some(actor) = load_actor(req, &db).await? else {
+        return error(401, "signed_out");
+    };
+    if field(&actor, "status").as_deref() == Some("replaced") {
+        return error(401, "other_device");
+    }
+    if field(&actor, "status").as_deref() != Some("active") {
+        return error(401, "signed_out");
+    }
+    let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    let now = now_iso();
+    run(
+        &db,
+        "UPDATE identities SET locale = ?1, row_version = row_version + 1 WHERE id = ?2",
+        &[
+            JsValue::from_str(&body.locale),
+            JsValue::from_str(&identity_id),
+        ],
+    )
+    .await?;
+    audit(
+        &db,
+        &identity_kind(&actor),
+        &identity_id,
+        None,
+        "locale_changed",
+        &body.locale,
+        &now,
+    )
+    .await?;
+    Response::from_json(&json!({ "locale": body.locale }))
 }
 
 async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
@@ -1102,7 +1150,7 @@ async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
         "SELECT s.id AS session_id, s.identity_id AS identity_id, s.status AS status,
                 s.created_at AS created_at, s.last_seen_at AS last_seen_at,
                 s.absolute_expires_at AS absolute_expires_at, s.step_up_at AS step_up_at,
-                i.email_normalized AS email, i.name AS name, i.kind AS kind,
+                i.email_normalized AS email, i.name AS name, i.kind AS kind, i.locale AS locale,
                 c.company_id AS company_id, c.membership_id AS membership_id
          FROM sessions s
          JOIN identities i ON i.id = s.identity_id
@@ -1266,7 +1314,13 @@ async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<
     if owner_company(req, &db, company_id).await?.is_none() {
         return error(404, "not_found");
     }
-    if !subscription_open(&db, company_id, aequitas_core::access::CompanyAction::SessionRevoke).await? {
+    if !subscription_open(
+        &db,
+        company_id,
+        aequitas_core::access::CompanyAction::SessionRevoke,
+    )
+    .await?
+    {
         return error(404, "not_found");
     }
     let rows = all(
@@ -1300,7 +1354,13 @@ async fn revoke_context(
     if owner.is_none() && operator_id.is_none() {
         return error(404, "not_found");
     }
-    if !subscription_open(&db, company_id, aequitas_core::access::CompanyAction::SessionRevoke).await? {
+    if !subscription_open(
+        &db,
+        company_id,
+        aequitas_core::access::CompanyAction::SessionRevoke,
+    )
+    .await?
+    {
         return error(404, "not_found");
     }
     let context = first(
@@ -1315,7 +1375,10 @@ async fn revoke_context(
     };
     let now = now_iso();
     let (kind, actor_id) = match &owner {
-        Some(actor) => (identity_kind(actor), field(actor, "identity_id").unwrap_or_default()),
+        Some(actor) => (
+            identity_kind(actor),
+            field(actor, "identity_id").unwrap_or_default(),
+        ),
         None => ("operator".to_string(), operator_id.unwrap_or_default()),
     };
     run(
@@ -1639,7 +1702,8 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     if invite_roles.iter().any(|role| role == "owner") {
         return error(400, "invalid_role");
     }
-    let invite_roles_json = serde_json::to_string(&invite_roles).unwrap_or_else(|_| "[]".to_string());
+    let invite_roles_json =
+        serde_json::to_string(&invite_roles).unwrap_or_else(|_| "[]".to_string());
     if send_personal_link(
         env,
         &db,
@@ -1732,7 +1796,10 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
         &db,
         "SELECT id, from_membership_id, to_membership_id, keep_outgoing FROM ownership_transfers
          WHERE company_id = ?1 AND to_membership_id = ?2 AND status = 'pending'",
-        &[JsValue::from_str(company_id), JsValue::from_str(&membership_id)],
+        &[
+            JsValue::from_str(company_id),
+            JsValue::from_str(&membership_id),
+        ],
     )
     .await?;
     let Some(transfer) = transfer else {
@@ -1764,14 +1831,21 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
         return error(401, "invalid_login");
     }
     let from_membership = field(&transfer, "from_membership_id").unwrap_or_default();
-    let keep = transfer.get("keep_outgoing").and_then(Value::as_i64).unwrap_or(0) == 1;
+    let keep = transfer
+        .get("keep_outgoing")
+        .and_then(Value::as_i64)
+        .unwrap_or(0)
+        == 1;
     let now = now_iso();
     let mut statements = vec![
         db.prepare(
             "UPDATE membership_roles SET status = 'inactive'
              WHERE company_id = ?1 AND membership_id = ?2 AND role <> 'owner'",
         )
-        .bind(&[JsValue::from_str(company_id), JsValue::from_str(&membership_id)])?,
+        .bind(&[
+            JsValue::from_str(company_id),
+            JsValue::from_str(&membership_id),
+        ])?,
         db.prepare(
             "UPDATE membership_roles SET membership_id = ?2
              WHERE company_id = ?1 AND membership_id = ?3 AND role = 'owner' AND status = 'active'",
@@ -1784,8 +1858,13 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
     ];
     if !keep {
         statements.push(
-            db.prepare("UPDATE memberships SET status = 'inactive' WHERE company_id = ?1 AND id = ?2")
-                .bind(&[JsValue::from_str(company_id), JsValue::from_str(&from_membership)])?,
+            db.prepare(
+                "UPDATE memberships SET status = 'inactive' WHERE company_id = ?1 AND id = ?2",
+            )
+            .bind(&[
+                JsValue::from_str(company_id),
+                JsValue::from_str(&from_membership),
+            ])?,
         );
         statements.push(
             db.prepare(
@@ -1801,7 +1880,9 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
     }
     statements.push(
         db.prepare("UPDATE ownership_transfers SET status = 'accepted' WHERE id = ?1")
-            .bind(&[JsValue::from_str(&field(&transfer, "id").unwrap_or_default())])?,
+            .bind(&[JsValue::from_str(
+                &field(&transfer, "id").unwrap_or_default(),
+            )])?,
     );
     db.batch(statements).await?;
     Response::from_json(&json!({"ok": true}))
@@ -1905,7 +1986,9 @@ async fn subscription_open(
         .and_then(aequitas_core::access::parse_subscription_state)
         .unwrap_or(aequitas_core::access::SubscriptionState::Ended);
     let day = past_due_day(db, company_id).await?;
-    Ok(aequitas_core::access::subscription_allows(state, day, action))
+    Ok(aequitas_core::access::subscription_allows(
+        state, day, action,
+    ))
 }
 
 fn number(row: &Value, name: &str) -> i64 {
@@ -1981,7 +2064,10 @@ async fn role_names(db: &D1Database, company_id: &str, membership_id: &str) -> R
         db,
         "SELECT role FROM membership_roles
          WHERE company_id = ?1 AND membership_id = ?2 AND status = 'active'",
-        &[JsValue::from_str(company_id), JsValue::from_str(membership_id)],
+        &[
+            JsValue::from_str(company_id),
+            JsValue::from_str(membership_id),
+        ],
     )
     .await?;
     Ok(rows.iter().filter_map(|row| field(row, "role")).collect())
@@ -2132,6 +2218,11 @@ struct PasswordBody {
 #[derive(Deserialize)]
 struct SwitchBody {
     company_id: String,
+}
+
+#[derive(Deserialize)]
+struct LocaleBody {
+    locale: String,
 }
 
 #[derive(Deserialize)]

@@ -1,0 +1,204 @@
+{
+  "title": "Aequitas — Pembukuan dan pajak untuk perusahaan Indonesia",
+  "description": "Buku besar bersama untuk PT dan CV di Indonesia: jurnal seimbang, pemeriksa terpisah, tutup buku bulanan dan laporan SAK EMKM, dalam Rupiah dan Bahasa Indonesia.",
+  "nav": {
+    "features": "Fitur",
+    "how": "Cara kerja",
+    "tax": "Pajak",
+    "faq": "Tanya jawab",
+    "docs": "Panduan",
+    "pricing": "Harga",
+    "signIn": "Masuk",
+    "menu": "Navigasi utama"
+  },
+  "switchTo": {
+    "href": "/en",
+    "label": "English",
+    "short": "EN",
+    "lang": "en"
+  },
+  "hero": {
+    "title": "Pembukuan perusahaan yang seimbang, dari jurnal sampai laporan.",
+    "body": "Aequitas adalah buku besar bersama untuk PT dan CV di Indonesia. Satu orang menyusun jurnal, orang lain memeriksa dan mempostingnya, lalu periode dikunci. Semua dalam Rupiah dan Bahasa Indonesia, dengan laporan SAK EMKM.",
+    "primary": "Masuk",
+    "secondary": "Baca panduan",
+    "status": "Aequitas masih dikembangkan. Yang bisa dicoba sekarang adalah prototipe tampilan dengan data contoh; tidak ada yang disimpan.",
+    "accounts": "Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan. Tidak ada pendaftaran mandiri."
+  },
+  "visual": {
+    "label": "Contoh dasbor Aequitas",
+    "caption": "Dasbor prototipe dengan data contoh PT Nusantara Solusi Persada."
+  },
+  "features": {
+    "title": "Apa yang dikerjakan Aequitas",
+    "intro": "Untuk perusahaan jasa dengan lebih dari satu orang di bagian keuangan, dan konsultan yang memeriksa bukunya.",
+    "items": {
+      "0": {
+        "title": "Jurnal yang selalu seimbang",
+        "body": "Pembukuan berpasangan dalam Rupiah utuh. Jurnal tidak bisa diposting sebelum debit sama dengan kredit."
+      },
+      "1": {
+        "title": "Penyusun dan pemeriksa terpisah",
+        "body": "Lima peran: Penyusun, Peninjau, Penutup, Manajer dan Auditor. Orang yang menyusun jurnal tidak bisa mempostingnya sendiri."
+      },
+      "2": {
+        "title": "Laporan SAK EMKM",
+        "body": "Laporan posisi keuangan, laporan laba rugi dan catatan atas laporan keuangan, dengan kolom pembanding, langsung dari buku besar."
+      },
+      "3": {
+        "title": "Rekonsiliasi bank",
+        "body": "Unggah mutasi rekening dalam CSV atau catat manual, lalu cocokkan di lembar kerja. Tidak ada koneksi langsung ke bank, dan tidak ada yang terposting otomatis."
+      },
+      "4": {
+        "title": "Tutup buku bulanan",
+        "body": "Kunci periode setelah diperiksa. Membuka kembali periode harus disertai alasan, dan alasannya tercatat."
+      },
+      "5": {
+        "title": "Jejak audit",
+        "body": "Catatan siapa melakukan apa dan kapan, yang hanya bisa ditambah. Jurnal yang sudah diposting tidak bisa dihapus; koreksi dibuat lewat jurnal pembalik."
+      }
+    }
+  },
+  "how": {
+    "title": "Cara kerjanya",
+    "steps": {
+      "0": {
+        "title": "Siapkan perusahaan",
+        "body": "Isi identitas dan NPWP, pilih bagan akun Indonesia, lalu masukkan saldo awal."
+      },
+      "1": {
+        "title": "Catat transaksi",
+        "body": "Buat tagihan pelanggan, pembayaran dan jurnal manual sebagai draf."
+      },
+      "2": {
+        "title": "Periksa dan posting",
+        "body": "Peninjau, bukan penyusunnya, memeriksa draf lalu mempostingnya ke buku besar."
+      },
+      "3": {
+        "title": "Tutup dan laporkan",
+        "body": "Cocokkan bank, kunci bulan itu, lalu lihat laporan SAK EMKM."
+      }
+    }
+  },
+  "tax": {
+    "title": "Dibuat untuk aturan Indonesia",
+    "intro": "Aturan pajak di Aequitas dicatat bersama tanggal berlakunya. Aequitas tidak terhubung ke Coretax dan tidak menerbitkan nomor faktur atau bukti potong: Anda mengunggah di Coretax, lalu mencatat nomor dari DJP di Aequitas.",
+    "ruleHead": "Aturan",
+    "bodyHead": "Yang dilakukan Aequitas",
+    "later": "Menyusul di fase {phase}",
+    "now": "Rilis pertama",
+    "rows": {
+      "0": {
+        "rule": "SAK EMKM",
+        "body": "Tiga laporan keuangan untuk perusahaan yang memenuhi syarat, dengan pemisahan saldo laba dan laba tahun berjalan."
+      },
+      "1": {
+        "rule": "PPN 12%",
+        "body": "PPN 12% dari DPP 11/12 harga jual (PMK 131/2024) untuk PKP, dihitung sejak tanggal pengukuhan di SPPKP.",
+        "phase": 2
+      },
+      "2": {
+        "rule": "e-Faktur di Coretax",
+        "body": "Daftar dokumen pajak: nomor faktur dari Coretax diketik atau ditempel, dan statusnya dilacak.",
+        "phase": 2
+      },
+      "3": {
+        "rule": "PPh 23",
+        "body": "Pemotongan dicatat di jurnal pembelian dari jumlah e-Bupot atau aturan tarif yang dimuat perusahaan. Tarif tidak ditanam di aplikasi.",
+        "phase": 2
+      },
+      "4": {
+        "rule": "SAK EP",
+        "body": "Paket lima laporan dari buku besar yang sama, setelah standarnya selesai dipetakan.",
+        "phase": 3
+      }
+    },
+    "outTitle": "Belum dicakup",
+    "out": "PPh 21 (tabel TER), PPh Badan, aset tetap dan penyusutan, persediaan, multi mata uang, dan koneksi API ke Coretax atau bank.",
+    "note": "Aequitas membantu pembukuan, bukan memberi nasihat pajak. Periksa perlakuan pajak perusahaan Anda dengan konsultan pajak."
+  },
+  "pricing": {
+    "title": "Harga dan akses",
+    "body": "Aequitas dijual sebagai langganan per perusahaan. Tim Aequitas membuat perusahaan dan akun pemiliknya setelah pembayaran, lalu mengirim tautan aktivasi.",
+    "items": {
+      "0": {
+        "title": "Harga segera hadir",
+        "body": "Paket dan harga langganan belum diumumkan."
+      },
+      "1": {
+        "title": "Permintaan akses segera hadir",
+        "body": "Formulir untuk meminta akses belum dibuka. Pelanggan yang sudah berlangganan bisa langsung masuk."
+      }
+    }
+  },
+  "faq": {
+    "title": "Tanya jawab",
+    "items": {
+      "0": {
+        "q": "Untuk siapa Aequitas?",
+        "a": "PT dan CV di Indonesia yang wajib pajak badan, terutama perusahaan jasa tanpa persediaan, dengan lebih dari satu orang yang mengerjakan pembukuan."
+      },
+      "1": {
+        "q": "Apakah Aequitas melaporkan pajak ke DJP untuk saya?",
+        "a": "Tidak. Aequitas tidak terhubung ke Coretax. Pelaporan tetap Anda lakukan di Coretax, lalu nomor yang diterbitkan DJP dicatat di Aequitas."
+      },
+      "2": {
+        "q": "Apakah aplikasinya berbahasa Inggris?",
+        "a": "Halaman ini, panduan, dan aplikasi tersedia dalam Bahasa Indonesia dan English. Bahasa aplikasi diatur di profil setelah masuk, atau di halaman masuk sebelum masuk. Pembukuan, faktur, berkas pajak, dan istilah pajak resmi tetap dalam Bahasa Indonesia. Rupiah tetap dipakai."
+      },
+      "3": {
+        "q": "Bagaimana kalau ada jurnal yang salah?",
+        "a": "Jurnal yang sudah diposting tidak bisa diubah atau dihapus. Koreksinya dibuat dengan jurnal pembalik yang tertaut ke jurnal aslinya, dan keduanya tercatat di jejak audit."
+      },
+      "4": {
+        "q": "Bisakah konsultan atau auditor kami ikut melihat?",
+        "a": "Bisa. Peran Auditor hanya bisa membaca buku, laporan dan jejak audit, tanpa bisa mengubah apa pun."
+      },
+      "5": {
+        "q": "Bagaimana cara mendapatkan akun?",
+        "a": "Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan; tidak ada pendaftaran mandiri. Pemilik bisnis menerima tautan aktivasi, lalu meminta akun tambahan untuk stafnya dari dalam aplikasi. Permintaan akses untuk pelanggan baru segera hadir."
+      },
+      "6": {
+        "q": "Berapa harganya?",
+        "a": "Harga segera hadir. Aequitas akan dijual sebagai langganan per perusahaan."
+      },
+      "7": {
+        "q": "Bisakah tim Aequitas melihat buku kami?",
+        "a": "Hanya bila pemilik bisnis memberi akses dukungan: baca saja, untuk satu area, paling lama 24 jam, dan bisa dicabut kapan saja. Setiap tampilan dicatat di jejak audit perusahaan."
+      },
+      "8": {
+        "q": "Apakah data bisa dihapus?",
+        "a": "Catatan tidak dihapus. Kontak dan akun diarsipkan, draf dibuang sebagai status, dan jurnal yang diposting dikoreksi dengan pembalik. Setiap perubahan punya riwayat versi."
+      },
+      "9": {
+        "q": "Apakah sudah bisa dipakai?",
+        "a": "Belum untuk pembukuan sungguhan. Aequitas masih dikembangkan; yang tersedia sekarang adalah prototipe tampilan dengan data contoh."
+      }
+    }
+  },
+  "cta": {
+    "title": "Sudah berlangganan?",
+    "body": "Masuk dengan akun yang dibuat tim Aequitas, atau baca panduan untuk melihat cara kerja tiap fitur."
+  },
+  "footer": {
+    "law": "Pembukuan di Indonesia wajib dalam Bahasa Indonesia dan Rupiah (UU KUP Pasal 28).",
+    "language": "Bahasa"
+  },
+  "mock": {
+    "company": "PT Nusantara Solusi Persada",
+    "period": "Desember 2026",
+    "open": "Periode terbuka",
+    "awaiting": "Menunggu pemeriksaan",
+    "draft": "Draf",
+    "trial": "Neraca saldo",
+    "debit": "Total debit",
+    "credit": "Total kredit",
+    "balanced": "Seimbang",
+    "cash": "Kas",
+    "receivables": "Piutang usaha",
+    "profit": "Laba tahun berjalan",
+    "skip": "Langsung ke konten",
+    "brand": "Aequitas",
+    "status": "Status"
+  }
+}

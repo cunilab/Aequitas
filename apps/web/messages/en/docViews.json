@@ -1,0 +1,19 @@
+{
+  "arah": "Direction",
+  "dibayar": "Paid",
+  "dilunasi-rp": "Settled (Rp)",
+  "diposting": "Posted",
+  "dipotong-rp": "Withheld (Rp)",
+  "diterima": "Received",
+  "draf": "Draft",
+  "jatuh-tempo": "Due",
+  "kas-rp": "Cash (Rp)",
+  "nomor": "Number",
+  "pelanggan": "Customer",
+  "pemasok": "Supplier",
+  "pihak": "Party",
+  "sisa-rp": "Remaining (Rp)",
+  "status": "Status",
+  "tanggal": "Date",
+  "total-rp": "Total (Rp)"
+}

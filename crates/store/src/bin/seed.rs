@@ -8,7 +8,7 @@ use std::fs::File;
 use std::io::Read;
 
 use aequitas_core::password;
-use aequitas_store::access::MIGRATION_SQL;
+use aequitas_store::access::{LOCALE_MIGRATION_SQL, MIGRATION_SQL};
 use rusqlite::Connection;
 use sha2::{Digest, Sha256};
 
@@ -31,6 +31,9 @@ fn main() {
         .unwrap_or(0);
     if ready == 0 {
         connection.execute_batch(MIGRATION_SQL).expect("migration");
+        connection
+            .execute_batch(LOCALE_MIGRATION_SQL)
+            .expect("locale migration");
     }
     let existing: i64 = connection
         .query_row("SELECT COUNT(*) FROM operator_roles", [], |row| row.get(0))

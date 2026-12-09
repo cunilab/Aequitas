@@ -8,23 +8,26 @@ import { ExportButtons } from '@/app/(id)/(app)/reports/report-frame';
 import { trialBalance } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { ledgerNav } from '../nav';
+import { useTranslations } from 'next-intl';
 
 const tb = trialBalance();
 
 export default function TrialBalancePage() {
+  const t = useTranslations();
+
   return (
     <>
-      <PageHeader title="Buku Besar" actions={<ExportButtons what="neraca saldo" />} description="Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan." />
+      <PageHeader title={t('ledgerTrialBalance.buku-besar')} actions={<ExportButtons what="neraca saldo" />} description={t('ledgerTrialBalance.neraca-saldo-per-31-des-2026-dari-entri-ya')} />
       <SubNav items={ledgerNav} />
       <NoDataYet>
         <div className="rounded-lg border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-28 pl-5">Kode</TableHead>
-                <TableHead>Akun</TableHead>
-                <TableHead className="w-48 text-right">Debit (Rp)</TableHead>
-                <TableHead className="w-48 pr-5 text-right">Kredit (Rp)</TableHead>
+                <TableHead className="w-28 pl-5">{t('ledgerTrialBalance.kode')}</TableHead>
+                <TableHead>{t('ledgerTrialBalance.akun')}</TableHead>
+                <TableHead className="w-48 text-right">{t('ledgerTrialBalance.debit-rp')}</TableHead>
+                <TableHead className="w-48 pr-5 text-right">{t('ledgerTrialBalance.kredit-rp')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -42,7 +45,7 @@ export default function TrialBalancePage() {
             <TableFooter>
               <TableRow>
                 <TableCell className="pl-5" />
-                <TableCell className="font-medium">Jumlah</TableCell>
+                <TableCell className="font-medium">{t('ledgerTrialBalance.jumlah')}</TableCell>
                 <TableCell className="num text-right font-semibold">{num(tb.debit)}</TableCell>
                 <TableCell className="num pr-5 text-right font-semibold">{num(tb.credit)}</TableCell>
               </TableRow>
@@ -50,8 +53,7 @@ export default function TrialBalancePage() {
           </Table>
           <p className="flex items-center gap-2 border-t bg-accent px-5 py-3 text-sm text-accent-foreground" role="status">
             <CheckCircle2 className="size-4" aria-hidden />
-            Debit {rp(tb.debit)} sama dengan kredit {rp(tb.credit)}. PPN keluaran dan PPN masukan sudah disetor sehingga bersaldo nol.
-          </p>
+            {t('ledgerTrialBalance.debit')} {rp(tb.debit)} {t('ledgerTrialBalance.sama-dengan-kredit')} {rp(tb.credit)}{t('ledgerTrialBalance.ppn-keluaran-dan-ppn-masukan-sudah-disetor')} </p>
         </div>
       </NoDataYet>
     </>

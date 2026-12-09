@@ -26,12 +26,7 @@ export interface Company {
 }
 
 export type Subscription = 'active' | 'past_due' | 'suspended' | 'ended';
-export const SUBSCRIPTION_LABEL: Record<Subscription, string> = {
-  active: 'Aktif',
-  past_due: 'Lewat jatuh tempo',
-  suspended: 'Ditangguhkan',
-  ended: 'Berakhir',
-};
+export const SUBSCRIPTIONS: Subscription[] = ['active', 'past_due', 'suspended', 'ended'];
 
 export interface Actor {
   id: string;
@@ -180,12 +175,12 @@ export const companies: Company[] = [
   },
 ];
 
-export const roles: { id: RoleId; label: string; can: string }[] = [
-  { id: 'preparer', label: 'Penyusun', can: 'Menyusun draf jurnal dan dokumen pajak' },
-  { id: 'reviewer', label: 'Peninjau', can: 'Memposting draf yang disusun orang lain' },
-  { id: 'closer', label: 'Penutup Buku', can: 'Mengunci dan membuka periode, menyetor PPN' },
-  { id: 'manager', label: 'Manajer', can: 'Mengelola akun, anggota dan pengaturan' },
-  { id: 'auditor', label: 'Auditor', can: 'Hanya membaca' },
+export const roles: { id: Exclude<RoleId, 'owner'> }[] = [
+  { id: 'preparer' },
+  { id: 'reviewer' },
+  { id: 'closer' },
+  { id: 'manager' },
+  { id: 'auditor' },
 ];
 
 export const actors: Actor[] = [
@@ -665,7 +660,7 @@ export const members: Member[] = [
 ];
 
 export type LoginRequestStatus = 'pending' | 'fulfilled' | 'declined' | 'withdrawn';
-export const LOGIN_REQUEST_LABEL: Record<LoginRequestStatus, string> = { pending: 'Menunggu', fulfilled: 'Dipenuhi', declined: 'Ditolak', withdrawn: 'Ditarik' };
+
 
 /** "Minta akun baru" requests, per company, as the owner sees them. */
 export const loginRequests: { company: string; email: string; roles: RoleId[]; purpose: string; at: string; status: LoginRequestStatus; note?: string }[] = [
@@ -793,7 +788,6 @@ export const notices: Notice[] = ([
 export const accountByCode = (code: string) => accounts.find((a) => a.code === code)!;
 export const actorById = (id: string) => actors.find((a) => a.id === id)!;
 export const partyById = (id?: string) => parties.find((p) => p.id === id);
-export const roleLabel = (id: RoleId) => (id === 'owner' ? 'Pemilik bisnis' : roles.find((r) => r.id === id)!.label);
 export const entryById = (id: string) => entries.find((e) => e.id === id);
 export const taxDocById = (id: string) => taxDocuments.find((t) => t.id === id);
 
@@ -873,11 +867,11 @@ export const operators = [
 ];
 
 export const SUPPORT_AREAS = [
-  { value: 'journal', label: 'Jurnal' },
-  { value: 'sales', label: 'Penjualan' },
-  { value: 'purchases', label: 'Pembelian' },
-  { value: 'bank', label: 'Bank' },
-  { value: 'tax', label: 'Pajak' },
+  { value: 'journal' },
+  { value: 'sales' },
+  { value: 'purchases' },
+  { value: 'bank' },
+  { value: 'tax' },
 ];
 
 /** The demo support request/grant for the active company. */

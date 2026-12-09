@@ -10,35 +10,37 @@ import { GuardedButton, PageHeader, Pill, SubNav } from '@/components/kit';
 import { accounts, balanceOf, simpleHistory, type AccountKind } from '@/lib/demo-data';
 import { num } from '@/lib/format';
 import { settingsNav } from '../nav';
+import { useTranslations } from 'next-intl';
 
+export default function ChartOfAccountsPage() {
+  const t = useTranslations();
 const KINDS: { id: AccountKind; label: string }[] = [
-  { id: 'asset', label: 'Aset' },
-  { id: 'liability', label: 'Liabilitas' },
-  { id: 'equity', label: 'Ekuitas' },
-  { id: 'revenue', label: 'Pendapatan' },
+  { id: 'asset', label: t('dashboard.aset') },
+  { id: 'liability', label: t('dashboard.liabilitas') },
+  { id: 'equity', label: t('dashboard.ekuitas') },
+  { id: 'revenue', label: t('salesNew.pendapatan') },
   { id: 'expense', label: 'Beban' },
 ];
 
-export default function ChartOfAccountsPage() {
   const { can, fakeSave, company } = useDemo();
   return (
     <>
       <PageHeader
-        title="Pengaturan"
-        description="Bagan akun. Hanya akun aktif yang bisa dipakai di jurnal. Akun tidak pernah dihapus: akun yang tidak dipakai lagi diarsipkan, dan riwayatnya tetap tersimpan."
-        actions={<GuardedButton allowed={can('settings')} onClick={() => fakeSave(undefined, 'Formulir akun baru akan dibuka.')}><Plus /> Tambah akun</GuardedButton>}
+        title={t('settingsAccounts.pengaturan')}
+        description={t('settingsAccounts.bagan-akun-hanya-akun-aktif-yang-bisa-dipa')}
+        actions={<GuardedButton allowed={can('settings')} onClick={() => fakeSave(undefined, t('settingsAccounts.formulir-akun-baru-akan-dibuka'))}><Plus /> {t('settingsAccounts.tambah-akun')}</GuardedButton>}
       />
       <SubNav items={settingsNav} />
       <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-28 pl-5">Kode</TableHead>
-              <TableHead>Nama akun</TableHead>
-              <TableHead className="hidden sm:table-cell">Kelompok</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Saldo (Rp)</TableHead>
-              <TableHead className="pr-5 text-right"><span className="sr-only">Tindakan</span></TableHead>
+              <TableHead className="w-28 pl-5">{t('settingsAccounts.kode')}</TableHead>
+              <TableHead>{t('settingsAccounts.nama-akun')}</TableHead>
+              <TableHead className="hidden sm:table-cell">{t('settingsAccounts.kelompok')}</TableHead>
+              <TableHead>{t('settingsAccounts.status')}</TableHead>
+              <TableHead className="text-right">{t('settingsAccounts.saldo-rp')}</TableHead>
+              <TableHead className="pr-5 text-right"><span className="sr-only">{t('settingsAccounts.tindakan')}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -52,7 +54,7 @@ export default function ChartOfAccountsPage() {
                     <TableCell className="num pl-5 text-muted-foreground">{a.code}</TableCell>
                     <TableCell>{a.name}</TableCell>
                     <TableCell className="hidden text-muted-foreground sm:table-cell">{a.group}</TableCell>
-                    <TableCell>{a.active ? <Pill tone="accent">Aktif</Pill> : <Pill tone="muted">Diarsipkan</Pill>}</TableCell>
+                    <TableCell>{a.active ? <Pill tone="accent">{t('settingsAccounts.aktif')}</Pill> : <Pill tone="muted">{t('settingsAccounts.diarsipkan')}</Pill>}</TableCell>
                     <TableCell className="num text-right">{num(company.hasData ? balanceOf(a.code) : 0)}</TableCell>
                     <TableCell className="pr-5">
                       <div className="flex items-start justify-end gap-2">
@@ -60,9 +62,9 @@ export default function ChartOfAccountsPage() {
                           record={`Akun ${a.code} ${a.name}`}
                           versions={simpleHistory(
                             `account:${a.code}`,
-                            { Kode: a.code, Nama: a.name, Kelompok: a.group, Status: 'Aktif' },
+                            { Kode: a.code, Nama: a.name, Kelompok: a.group, Status: t('settingsAccounts.aktif') },
                             { at: '2026-12-01T08:40', by: 'Andi Pratama', action: 'Dibuat dari templat' },
-                            a.active ? [] : [{ at: '2026-12-02T10:00', by: 'Andi Pratama', action: 'Diarsipkan', reason: 'Tidak dipakai; gunakan Beban jasa', set: { Status: 'Diarsipkan' } }],
+                            a.active ? [] : [{ at: '2026-12-02T10:00', by: 'Andi Pratama', action: 'Diarsipkan', reason: t('settingsAccounts.tidak-dipakai-gunakan-beban-jasa'), set: { Status: t('settingsAccounts.diarsipkan') } }],
                           )}
                           restore={can('settings')}
                           onRestore={(m) => fakeSave(undefined, m)}
@@ -70,12 +72,12 @@ export default function ChartOfAccountsPage() {
                         <ConfirmAction
                           variant="outline"
                           allowed={can('settings')}
-                          label={a.active ? 'Arsipkan' : 'Aktifkan kembali'}
-                          title={`${a.active ? 'Arsipkan' : 'Aktifkan kembali'} ${a.code} ${a.name}?`}
-                          description={a.active ? 'Akun tidak bisa dipilih di jurnal baru. Saldo, baris yang sudah diposting dan label di laporan lama tetap utuh.' : 'Akun bisa dipilih lagi di jurnal baru. Perubahan disimpan sebagai versi baru.'}
-                          confirmLabel={a.active ? 'Arsipkan akun' : 'Aktifkan kembali'}
+                          label={a.active ? t('settingsAccounts.arsipkan') : t('settingsAccounts.aktifkan-kembali')}
+                          title={`${a.active ? t('settingsAccounts.arsipkan') : t('settingsAccounts.aktifkan-kembali')} ${a.code} ${a.name}?`}
+                          description={a.active ? t('settingsAccounts.akun-tidak-bisa-dipilih-di-jurnal-baru-sal') : t('settingsAccounts.akun-bisa-dipilih-lagi-di-jurnal-baru-peru')}
+                          confirmLabel={a.active ? 'Arsipkan akun' : t('settingsAccounts.aktifkan-kembali')}
                           needReason
-                          onConfirm={() => fakeSave(undefined, `${a.code} akan ${a.active ? 'diarsipkan' : 'diaktifkan kembali'}.`)}
+                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.p0-akan-p1', { p0: a.code, p1: a.active ? 'diarsipkan' : 'diaktifkan kembali' }))}
                         />
                       </div>
                     </TableCell>

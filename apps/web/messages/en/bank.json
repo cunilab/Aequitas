@@ -1,0 +1,15 @@
+{
+  "bank": "Bank",
+  "bank-dan-buku-cocok": ". The bank and the books match.",
+  "belum-di-bank": "Not on the bank statement yet",
+  "dari-csv-yang-diunggah-31-des-2026": "From the CSV uploaded on 31 Dec 2026.",
+  "dicocokkan": "Matched",
+  "jumlah-rp": "Amount (Rp)",
+  "mencocokkan-baris-tidak-memposting-apa-pun": "Matching a line posts nothing. A bank fee that is new on the statement must be recorded as a new journal by a Preparer and posted by a Reviewer.",
+  "mutasi-rekening-koran": "Bank statement lines",
+  "rekonsiliasi": "Reconciliation",
+  "selisih": "Difference",
+  "tanggal": "Date",
+  "uraian-bank": "Bank description",
+  "kertas-kerja-rekonsiliasi-p0-31-des-2026": "Reconciliation worksheet for {p0}, 31 Dec 2026. This worksheet does not create a journal."
+}

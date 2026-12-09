@@ -11,8 +11,14 @@ import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './k
 import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
 import { actorById, entryById, invoiceById, partyById, payments, settledOf, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, num, period, rp } from '@/lib/format';
+import { useFormat } from '@/i18n/format-hook';
+import { uiText } from '@/i18n/labels';
+import { useTranslations } from 'next-intl';
 
 export function InvoiceDetail({ id }: { id: string }) {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const { can, canDiscard, recordPost, fakeSave, actorId } = useDemo();
   const inv = invoiceById(id)!;
   const sale = inv.kind === 'sales';
@@ -27,27 +33,27 @@ export function InvoiceDetail({ id }: { id: string }) {
   const voidAllowed = !can('draft').ok
     ? can('draft')
     : postedPayment
-      ? { ok: false, reason: 'Ada pembayaran diposting untuk dokumen ini. Balik pembayarannya dulu sebelum membatalkan.' }
+      ? { ok: false, reason: t('invoiceDetail.ada-pembayaran-diposting-untuk-dokumen-ini') }
       : { ok: true };
 
   return (
     <>
       <PageHeader
-        back={{ href: base, label: sale ? 'Penjualan' : 'Pembelian' }}
+        back={{ href: base, label: sale ? t('appShell.navSales') : t('appShell.navPurchases') }}
         phase={sale ? undefined : 2}
         title={inv.id}
-        description={`${sale ? 'Faktur penjualan' : 'Tagihan pembelian'} ${sale ? 'kepada' : 'dari'} ${party.name}`}
+        description={`${sale ? t('invoiceDetail.faktur-penjualan') : t('invoiceDetail.tagihan-pembelian')} ${sale ? t('invoiceDetail.kepada') : t('accountViews.dari')} ${party.name}`}
         actions={
           <>
             <HistoryButton
-              record={`${sale ? 'Faktur penjualan' : 'Tagihan pembelian'} ${inv.id}`}
+              record={`${sale ? t('invoiceDetail.faktur-penjualan') : t('invoiceDetail.tagihan-pembelian')} ${inv.id}`}
               versions={simpleHistory(
                 `invoice:${inv.id}`,
-                { Tanggal: date(inv.date), 'Jatuh tempo': date(inv.dueDate), Uraian: inv.description, Total: rp(inv.total), Status: 'Draf' },
+                { Tanggal: fmt.date(inv.date), [t('docViews.jatuh-tempo')]: fmt.date(inv.dueDate), Uraian: inv.description, Total: rp(inv.total), Status: t('docViews.draf') },
                 { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
                 [
-                  ...(entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: 'Diposting' } }] : []),
-                  ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: `Dibatalkan, dibalik ${inv.reversedBy}` } }] : []),
+                  ...(entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('docViews.diposting') } }] : []),
+                  ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: t('invoiceDetail.dibatalkan-dibalik-p0', { p0: inv.reversedBy ?? '' }) } }] : []),
                 ],
               )}
               restore={inv.status === 'draft' ? can('draft') : RESTORE_POSTED}
@@ -60,17 +66,15 @@ export function InvoiceDetail({ id }: { id: string }) {
 
       {status === 'voided' && (
         <Notice tone="info" icon={Info} className="mb-6">
-          Dibatalkan dengan entri pembalik <Link href={`/journal/${inv.reversedBy}`} className="num font-medium underline">{inv.reversedBy}</Link>. Alasan: {inv.voidReason}. Entri asli tetap tercatat; pendapatan dan PPN-nya bernilai nol setelah dibalik.
-        </Notice>
+          {t('invoiceDetail.dibatalkan-dengan-entri-pembalik')} <Link href={`/journal/${inv.reversedBy}`} className="num font-medium underline">{inv.reversedBy}</Link>{t('invoiceDetail.alasan')} {inv.voidReason}{t('invoiceDetail.entri-asli-tetap-tercatat-pendapatan-dan-p')} </Notice>
       )}
       {status === 'draft' && sale && (
         <Notice tone="info" icon={Info} className="mb-6">
-          Memposting faktur ini mengakui pendapatan {rp(inv.subtotal)} dan PPN keluaran {rp(inv.vat)} pada {date(inv.date)}. Pembayaran nanti tidak menambah pendapatan lagi.
-        </Notice>
+          {t('invoiceDetail.memposting-faktur-ini-mengakui-pendapatan')} {rp(inv.subtotal)} {t('invoiceDetail.dan-ppn-keluaran')} {rp(inv.vat)} {t('invoiceDetail.pada')} {fmt.date(inv.date)}{t('invoiceDetail.pembayaran-nanti-tidak-menambah-pendapatan')} </Notice>
       )}
       {tax?.flag && (
         <Notice icon={AlertTriangle} className="mb-6">
-          {tax.flag} <Link href={`/tax/${tax.id}`} className="font-medium underline">Buka dokumen pajak</Link>
+          {tax.flag && uiText(t, tax.flag)} <Link href={`/tax/${tax.id}`} className="font-medium underline">{t('invoiceDetail.buka-dokumen-pajak')}</Link>
         </Notice>
       )}
 
@@ -79,25 +83,25 @@ export function InvoiceDetail({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: sale ? 'Pelanggan' : 'Pemasok', value: <Link href={`/contacts/${party.id}`} className="text-primary hover:underline">{party.name}</Link> },
+                { label: sale ? t('admin.pelanggan') : t('docViews.pemasok'), value: <Link href={`/contacts/${party.id}`} className="text-primary hover:underline">{party.name}</Link> },
                 { label: 'NPWP', value: <span className="num">{party.npwp}</span> },
-                { label: sale ? 'Tanggal penyerahan' : 'Tanggal tagihan', value: <span className="num">{date(inv.date)}</span> },
-                { label: 'Jatuh tempo', value: <span className="num">{date(inv.dueDate)}</span> },
-                ...(inv.reference ? [{ label: 'Nomor dari pemasok', value: <span className="num">{inv.reference}</span> }] : []),
-                { label: 'Jurnal', value: <Link href={`/journal/${entry.id}`} className="num text-primary hover:underline">{entry.id}</Link> },
+                { label: sale ? 'Tanggal penyerahan' : t('purchasesNew.tanggal-tagihan'), value: <span className="num">{fmt.date(inv.date)}</span> },
+                { label: t('docViews.jatuh-tempo'), value: <span className="num">{fmt.date(inv.dueDate)}</span> },
+                ...(inv.reference ? [{ label: t('invoiceDetail.nomor-dari-pemasok'), value: <span className="num">{inv.reference}</span> }] : []),
+                { label: t('appShell.navJournal'), value: <Link href={`/journal/${entry.id}`} className="num text-primary hover:underline">{entry.id}</Link> },
               ]}
             />
           </Panel>
 
-          <Panel title="Rincian" flush>
+          <Panel title={t('invoiceDetail.rincian')} flush>
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th scope="col" className="py-2.5 pl-5 font-medium">Uraian</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">Harga jual (Rp)</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">DPP 11/12 (Rp)</th>
-                    <th scope="col" className="py-2.5 pr-5 text-right font-medium">PPN 12% (Rp)</th>
+                    <th scope="col" className="py-2.5 pl-5 font-medium">{t('invoiceDetail.uraian')}</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('invoiceDetail.harga-jual-rp')}</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('invoiceDetail.dpp-11-12-rp')}</th>
+                    <th scope="col" className="py-2.5 pr-5 text-right font-medium">{t('invoiceDetail.ppn-12-rp')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -110,7 +114,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 </tbody>
                 <tfoot>
                   <tr className="bg-muted/50 font-semibold">
-                    <td className="py-3 pl-5" colSpan={3}>Total {sale ? 'piutang' : 'utang'}</td>
+                    <td className="py-3 pl-5" colSpan={3}>{t('invoiceDetail.total')} {sale ? 'piutang' : 'utang'}</td>
                     <td className="num py-3 pr-5 text-right">{num(inv.total)}</td>
                   </tr>
                 </tfoot>
@@ -118,78 +122,77 @@ export function InvoiceDetail({ id }: { id: string }) {
             </div>
           </Panel>
 
-          <Panel title="Jurnal terkait" description={`${entry.id}, ${entry.status === 'posted' ? 'diposting' : 'draf'}`} flush>
+          <Panel title={t('invoiceDetail.jurnal-terkait')} description={`${entry.id}, ${entry.status === 'posted' ? t('kit.diposting') : t('kit.draf')}`} flush>
             <EntryLinesTable entry={entry} />
           </Panel>
 
-          <Panel title="Pembayaran" flush action={sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/receive" className="h-8">Terima pembayaran</LinkButton> : !sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/pay" className="h-8">Bayar tagihan</LinkButton> : undefined}>
-            {pays.length ? <PaymentTable rows={pays} showParty={false} /> : <p className="px-5 py-6 text-center text-sm text-muted-foreground">Belum ada pembayaran untuk dokumen ini.</p>}
+          <Panel title={t('invoiceDetail.pembayaran')} flush action={sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/receive" className="h-8">{t('invoiceDetail.terima-pembayaran')}</LinkButton> : !sale && ['posted', 'partial'].includes(status) && can('draft').ok ? <LinkButton variant="outline" href="/payments/pay" className="h-8">{t('invoiceDetail.bayar-tagihan')}</LinkButton> : undefined}>
+            {pays.length ? <PaymentTable rows={pays} showParty={false} /> : <p className="px-5 py-6 text-center text-sm text-muted-foreground">{t('invoiceDetail.belum-ada-pembayaran-untuk-dokumen-ini')}</p>}
           </Panel>
         </div>
 
         <aside className="space-y-6">
-          <Panel title="Pelunasan">
+          <Panel title={t('invoiceDetail.pelunasan')}>
             <dl className="space-y-2 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Total</dt><dd className="num">{rp(inv.total)}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Dilunasi (kas + potongan)</dt><dd className="num">{rp(settled)}</dd></div>
-              <div className="flex justify-between gap-3 border-t pt-2 font-semibold"><dt>Sisa</dt><dd className="num">{rp(status === 'voided' || status === 'draft' ? 0 : inv.total - settled)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t('invoiceDetail.total')}</dt><dd className="num">{rp(inv.total)}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t('invoiceDetail.dilunasi-kas-potongan')}</dt><dd className="num">{rp(settled)}</dd></div>
+              <div className="flex justify-between gap-3 border-t pt-2 font-semibold"><dt>{t('invoiceDetail.sisa')}</dt><dd className="num">{rp(status === 'voided' || status === 'draft' ? 0 : inv.total - settled)}</dd></div>
             </dl>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Dilunasi ${Math.round((settled / inv.total) * 100)} persen`}>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={t('invoiceDetail.dilunasi-p0-persen', { p0: Math.round((settled / inv.total) * 100) })}>
               <div className="h-full bg-primary" style={{ width: `${(settled / inv.total) * 100}%` }} />
             </div>
-            {pays.some((p) => p.status === 'draft') && <p className="mt-3 text-xs text-muted-foreground">Ada pembayaran draf. Pelunasan dihitung setelah pembayaran diposting.</p>}
+            {pays.some((p) => p.status === 'draft') && <p className="mt-3 text-xs text-muted-foreground">{t('invoiceDetail.ada-pembayaran-draf-pelunasan-dihitung-set')}</p>}
           </Panel>
 
           {tax && (
-            <Panel title={sale ? 'Faktur pajak' : 'Faktur masukan'}>
+            <Panel title={sale ? t('invoiceDetail.faktur-pajak') : t('invoiceDetail.faktur-masukan')}>
               <div className="space-y-3 text-sm">
                 <Link href={`/tax/${tax.id}`} className="num block font-medium text-primary hover:underline">{tax.id}</Link>
                 <div className="flex flex-wrap gap-2"><DjpBadge doc={tax} />{!sale && <CreditBadge doc={tax} />}</div>
                 <p className="text-xs text-muted-foreground">
-                  {tax.coretaxNumber ? `Nomor Coretax ${tax.coretaxNumber}.` : 'Nomor faktur belum dicatat dari Coretax.'} Status Coretax tidak menghalangi posting jurnal.
-                  {!sale && ` Batas pengkreditan: ${period('2027-03')}.`}
+                  {tax.coretaxNumber ? t('invoiceDetail.nomor-coretax-p0', { p0: tax.coretaxNumber }) : t('invoiceDetail.nomor-faktur-belum-dicatat-dari-coretax')} {t('invoiceDetail.status-coretax-tidak-menghalangi-posting-j')} {!sale && t('invoiceDetail.batas-pengkreditan-p0', { p0: fmt.period('2027-03') })}
                 </p>
               </div>
             </Panel>
           )}
 
-          <Panel title="Tindakan">
+          <Panel title={t('invoiceDetail.tindakan')}>
             {status === 'draft' ? (
               <div className="space-y-3">
                 <ConfirmAction
                   allowed={can('post', entry)}
-                  label={sale ? 'Posting faktur' : 'Posting tagihan'}
-                  title={`Posting ${inv.id}?`}
-                  description={(sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.vat)} diakui pada ${date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`) + (entry.draftedBy === actorId ? ' Anda memposting draf sendiri (persetujuan sendiri aktif): alasan wajib dan ditandai di jejak audit.' : '')}
-                  confirmLabel="Posting"
+                  label={sale ? t('invoiceDetail.posting-faktur') : t('invoiceDetail.posting-tagihan')}
+                  title={t('invoiceDetail.posting-p0', { p0: inv.id })}
+                  description={(sale ? t('invoiceDetail.pendapatan-p0-dan-ppn-keluaran-p1-diakui', { p0: rp(inv.subtotal), p1: rp(inv.vat), p2: fmt.date(inv.date) }) : t('invoiceDetail.utang-p0-dicatat-setelah-diposting-tagih', { p0: rp(inv.total) })) + (entry.draftedBy === actorId ? t('invoiceDetail.anda-memposting-draf-sendiri-persetujuan-s') : '')}
+                  confirmLabel={t('dashboard.posting')}
                   needReason={entry.draftedBy === actorId}
-                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(base, `${inv.id} dan jurnal ${entry.id} akan diposting.`); }}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(base, t('invoiceDetail.p0-dan-jurnal-p1-akan-diposting', { p0: inv.id, p1: entry.id })); }}
                 />
                 <ConfirmAction
                   variant="outline"
                   allowed={canDiscard(entry.draftedBy)}
-                  label="Buang draf"
-                  title="Buang draf ini?"
-                  description="Draf berstatus dibuang: tidak muncul di daftar dan laporan, tanpa efek ke buku besar. Semua versinya tetap tersimpan di Riwayat dan jejak audit."
-                  confirmLabel="Buang draf"
+                  label={t('invoiceDetail.buang-draf')}
+                  title={t('invoiceDetail.buang-draf-ini')}
+                  description={t('invoiceDetail.draf-berstatus-dibuang-tidak-muncul-di-daf')}
+                  confirmLabel={t('invoiceDetail.buang-draf')}
                   needReason
-                  onConfirm={() => fakeSave(base, 'Draf akan dibuang.')}
+                  onConfirm={() => fakeSave(base, t('paymentsIdPaymentDetail.draf-akan-dibuang'))}
                 />
               </div>
             ) : status === 'voided' ? (
-              <p className="text-sm text-muted-foreground">Dokumen dibatalkan. Tidak ada tindakan lain.</p>
+              <p className="text-sm text-muted-foreground">{t('invoiceDetail.dokumen-dibatalkan-tidak-ada-tindakan-lain')}</p>
             ) : (
               <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">Dokumen diposting bersifat tetap. Pembatalan membuat entri pembalik dan tidak menghapus apa pun.</p>
+                <p className="text-sm text-muted-foreground">{t('invoiceDetail.dokumen-diposting-bersifat-tetap-pembatala')}</p>
                 <ConfirmAction
                   variant="destructive"
                   allowed={voidAllowed}
-                  label={sale ? 'Batalkan faktur' : 'Batalkan tagihan'}
-                  title={`Batalkan ${inv.id}?`}
-                  description={`Draf entri pembalik untuk ${entry.id} akan dibuat dan harus diposting Peninjau. ${sale ? 'Batalkan juga faktur pajaknya di Coretax, lalu catat statusnya di menu Pajak.' : ''}`}
-                  confirmLabel="Buat pembalik"
+                  label={sale ? t('invoiceDetail.batalkan-faktur') : t('invoiceDetail.batalkan-tagihan')}
+                  title={t('invoiceDetail.batalkan-p0', { p0: inv.id })}
+                  description={t('invoiceDetail.draf-entri-pembalik-untuk-p0-akan-dibuat', { p0: entry.id, p1: sale ? t('invoiceDetail.batalkan-juga-faktur-pajaknya-di-coretax-l') : '' })}
+                  confirmLabel={t('invoiceDetail.buat-pembalik')}
                   needReason
-                  onConfirm={() => fakeSave(base, `Draf pembalik ${entry.id} akan dibuat.`)}
+                  onConfirm={() => fakeSave(base, t('invoiceDetail.draf-pembalik-p0-akan-dibuat', { p0: entry.id }))}
                 />
               </div>
             )}

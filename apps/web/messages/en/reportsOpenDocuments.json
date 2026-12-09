@@ -1,0 +1,18 @@
+{
+  "di-buku-besar": "in the general ledger (",
+  "dokumen": "Document",
+  "faktur-dan-tagihan-yang-belum-lunas-per-ta": "Unsettled invoices and bills at the report date, counted from posted documents and posted payments.",
+  "jatuh-tempo": "Due",
+  "jumlah": "Amount",
+  "laporan": "Reports",
+  "pihak": "Party",
+  "piutang-usaha": "Piutang usaha",
+  "sama-dengan-saldo-akun": "Matches the account balance",
+  "sisa-rp": "Remaining (Rp)",
+  "umur-per-31-des": "Age at 31 Dec",
+  "utang-usaha": "Utang usaha",
+  "belum-jatuh-tempo": "Not yet due",
+  "hari-1-30": "1–30 days",
+  "hari-31-60": "31–60 days",
+  "lebih-dari-60": "More than 60 days"
+}

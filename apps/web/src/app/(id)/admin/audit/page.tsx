@@ -6,6 +6,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { PageHeader } from '@/components/kit';
 import { api, ApiError } from '@/lib/api';
 import { dateTime } from '@/lib/format';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 type AuditRow = {
   id: string;
@@ -20,6 +22,9 @@ type AuditRow = {
 };
 
 export default function PlatformAuditPage() {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const [rows, setRows] = useState<AuditRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -29,7 +34,7 @@ export default function PlatformAuditPage() {
         if (!cancel) setRows(body.events ?? []);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : 'Audit platform tidak dapat dimuat.');
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('adminAudit.tidak-dapat-dimuat'));
       });
     return () => {
       cancel = true;
@@ -37,23 +42,23 @@ export default function PlatformAuditPage() {
   }, []);
   return (
     <>
-      <PageHeader title="Audit platform" description="Tindakan yang tercatat di platform_audit. Paling baru di atas, sampai 200 baris." />
+      <PageHeader title={t('adminAudit.audit-platform')} description={t('adminAudit.tindakan-yang-tercatat-di-platform-audit-p')} />
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="overflow-x-auto rounded-lg border bg-card">
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">Waktu</TableHead>
-              <TableHead>Pelaku</TableHead>
-              <TableHead>Pelanggan</TableHead>
-              <TableHead>Tindakan</TableHead>
-              <TableHead className="pr-5">Target</TableHead>
+              <TableHead className="pl-5">{t('adminAudit.waktu')}</TableHead>
+              <TableHead>{t('adminAudit.pelaku')}</TableHead>
+              <TableHead>{t('adminAudit.pelanggan')}</TableHead>
+              <TableHead>{t('adminAudit.tindakan')}</TableHead>
+              <TableHead className="pr-5">{t('adminAudit.target')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {rows.map((row) => (
               <TableRow key={row.id} className="align-top">
-                <TableCell className="num pl-5 whitespace-nowrap text-muted-foreground">{dateTime(row.at)}</TableCell>
+                <TableCell className="num pl-5 whitespace-nowrap text-muted-foreground">{fmt.dateTime(row.at)}</TableCell>
                 <TableCell>{row.actor_name || row.actor_kind}</TableCell>
                 <TableCell>
                   {row.company_id ? <Link href={`/admin/customers/${row.company_id}`} className="hover:underline">{row.company_name || row.company_id}</Link> : '—'}
@@ -61,11 +66,11 @@ export default function PlatformAuditPage() {
                 <TableCell className="whitespace-nowrap">{row.action}</TableCell>
                 <TableCell className="pr-5 whitespace-normal">
                   {row.target}
-                  {row.reason && <span className="block text-xs text-muted-foreground">Alasan: {row.reason}</span>}
+                  {row.reason && <span className="block text-xs text-muted-foreground">{t('adminAudit.alasan')} {row.reason}</span>}
                 </TableCell>
               </TableRow>
             ))}
-            {!rows.length && !error && <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">Belum ada catatan.</TableCell></TableRow>}
+            {!rows.length && !error && <TableRow><TableCell colSpan={5} className="py-10 text-center text-sm text-muted-foreground">{t('adminAudit.belum-ada-catatan')}</TableCell></TableRow>}
           </TableBody>
         </Table>
       </div>

@@ -13,12 +13,16 @@ import { ExportButtons } from '@/app/(id)/(app)/reports/report-frame';
 import { accounts, ledgerLines, partyById, type JournalEntry } from '@/lib/demo-data';
 import { date, num } from '@/lib/format';
 import { ledgerNav } from './nav';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 const all = ledgerLines();
 const used = accounts.filter((a) => all.some((r) => r.account.code === a.code));
-const accountOptions = [{ value: 'all', label: 'Semua akun' }, ...used.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))];
-
 function Ledger() {
+  const t = useTranslations();
+const accountOptions = [{ value: 'all', label: t('ledger.semua-akun') }, ...used.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))];
+  const fmt = useFormat();
+
   const params = useSearchParams();
   const [account, setAccount] = useState(params.get('account') ?? 'all');
   const [q, setQ] = useState('');
@@ -38,29 +42,28 @@ function Ledger() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Choice aria-label="Akun" value={account} onChange={setAccount} options={accountOptions} className="w-full sm:w-64" />
+        <Choice aria-label={t('ledger.akun')} value={account} onChange={setAccount} options={accountOptions} className="w-full sm:w-64" />
         <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <label htmlFor="search-ledger" className="sr-only">Cari pihak, nomor, atau keterangan</label>
-          <Input id="search-ledger" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari pihak, nomor, keterangan" className="h-9 bg-card pl-8" />
+          <label htmlFor="search-ledger" className="sr-only">{t('ledger.cari-pihak-nomor-atau-keterangan')}</label>
+          <Input id="search-ledger" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('ledger.cari-pihak-nomor-keterangan')} className="h-9 bg-card pl-8" />
         </div>
       </div>
       <div className="rounded-lg border bg-card">
         {rows.length === 0 ? (
-          <EmptyState icon={SearchX} title="Tidak ada baris yang cocok" action={<Button variant="outline" onClick={() => { setQ(''); setAccount('all'); }}>Hapus filter</Button>}>
-            Hanya baris dari entri yang sudah diposting yang tampil di buku besar.
-          </EmptyState>
+          <EmptyState icon={SearchX} title={t('ledger.tidak-ada-baris-yang-cocok')} action={<Button variant="outline" onClick={() => { setQ(''); setAccount('all'); }}>{t('ledger.hapus-filter')}</Button>}>
+            {t('ledger.hanya-baris-dari-entri-yang-sudah-dipostin')} </EmptyState>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-28 pl-5">Tanggal</TableHead>
-                <TableHead className="w-36">Nomor</TableHead>
-                {!single && <TableHead>Akun</TableHead>}
-                <TableHead>Keterangan</TableHead>
-                <TableHead className="text-right">Debit (Rp)</TableHead>
-                <TableHead className={single ? 'text-right' : 'pr-5 text-right'}>Kredit (Rp)</TableHead>
-                {single && <TableHead className="pr-5 text-right">Saldo (Rp)</TableHead>}
+                <TableHead className="w-28 pl-5">{t('ledger.tanggal')}</TableHead>
+                <TableHead className="w-36">{t('ledger.nomor')}</TableHead>
+                {!single && <TableHead>{t('ledger.akun')}</TableHead>}
+                <TableHead>{t('ledger.keterangan')}</TableHead>
+                <TableHead className="text-right">{t('ledger.debit-rp')}</TableHead>
+                <TableHead className={single ? 'text-right' : 'pr-5 text-right'}>{t('ledger.kredit-rp')}</TableHead>
+                {single && <TableHead className="pr-5 text-right">{t('ledger.saldo-rp')}</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -69,7 +72,7 @@ function Ledger() {
                 const party = partyById(r.line.partyId ?? r.entry.partyId);
                 return (
                   <TableRow key={r.key} className="cursor-pointer" onClick={() => setInspect(r.entry)}>
-                    <TableCell className="num pl-5 text-muted-foreground">{date(r.entry.date)}</TableCell>
+                    <TableCell className="num pl-5 text-muted-foreground">{fmt.date(r.entry.date)}</TableCell>
                     <TableCell className="num">
                       <button type="button" className="font-medium hover:underline" onClick={(e) => { e.stopPropagation(); setInspect(r.entry); }} aria-label={`Periksa ${r.entry.id}`}>
                         {r.entry.id}
@@ -94,7 +97,7 @@ function Ledger() {
             </TableBody>
             <TableFooter>
               <TableRow>
-                <TableCell className="pl-5 font-medium" colSpan={single ? 3 : 4}>Jumlah {rows.length} baris</TableCell>
+                <TableCell className="pl-5 font-medium" colSpan={single ? 3 : 4}>{t('ledger.jumlah')} {rows.length} {t('ledger.baris')}</TableCell>
                 <TableCell className="num text-right font-semibold">{num(totalD)}</TableCell>
                 <TableCell className={`num text-right font-semibold ${single ? '' : 'pr-5'}`}>{num(totalC)}</TableCell>
                 {single && <TableCell className="num pr-5 text-right font-semibold">{num(running)}</TableCell>}
@@ -109,9 +112,11 @@ function Ledger() {
 }
 
 export default function LedgerPage() {
+  const t = useTranslations();
+
   return (
     <>
-      <PageHeader title="Buku Besar" actions={<ExportButtons what="buku besar" />} description="Baris dari entri yang sudah diposting, urut tanggal. Klik baris untuk memeriksa entrinya." />
+      <PageHeader title={t('ledger.buku-besar')} actions={<ExportButtons what="buku besar" />} description={t('ledger.baris-dari-entri-yang-sudah-diposting-urut')} />
       <SubNav items={ledgerNav} />
       <NoDataYet>
         <Suspense>

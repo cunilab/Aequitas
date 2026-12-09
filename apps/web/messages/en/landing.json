@@ -1,0 +1,204 @@
+{
+  "title": "Aequitas — Bookkeeping and tax for Indonesian companies",
+  "description": "A shared ledger for Indonesian PTs and CVs: balanced journals, separate reviewers, monthly close and SAK EMKM statements, kept in rupiah and Indonesian.",
+  "nav": {
+    "features": "Features",
+    "how": "How it works",
+    "tax": "Tax",
+    "faq": "FAQ",
+    "docs": "Docs",
+    "pricing": "Pricing",
+    "signIn": "Sign in",
+    "menu": "Main navigation"
+  },
+  "switchTo": {
+    "href": "/",
+    "label": "Bahasa Indonesia",
+    "short": "ID",
+    "lang": "id"
+  },
+  "hero": {
+    "title": "Company books that balance, from journal to statements.",
+    "body": "Aequitas is a shared ledger for Indonesian PTs and CVs. One person drafts the journal, another reviews and posts it, then the period is locked. Everything is kept in rupiah and Indonesian, with SAK EMKM statements.",
+    "primary": "Sign in",
+    "secondary": "Read the docs",
+    "status": "Aequitas is still in development. What you can try today is a clickable prototype with sample data; nothing is saved.",
+    "accounts": "Accounts are created by the Aequitas team for subscribers. There is no self sign-up."
+  },
+  "visual": {
+    "label": "Sample Aequitas dashboard",
+    "caption": "The prototype dashboard with sample data for PT Nusantara Solusi Persada. The sample books stay in Indonesian."
+  },
+  "features": {
+    "title": "What Aequitas does",
+    "intro": "For service companies with more than one person in finance, and the consultants who review their books.",
+    "items": {
+      "0": {
+        "title": "Journals that always balance",
+        "body": "Double-entry bookkeeping in whole rupiah. A journal cannot be posted until debits equal credits."
+      },
+      "1": {
+        "title": "Separate drafting and review",
+        "body": "Five roles: Preparer, Reviewer, Closer, Manager and Auditor. Whoever drafts a journal cannot post it themselves."
+      },
+      "2": {
+        "title": "SAK EMKM statements",
+        "body": "Statement of financial position, income statement and notes, with a comparative column, straight from the ledger."
+      },
+      "3": {
+        "title": "Bank reconciliation",
+        "body": "Upload a bank statement CSV or enter lines by hand, then match them in a worksheet. No live bank connection, and nothing posts automatically."
+      },
+      "4": {
+        "title": "Monthly close",
+        "body": "Lock a period once it is reviewed. Reopening one requires a reason, and the reason is recorded."
+      },
+      "5": {
+        "title": "Audit trail",
+        "body": "An append-only record of who did what, and when. Posted journals cannot be deleted; corrections are made with a reversing entry."
+      }
+    }
+  },
+  "how": {
+    "title": "How it works",
+    "steps": {
+      "0": {
+        "title": "Set up the company",
+        "body": "Enter its details and NPWP, choose an Indonesian chart of accounts, and enter opening balances."
+      },
+      "1": {
+        "title": "Record transactions",
+        "body": "Create customer invoices, payments and manual journals as drafts."
+      },
+      "2": {
+        "title": "Review and post",
+        "body": "A reviewer, not the person who drafted it, checks each draft and posts it to the ledger."
+      },
+      "3": {
+        "title": "Close and report",
+        "body": "Reconcile the bank, lock the month, and read the SAK EMKM statements."
+      }
+    }
+  },
+  "tax": {
+    "title": "Built for Indonesian rules",
+    "intro": "Tax rules in Aequitas are stored with the date they take effect. Aequitas does not connect to Coretax and does not issue tax invoice or withholding slip numbers: you upload in Coretax, then record the numbers DJP issues in Aequitas.",
+    "ruleHead": "Rule",
+    "bodyHead": "What Aequitas does",
+    "later": "Coming in phase {phase}",
+    "now": "First release",
+    "rows": {
+      "0": {
+        "rule": "SAK EMKM",
+        "body": "Three financial statements for eligible companies, with retained earnings split from current-year profit."
+      },
+      "1": {
+        "rule": "PPN 12%",
+        "body": "VAT at 12% of a base of 11/12 of the selling price (PMK 131/2024) for VAT-registered companies (PKP), from the date on their SPPKP letter.",
+        "phase": 2
+      },
+      "2": {
+        "rule": "e-Faktur in Coretax",
+        "body": "A tax document register: Coretax invoice numbers are typed or pasted in, and their status is tracked.",
+        "phase": 2
+      },
+      "3": {
+        "rule": "PPh 23",
+        "body": "Withholding is recorded on purchase journals from e-Bupot amounts or rate rules the company loads. No rate is built into the app.",
+        "phase": 2
+      },
+      "4": {
+        "rule": "SAK EP",
+        "body": "A five-statement pack from the same ledger, once the standard has been mapped.",
+        "phase": 3
+      }
+    },
+    "outTitle": "Not covered",
+    "out": "PPh 21 (TER tables), corporate income tax, fixed assets and depreciation, inventory, multiple currencies, and API connections to Coretax or banks.",
+    "note": "Aequitas helps you keep the books; it does not give tax advice. Check your company’s tax treatment with a tax consultant."
+  },
+  "pricing": {
+    "title": "Pricing and access",
+    "body": "Aequitas is sold as a subscription per company. After payment, the Aequitas team creates the company and its owner account, then sends an activation link.",
+    "items": {
+      "0": {
+        "title": "Pricing coming soon",
+        "body": "Subscription plans and prices have not been announced yet."
+      },
+      "1": {
+        "title": "Access requests coming soon",
+        "body": "The form to request access is not open yet. Existing subscribers can sign in now."
+      }
+    }
+  },
+  "faq": {
+    "title": "Questions",
+    "items": {
+      "0": {
+        "q": "Who is Aequitas for?",
+        "a": "Indonesian PTs and CVs that file as corporate taxpayers, especially service companies without inventory, where more than one person works on the books."
+      },
+      "1": {
+        "q": "Does Aequitas file taxes with DJP for me?",
+        "a": "No. Aequitas does not connect to Coretax. You still file in Coretax, then record the numbers DJP issues in Aequitas."
+      },
+      "2": {
+        "q": "Is the app in English?",
+        "a": "This page, the docs, and the app are available in Indonesian and English. After you sign in, set the language on your profile. Before you sign in, use the switch on the sign-in page. The books, tax invoices, tax files, and official tax terms stay in Indonesian. Amounts stay in rupiah."
+      },
+      "3": {
+        "q": "What if a journal is wrong?",
+        "a": "Posted journals cannot be edited or deleted. A correction is a reversing entry linked to the original, and both appear in the audit trail."
+      },
+      "4": {
+        "q": "Can our consultant or auditor look at the books?",
+        "a": "Yes. The Auditor role can read the books, statements and audit trail, and cannot change anything."
+      },
+      "5": {
+        "q": "How do I get an account?",
+        "a": "Accounts are created by the Aequitas team for subscribers; there is no self sign-up. The business owner receives an activation link, then requests extra logins for their staff from inside the app. Access requests for new customers are coming soon."
+      },
+      "6": {
+        "q": "How much does it cost?",
+        "a": "Pricing is coming soon. Aequitas will be sold as a subscription per company."
+      },
+      "7": {
+        "q": "Can the Aequitas team see our books?",
+        "a": "Only when the business owner grants support access: read-only, for one area, for at most 24 hours, and revocable at any time. Every view is recorded in the company audit trail."
+      },
+      "8": {
+        "q": "Can data be deleted?",
+        "a": "Records are never deleted. Contacts and accounts are archived, drafts are discarded as a status, and posted journals are corrected with a reversal. Every change keeps a version history."
+      },
+      "9": {
+        "q": "Can I use it today?",
+        "a": "Not for real books yet. Aequitas is still in development; what is available now is a clickable prototype with sample data."
+      }
+    }
+  },
+  "cta": {
+    "title": "Already a subscriber?",
+    "body": "Sign in with the account the Aequitas team created for you, or read the docs to see how each feature works."
+  },
+  "footer": {
+    "law": "Books in Indonesia must be kept in Indonesian and rupiah (UU KUP Article 28).",
+    "language": "Language"
+  },
+  "mock": {
+    "company": "PT Nusantara Solusi Persada",
+    "period": "December 2026",
+    "open": "Open period",
+    "awaiting": "Awaiting review",
+    "draft": "Draft",
+    "trial": "Trial balance",
+    "debit": "Total debits",
+    "credit": "Total credit",
+    "balanced": "Balanced",
+    "cash": "Kas",
+    "receivables": "Piutang usaha",
+    "profit": "Laba tahun berjalan",
+    "skip": "Skip to content",
+    "brand": "Aequitas",
+    "status": "Status"
+  }
+}

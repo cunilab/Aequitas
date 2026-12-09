@@ -1,0 +1,22 @@
+{
+  "batas-kursi": "Seat limit",
+  "buat-pelanggan": "New customer",
+  "buat-perusahaan-dan-akun-pemilik-bisnisnya": "Create the company and its owner's account after payment is received. The company is Active immediately; there is no trial.",
+  "email-pemilik-bisnis": "Business owner's email",
+  "jumlah-akun-aktif-yang-termasuk-langganan": "The number of active accounts included in the subscription.",
+  "kembali-ke-pelanggan": "Back to Customers",
+  "nama-pemilik-bisnis": "Business owner's name",
+  "nama-perusahaan-sesuai-akta": "Company name as on the deed",
+  "npwp-badan-16-digit": "Corporate NPWP (16 digits)",
+  "pelanggan-dibuat": "Customer created",
+  "pemilik-menerima-tautan-aktivasi-dan-membu": "The owner receives an activation link and creates a password. The email alone does not activate access.",
+  "tautan-aktivasi-diminta-untuk": "An activation link was requested for",
+  "tautan-aktivasi-pemilik": "Owner activation link",
+  "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". The link lasts 4 hours and works once. Sending a new link cancels the old one.",
+  "npwp-harus-16-digit-sekarang-p0-digit": "NPWP must be 16 digits. It has {p0} now.",
+  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} is active. The owner account is waiting to be activated.",
+  "isi-nama-perusahaan": "Enter the company name as in the deed.",
+  "isi-nama-pemilik": "Enter the business owner's name.",
+  "email-pemilik": "Enter a valid owner email.",
+  "batas-kursi": "The seat limit is at least 1."
+}

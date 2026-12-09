@@ -449,13 +449,7 @@ export const importHistory = [
 // ---------------------------------------------------------------------------
 // Company emergency rule (Aturan khusus perusahaan) and its reconciliation, first demo company only.
 
-export const LOCAL_STATE_LABEL: Record<LocalRuleState, string> = {
-  draft: 'Draf',
-  pending: 'Menunggu persetujuan',
-  scheduled: 'Terjadwal',
-  active: 'Berlaku',
-  superseded: 'Digantikan oleh aturan resmi',
-};
+export const LOCAL_STATES: LocalRuleState[] = ['draft', 'pending', 'scheduled', 'active', 'superseded'];
 
 /** States in which documents carry the "Menggunakan aturan khusus perusahaan" badge (kept on snapshots after supersession). */
 export const localRuleUsed = (s: LocalRuleState) => s === 'scheduled' || s === 'active' || s === 'superseded';

@@ -7,8 +7,11 @@ import { Facts, Notice, PageHeader, Panel } from '@/components/kit';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api';
-import { SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
+import type { Subscription } from '@/lib/demo-data';
+import { subscriptionLabel } from '@/i18n/labels';
 import { dateTime } from '@/lib/format';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 type Owner = { identity_id: string; name: string; email: string };
 type SessionRow = { id: string; started_at: string; user_agent: string | null; place: string | null };
@@ -24,6 +27,9 @@ type Detail = {
 };
 
 export function CustomerLive({ id }: { id: string }) {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -54,19 +60,19 @@ export function CustomerLive({ id }: { id: string }) {
   if (error) {
     return (
       <>
-        <PageHeader back={{ href: '/admin', label: 'Pelanggan' }} title="Pelanggan" />
+        <PageHeader back={{ href: '/admin', label: t('adminCustomersIdLive.pelanggan') }} title={t('adminCustomersIdLive.pelanggan')} />
         <p role="alert" className="text-sm text-destructive">{error}</p>
       </>
     );
   }
-  if (!detail) return <p className="text-sm text-muted-foreground">Memuat pelanggan…</p>;
+  if (!detail) return <p className="text-sm text-muted-foreground">{t('adminCustomersIdLive.memuat-pelanggan')}</p>;
 
   return (
     <>
       <PageHeader
-        back={{ href: '/admin', label: 'Pelanggan' }}
+        back={{ href: '/admin', label: t('adminCustomersIdLive.pelanggan') }}
         title={detail.name}
-        description="Data layanan saja: kursi, status langganan, sesi dan tautan penyiapan."
+        description={t('adminCustomersIdLive.data-layanan-saja-kursi-status-langganan-s')}
         actions={<SubscriptionPill state={detail.status} />}
       />
       {notice && <Notice className="mb-4">{notice}</Notice>}
@@ -75,38 +81,38 @@ export function CustomerLive({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: 'Pemilik bisnis', value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
-                { label: 'Status langganan', value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{SUBSCRIPTION_LABEL[detail.status]}. Perubahan langganan belum tersedia.</span></span> },
-                { label: 'Tautan penyiapan', value: detail.setup ? <span className="num">Menunggu, berlaku sampai {dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
+                { label: t('admin.pemilik-bisnis'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
+                { label: t('companiesIdCompanyDetail.status-langganan'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{subscriptionLabel(t, detail.status)}{t('adminCustomersIdLive.perubahan-langganan-belum-tersedia')}</span></span> },
+                { label: t('adminCustomersIdLive.tautan-penyiapan'), value: detail.setup ? <span className="num">{t('adminCustomersIdLive.menunggu-berlaku-sampai')} {fmt.dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
               ]}
             />
             <div className="mt-4">
-              <Button variant="outline" className="h-9" disabled={!detail.owner} onClick={sendSetup}>Kirim tautan penyiapan</Button>
+              <Button variant="outline" className="h-9" disabled={!detail.owner} onClick={sendSetup}>{t('adminCustomersIdLive.kirim-tautan-penyiapan')}</Button>
             </div>
           </Panel>
-          <Panel title="Sesi" description="Sesi yang masih terbuka di perusahaan ini." flush>
+          <Panel title={t('adminCustomersIdLive.sesi')} description={t('adminCustomersIdLive.sesi-yang-masih-terbuka-di-perusahaan-ini')} flush>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">Mulai</TableHead>
-                  <TableHead>Perangkat</TableHead>
-                  <TableHead>Tempat</TableHead>
-                  <TableHead className="pr-5"><span className="sr-only">Tindakan</span></TableHead>
+                  <TableHead className="pl-5">{t('adminCustomersIdLive.mulai')}</TableHead>
+                  <TableHead>{t('adminCustomersIdLive.perangkat')}</TableHead>
+                  <TableHead>{t('adminCustomersIdLive.tempat')}</TableHead>
+                  <TableHead className="pr-5"><span className="sr-only">{t('adminCustomersIdLive.tindakan')}</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {detail.sessions.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="num pl-5 whitespace-nowrap">{dateTime(row.started_at)}</TableCell>
+                    <TableCell className="num pl-5 whitespace-nowrap">{fmt.dateTime(row.started_at)}</TableCell>
                     <TableCell>{row.user_agent || '—'}</TableCell>
                     <TableCell>{row.place || '—'}</TableCell>
                     <TableCell className="pr-5 text-right">
                       <ConfirmAction
                         allowed={{ ok: true }}
-                        label="Cabut"
-                        title="Cabut sesi ini?"
-                        description="Sesi di perusahaan ini berakhir pada permintaan berikutnya. Orang ini bisa masuk lagi."
-                        confirmLabel="Cabut"
+                        label={t('adminCustomersIdLive.cabut')}
+                        title={t('adminCustomersIdLive.cabut-sesi-ini')}
+                        description={t('adminCustomersIdLive.sesi-di-perusahaan-ini-berakhir-pada-permi')}
+                        confirmLabel={t('adminCustomersIdLive.cabut')}
                         variant="outline"
                         className="h-8"
                         onConfirm={() => {
@@ -121,14 +127,14 @@ export function CustomerLive({ id }: { id: string }) {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">Tidak ada sesi terbuka.</TableCell></TableRow>}
+                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{t('adminCustomersIdLive.tidak-ada-sesi-terbuka')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </Panel>
         </div>
-        <Panel title="Kursi">
+        <Panel title={t('adminCustomersIdLive.kursi')}>
           <p className="num text-2xl font-semibold">{detail.seats_used} / {detail.seat_limit}</p>
-          <p className="mt-2 text-sm text-muted-foreground">Akun aktif, termasuk Auditor. Perubahan batas kursi belum tersedia.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t('adminCustomersIdLive.akun-aktif-termasuk-auditor-perubahan-bata')}</p>
         </Panel>
       </div>
     </>

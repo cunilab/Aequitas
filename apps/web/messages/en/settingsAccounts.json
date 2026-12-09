@@ -1,0 +1,20 @@
+{
+  "aktif": "Active",
+  "aktifkan-kembali": "Activate again",
+  "akun-bisa-dipilih-lagi-di-jurnal-baru-peru": "The account can be chosen again on a new journal. The change is saved as a new version.",
+  "akun-tidak-bisa-dipilih-di-jurnal-baru-sal": "The account cannot be chosen on a new journal. Balances, posted lines and labels on old reports stay intact.",
+  "arsipkan": "Archive",
+  "bagan-akun-hanya-akun-aktif-yang-bisa-dipa": "Chart of accounts. Only an active account can be used on a journal. Accounts are never deleted: an account that is no longer used is archived, and its history stays.",
+  "diarsipkan": "Archived",
+  "kelompok": "Group",
+  "kode": "Code",
+  "nama-akun": "Account name",
+  "pengaturan": "Settings",
+  "saldo-rp": "Balance (Rp)",
+  "status": "Status",
+  "tambah-akun": "Add an account",
+  "tindakan": "Action",
+  "formulir-akun-baru-akan-dibuka": "The new account form will open.",
+  "tidak-dipakai-gunakan-beban-jasa": "Not in use; use Service expense",
+  "p0-akan-p1": "{p0} will be {p1}."
+}

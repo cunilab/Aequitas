@@ -1,0 +1,33 @@
+import { getRequestConfig } from 'next-intl/server';
+import { resolveLocale, type Locale } from './locale';
+import idMessages from '../../messages/id';
+
+async function messagesFor(locale: Locale) {
+  return locale === 'en' ? (await import('../../messages/en')).default : idMessages;
+}
+
+function indonesian(namespace: string | undefined, key: string) {
+  const root = idMessages as Record<string, unknown>;
+  const table = (namespace ? root[namespace] : root) as Record<string, unknown> | undefined;
+  const value = table?.[key];
+  return typeof value === 'string' ? value : key;
+}
+
+export default getRequestConfig(async () => {
+  const locale = await resolveLocale();
+  return {
+    locale,
+    messages: await messagesFor(locale),
+    onError(error) {
+      if (error.code === 'MISSING_MESSAGE') {
+        console.error(`[i18n] ${error.message}`);
+        if (process.env.NODE_ENV !== 'production') throw error;
+        return;
+      }
+      console.error(error);
+    },
+    getMessageFallback({ namespace, key }) {
+      return indonesian(namespace, key);
+    },
+  };
+});

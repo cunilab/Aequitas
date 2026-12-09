@@ -1,0 +1,16 @@
+{
+  "dokumen-bulan-ini": "Dokumen bulan ini",
+  "draf-menunggu-posting": "Draf menunggu posting",
+  "piutang-terbuka": "Piutang terbuka",
+  "saring-status": "Saring status",
+  "tampilkan-semua": "Tampilkan semua",
+  "utang-terbuka": "Utang terbuka",
+  "tidak-ada-draf-faktur": "Tidak ada draf faktur.",
+  "tidak-ada-faktur-yang-belum-dibayar": "Tidak ada faktur yang belum dibayar.",
+  "dibayar-sebagian": "Dibayar sebagian",
+  "belum-ada-faktur-yang-dibayar-sebagian-fak": "Belum ada faktur yang dibayar sebagian. Faktur pindah ke sini setelah pembayaran pertama diposting.",
+  "lunas": "Lunas",
+  "belum-ada-faktur-lunas-pembayaran-pay-2026": "Belum ada faktur lunas. Pembayaran PAY-2026-0002 dari PT Cahaya Abadi Teknik masih draf.",
+  "tidak-ada-faktur-yang-dibatalkan": "Tidak ada faktur yang dibatalkan.",
+  "tidak-ada-dokumen-p0": "Tidak ada dokumen “{p0}”"
+}

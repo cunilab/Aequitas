@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { api, ApiError } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { GuardedButton } from './kit';
+import { useTranslations } from 'next-intl';
 
 /**
  * A guarded button that asks before an irreversible step (post, lock, void, settle).
@@ -49,6 +50,8 @@ export function ConfirmAction({
   variant?: 'default' | 'outline' | 'destructive' | 'secondary';
   className?: string;
 }) {
+  const t = useTranslations();
+
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [password, setPassword] = useState('');
@@ -95,7 +98,7 @@ export function ConfirmAction({
           {children}
           {needReason && (
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-reason`} className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
+              <label htmlFor={`${uid}-reason`} className="text-sm font-medium">{t('confirm.alasan-dicatat-di-jejak-audit')}</label>
               <Textarea
                 ref={reasonRef}
                 id={`${uid}-reason`}
@@ -106,12 +109,12 @@ export function ConfirmAction({
                 aria-describedby={tried && missing ? `${uid}-reason-error` : undefined}
                 className="bg-card"
               />
-              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">Tulis alasan minimal 5 karakter.</p>}
+              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">{t('confirm.tulis-alasan-minimal-5-karakter')}</p>}
             </div>
           )}
           {stepUp && (
             <div className="space-y-1.5">
-              <label htmlFor={`${uid}-password`} className="text-sm font-medium">Masukkan kata sandi</label>
+              <label htmlFor={`${uid}-password`} className="text-sm font-medium">{t('confirm.masukkan-kata-sandi')}</label>
               <Input
                 ref={passwordRef}
                 id={`${uid}-password`}
@@ -124,12 +127,12 @@ export function ConfirmAction({
                 className="block h-9 bg-card"
               />
               <p id={`${uid}-password-hint`} className="text-xs text-muted-foreground">
-                {errorText ? <span className="text-destructive">{errorText}</span> : tried && missingPassword ? <span className="text-destructive">Isi kata sandi.</span> : 'Langkah ini meminta kata sandi akun Anda.'}
+                {errorText ? <span className="text-destructive">{errorText}</span> : tried && missingPassword ? <span className="text-destructive">{t('confirm.isi-kata-sandi')}</span> : t('confirm.langkah-ini-meminta-kata-sandi-akun-anda')}
               </p>
             </div>
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
+            <AlertDialogCancel>{t('confirm.batal')}</AlertDialogCancel>
             <Button
               variant={variant === 'destructive' ? 'destructive' : 'default'}
               disabled={pending}

@@ -302,7 +302,7 @@ The chart-of-accounts module keeps the name `accounts`. People live in `identiti
 
 | Table | Key columns | Indexes and guards |
 | --- | --- | --- |
-| `identities` | `id`, `kind` (`operator` or `customer`), `email_normalized`, `name`, `status` (`active`, `disabled`), `row_version` | Unique `email_normalized`. |
+| `identities` | `id`, `kind` (`operator` or `customer`), `email_normalized`, `name`, `status` (`active`, `disabled`), `row_version`, `locale` (`id` or `en`, default `id`) | Unique `email_normalized`. `locale` is a plain preference from `0002_identity_locale.sql`, not encrypted. |
 | `credentials` | `identity_id`, `password_hash`, `algorithm`, `params_version`, `status` (`active`, `retired`), `created_at` | One active row per identity (partial unique index). `params_version` includes the pepper version. A later second factor does not replace this row. |
 | `sessions` | `identity_id`, `token_hash`, `status` (`active`, `replaced`, `revoked`, `expired`), `created_at`, `last_seen_at`, `absolute_expires_at`, `step_up_at`, `replaced_by` | Unique `token_hash`. Partial unique index on `identity_id` where `status = 'active'`. |
 | `session_contexts` | `session_id`, `company_id`, `membership_id`, `revoked_at` | Unique `(session_id, company_id)`. |
@@ -481,7 +481,7 @@ Production builds drop `development/**` (`apps/docs/source.config.ts:7-8`). `dep
 
 The web Worker forwards `/docs` to the docs Worker and does not contain the docs files (`apps/web/worker.mjs:10-12`, `apps/web/wrangler.jsonc:10-13`). Release builds and deploys three Workers (`release.yml:52-71`).
 
-D-23 (`decision-register.md:32`): code, URLs, and developer specs are English. The app UI is Indonesian. Public docs are bilingual.
+D-23 (`decision-register.md`): code, URLs, and developer specs are English. The signed-in app and the operator area default to Indonesian and can be switched to English per person. Public docs are bilingual.
 
 User-guide pages do not link to `/docs/development`. Development pages do not link to `/docs/user-guide`. They can move apart without a link rewrite inside either set.
 
@@ -777,7 +777,7 @@ Settled choices are not listed here. They are the body of this proposal. What fo
 - The first operator is seeded by hand. There is no self-serve operator signup.
 - One operator alert mailbox is enough until a second operator exists. The address is not a secret and is not put in Secrets Store.
 - Email delivery is not inside the D1 batch. The invitation row commits first. A failed send leaves a link the operator can resend.
-- The web UI copy stays Indonesian. Routes, table names, and JSON fields stay English (D-23).
+- The web UI defaults to Indonesian and can be switched to English per person. The books and official tax terms stay Indonesian. Routes, table names, and JSON fields stay English (D-23).
 - The 100-company sketch is arithmetic, not an invoice.
 - No TLS handshake was run against `aequitas.andresholivin.tech`.
 - ASVS 5.0.0 is a chapter checklist. This document does not claim Level 2.

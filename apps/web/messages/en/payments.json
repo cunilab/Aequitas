@@ -1,0 +1,10 @@
+{
+  "bayar-pemasok": "Pay supplier",
+  "pembayaran": "Payments",
+  "pembayaran-dialokasikan-ke-faktur-atau-tag": "Payments are allocated to invoices or bills. The settled amount equals cash plus tax withheld; an overpayment is rejected.",
+  "saring-pembayaran": "Filter payments",
+  "tampilkan-semua": "Show all",
+  "terima-pembayaran": "Receive payment",
+  "tidak-ada-pembayaran": "There are no payments",
+  "tidak-ada-pembayaran-pada-filter-ini": "No payments match this filter."
+}

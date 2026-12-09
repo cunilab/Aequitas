@@ -15,6 +15,7 @@
     "data-classification",
     "ui-spec",
     "decision-register",
+    "i18n",
     "phase-matrix",
     "configurable-rules",
     "accounts-access-history",
