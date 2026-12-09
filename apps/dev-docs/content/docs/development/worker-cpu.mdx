@@ -16,3 +16,22 @@ xychart-beta
 Source: `apps/dev-docs/content/docs/development/auth-architecture.md`
 
 `budget` is the published Free cap of 10 ms, not a third measurement. The page records that every sample was over that cap and still returned 200.
+
+## Page loads on staging, 2026-12-09
+
+`npx wrangler tail aequitas-web-staging --format json` and the same command for `aequitas-api-staging`, wrangler 4.153.0. Anonymous document loads of the public staging host. No session cookie. Nothing in this sample was `exceededCpu`. The staging report's Cloudflare 1102 on `/settings/users` and the first paint of `/journal` is the same Free-plan cap: an isolate that stays over the cap is killed.
+
+| Worker | Path | n | CPU min | CPU median | CPU max | Outcome | HTTP |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `aequitas-web-staging` | `/journal` | 10 | 59 ms | 252 ms | 480 ms | ok | 200 |
+| `aequitas-web-staging` | `/settings/users` | 11 | 38 ms | 223 ms | 515 ms | ok | 200 |
+| `aequitas-web-staging` | `/dashboard` | 1 | 515 ms | 515 ms | 515 ms | ok | 200 |
+| `aequitas-web-staging` | `/login` | 1 | 431 ms | 431 ms | 431 ms | ok | 200 |
+| `aequitas-web-staging` | `/api/health` | 6 | 0 ms | 0 ms | 1 ms | ok | 200 |
+| `aequitas-web-staging` | `/api/session` | 6 | 0 ms | 0 ms | 1 ms | ok | 401 |
+| `aequitas-api-staging` | `/api/health` | 1 | 0 ms | 0 ms | 0 ms | ok | 200 |
+| `aequitas-api-staging` | `/api/session` | 4 | 0 ms | 0 ms | 11 ms | ok | 401 |
+
+The web worker spends the CPU. Every HTML path is OpenNext rendering the page, and the cheapest of those samples is still 38 ms. The web worker's `/api/*` rows are the proxy hop in `apps/web/worker.mjs`. The API worker's session read stays near the cap and did not 1102.
+
+A code change that trims one page will not put document renders under 10 ms. Moving the web worker to Workers Paid, or replacing OpenNext server rendering, is the change that would. Neither is in this fix. Login PBKDF2 on the API worker is the separate measurement on the access architecture page.

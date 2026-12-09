@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { SubscriptionPill } from '@/components/account-views';
+import { ConfirmAction } from '@/components/confirm';
 import { Facts, Notice, PageHeader, Panel } from '@/components/kit';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -89,7 +90,8 @@ export function CustomerLive({ id }: { id: string }) {
                 <TableRow>
                   <TableHead className="pl-5">Mulai</TableHead>
                   <TableHead>Perangkat</TableHead>
-                  <TableHead className="pr-5">Tempat</TableHead>
+                  <TableHead>Tempat</TableHead>
+                  <TableHead className="pr-5"><span className="sr-only">Tindakan</span></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -97,10 +99,29 @@ export function CustomerLive({ id }: { id: string }) {
                   <TableRow key={row.id}>
                     <TableCell className="num pl-5 whitespace-nowrap">{dateTime(row.started_at)}</TableCell>
                     <TableCell>{row.user_agent || '—'}</TableCell>
-                    <TableCell className="pr-5">{row.place || '—'}</TableCell>
+                    <TableCell>{row.place || '—'}</TableCell>
+                    <TableCell className="pr-5 text-right">
+                      <ConfirmAction
+                        allowed={{ ok: true }}
+                        label="Cabut"
+                        title="Cabut sesi ini?"
+                        description="Sesi di perusahaan ini berakhir pada permintaan berikutnya. Orang ini bisa masuk lagi."
+                        confirmLabel="Cabut"
+                        variant="outline"
+                        className="h-8"
+                        onConfirm={() => {
+                          void api(`/api/companies/${detail.id}/sessions/${row.id}/revoke`, { method: 'POST' })
+                            .then(() => {
+                              setNotice('Sesi di perusahaan ini dicabut.');
+                              setDetail((current) => current && { ...current, sessions: current.sessions.filter((item) => item.id !== row.id) });
+                            })
+                            .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : 'Sesi belum dicabut.'));
+                        }}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
-                {!detail.sessions.length && <TableRow><TableCell colSpan={3} className="py-8 text-center text-sm text-muted-foreground">Tidak ada sesi terbuka.</TableCell></TableRow>}
+                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">Tidak ada sesi terbuka.</TableCell></TableRow>}
               </TableBody>
             </Table>
           </Panel>

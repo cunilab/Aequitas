@@ -250,6 +250,17 @@ try {
   const managerPassword = await call('POST', '/api/recovery/password/confirm', { body: { token: managerLink.token, password } });
   check('manager password set', managerPassword.status === 200, String(managerPassword.status));
   const managerCookie = await login(managerEmail);
+  const openContexts = await call('GET', `/api/companies/${ownerA.company}/sessions`, { cookie: ownerA.cookie });
+  const ownerContext = ownSessions.json?.sessions?.[0]?.id;
+  const managerContext = (openContexts.json?.sessions ?? []).find((row) => row.id && row.id !== ownerContext);
+  const strangerRevoke = await call('POST', `/api/companies/${ownerA.company}/sessions/${managerContext?.id}/revoke`, { cookie: ownerB.cookie });
+  const operatorRevoke = await call('POST', `/api/companies/${ownerA.company}/sessions/${managerContext?.id}/revoke`, { cookie: second });
+  const revokeAudit = rows(await sql(`SELECT actor_kind FROM platform_audit WHERE actor_id = '${operator}' AND action = 'session_revoke'`));
+  const afterRevoke = await call('GET', `/api/companies/${ownerA.company}/sessions`, { cookie: ownerA.cookie });
+  check('another company cannot revoke the session', strangerRevoke.status === 404, String(strangerRevoke.status));
+  check('operator can revoke a company session', Boolean(managerContext?.id) && operatorRevoke.status === 200, `${operatorRevoke.status} ${JSON.stringify(operatorRevoke.json)}`);
+  check('operator revoke is audited as operator', revokeAudit.some((row) => row.actor_kind === 'operator'), JSON.stringify(revokeAudit));
+  check('revoked context leaves the company list', !(afterRevoke.json?.sessions ?? []).some((row) => row.id === managerContext?.id), JSON.stringify(afterRevoke.json));
   const transfer = await call('POST', `/api/companies/${ownerA.company}/transfer`, {
     cookie: managerCookie,
     body: { successor_membership_id: ownerA.member, reason: 'not allowed', keep_outgoing: false },
@@ -329,9 +340,13 @@ try {
   check('past-due day 8 blocks a role write', pastGrace.status === 403, String(pastGrace.status));
   check('past-due day 1 still allows a role write', duringGrace.status === 200, String(duringGrace.status));
 
+  const beforeEnd = await call('GET', `/api/companies/${ownerB.company}/sessions`, { cookie: ownerB.cookie });
+  const endedContext = beforeEnd.json?.sessions?.[0]?.id;
   await sql(`UPDATE companies SET status = 'ended' WHERE id = '${ownerB.company}'`);
   const endedSessions = await call('GET', `/api/companies/${ownerB.company}/sessions`, { cookie: ownerB.cookie });
+  const endedRevoke = await call('POST', `/api/companies/${ownerB.company}/sessions/${endedContext}/revoke`, { cookie: second });
   check('ended company cannot list sessions', endedSessions.status === 404, String(endedSessions.status));
+  check('operator cannot revoke a session after the company ends', Boolean(endedContext) && endedRevoke.status === 404, `${endedRevoke.status} ${JSON.stringify(endedRevoke.json)}`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   failures.push('suite');

@@ -43,7 +43,7 @@ import { notices, roleLabel, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscr
 import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { useDemo } from './demo-context';
-import { useSession } from './session-context';
+import { goToLogin, useSession } from './session-context';
 import { AccountGate, StatusBanners } from './account-views';
 
 const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
@@ -331,7 +331,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { live } = useDemo();
   useEffect(() => {
     if (state.status === 'signed_out') {
-      router.replace(state.reason === 'other_device' ? '/login?reason=other-device' : '/login');
+      goToLogin(router, state.reason);
     } else if (state.status === 'offline' && !demoOffline) {
       router.replace('/login');
     }
