@@ -233,9 +233,8 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     };
     if field(&row, "status").as_deref() == Some("replaced") {
-        let mut response = error(401, "other_device")?;
-        response.headers_mut().set("Set-Cookie", &clear_cookie())?;
-        return Ok(response);
+        // Keep the cookie. Clearing it makes the next read `signed_out`, and the reload loses the notice.
+        return error(401, "other_device");
     }
     if field(&row, "status").as_deref() != Some("active") {
         return error(401, "signed_out");
@@ -270,9 +269,7 @@ async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     };
     if field(&actor, "status").as_deref() == Some("replaced") {
-        let mut response = error(401, "other_device")?;
-        response.headers_mut().set("Set-Cookie", &clear_cookie())?;
-        return Ok(response);
+        return error(401, "other_device");
     }
     let membership = first(
         &db,

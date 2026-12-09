@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AlertCircle, MonitorSmartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { entries, accountByCode, customers, operators } from '@/lib/demo-data';
 import { getStore, signInHere, update, useStore } from '@/lib/demo-store';
 import { dateTime, num } from '@/lib/format';
-import { api, ApiError, type Session } from '@/lib/api';
+import { api, ApiError, clearOtherDeviceMark, otherDevicePending, type Session } from '@/lib/api';
 import { demoSwitcher } from '@/lib/demo-flag';
 import { useSession } from '@/components/session-context';
 
@@ -18,7 +18,14 @@ const opening = entries[0];
 
 /** Shown when a newer sign-in on another device ended this session (D-33). */
 function OtherDeviceNotice() {
-  if (useSearchParams().get('reason') !== 'other-device') return null;
+  const fromQuery = useSearchParams().get('reason') === 'other-device';
+  const [fromMark, setFromMark] = useState(false);
+  useEffect(() => {
+    if (!otherDevicePending()) return;
+    setFromMark(true);
+    clearOtherDeviceMark();
+  }, []);
+  if (!fromQuery && !fromMark) return null;
   return (
     <p role="status" className="mt-6 flex items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
       <MonitorSmartphone className="mt-0.5 size-4 shrink-0" aria-hidden />
