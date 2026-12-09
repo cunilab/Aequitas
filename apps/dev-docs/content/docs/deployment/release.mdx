@@ -1,20 +1,43 @@
 ---
 title: Release pipeline
-description: "The published-release deploy, the manual private-docs deploy, and the API test workflow."
+description: "The staging deploy, the published-release deploy, and the API test workflow."
 ---
 
-Three workflows. The release workflow deploys `aequitas-api`, `aequitas-docs`, and `aequitas-web`. It does not deploy `aequitas-dev-docs`.
+Three workflows. A push to `main` deploys staging. A published GitHub release deploys production. The two deploys use different concurrency groups.
+
+## Staging
+
+`.github/workflows/staging.yml` runs on a push to `main` and from `workflow_dispatch`. The concurrency group is `aequitas-workers-staging`. The job builds the Workers, applies D1 migrations to `aequitas-staging`, deploys the four staging Workers, then smokes the staging host.
+
+```mermaid
+flowchart TD
+  accTitle: Deploy staging workflow
+  push["Push to main or workflow_dispatch"] --> build["Build web, docs, dev-docs, and the API Worker"]
+  build --> migrate["wrangler d1 migrations apply aequitas-staging --remote --env staging"]
+  migrate --> api["wrangler deploy --env staging aequitas-api"]
+  api --> docs["wrangler deploy --env staging aequitas-docs"]
+  docs --> devdocs["wrangler deploy --env staging aequitas-dev-docs"]
+  devdocs --> web["wrangler deploy --env staging aequitas-web"]
+  web --> smoke["bash scripts/smoke-workers.sh against the staging host"]
+```
+
+Source: `.github/workflows/staging.yml`, `scripts/smoke-workers.sh`
+
+Deploy order is the API, the public docs, the private docs, then the web Worker. The web Worker binds the other public Workers, so they exist first. Smoke sets `SMOKE_BASE_URL` to `https://aequitas.staging.andresholivin.tech` and `SMOKE_WORKER_SUFFIX`, which skips the `workers.dev` checks. It sends `CF-Access-Client-Id` and `CF-Access-Client-Secret` from the `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` repository secrets.
+
+`aequitas-dev-docs` is not a separate manual workflow. The staging job deploys `aequitas-dev-docs-staging`.
 
 ## Published release
 
-The workflow starts when a GitHub release is published. It checks the commit, builds, deploys in a fixed order, then runs the smoke script.
+The workflow starts when a GitHub release is published. It checks the commit, builds, migrates production D1, deploys in a fixed order, then runs the smoke script. The concurrency group is `aequitas-workers-production`.
 
 ```mermaid
 flowchart TD
   accTitle: Deploy release workflow
   published["GitHub release published"] --> ancestry["HEAD is that commit and is on main"]
   ancestry --> build["Build web and docs, dry-run api, web, and docs"]
-  build --> api["wrangler deploy aequitas-api"]
+  build --> migrate["wrangler d1 migrations apply aequitas --remote"]
+  migrate --> api["wrangler deploy aequitas-api"]
   api --> docs["wrangler deploy aequitas-docs"]
   docs --> web["wrangler deploy aequitas-web"]
   web --> smoke["bash scripts/smoke-workers.sh"]
@@ -22,20 +45,9 @@ flowchart TD
 
 Source: `.github/workflows/release.yml`, `scripts/smoke-workers.sh`
 
-The job installs Node, pnpm, and `worker-build` 0.8.7 before the build step. The dry-run step also fails the job when `git diff` is not empty. Smoke receives `CLOUDFLARE_WORKERS_SUBDOMAIN`.
+The job installs Node, pnpm, and `worker-build` 0.8.7 before the build step. The dry-run step also fails the job when `git diff` is not empty. Smoke uses the production defaults: `https://aequitas.andresholivin.tech` and the unsuffixed `workers.dev` names. It receives `CLOUDFLARE_WORKERS_SUBDOMAIN`.
 
-## Private docs, by hand
-
-`Deploy private docs` runs only from `workflow_dispatch`. It builds `aequitas-dev-docs` and deploys that Worker. It does not run the smoke script.
-
-```mermaid
-flowchart TD
-  accTitle: Manual private docs workflow
-  hand["workflow_dispatch"] --> build["pnpm build:worker for dev-docs"]
-  build --> deploy["wrangler deploy aequitas-dev-docs"]
-```
-
-Source: `.github/workflows/dev-docs.yml`
+The release job does not deploy `aequitas-dev-docs`. Private docs stay on staging.
 
 ## API tests
 

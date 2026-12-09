@@ -14,5 +14,16 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
+  },
+  "env": {
+    "staging": {
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "aequitas.staging.andresholivin.tech", "custom_domain": true }],
+      "services": [
+        { "binding": "API", "service": "aequitas-api-staging" },
+        { "binding": "DOCS", "service": "aequitas-docs-staging" }
+      ]
+    }
   }
 }

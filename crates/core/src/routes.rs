@@ -174,6 +174,7 @@ pub fn origin_allowed(origin: &str) -> bool {
     matches!(
         origin,
         "https://aequitas.andresholivin.tech"
+            | "https://aequitas.staging.andresholivin.tech"
             | "http://127.0.0.1:8787"
             | "http://localhost:8787"
             | "http://127.0.0.1:3000"
@@ -235,6 +236,7 @@ mod tests {
     #[test]
     fn origin_list() {
         assert!(origin_allowed("https://aequitas.andresholivin.tech"));
+        assert!(origin_allowed("https://aequitas.staging.andresholivin.tech"));
         assert!(origin_allowed("http://127.0.0.1:8787"));
         assert!(!origin_allowed("https://evil.example"));
         assert!(!origin_allowed(""));

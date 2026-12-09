@@ -1,20 +1,18 @@
 ---
 title: System map
-description: "Which Worker answers the public hostname, and where D1, secrets, and mail sit."
+description: "Production and staging: which Worker answers each hostname, and where D1, secrets, and mail sit."
 ---
 
-The browser talks to one hostname. Cloudflare picks the Worker before any application code runs.
+Two hostnames. Production is the public site. Staging is the copy behind Cloudflare Access, and it is the only host for private docs.
 
-## Workers, data, and mail
+## Production
 
-A request for `/dev-docs` is a zone route to `aequitas-dev-docs`. Cloudflare Access, group `aequitas team`, is the account gate in front of that path. Every other path on the hostname is the `aequitas-web` custom domain. That Worker forwards `/api` and `/docs` through service bindings. The API Worker is the one that holds D1, the pepper, the Resend key, and the call to Resend.
+The browser talks to `aequitas.andresholivin.tech`. There is no `/dev-docs` route on this host. Every path is the `aequitas-web` custom domain. That Worker forwards `/api` and `/docs` through service bindings. The API Worker holds D1 `aequitas`, the production pepper, the Resend key, and the call to Resend.
 
 ```mermaid
 flowchart TD
-  accTitle: Workers, D1, secrets, and Resend
+  accTitle: Production Workers, D1, secrets, and Resend
   browser["Browser"] --> host["aequitas.andresholivin.tech"]
-  host -->|"/dev-docs zone route"| access["Cloudflare Access"]
-  access --> devdocs["aequitas-dev-docs"]
   host -->|"custom domain"| web["aequitas-web"]
   web -->|"path /api"| api["aequitas-api"]
   web -->|"path /docs"| docs["aequitas-docs"]
@@ -24,26 +22,61 @@ flowchart TD
   api --> resend["Resend email API"]
 ```
 
-Source: `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`, `apps/api/wrangler.jsonc`, `apps/docs/wrangler.jsonc`, `apps/dev-docs/wrangler.jsonc`, `apps/dev-docs/README.md`, `apps/api/src/http.rs`
+Source: `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`, `apps/api/wrangler.jsonc`, `apps/docs/wrangler.jsonc`, `apps/dev-docs/wrangler.jsonc`, `apps/api/src/http.rs`
 
-The store bindings on the API are `PASSWORD_PEPPER` (secret `AEQUITAS_PASSWORD_PEPPER`) and `RESEND_API_KEY` (secret `AEQUITAS_RESEND_API_KEY`), both in store `default_secrets_store`. `aequitas-web` binds services `API` and `DOCS` only. `aequitas-dev-docs` sets `workers_dev` and `preview_urls` to false. The other three Workers set `workers_dev` to true and `preview_urls` to false.
+The store bindings on the production API are `PASSWORD_PEPPER` (secret `AEQUITAS_PASSWORD_PEPPER`) and `RESEND_API_KEY` (secret `AEQUITAS_RESEND_API_KEY`), both in store `default_secrets_store`. `aequitas-web` binds services `API` → `aequitas-api` and `DOCS` → `aequitas-docs`. Those three Workers set `workers_dev` to true and `preview_urls` to false. The top-level `aequitas-dev-docs` config has no routes.
 
-## Request routing by path
+## Staging
 
-The zone route runs before the custom domain. `/api` is not its own route.
+The browser talks to `aequitas.staging.andresholivin.tech`. Cloudflare Access, group `aequitas team`, sits in front of the whole hostname. A Service Auth policy lets the smoke script through. A request for `/dev-docs` is a zone route to `aequitas-dev-docs-staging`. Every other path is the `aequitas-web-staging` custom domain. That Worker forwards `/api` and `/docs` to the staging Workers. The staging API holds D1 `aequitas-staging`.
 
 ```mermaid
 flowchart TD
-  accTitle: Which Worker answers which path
-  req["Request host aequitas.andresholivin.tech"] --> path{"Path"}
-  path -->|"/dev-docs"| access["Cloudflare Access"]
-  path -->|"/dev-docs/*"| access
-  access --> devdocs["aequitas-dev-docs"]
-  path -->|"anything else"| web["aequitas-web"]
+  accTitle: Staging Workers, Access, D1, and Resend
+  browser["Browser"] --> access["Cloudflare Access"]
+  access --> host["aequitas.staging.andresholivin.tech"]
+  host -->|"/dev-docs zone route"| devdocs["aequitas-dev-docs-staging"]
+  host -->|"custom domain"| web["aequitas-web-staging"]
+  web -->|"path /api"| api["aequitas-api-staging"]
+  web -->|"path /docs"| docs["aequitas-docs-staging"]
+  web -->|"any other path"| site["Next site in aequitas-web-staging"]
+  api --> d1["D1 database aequitas-staging"]
+  api --> store["Secrets Store"]
+  api --> resend["Resend email API"]
+```
+
+Source: `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`, `apps/api/wrangler.jsonc`, `apps/docs/wrangler.jsonc`, `apps/dev-docs/wrangler.jsonc`, `apps/api/src/http.rs`
+
+`PASSWORD_PEPPER` reads `AEQUITAS_STAGING_PASSWORD_PEPPER`. That value is not the production pepper, so a copied password hash does not match until the person resets it on staging. `RESEND_API_KEY` reads the same `AEQUITAS_RESEND_API_KEY`. `MAIL_FROM` stays `Aequitas <noreply@andresholivin.tech>`. `PUBLIC_ORIGIN` is `https://aequitas.staging.andresholivin.tech`. All four staging Workers set `workers_dev` and `preview_urls` to false.
+
+## Request routing by path
+
+On production, `worker.mjs` is the only path split. `/api` is not its own route.
+
+```mermaid
+flowchart TD
+  accTitle: Production path split inside aequitas-web
+  req["Request host aequitas.andresholivin.tech"] --> web["aequitas-web"]
   web --> inner{"pathname in worker.mjs"}
   inner -->|"/api or /api/"| api["env.API aequitas-api"]
   inner -->|"/docs or /docs/"| docs["env.DOCS aequitas-docs"]
   inner -->|"else"| site["web.fetch Next"]
 ```
 
-Source: `apps/dev-docs/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`, `apps/dev-docs/README.md`
+On staging, the zone route runs before the custom domain. `/api` is still not its own route.
+
+```mermaid
+flowchart TD
+  accTitle: Staging path split
+  req["Request host aequitas.staging.andresholivin.tech"] --> access["Cloudflare Access"]
+  access --> path{"Path"}
+  path -->|"/dev-docs"| devdocs["aequitas-dev-docs-staging"]
+  path -->|"/dev-docs/*"| devdocs
+  path -->|"anything else"| web["aequitas-web-staging"]
+  web --> inner{"pathname in worker.mjs"}
+  inner -->|"/api or /api/"| api["env.API aequitas-api-staging"]
+  inner -->|"/docs or /docs/"| docs["env.DOCS aequitas-docs-staging"]
+  inner -->|"else"| site["web.fetch Next"]
+```
+
+Source: `apps/dev-docs/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`
