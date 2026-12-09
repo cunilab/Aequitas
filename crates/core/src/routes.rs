@@ -248,6 +248,21 @@ mod tests {
     }
 
     #[test]
+    fn company_session_revoke_reuses_one_route() {
+        assert_eq!(
+            match_route("POST", "/api/companies/co-1/sessions/ctx-1/revoke"),
+            ApiRoute::RevokeContext {
+                company_id: "co-1".to_string(),
+                context_id: "ctx-1".to_string(),
+            }
+        );
+        assert_eq!(
+            match_route("POST", "/api/companies/co-1/sessions/ctx-1"),
+            ApiRoute::NotFound
+        );
+    }
+
+    #[test]
     fn setup_link_keeps_the_identity_id() {
         assert_eq!(
             match_route("POST", "/api/admin/identities/person-1/setup-link"),

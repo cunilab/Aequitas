@@ -16,6 +16,38 @@ type SessionApi = {
 };
 
 const SessionContext = createContext<SessionApi | null>(null);
+const OTHER_DEVICE_MARK = 'aequitas-other-device';
+
+function rememberOtherDevice(code: string) {
+  if (code !== 'other_device') return;
+  try {
+    sessionStorage.setItem(OTHER_DEVICE_MARK, '1');
+  } catch {
+    // A private window can refuse storage. The live response still carries the reason.
+  }
+}
+
+function otherDeviceMarked() {
+  try {
+    return sessionStorage.getItem(OTHER_DEVICE_MARK) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Document loads lose a client-only query. A hard navigation keeps `?reason=other-device`. */
+export function goToLogin(router: { replace: (href: string) => void }, reason?: string) {
+  if (reason === 'other_device' || otherDeviceMarked()) {
+    try {
+      sessionStorage.removeItem(OTHER_DEVICE_MARK);
+    } catch {
+      // The query on the next document is enough.
+    }
+    window.location.replace('/login?reason=other-device');
+    return;
+  }
+  router.replace('/login');
+}
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>({ status: 'loading' });
@@ -37,6 +69,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const session = await api<Session>('/api/session');
         if (generation.current === mine) setState({ status: 'live', session });
       } catch (error) {
+        if (error instanceof ApiError && error.status === 401) rememberOtherDevice(error.code);
         if (generation.current !== mine) return;
         if (error instanceof ApiError && error.status === 401) {
           setState({ status: 'signed_out', reason: error.code });

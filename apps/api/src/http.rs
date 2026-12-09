@@ -1292,9 +1292,17 @@ async fn revoke_context(
     context_id: &str,
 ) -> Result<Response> {
     let db = env.d1("DB")?;
-    let Some(actor) = owner_company(req, &db, company_id).await? else {
-        return error(404, "not_found");
+    // The company owner and the platform owner share this route. The owner path
+    // does not ask for step-up, and access.rs does not add a stricter operator rule.
+    let owner = owner_company(req, &db, company_id).await?;
+    let operator_id = if owner.is_none() {
+        current_operator(req, env).await?
+    } else {
+        None
     };
+    if owner.is_none() && operator_id.is_none() {
+        return error(404, "not_found");
+    }
     if !subscription_open(&db, company_id, aequitas_core::access::CompanyAction::SessionRevoke).await? {
         return error(404, "not_found");
     }
@@ -1309,8 +1317,10 @@ async fn revoke_context(
         return error(404, "not_found");
     };
     let now = now_iso();
-    let identity_id = field(&actor, "identity_id").unwrap_or_default();
-    let kind = identity_kind(&actor);
+    let (kind, actor_id) = match &owner {
+        Some(actor) => (identity_kind(actor), field(actor, "identity_id").unwrap_or_default()),
+        None => ("operator".to_string(), operator_id.unwrap_or_default()),
+    };
     run(
         &db,
         "UPDATE session_contexts SET revoked_at = ?3, active = 0 WHERE id = ?1 AND company_id = ?2",
@@ -1325,7 +1335,7 @@ async fn revoke_context(
     audit(
         &db,
         &kind,
-        &identity_id,
+        &actor_id,
         Some(company_id),
         "session_revoke",
         context_id,

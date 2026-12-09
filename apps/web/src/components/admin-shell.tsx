@@ -8,7 +8,7 @@ import { LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { demoOffline } from '@/lib/demo-flag';
-import { useSession } from './session-context';
+import { goToLogin, useSession } from './session-context';
 
 const NAV = [
   { href: '/admin', label: 'Pelanggan', match: (p: string) => p === '/admin' || p.startsWith('/admin/customers') },
@@ -27,8 +27,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { state, refresh } = useSession();
   const name = state.status === 'live' ? state.session.identity.name : '';
   useEffect(() => {
-    if (state.status === 'signed_out' || (state.status === 'offline' && !demoOffline)) {
-      router.replace(state.status === 'signed_out' && state.reason === 'other_device' ? '/login?reason=other-device' : '/login');
+    if (state.status === 'signed_out') {
+      goToLogin(router, state.reason);
+    } else if (state.status === 'offline' && !demoOffline) {
+      router.replace('/login');
     } else if (state.status === 'live' && state.session.identity.kind !== 'operator') {
       router.replace('/dashboard');
     }

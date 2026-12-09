@@ -76,17 +76,18 @@ export function LiveUsers() {
           <ul className="divide-y text-sm">
             {members.map((member) => {
               const owner = member.roles.includes('owner');
+              const seated = member.status === 'active';
               return (
                 <li key={member.membership_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>
-                    <p className="font-medium">{member.name} {owner && <Pill tone="accent">Pemilik bisnis</Pill>}</p>
+                    <p className="font-medium">{member.name} {owner && <Pill tone="accent">Pemilik bisnis</Pill>} {!seated && <Pill tone="warning">{member.status === 'pending' ? 'Menunggu kursi' : 'Nonaktif'}</Pill>}</p>
                     <p className="text-xs text-muted-foreground">{member.email}</p>
                     <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(item as RoleId) : item}</Pill>)}</p>
                   </div>
                   <Button
                     variant="outline"
                     className="h-8"
-                    disabled={owner}
+                    disabled={owner || !seated}
                     onClick={() => {
                       setEdit(member);
                       setEditRoles(member.roles.filter((item): item is RoleId => BOOK.includes(item as RoleId) && item !== 'owner'));
