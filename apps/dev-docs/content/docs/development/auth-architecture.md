@@ -494,15 +494,15 @@ User-guide pages do not link to `/docs/development`. Development pages do not li
 | Content | `content/docs/index`, `user-guide/`, `meta.json` | `content/docs/development/`, `content/docs/deployment/`, and the encryption page below |
 | Language | English and Indonesian, current i18n | English only. Do not copy `i18n.ts` or `workers.id.mdx` |
 | Public URL | `https://aequitas.andresholivin.tech/docs` and `/docs/id`, unchanged | None |
-| Private URL | | `https://dev-docs.andresholivin.tech/docs/...` behind Cloudflare Access |
+| Private URL | | `https://aequitas.andresholivin.tech/dev-docs/...` |
 
-Keep the `/docs` prefix inside the technical app too. Its markdown already links to `/docs/development/...`. A private origin with the same prefix makes those links work without a codemod. The public origin and the private origin are different hosts, so the paths do not collide.
+The private app's pages and assets use the `/dev-docs` prefix. Markdown links are `/dev-docs/development/...`. The public guide stays at `/docs`. The two prefixes do not collide.
 
 The technical docs are private. They contain the threat model, the auth design, unpublished tax positions, and operator procedures. Hiding them with `NODE_ENV` is how production works today for `development/`, and it is easy to undo with one config line. A path on the public host, even behind app login, is the wrong gate: customer logins must not read specs, and a routing mistake in `worker.mjs` would publish them.
 
-Cloudflare Access on `dev-docs.andresholivin.tech`. The Access group is named `aequitas team`. For now that group contains only the owner. This proposal says "the owner's email" and does not write the address. One-time pin or the identity provider the Access account already uses. Set `workers_dev: false` and `preview_urls: false` so the `workers.dev` hostname is not a second front door. Do not add the worker to `aequitas-web`'s `services`. The public site then cannot reach the files even if a path is mis-typed.
+Cloudflare Access guards the private docs. The group is named `aequitas team`. For now that group contains only the owner. This proposal says "the owner's email" and does not write the address. One-time pin or the identity provider the Access account already uses. Set `workers_dev: false` and `preview_urls: false` so the `workers.dev` hostname is not a second front door. Do not add the worker to `aequitas-web`'s `services`.
 
-Access is account configuration, not application code. The group `aequitas team` and the self-hosted app `Aequitas technical docs` are on `dev-docs.andresholivin.tech`. `apps/dev-docs/wrangler.jsonc` routes that hostname as a custom domain. `workers_dev` and `preview_urls` stay false. This pull request does not deploy the Worker.
+Access is account configuration, not application code. The group `aequitas team` and the self-hosted app `Aequitas technical docs` move onto `https://aequitas.andresholivin.tech/dev-docs` outside this pull request. `apps/dev-docs/wrangler.jsonc` uses zone routes for that path. `workers_dev` and `preview_urls` stay false. This pull request does not deploy the Worker.
 
 `deployment/` moves into the private app. Drop `workers.id.mdx`. The public URL 404s. The smoke test stops requiring it. That page is an engineering runbook. It is public today only because the production exclude covers `development/**` and not `deployment/`.
 

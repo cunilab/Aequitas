@@ -3,9 +3,9 @@ title: Configurable tax rules and dated settings
 description: Rule families, effective dates, release approval, company exceptions and implementation checks.
 ---
 
-Where this page names an Admin role or step-up MFA, the [access architecture](/docs/development/auth-architecture) (2026-12-09) wins: the customer role is manager, and MFA is deferred.
+Where this page names an Admin role or step-up MFA, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: the customer role is manager, and MFA is deferred.
 
-[D-35–D-40](/docs/development/decision-register) establish the operator library as the default, a company emergency path for uncovered official changes, an effective date and history for each dynamic value, and in-app notices. Every rule family has a prototype detail under `/admin/tax-rules/[id]`, with **Mulai berlaku**, **Riwayat versi**, source, capability and a [phase label](/docs/development/phase-matrix). The company reads **Aturan yang berlaku** at `/settings/tax`.
+[D-35–D-40](/dev-docs/development/decision-register) establish the operator library as the default, a company emergency path for uncovered official changes, an effective date and history for each dynamic value, and in-app notices. Every rule family has a prototype detail under `/admin/tax-rules/[id]`, with **Mulai berlaku**, **Riwayat versi**, source, capability and a [phase label](/dev-docs/development/phase-matrix). The company reads **Aturan yang berlaku** at `/settings/tax`.
 
 ## Statutory inventory
 
@@ -68,7 +68,7 @@ Re-resolve drafts after a fact, date or rule changes and again at posting. Show 
 2. Run **Uji contoh** with independently sourced expectations, including a date boundary. Block failed cases, overlap, unexpected gaps and unresolved interpretation. **Bandingkan dampak** summarizes affected companies, drafts, periods, amount changes and unknowns. Detailed differences stay inside the company. Qualify forecasts with their draft or scheduled baseline and exclusions.
 3. **Ajukan tinjauan** lets a qualified independent reviewer sign the exact sealed candidate. For solo publication, start the 24-hour cooling period at the last revision. Revisions invalidate checks or review bound to the previous candidate and restart cooling. Use step-up MFA and confirm the effective dates and expected predecessor before **Terbitkan**.
 4. If a statutory deadline falls before cooling ends, use expedited publication with the deadline, reason and a next-working-day recheck recorded. Mandatory evidence, fixtures, impact preview and step-up still apply. Hold affected automation if validation or interpretation is unresolved and surface the Coretax/manual handling path.
-5. Publish the release, audit and durable notification event atomically. Deliver **Aturan pajak berubah** in-app only, with date, source, affected records and the **Lihat perubahan** and **Tinjau draf** actions. Deduplicate deliveries and catch late-discovered impact. Use a superseding release and impact review for a wrong rule. See [Platform administration](/docs/development/platform-administration#publish-a-rule-version).
+5. Publish the release, audit and durable notification event atomically. Deliver **Aturan pajak berubah** in-app only, with date, source, affected records and the **Lihat perubahan** and **Tinjau draf** actions. Deduplicate deliveries and catch late-discovered impact. Use a superseding release and impact review for a wrong rule. See [Platform administration](/dev-docs/development/platform-administration#publish-a-rule-version).
 
 ## Company emergency version and reconciliation
 

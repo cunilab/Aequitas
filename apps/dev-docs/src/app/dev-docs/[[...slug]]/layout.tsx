@@ -6,7 +6,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <DocsLayout
       tree={docsSource.getPageTree()}
-      nav={{ title: 'Aequitas technical docs', url: '/docs' }}
+      nav={{ title: 'Aequitas technical docs', url: '/dev-docs' }}
     >
       {children}
     </DocsLayout>

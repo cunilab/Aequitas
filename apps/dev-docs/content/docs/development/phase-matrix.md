@@ -3,7 +3,7 @@ title: Phase Matrix
 description: What each spec says about when each feature ships. Conflicts are marked; decisions go in the Decision Register.
 ---
 
-Each row is a feature; each column quotes what that document says about its phase or scope. A Yes in Conflict means the documents disagree; see the Decision Register. The phase-1 MFA row and the five-role list that includes Admin are superseded where they disagree with the [access architecture](/docs/development/auth-architecture) (2026-12-09): MFA is deferred, and the customer roles are owner, manager, preparer, reviewer, closer, and auditor.
+Each row is a feature; each column quotes what that document says about its phase or scope. A Yes in Conflict means the documents disagree; see the Decision Register. The phase-1 MFA row and the five-role list that includes Admin are superseded where they disagree with the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09): MFA is deferred, and the customer roles are owner, manager, preparer, reviewer, closer, and auditor.
 
 | Feature | PRD | BRD | Architecture | UI spec | Conflict |
 |---|---|---|---|---|---|
@@ -83,7 +83,7 @@ Each row is a feature; each column quotes what that document says about its phas
 
 ## Subscription, access and history
 
-Recommended phases for the [accounts, support access and history decisions](/docs/development/accounts-access-history).
+Recommended phases for the [accounts, support access and history decisions](/dev-docs/development/accounts-access-history).
 
 | Feature | Phase | Reason |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Recommended phases for the [accounts, support access and history decisions](/doc
 
 ## Configurable rule families
 
-The prototype shows every family now. These labels describe the delivery of each capability. See [Configurable tax rules and dated settings](/docs/development/configurable-rules) for the source inventory and acceptance checks.
+The prototype shows every family now. These labels describe the delivery of each capability. See [Configurable tax rules and dated settings](/dev-docs/development/configurable-rules) for the source inventory and acceptance checks.
 
 | Rule family | Phase label | Capability |
 | --- | --- | --- |

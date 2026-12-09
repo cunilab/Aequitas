@@ -41,6 +41,16 @@ pub fn decode_hex<const N: usize>(input: &str) -> Option<[u8; N]> {
     Some(out)
 }
 
+pub const PEPPER_MISCONFIGURED: &str = "password pepper must be 64 hex characters";
+
+/// Missing or malformed pepper. The Worker returns this status and code, and logs `PEPPER_MISCONFIGURED` without the value.
+pub fn pepper_misconfigured(raw: Option<&str>) -> Option<(u16, &'static str)> {
+    match raw {
+        Some(value) if decode_pepper(value).is_ok() => None,
+        _ => Some((503, "unavailable")),
+    }
+}
+
 pub fn decode_pepper(input: &str) -> Result<[u8; HASH_LEN], ()> {
     decode_hex(input.trim()).ok_or(())
 }
@@ -93,6 +103,23 @@ mod tests {
         assert!(length_ok(&"é".repeat(12)));
         assert!(length_ok(&"a".repeat(128)));
         assert!(!length_ok(&"a".repeat(129)));
+    }
+
+    #[test]
+    fn a_bad_pepper_is_unavailable() {
+        assert_eq!(PEPPER_MISCONFIGURED, "password pepper must be 64 hex characters");
+        assert_eq!(pepper_misconfigured(Some(PEPPER)), None);
+        assert_eq!(pepper_misconfigured(None), Some((503, "unavailable")));
+        assert_eq!(pepper_misconfigured(Some("")), Some((503, "unavailable")));
+        assert_eq!(pepper_misconfigured(Some("abcd")), Some((503, "unavailable")));
+        assert_eq!(
+            pepper_misconfigured(Some(&"g".repeat(64))),
+            Some((503, "unavailable"))
+        );
+        assert_eq!(
+            pepper_misconfigured(Some(&"ab".repeat(31))),
+            Some((503, "unavailable"))
+        );
     }
 
     #[test]

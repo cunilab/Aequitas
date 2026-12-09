@@ -64,6 +64,6 @@ These notes list where the UI prototype differs from the approved rules; the use
 
 ## Configurable rules prototype contract (D-35–D-40)
 
-- The [configurable rules spec](/docs/development/configurable-rules) defines the operator library, all phase-labelled family screens, and when calculation is available. A prototype screen can show evidence and history before its calculator ships.
+- The [configurable rules spec](/dev-docs/development/configurable-rules) defines the operator library, all phase-labelled family screens, and when calculation is available. A prototype screen can show evidence and history before its calculator ships.
 - The bilingual guide covers the company view, in-app notices, emergency versions and reconciliation. Screenshot placeholders mark the new screens pending capture.
 - The contract adds effective dates and version history to company defaults and subscription terms.

@@ -3,7 +3,7 @@ title: "UI Mockup & Screen Specification"
 description: Source document, imported as-is.
 ---
 
-The Admin role in this imported mockup is manager in the [access architecture](/docs/development/auth-architecture) (2026-12-09).
+The Admin role in this imported mockup is manager in the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09).
 
 CUNILAB ECOSYSTEM · INTERACTIVE WORKSPACE UI BLUEPRINT 
 

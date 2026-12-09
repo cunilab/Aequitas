@@ -4,7 +4,7 @@ description: "Approved rules for D-01 to D-03: posting, tenant isolation, tax-do
 ---
 
 
-D-22 is no longer an open auth-provider choice. The [access architecture](/docs/development/auth-architecture) (2026-12-09) adopts a custom Rust access module on the Worker.
+D-22 is no longer an open auth-provider choice. The [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) adopts a custom Rust access module on the Worker.
 
 **Status: APPROVED by the owner on 2026-12-04. P-03 incorporates the 2026-12-05 final review of D-24 and D-17. Its open tax points are numbered consultant questions. The store is Cloudflare D1 (decision register), so the On D1/SQLite subsections are the chosen implementation path.** References below are relative to apps/docs/content/docs/development/ on the local docs/development-specs branch, read on 4 December 2026. D-01–D-03 are open at decision-register.md:10–12; D-05 remains open at decision-register.md:14 and prd.md:462.
 
@@ -165,7 +165,7 @@ Verify PRAGMA foreign_keys returns 1 on the chosen adapter; do not disable it fo
 
 ## P-03 Tax-document lifecycle and accruals (resolves D-03)
 
-**Engineering recommendation, confirm with consultant.** P-03 applies the final review of D-24 and D-17. The [numbered consultant questions](/docs/development/accounting-tax-research#still-needs-a-licensed-tax-consultant) cover open filing, journal and operational details.
+**Engineering recommendation, confirm with consultant.** P-03 applies the final review of D-24 and D-17. The [numbered consultant questions](/dev-docs/development/accounting-tax-research#still-needs-a-licensed-tax-consultant) cover open filing, journal and operational details.
 
 ### Immutable facts, append-only events
 
