@@ -1,0 +1,167 @@
+---
+title: Data model
+description: "Tables, keys, and foreign keys in the access migration."
+---
+
+The pictures list primary keys, unique columns, and columns that declare `REFERENCES`. Other columns are named in the sentence under each picture. Lines are only the foreign keys in `0001_access.sql`.
+
+## Identities and sessions
+
+`login_failures` has no foreign key. `sessions.replaced_by` is a text column with no `REFERENCES`.
+
+```mermaid
+erDiagram
+  identities ||--o{ credentials : identity_id
+  identities ||--o{ sessions : identity_id
+  identities ||--o{ sign_in_events : identity_id
+  identities ||--o| operator_roles : identity_id
+  sessions ||--o{ sign_in_events : session_id
+  identities {
+    string id PK
+    string email_normalized UK
+    string kind
+    string status
+  }
+  credentials {
+    string id PK
+    string identity_id FK
+    string status
+  }
+  sessions {
+    string id PK
+    string identity_id FK
+    string token_hash UK
+    string status
+  }
+  sign_in_events {
+    string id PK
+    string identity_id FK
+    string session_id FK
+  }
+  operator_roles {
+    string identity_id PK
+    string role
+  }
+  login_failures {
+    string email_normalized PK
+    string window_started_at
+    int failures
+  }
+```
+
+Source: `crates/store/migrations/0001_access.sql`
+
+`credentials` also stores `password_hash`, `salt`, `algorithm`, `params_version`, and `created_at`. One active credential per identity. One active session per identity. `sessions` also stores `created_at`, `last_seen_at`, `absolute_expires_at`, `step_up_at`, and `replaced_by`. `sign_in_events` also stores `at`, `user_agent`, and `approximate_place`. `identities` also stores `name` and `row_version`. `operator_roles.role` is only `platform_owner`.
+
+## Companies and links
+
+`ownership_transfers.from_membership_id` and `to_membership_id` have no `REFERENCES`. The pending-owner and pending-request rules are partial unique indexes.
+
+Memberships and the session context sit on the company. The link tables are the next picture.
+
+```mermaid
+erDiagram
+  companies ||--o{ memberships : company_id
+  identities ||--o{ memberships : identity_id
+  memberships ||--o{ membership_roles : membership
+  sessions ||--o{ session_contexts : session_id
+  memberships ||--o{ session_contexts : membership
+  companies {
+    string id PK
+    string status
+  }
+  identities {
+    string id PK
+  }
+  memberships {
+    string company_id PK
+    string id PK
+    string identity_id FK
+    string status
+  }
+  membership_roles {
+    string company_id PK
+    string membership_id PK
+    string role PK
+    string status
+  }
+  sessions {
+    string id PK
+  }
+  session_contexts {
+    string id PK
+    string session_id FK
+    string company_id FK
+    string membership_id FK
+  }
+```
+
+Transfers, login requests, and invitations. `from_membership_id` and `to_membership_id` are not foreign keys, so they are not lines.
+
+```mermaid
+erDiagram
+  companies ||--o{ ownership_transfers : company_id
+  companies ||--o{ login_requests : company_id
+  companies ||--o{ invitations : company_id
+  identities ||--o{ invitations : identity_id
+  login_requests ||--o{ invitations : login_request_id
+  companies {
+    string id PK
+  }
+  identities {
+    string id PK
+  }
+  ownership_transfers {
+    string id PK
+    string company_id FK
+    string status
+  }
+  login_requests {
+    string id PK
+    string company_id FK
+    string status
+  }
+  invitations {
+    string id PK
+    string token_hash UK
+    string company_id FK
+    string identity_id FK
+    string login_request_id FK
+    string kind
+    string status
+  }
+```
+
+Source: `crates/store/migrations/0001_access.sql`
+
+`memberships` is unique on `(company_id, identity_id)`. `membership_roles` allows one `owner` per company. `session_contexts` is unique on `(session_id, company_id)` and one row per session may be `active`. `ownership_transfers` allows one `pending` row per company. `login_requests` allows one `pending` row per company and email. `invitations` also stores `email_normalized`, `roles_json`, and `expires_at`. `companies` also stores `name`, `seat_limit`, and `row_version`.
+
+## Audit and subscription events
+
+`platform_audit` and `customer_audit` have no foreign keys. `subscription_events.actor_id` has no `REFERENCES`. Update and delete triggers on these three tables abort with `immutable history`.
+
+```mermaid
+erDiagram
+  companies ||--o{ subscription_events : company_id
+  companies {
+    string id PK
+  }
+  subscription_events {
+    string id PK
+    string company_id FK
+  }
+  platform_audit {
+    string id PK
+    string company_id
+    string action
+  }
+  customer_audit {
+    string id PK
+    string company_id
+    string action
+  }
+```
+
+Source: `crates/store/migrations/0001_access.sql`
+
+Each audit row also stores `action_id`, `at`, `actor_kind`, `actor_id`, `target`, `before_json`, `after_json`, `reason`, and `request_id`. `customer_audit.company_id` is required. `subscription_events` also stores `from_status`, `to_status`, `actor_id`, `reason`, `effective_at`, `recorded_at`, and `evidence_ref`.

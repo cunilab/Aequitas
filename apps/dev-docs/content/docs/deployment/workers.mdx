@@ -7,6 +7,8 @@ The web Worker serves the landing page at `/`. It forwards requests under `/api`
 
 Private technical docs are a separate Worker, `aequitas-dev-docs`, at `https://aequitas.andresholivin.tech/dev-docs`. Its Wrangler config uses two zone routes, `aequitas.andresholivin.tech/dev-docs` and `aequitas.andresholivin.tech/dev-docs/*`. `workers_dev` and `preview_urls` stay false.
 
+The [system map](/dev-docs/development/system-map) draws this routing. The [release pipeline](/dev-docs/deployment/release) draws the deploy workflows.
+
 A route on the same hostname runs before the custom domain. Cloudflare documents this under [Routes](https://developers.cloudflare.com/workers/configuration/routing/routes/): routes take precedence over a custom domain on that hostname, and the more specific pattern wins (`example.com/hello/*` beats `example.com/*`). [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) says a Worker on a custom domain is the origin, and a route in front of it runs first. `aequitas-web` keeps the hostname custom domain. Requests under `/dev-docs` are selected for `aequitas-dev-docs` before that Worker runs. `/api` is different: it is not its own route. `aequitas-web` receives it and forwards it to the API service binding.
 
 Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with the body `ok`.

@@ -1,0 +1,97 @@
+---
+title: Roles and permissions
+description: "Customer roles, platform_owner, and the maker-checker check in code."
+---
+
+Call sites ask `has_permission` for a permission name. The arrays below are the whole grant. The permission table on the [access architecture](/dev-docs/development/auth-architecture) page stays there.
+
+## Who holds which permission
+
+`owner` repeats every `manager` permission and adds five more. `auditor` is only the two read permissions. `platform_owner` is the only operator role, and only an identity with `kind` `operator` can hold it.
+
+```mermaid
+flowchart TB
+  accTitle: Role permission arrays
+  subgraph gPrep [preparer]
+    direction LR
+    d1["DraftCreate"]
+    d2["DraftDiscardOwn"]
+    d3["BooksRead"]
+    d4["ReportExport"]
+  end
+  subgraph gRev [reviewer]
+    direction LR
+    r1["JournalPost"]
+    r2["BooksRead"]
+    r3["ReportExport"]
+  end
+  subgraph gClose [closer]
+    direction LR
+    c1["PeriodLock"]
+    c2["PeriodReopen"]
+    c3["VatSettle"]
+    c4["BooksRead"]
+    c5["ReportExport"]
+  end
+  subgraph gAud [auditor]
+    direction LR
+    a1["BooksRead"]
+    a2["ReportExport"]
+  end
+  subgraph gMgr [manager]
+    direction LR
+    m1["DraftCreate"]
+    m2["DraftDiscardOwn"]
+    m3["JournalPost"]
+    m4["PeriodLock"]
+    m5["PeriodReopen"]
+    m6["VatSettle"]
+    m7["BooksRead"]
+    m8["ReportExport"]
+    m9["ChartManage"]
+    m10["CompanySettings"]
+    m11["MembershipManage"]
+  end
+  subgraph gOwn [owner]
+    direction LR
+    o1["manager permissions copied"]
+    o2["LoginRequest"]
+    o3["SupportGrant"]
+    o4["OwnershipTransfer"]
+    o5["ExportFull"]
+    o6["SessionRevokeCompany"]
+  end
+  subgraph gOp [platform_owner]
+    direction LR
+    p1["CompanyProvision"]
+    p2["LoginRequestDecide"]
+    p3["SubscriptionManage"]
+    p4["SeatLimitManage"]
+    p5["SetupLink"]
+    p6["PlatformAuditRead"]
+  end
+```
+
+Source: `crates/core/src/access.rs`, `crates/store/migrations/0001_access.sql`
+
+`roles_compatible` rejects `auditor` combined with any other role. It also rejects `owner` combined with `manager`, `preparer`, `reviewer`, or `closer`. The migration triggers reject the same stacks on insert. `membership_change_allowed` refuses a change when the actor is the target, when the target holds `owner`, and when the change assigns or removes `owner`.
+
+## Maker-checker
+
+`check_post` is the post rule. A creator may post only when `solo_override` is true, and that post is marked `self_posted`.
+
+```mermaid
+flowchart TD
+  accTitle: check_post maker-checker
+  start["check_post"] --> has{"JournalPost?"}
+  has -->|"no"| deny["allowed false"]
+  has -->|"yes"| creator{"is_creator?"}
+  creator -->|"no"| allow["allowed true"]
+  creator -->|"yes"| solo{"solo_override?"}
+  solo -->|"yes"| marked["allowed true, self_posted"]
+  solo -->|"no"| deny2["allowed false"]
+```
+
+Source: `crates/core/src/access.rs`
+
+`JournalPost` is on `reviewer`, `manager`, and `owner`. `preparer`, `closer`, and `auditor` do not have it, so they stop at the first check.

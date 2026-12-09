@@ -1,0 +1,226 @@
+---
+title: Auth flows
+description: "Sign-in, invitation, recovery, step-up, transfer, and login-request sequences from the API handlers."
+---
+
+Each picture is the handler in `apps/api/src/http.rs`. Clocks and the failure limit are the constants in `crates/core/src/routes.rs`.
+
+## Login
+
+`POST /api/login` reads the pepper, counts failures in the last hour, then loads the identity. An email with no active password hash still runs a verify against the dummy salt and dummy hash. A disabled identity does not match. Ten stored failures in the current hour return 429 before a new password can succeed, and that attempt is still recorded.
+
+```mermaid
+sequenceDiagram
+  accTitle: Login, dummy hash, and the failure counter
+  participant Browser
+  participant API as aequitas-api
+  participant Store as Secrets Store
+  participant D1
+  Browser->>API: POST /api/login
+  API->>Store: read pepper
+  API->>D1: hour count
+  API->>D1: identity row
+  alt no hash
+    Note over API: dummy verify
+  else has hash
+    Note over API: verify password
+  end
+  alt limit or miss
+    API->>D1: add failure
+    alt count was 10
+      API-->>Browser: 429
+    else miss
+      API-->>Browser: 401
+    end
+  else under 10 and match
+    API->>D1: replace session
+    API->>D1: insert session
+    API->>D1: failures to 0
+    API-->>Browser: 200 cookie
+  end
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
+
+A missing or bad pepper returns 503 `unavailable` and stops before the failure count. The cookie `Max-Age` is 43200 seconds. The first active membership becomes the active session context.
+
+## Invitation accept
+
+`POST /api/invitations/accept` loads a pending `invitation` link that has not expired. Both success paths insert the `owner` role. The handler does not read `roles_json`.
+
+```mermaid
+sequenceDiagram
+  accTitle: Invitation accept
+  participant Browser
+  participant API as aequitas-api
+  participant Store as Secrets Store
+  participant D1
+  Browser->>API: POST accept
+  API->>D1: pending link
+  API->>D1: seat count
+  alt no seat
+    API-->>Browser: 409
+  else has credential
+    API->>D1: same session
+    API->>D1: seat and owner
+    API-->>Browser: 200
+  else new password
+    API->>Store: read pepper
+    API->>D1: identity if new
+    API->>D1: seat and hash
+    API->>D1: link accepted
+    API-->>Browser: 200
+  end
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/password.rs`
+
+A person who already has a credential and is not signed in as that identity gets 401 `sign_in_required`. `claim_seat` can still return 409 after the first seat count.
+
+## Forgot password and setup link
+
+Forgot-password always answers 200. It sends mail only when an active identity exists, and a Resend error is ignored after the row is inserted. The operator setup link uses the same insert with `kind` `setup`, and a send failure returns 502. Confirm retires the old credential, stores the new one, revokes active sessions, and marks the link accepted.
+
+```mermaid
+sequenceDiagram
+  accTitle: Forgot password and the operator setup link
+  participant Person
+  participant Operator
+  participant API as aequitas-api
+  participant D1
+  participant Resend
+  alt forgot password
+    Person->>API: email
+    API->>D1: active identity
+    opt identity exists
+      API->>D1: supersede link
+      API->>D1: insert recovery
+      API->>Resend: send mail
+    end
+    API-->>Person: 200
+  else setup link
+    Operator->>API: platform_owner
+    API->>D1: supersede link
+    API->>D1: insert setup
+    API->>Resend: send mail
+    API-->>Operator: 200 or 502
+  end
+  Person->>API: confirm
+  API->>D1: pending link
+  API->>D1: new credential
+  API->>D1: revoke sessions
+  API-->>Person: 200
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
+
+The link stores `token_hash` only. Confirm checks the password length, then the pepper. A missing or used link returns 404. The setup handler also checks that `membership_roles` did not change.
+
+## Step-up
+
+`POST /api/step-up` checks the password and writes `step_up_at`. The session status stays `active`. A later check treats that stamp as fresh for 10 minutes.
+
+```mermaid
+sequenceDiagram
+  accTitle: Password step-up
+  participant Browser
+  participant API as aequitas-api
+  participant Store as Secrets Store
+  participant D1
+  Browser->>API: POST /api/step-up
+  API->>D1: active session
+  API->>D1: credential
+  API->>Store: read pepper
+  Note over API: verify password
+  API->>D1: set step_up_at
+  API-->>Browser: 200
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
+
+No session returns 401 `signed_out`. A bad password returns 401 `invalid_login`. `start_transfer` calls `step_up_is_fresh` and returns 401 `step_up_required` when the stamp is missing or older than 10 minutes.
+
+## Ownership transfer
+
+The owner starts a pending transfer after a fresh step-up. The successor accepts by sending their password on the accept route. That accept verifies the password again. It does not read `step_up_at`.
+
+```mermaid
+sequenceDiagram
+  accTitle: Ownership transfer
+  participant Owner
+  participant Next as Successor
+  participant API as aequitas-api
+  participant D1
+  Owner->>API: POST transfer
+  API->>D1: permission check
+  API->>D1: insert pending
+  API-->>Owner: 200
+  Next->>API: POST accept
+  API->>D1: pending row
+  API->>D1: verify password
+  API->>D1: drop other roles
+  API->>D1: move owner
+  opt keep is 0
+    API->>D1: old member inactive
+    API->>D1: revoke contexts
+  end
+  API->>D1: status accepted
+  API-->>Next: 200
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/access.rs`
+
+The successor must be a different active membership. An empty reason returns 400 `reason_required`. Accept first marks the successor's other roles inactive, then moves the `owner` row.
+
+## Login request approval
+
+The owner inserts a pending request. A `platform_owner` lists pending rows and either declines with a reason or fulfills. Fulfill sends an invitation whose `roles_json` is the literal `["owner"]`. It does not copy `login_requests.roles_json` onto the membership.
+
+```mermaid
+sequenceDiagram
+  accTitle: Login request and operator decision
+  participant Owner
+  participant Operator
+  participant API as aequitas-api
+  participant D1
+  participant Resend
+  Owner->>API: POST request
+  API->>D1: insert pending
+  API-->>Owner: 200
+  Operator->>API: GET requests
+  API-->>Operator: pending rows
+  alt decline
+    Operator->>API: POST decline
+    API->>D1: declined
+    API-->>Operator: 200
+  else fulfill
+    Operator->>API: POST fulfill
+    API->>D1: identity row
+    API->>D1: invitation
+    API->>Resend: send mail
+    API->>D1: fulfilled
+    API-->>Operator: 200
+  end
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
+
+A request role named `owner`, an empty role list, or an empty purpose returns 400 `invalid_request`. A second pending row for the same company and email returns 409 `already_pending`. An operator email returns 409 `email_in_use`. A Resend failure returns 502 and leaves the request pending.
+
+## Session lifecycle
+
+Session status is `active`, `replaced`, `revoked`, or `expired`. Step-up does not change that status. Idle is 2 hours from `last_seen_at`. Absolute life is 12 hours from `absolute_expires_at`. `load_actor` writes `expired` when either clock has passed.
+
+```mermaid
+stateDiagram-v2
+  accTitle: Session status, clocks, and step-up
+  [*] --> active: login
+  active --> expired: idle 2h or absolute 12h
+  active --> replaced: later login
+  active --> revoked: logout or confirm
+  active --> active: step-up for 10 min
+```
+
+Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
+
+`last_seen_at` is rewritten after 60 seconds and does not change status. Logout sets `revoked` on the active row for that cookie. Password confirm revokes every active session for the identity. Revoking one company context sets `session_contexts.revoked_at` and leaves the session row alone.

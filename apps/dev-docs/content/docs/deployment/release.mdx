@@ -1,0 +1,51 @@
+---
+title: Release pipeline
+description: "The published-release deploy, the manual private-docs deploy, and the API test workflow."
+---
+
+Three workflows. The release workflow deploys `aequitas-api`, `aequitas-docs`, and `aequitas-web`. It does not deploy `aequitas-dev-docs`.
+
+## Published release
+
+The workflow starts when a GitHub release is published. It checks the commit, builds, deploys in a fixed order, then runs the smoke script.
+
+```mermaid
+flowchart TD
+  accTitle: Deploy release workflow
+  published["GitHub release published"] --> ancestry["HEAD is that commit and is on main"]
+  ancestry --> build["Build web and docs, dry-run api, web, and docs"]
+  build --> api["wrangler deploy aequitas-api"]
+  api --> docs["wrangler deploy aequitas-docs"]
+  docs --> web["wrangler deploy aequitas-web"]
+  web --> smoke["bash scripts/smoke-workers.sh"]
+```
+
+Source: `.github/workflows/release.yml`, `scripts/smoke-workers.sh`
+
+The job installs Node, pnpm, and `worker-build` 0.8.7 before the build step. The dry-run step also fails the job when `git diff` is not empty. Smoke receives `CLOUDFLARE_WORKERS_SUBDOMAIN`.
+
+## Private docs, by hand
+
+`Deploy private docs` runs only from `workflow_dispatch`. It builds `aequitas-dev-docs` and deploys that Worker. It does not run the smoke script.
+
+```mermaid
+flowchart TD
+  accTitle: Manual private docs workflow
+  hand["workflow_dispatch"] --> build["pnpm build:worker for dev-docs"]
+  build --> deploy["wrangler deploy aequitas-dev-docs"]
+```
+
+Source: `.github/workflows/dev-docs.yml`
+
+## API tests
+
+The API test workflow runs on a pull request and on a push to `main`. The job is `api`. It does not deploy.
+
+```mermaid
+flowchart TD
+  accTitle: API tests workflow
+  event["pull_request or push to main"] --> job["job api"]
+  job --> test["pnpm test:api"]
+```
+
+Source: `.github/workflows/api-tests.yml`

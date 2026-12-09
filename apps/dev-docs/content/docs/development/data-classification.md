@@ -19,6 +19,22 @@ The API decides. A page may hide a value. The page is not the control.
 
 ## Keys
 
+A bank account number is encrypted before it is written. The screen reads the last four digits from a separate column. The next read re-wraps the data key. This picture is that rule. The access migration and the API handlers do not store this envelope yet. `apps/api/wrangler.jsonc` binds `PASSWORD_PEPPER` and `RESEND_API_KEY` only.
+
+```mermaid
+flowchart TD
+  accTitle: Bank account number envelope
+  number["Bank account number"] --> enc["AES-256-GCM with a random data key"]
+  kek["DATA_KEK"] --> wrap["Wrap the data key"]
+  enc --> stored["Ciphertext, nonce, wrapped key, kek_version"]
+  wrap --> stored
+  last4["Last four digits, separate column"] --> screen["Screen shows those four digits"]
+  stored --> read["Next read"]
+  read --> rewrap["Re-wrap the data key with the current DATA_KEK"]
+```
+
+Source: `apps/dev-docs/content/docs/development/data-classification.md`, `apps/dev-docs/content/docs/development/auth-architecture.md`
+
 The data key for each encrypted value is random. `DATA_KEK` wraps that data key. `AEQUITAS_PASSWORD_PEPPER` is a separate 32-byte key and is not the data key. Both live in Cloudflare Secrets Store `default_secrets_store`, and the values are not in git. The API Worker binding names stay `PASSWORD_PEPPER` and `RESEND_API_KEY`. `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` are the store secret names. Both exist, scope `workers`, active. Mail is sent from `Aequitas <noreply@andresholivin.tech>`. The domain `andresholivin.tech` is verified at Resend. The owner copies each value into a password manager before it is saved, with the store id, the secret name, the version, and the date. Cloudflare will not show the value again.
 
 Do not overwrite `DATA_KEK` or `AEQUITAS_PASSWORD_PEPPER` in place. Add a new versioned secret, and keep the old one bound until every row has moved. `DATA_KEK` re-wraps bank-number data keys on the next read. The pepper version is the one stored on the credential. `AEQUITAS_RESEND_API_KEY` may be replaced in place after a new Resend key is confirmed. Losing `DATA_KEK` makes bank numbers unreadable. Losing `AEQUITAS_PASSWORD_PEPPER` makes every current password check fail. There is no second copy in the database.

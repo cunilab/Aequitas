@@ -2,6 +2,11 @@
   "title": "Development",
   "pages": [
     "index",
+    "system-map",
+    "auth-flows",
+    "roles",
+    "data-model",
+    "worker-cpu",
     "accounting-tax-research",
     "brd",
     "prd",
