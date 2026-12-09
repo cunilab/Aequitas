@@ -11,7 +11,7 @@ The web Worker serves the landing page at `/`. It forwards requests under `/api`
 
 Private technical docs are not on this host. The top-level `aequitas-dev-docs` config has no zone routes.
 
-`aequitas-web`, `aequitas-api`, and `aequitas-docs` set `workers_dev` to true and `preview_urls` to false. The API Worker uses D1 `aequitas`. Its Secrets Store bindings are `PASSWORD_PEPPER` (`AEQUITAS_PASSWORD_PEPPER`) and `RESEND_API_KEY` (`AEQUITAS_RESEND_API_KEY`).
+`aequitas-web`, `aequitas-api`, and `aequitas-docs` set `workers_dev` to true and `preview_urls` to false. The API Worker uses D1 `aequitas-prod`. The old D1 `aequitas` is a read-only backup from before v0.4.0. The API Secrets Store bindings are `PASSWORD_PEPPER` (`AEQUITAS_PASSWORD_PEPPER`) and `RESEND_API_KEY` (`AEQUITAS_RESEND_API_KEY`).
 
 ## Staging
 
@@ -46,7 +46,7 @@ The deployed web Worker (`apps/web/worker.mjs`) forwards `/api` to the API Worke
 From the repository root, in two terminals:
 
 ```sh
-pnpm --filter @aequitas/web exec wrangler d1 migrations apply aequitas --local --cwd ../api
+pnpm --filter @aequitas/web exec wrangler d1 migrations apply aequitas-prod --local --cwd ../api
 pnpm --filter @aequitas/web exec wrangler dev --cwd ../api --port 8787 --local
 pnpm --filter @aequitas/web dev
 ```
