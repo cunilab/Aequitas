@@ -5,6 +5,8 @@ description: Open product and architecture decisions found in the spec review. S
 
 Each row is a decision that must be made before building. Status starts as Open; record the decision, date and owner when it is made.
 
+Journal posting is not on the API. `check_post` must be called by the journal post endpoint when the ledger lands.
+
 | ID | Topic | Options (where the docs say it) | Review recommendation | Status | Decision | Owner | Date |
 |---|---|---|---|---|---|---|---|
 | D-01 | BLOCKER — Posting guarantees are not yet implementable as specified | prd.md:438 partial unique where an entry is not referenced by a posted reversal; architecture.md:228 active unreversed; architecture.md:209 atomic posting; prd.md:178-180 voids reversed source documents permanently | choose one store and specify actual atomic predicates, abort conditions, source/payment reservation, draft-version check, sequence allocation, and lock/post ordering; because the PRD voids reversed source documents permanently | Decided | Approved P-01 (see blocker-proposals) | andres | 2026-12-04 |

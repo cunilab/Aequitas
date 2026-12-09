@@ -2,7 +2,7 @@
 // six posted December 2026 entries (plus one voided sale and its reversal, which net to zero),
 // profit 4,600,000, total assets 31,508,000. Nothing here is persisted.
 
-export type RoleId = 'preparer' | 'reviewer' | 'closer' | 'manager' | 'auditor';
+export type RoleId = 'owner' | 'preparer' | 'reviewer' | 'closer' | 'manager' | 'auditor';
 export type AccountKind = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
 export type EntryStatus = 'draft' | 'posted';
 
@@ -793,7 +793,7 @@ export const notices: Notice[] = ([
 export const accountByCode = (code: string) => accounts.find((a) => a.code === code)!;
 export const actorById = (id: string) => actors.find((a) => a.id === id)!;
 export const partyById = (id?: string) => parties.find((p) => p.id === id);
-export const roleLabel = (id: RoleId) => roles.find((r) => r.id === id)!.label;
+export const roleLabel = (id: RoleId) => (id === 'owner' ? 'Pemilik bisnis' : roles.find((r) => r.id === id)!.label);
 export const entryById = (id: string) => entries.find((e) => e.id === id);
 export const taxDocById = (id: string) => taxDocuments.find((t) => t.id === id);
 

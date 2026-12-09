@@ -3,7 +3,7 @@ title: Platform administration
 description: Internal operator workflows for accounts, subscriptions, support and tax rule releases.
 ---
 
-Where this page requires MFA, or treats Admin as the customer role, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred.
+Where this page requires MFA, or treats Admin as the customer role, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred. Step-up is the account password. The customer list, company detail and platform audit read the API. Company detail shows seats, subscription state, sessions and the setup link. Changing the subscription or the seat limit is not available in the app yet.
 
 Use a named operator account with MFA. Each operator login has one authenticated device session. Support is a context of that login. Signing in on another device replaces the previous session and its contexts. An operator sign-in alert goes to the operator/security contact. `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/dev-docs/development/accounts-access-history) defines the permissions and audit rules.
 
@@ -34,7 +34,7 @@ Open **Ketentuan langganan** (Subscription terms) on `/admin/customers/[id]`. Ve
 
 1. Open **Pustaka aturan pajak** at `/admin/tax-rules`, select a family at `/admin/tax-rules/[id]`, then choose **Buat versi**. Enter the scope, **Mulai berlaku**, source instrument and article, and the typed values. Check the phase, capability and **Riwayat versi**.
 2. Run **Uji contoh** with independently sourced expected results and a date boundary. Use **Bandingkan dampak** to check affected companies, drafts and periods, aggregate changes and unknowns. Hold the affected automation if the checks fail or the legal treatment is unresolved.
-3. Use **Ajukan tinjauan** if a qualified independent reviewer is available. Review covers the exact version and synthetic examples. For solo publication, allow 24 hours of cooling from the last revision. Check the cooling state and complete step-up MFA for **Terbitkan**. Any edit restarts cooling and invalidates prior review.
+3. Use **Ajukan tinjauan** if a qualified independent reviewer is available. Review covers the exact version and synthetic examples. For solo publication, allow 24 hours of cooling from the last revision. Check the cooling state and confirm **Terbitkan** with the account password. Any edit restarts cooling and invalidates prior review. The tax-rule screens still use sample data.
 4. Verify **Riwayat versi**, the audit action and in-app **Aturan pajak berubah** delivery. The [configurable rules spec](/dev-docs/development/configurable-rules) defines the publish checks and how an official version supersedes matching local coverage.
 
 ### Expedite for an earlier statutory deadline

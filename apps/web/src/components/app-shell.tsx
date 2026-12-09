@@ -39,7 +39,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { notices, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
+import { notices, roleLabel, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
 import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { useDemo } from './demo-context';
@@ -194,16 +194,29 @@ function NotificationBell() {
 }
 
 function UserMenu() {
-  const { actorName, logout } = useDemo();
+  const { actorName, logout, live, session, role } = useDemo();
   const initials = actorName.split(' ').map((w) => w[0]).join('').slice(0, 2);
+  const known: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
+  const liveRoles = (session?.company?.roles ?? []).filter((name): name is RoleId => known.includes(name as RoleId));
+  const roleText = live
+    ? liveRoles.length
+      ? liveRoles.map(roleLabel).join(', ')
+      : session?.identity.kind === 'operator'
+        ? 'Operator'
+        : ''
+    : roleLabel(role);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold hover:bg-muted" aria-label={`Akun ${actorName}`}>
-        {initials}
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={`Akun ${actorName}${roleText ? `, ${roleText}` : ''}`}>
+        <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold">{initials}</span>
+        {roleText && <span className="hidden text-sm sm:inline">{roleText}</span>}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{actorName}</DropdownMenuLabel>
+          <DropdownMenuLabel>
+            {actorName}
+            {roleText && <span className="block text-xs font-normal text-muted-foreground">{roleText}</span>}
+          </DropdownMenuLabel>
           <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> Profil akun</DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> Perusahaan</DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> Bantuan</DropdownMenuItem>

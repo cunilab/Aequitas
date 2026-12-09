@@ -4,15 +4,16 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { actorById, actors, companies, roleLabel, type Company, type JournalEntry, type RoleId, type Subscription } from '@/lib/demo-data';
+import { whoCan, type BookAction } from '@/lib/role-permissions';
 import { appendTrail, setSubscription as storeSubscription, useStore } from '@/lib/demo-store';
 import { rp } from '@/lib/format';
 import { api, ApiError, type Session } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { useSession } from './session-context';
 
-const BOOK_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager', 'auditor'];
+const KNOWN_ROLES: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
-type Action = 'draft' | 'post' | 'lock' | 'settings' | 'tax';
+type Action = BookAction;
 /** Account operations with an explicit allowlist while the subscription is restricted (D-28). */
 export type AccountOp = 'membership' | 'transfer' | 'support' | 'export' | 'revoke-session' | 'privacy';
 const SUSPENDED_ALLOWS: AccountOp[] = ['export', 'revoke-session', 'privacy'];
@@ -57,13 +58,11 @@ interface Demo {
 
 const DemoContext = createContext<Demo | null>(null);
 
-const WHO_CAN: Record<Action, RoleId[]> = {
-  draft: ['preparer', 'reviewer'],
-  post: ['reviewer'],
-  lock: ['closer'],
-  settings: ['manager'],
-  tax: ['preparer', 'reviewer'],
-};
+function displayRole(roles: RoleId[], fallback: RoleId): RoleId {
+  if (roles.includes('owner')) return 'owner';
+  if (roles.includes('auditor')) return 'auditor';
+  return roles[0] ?? fallback;
+}
 
 export function DemoProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -77,18 +76,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [ownerView, setOwnerView] = useState(true);
   const store = useStore();
   const base = companies.find((c) => c.id === companyId)!;
-  // Subscription, owner and seat limit live in the shared store, per company.
-  // Book rows stay on this demo company. A live session only replaces the displayed name.
+  // Book rows stay on the demo company. A live session replaces the name, role and subscription gate.
+  const apiRoles = (session?.company?.roles ?? []).filter((name): name is RoleId => KNOWN_ROLES.includes(name as RoleId));
+  const liveStatus = session?.company?.status;
+  const subscription: Subscription =
+    live && liveStatus && liveStatus in { active: 1, past_due: 1, suspended: 1, ended: 1 }
+      ? (liveStatus as Subscription)
+      : live
+        ? 'active'
+        : store.sub[base.id];
   const company: Company = {
     ...base,
     name: session?.company?.name || base.name,
-    subscription: store.sub[base.id],
+    subscription,
     owner: store.owner[base.id],
     seats: store.seats[base.id],
   };
-  const subscription = company.subscription;
-  const apiRoles = (session?.company?.roles ?? []).filter((name): name is RoleId => BOOK_ROLES.includes(name as RoleId));
-  const role: RoleId = live ? (apiRoles[0] ?? 'auditor') : roleState;
+  const role: RoleId = live ? displayRole(apiRoles, 'preparer') : roleState;
   const actor = role === 'manager' && !ownerView && !live ? actorById('maya') : actors.find((a) => a.role === role) ?? actors[0];
   const isOwner = live ? (session?.company?.roles.includes('owner') ?? false) : actor.id === company.owner;
   const actorName = session?.identity.name || actor.name;
@@ -125,10 +129,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const can: Demo['can'] = (action, entry) => {
     if (subscription === 'suspended') return { ok: false, reason: 'Langganan ditangguhkan: buku hanya bisa dibaca. Penulisan dan posting diblokir.' };
     if (subscription === 'ended') return { ok: false, reason: 'Langganan berakhir: tidak ada yang bisa menulis atau memposting.' };
-    if (live ? apiRoles.includes('auditor') && apiRoles.length === 1 : role === 'auditor') return { ok: false, reason: 'Auditor hanya dapat membaca.' };
-    const allowedRole = live ? apiRoles.some((name) => WHO_CAN[action].includes(name)) : WHO_CAN[action].includes(role);
+    const acting = live ? apiRoles : [role];
+    if (acting.includes('auditor') || (live && acting.length === 0)) {
+      return { ok: false, reason: acting.includes('auditor') ? 'Auditor hanya dapat membaca.' : 'Sesi ini tidak memiliki peran di perusahaan.' };
+    }
+    const allowed = whoCan(action);
+    const allowedRole = acting.some((name) => allowed.includes(name));
     if (!allowedRole) {
-      const who = WHO_CAN[action].map(roleLabel).join(' atau ');
+      const who = allowed.map(roleLabel).join(' atau ');
       return { ok: false, reason: `Hanya ${who} yang dapat melakukan ini.` };
     }
     if (action === 'post' && periodLocked) return { ok: false, reason: 'Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.' };

@@ -25,7 +25,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { state, refresh } = useSession();
-  const name = state.status === 'live' ? state.session.identity.name : 'Rizky Hidayat';
+  const name = state.status === 'live' ? state.session.identity.name : '';
   useEffect(() => {
     if (state.status === 'signed_out' || (state.status === 'offline' && !demoOffline)) {
       router.replace(state.status === 'signed_out' && state.reason === 'other_device' ? '/login?reason=other-device' : '/login');

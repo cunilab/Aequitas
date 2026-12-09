@@ -40,6 +40,11 @@ pub enum ApiRoute {
         request_id: String,
     },
     ListRequests,
+    ListCompanies,
+    CompanyAdmin {
+        company_id: String,
+    },
+    ListAudit,
     RevokeContext {
         company_id: String,
         context_id: String,
@@ -67,6 +72,9 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
         ("POST", "/api/step-up") => ApiRoute::StepUp,
         ("GET", "/api/admin/requests") => ApiRoute::ListRequests,
+        ("GET", "/api/admin/companies") => ApiRoute::ListCompanies,
+        ("GET", "/api/admin/audit") => ApiRoute::ListAudit,
+        ("GET", path) if path.starts_with("/api/admin/companies/") => admin_company(path),
         ("POST", path) if path.starts_with("/api/admin/requests/") => decide_request(path),
         ("GET" | "POST", path) => company_member(path)
             .or_else(|| company_session(method, path))
@@ -79,6 +87,19 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
             })
             .unwrap_or(ApiRoute::NotFound),
         _ => ApiRoute::NotFound,
+    }
+}
+
+fn admin_company(path: &str) -> ApiRoute {
+    let Some(company_id) = path.strip_prefix("/api/admin/companies/") else {
+        return ApiRoute::NotFound;
+    };
+    if company_id.is_empty() || company_id.contains('/') {
+        ApiRoute::NotFound
+    } else {
+        ApiRoute::CompanyAdmin {
+            company_id: company_id.to_string(),
+        }
     }
 }
 
@@ -205,6 +226,18 @@ mod tests {
         assert_eq!(match_route("GET", "/api/profile/mfa"), ApiRoute::NotFound);
         assert_eq!(match_route("POST", "/api/login"), ApiRoute::Login);
         assert_eq!(match_route("GET", "/api/admin/requests"), ApiRoute::ListRequests);
+        assert_eq!(match_route("GET", "/api/admin/companies"), ApiRoute::ListCompanies);
+        assert_eq!(match_route("GET", "/api/admin/audit"), ApiRoute::ListAudit);
+        assert_eq!(
+            match_route("GET", "/api/admin/companies/co-1"),
+            ApiRoute::CompanyAdmin {
+                company_id: "co-1".to_string(),
+            }
+        );
+        assert_eq!(
+            match_route("GET", "/api/admin/companies/co-1/extra"),
+            ApiRoute::NotFound
+        );
         assert_eq!(
             match_route("GET", "/api/companies/co-b/members/mem-b"),
             ApiRoute::CompanyMember {
