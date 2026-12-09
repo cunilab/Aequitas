@@ -23,6 +23,32 @@ export type Session = {
   members: SessionMember[];
 };
 
+const OTHER_DEVICE_MARK = 'aequitas-other-device';
+
+export function otherDevicePending() {
+  try {
+    return sessionStorage.getItem(OTHER_DEVICE_MARK) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function clearOtherDeviceMark() {
+  try {
+    sessionStorage.removeItem(OTHER_DEVICE_MARK);
+  } catch {
+    // The query string still carries the notice when storage is blocked.
+  }
+}
+
+function rememberOtherDevice() {
+  try {
+    sessionStorage.setItem(OTHER_DEVICE_MARK, '1');
+  } catch {
+    // A private window can refuse storage. The replaced cookie still returns other_device.
+  }
+}
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -56,6 +82,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       body = {};
     }
   }
-  if (!response.ok) throw new ApiError(response.status, body.error ?? 'unavailable');
+  if (!response.ok) {
+    const code = body.error ?? 'unavailable';
+    if (response.status === 401 && code === 'other_device') rememberOtherDevice();
+    throw new ApiError(response.status, code);
+  }
   return body as T;
 }

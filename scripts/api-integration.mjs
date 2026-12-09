@@ -185,7 +185,9 @@ try {
   const second = await login(operatorEmail);
   const replaced = await call('GET', '/api/session', { cookie: first });
   const current = await call('GET', '/api/session', { cookie: second });
+  const replacedAgain = await call('GET', '/api/session', { cookie: first });
   check('second login replaces the first', replaced.status === 401 && replaced.json?.error === 'other_device', JSON.stringify(replaced.json));
+  check('replaced session stays other_device', replacedAgain.status === 401 && replacedAgain.json?.error === 'other_device', JSON.stringify(replacedAgain.json));
   check('new session is active', current.status === 200 && current.json?.identity?.kind === 'operator', JSON.stringify(current.json?.identity));
   const hashes = rows(await sql(`SELECT token_hash FROM sessions WHERE identity_id = '${operator}' AND status = 'active'`));
   check('token hash is not the raw cookie', hashes.some((row) => row.token_hash && row.token_hash !== second), JSON.stringify(hashes));
