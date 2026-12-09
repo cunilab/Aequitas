@@ -35,5 +35,6 @@
   "terpakai": "in use",
   "tim-aequitas-dapat-membaca": "(the Aequitas team) can read",
   "used-dari-limit-kursi-terpakai": "{used} of {limit} seats in use",
-  "ekspor-lengkap-akan-dibuat-tautan-unduh-be": "A full export will be created. The download link lasts 24 hours."
+  "ekspor-lengkap-akan-dibuat-tautan-unduh-be": "A full export will be created. The download link lasts 24 hours.",
+  "langganan-p0-sudah-berakhir-selama-masa": "The subscription for {p0} has ended. During the retention period, only the business owner can open this portal. Nobody can write or post."
 }

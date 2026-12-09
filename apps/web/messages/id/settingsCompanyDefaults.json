@@ -36,5 +36,6 @@
   "bentrok-sudah-terbit": "Bentrok: {numbers} sudah terbit.",
   "tidak-bentrok-dengan-nomor-yang-sudah-t": "Tidak bentrok dengan nomor yang sudah terbit.",
   "bentrok-dengan-nomor": "Bentrok dengan nomor yang sudah terbit: {numbers}. Nomor tidak pernah dipakai ulang.",
-  "sertakan-tahun-isi-ya-atau-tidak": "Sertakan tahun: isi Ya atau Tidak."
+  "sertakan-tahun-isi-ya-atau-tidak": "Sertakan tahun: isi Ya atau Tidak.",
+  "versi-baru-p0-terjadwal-mulai-p1": "Versi baru {p0} terjadwal mulai {p1}."
 }

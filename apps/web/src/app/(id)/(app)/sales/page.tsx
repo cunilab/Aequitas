@@ -16,7 +16,7 @@ export default function SalesPage() {
     <>
       <PageHeader
         title={t('sales.penjualan')}
-        description={`Faktur penjualan masa Desember 2026. Posting faktur mengakui pendapatan; pembayaran nanti hanya mengurangi piutang. ${sales.length} faktur.`}
+        description={t('sales.faktur-penjualan-masa-desember-2026-post', { p0: sales.length })}
         actions={can('draft').ok ? <LinkButton href="/sales/new">{t('sales.buat-faktur')}</LinkButton> : undefined}
       />
       <NoDataYet>

@@ -43,5 +43,11 @@
   "draf-akan-menunggu-posting-oleh-peninjau": "The draft will wait for a Reviewer to post it.",
   "isi-nomor-e-bupot-21-dari-coretax": "Enter the e-Bupot 21 number from Coretax.",
   "pph-21-tidak-boleh-melebihi-gaji-bruto": "PPh 21 cannot exceed gross pay.",
-  "draf-jurnal-gaji-akan-menunggu-posting": "The payroll journal draft will wait to be posted."
+  "draf-jurnal-gaji-akan-menunggu-posting": "The payroll journal draft will wait to be posted.",
+  "debit-dan-kredit-belum-seimbang-selisih": "Debits and credits do not balance. The difference is {p0}.",
+  "akun-baris-p0": "Account on line {p0}",
+  "debit-baris-p0": "Debit on line {p0}",
+  "kredit-baris-p0": "Credit on line {p0}",
+  "buang-baris-p0-belum-disimpan": "Remove line {p0} (not saved yet)",
+  "seimbang-debit-p0-kredit-p1": "Balanced: debit {p0} = credit {p1}."
 }

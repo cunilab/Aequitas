@@ -45,5 +45,10 @@
   "roletext": ", {roleText}",
   "status-langganan-perusahaan-ini": "Status langganan perusahaan ini",
   "terbuka": "Terbuka",
-  "terkunci": "Terkunci"
+  "terkunci": "Terkunci",
+  "perusahaan-aktif-p0-ganti-perusahaan": "Perusahaan aktif: {p0}. Ganti perusahaan",
+  "notifikasi-p0-belum-dibaca": "Notifikasi, {p0} belum dibaca",
+  "terkunci-2": "terkunci",
+  "terbuka-2": "terbuka",
+  "periode-aktif-p0-p1": "Periode aktif {p0}, {p1}"
 }

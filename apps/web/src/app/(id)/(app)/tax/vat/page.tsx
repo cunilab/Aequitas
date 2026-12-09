@@ -72,7 +72,7 @@ const checks = [
               [t('taxVat.ppn-keluaran'), rp(outPosted)],
               [t('taxVat.ppn-masukan-dikreditkan'), `−${rp(inCredit)}`],
               [t('taxVat.kurang-bayar'), rp(outPosted - inCredit)],
-              [t('taxVat.disetor'), `${rp(396_000)}, 30 Des`],
+              [t('taxVat.disetor'), t('taxVat.p0-30-des', { p0: rp(396_000) })],
             ].map(([l, v]) => (
               <div key={l} className="bg-card p-5">
                 <dt className="text-sm text-muted-foreground">{l}</dt>
@@ -127,7 +127,7 @@ const checks = [
 
           <Panel
             title={t('taxVat.usulan-setoran-ppn')}
-            description={`Disusun dan diposting Penutup Buku. ${settlement.id}, diposting ${fmt.dateTime(settlement.postedAt!)}.`}
+            description={t('taxVat.disusun-dan-diposting-penutup-buku-p0-di', { p0: settlement.id, p1: fmt.dateTime(settlement.postedAt!) })}
             action={
               <ConfirmAction
                 allowed={can('lock').ok ? { ok: false, reason: 'Setoran Desember sudah diposting. Penyerahan baru (FK-2026-0002) perlu usulan tambahan setelah jurnalnya diposting.' } : can('lock')}

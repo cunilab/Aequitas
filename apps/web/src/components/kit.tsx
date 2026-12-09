@@ -102,7 +102,7 @@ export function NoDataYet({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-lg border bg-card">
       <EmptyState
-        title={`${company.name} belum punya transaksi`}
+        title={t('kit.p0-belum-punya-transaksi', { p0: company.name })}
         action={
           <Link href="/journal/new" className={buttonVariants()}>
             {t('kit.buat-jurnal-pertama')} </Link>

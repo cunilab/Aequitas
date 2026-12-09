@@ -11,5 +11,6 @@
   "belum-ada-faktur-yang-dibayar-sebagian-fak": "Belum ada faktur yang dibayar sebagian. Faktur pindah ke sini setelah pembayaran pertama diposting.",
   "lunas": "Lunas",
   "belum-ada-faktur-lunas-pembayaran-pay-2026": "Belum ada faktur lunas. Pembayaran PAY-2026-0002 dari PT Cahaya Abadi Teknik masih draf.",
-  "tidak-ada-faktur-yang-dibatalkan": "Tidak ada faktur yang dibatalkan."
+  "tidak-ada-faktur-yang-dibatalkan": "Tidak ada faktur yang dibatalkan.",
+  "tidak-ada-dokumen-p0": "Tidak ada dokumen “{p0}”"
 }

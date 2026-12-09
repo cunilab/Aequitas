@@ -15,5 +15,7 @@
   "posisi-keuangan": "Financial position",
   "catatan-calk": "Notes (CALK)",
   "dokumen-belum-lunas": "Open documents",
-  "laba-rugi": "Income statement"
+  "laba-rugi": "Income statement",
+  "di-aplikasi-sungguhan-p0-diunduh-sebagai": "In the real app, {p0} downloads as a PDF.",
+  "di-aplikasi-sungguhan-p0-diunduh-sebagai-2": "In the real app, {p0} downloads as an XLSX."
 }

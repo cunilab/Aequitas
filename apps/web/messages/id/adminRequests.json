@@ -18,5 +18,9 @@
   "alasan-penolakan": "Alasan penolakan",
   "kursi-penuh-naikkan-batas-kursi-pelanggan": "Kursi penuh. Naikkan batas kursi pelanggan dulu.",
   "penuhi-dan-kirim-tautan": "Penuhi dan kirim tautan",
-  "permintaan-akan-ditolak": "Permintaan akan ditolak."
+  "permintaan-akan-ditolak": "Permintaan akan ditolak.",
+  "penuhi-p0": "Penuhi {p0}?",
+  "akun-untuk-p0-dibuat-di-p1-dan-tautan-ak": "Akun untuk {p0} dibuat di {p1} dan tautan aktivasi sekali pakai dikirim. Pemilik melihat status Dipenuhi; penerimaan tautan ditampilkan terpisah.",
+  "tautan-aktivasi-akan-dikirim-ke-p0": "Tautan aktivasi akan dikirim ke {p0}.",
+  "tolak-p0": "Tolak {p0}?"
 }

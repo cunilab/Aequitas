@@ -27,5 +27,6 @@
   "di-aplikasi-sungguhan-berkas-djp-dipilih-d": "In the real app, the DJP file is chosen here and compared with the previous release.",
   "diambil-dari-djp": "Taken from DJP",
   "rilis-sebelumnya": "Previous release",
-  "pemeriksaan": "Review"
+  "pemeriksaan": "Review",
+  "impor-terakhir-p0-terjadwal-mulai-p1": "Latest import: {p0}, scheduled from {p1}"
 }

@@ -18,5 +18,12 @@
   "terjadwal": "Terjadwal",
   "v": "v",
   "versi": "Versi",
-  "versi-aturan-disematkan-saat-dokumen-disim": ". Versi aturan disematkan saat dokumen disimpan atau diposting; perubahan aturan berikutnya tidak mengubah hasil ini."
+  "versi-aturan-disematkan-saat-dokumen-disim": ". Versi aturan disematkan saat dokumen disimpan atau diposting; perubahan aturan berikutnya tidak mengubah hasil ini.",
+  "p0-pembilang": "{p0}, pembilang",
+  "p0-penyebut": "{p0}, penyebut",
+  "p0-isi-pembilang-dan-penyebut-positif": "{p0}: isi pembilang dan penyebut positif.",
+  "p0-isi-angka-0-atau-lebih": "{p0}: isi angka 0 atau lebih.",
+  "p0-tarif-paling-tinggi-100": "{p0}: tarif paling tinggi 100%.",
+  "p0-setiap-tarif-0-sampai-100": "{p0}: setiap tarif 0 sampai 100%.",
+  "revisi-r-p0-p1": "Revisi r{p0}, {p1}"
 }

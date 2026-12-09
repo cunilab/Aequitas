@@ -129,7 +129,7 @@ const show = (f: FieldDef, v: string) => (f.unit === 'Rp' ? rp(Number(v)) : f.un
                 if (problem) return;
                 setVersions([...versions, { from: form.from, values: form.values, by: actorName, at: DEMO_NOW, reason: form.reason.trim() }]);
                 setOpen(false);
-                fakeSave(undefined, `Versi baru ${title.toLowerCase()} terjadwal mulai ${fmt.date(form.from)}.`);
+                fakeSave(undefined, t('settingsCompanyDefaults.versi-baru-p0-terjadwal-mulai-p1', { p0: title.toLowerCase(), p1: fmt.date(form.from) }));
               }}
             >
               {t('settingsCompanyDefaults.simpan-versi')} </Button>

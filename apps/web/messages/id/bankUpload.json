@@ -16,5 +16,6 @@
   "tidak-terbaca": "Tidak terbaca",
   "unggah-mutasi-rekening-dalam-format-csv-ba": "Unggah mutasi rekening dalam format CSV. Baris masuk ke kertas kerja untuk ditinjau; tidak ada yang diposting.",
   "uraian": "Uraian",
-  "usulan": "Usulan"
+  "usulan": "Usulan",
+  "p0-baris-terbaca-dari-p1-pencocokan-hany": "{p0} baris terbaca dari {p1}. Pencocokan hanya usulan."
 }

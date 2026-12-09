@@ -65,9 +65,9 @@ const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: t('rul
             <label htmlFor={id} className="pt-2 text-sm text-muted-foreground">{p.label}</label>
             {p.kind === 'fraction' ? (
               <div className="flex items-center gap-2">
-                <Input id={id} aria-label={`${p.label}, pembilang`} inputMode="numeric" value={Number.isNaN(p.num) ? '' : p.num} onChange={(e) => set(i, { ...p, num: n(e.target.value) })} className="num h-9 w-20 bg-card" />
+                <Input id={id} aria-label={t('ruleViews.p0-pembilang', { p0: p.label })} inputMode="numeric" value={Number.isNaN(p.num) ? '' : p.num} onChange={(e) => set(i, { ...p, num: n(e.target.value) })} className="num h-9 w-20 bg-card" />
                 <span aria-hidden>/</span>
-                <Input aria-label={`${p.label}, penyebut`} inputMode="numeric" value={Number.isNaN(p.den) ? '' : p.den} onChange={(e) => set(i, { ...p, den: n(e.target.value) })} aria-invalid={!(p.den > 0) || undefined} className="num h-9 w-20 bg-card" />
+                <Input aria-label={t('ruleViews.p0-penyebut', { p0: p.label })} inputMode="numeric" value={Number.isNaN(p.den) ? '' : p.den} onChange={(e) => set(i, { ...p, den: n(e.target.value) })} aria-invalid={!(p.den > 0) || undefined} className="num h-9 w-20 bg-card" />
                 {!(p.den > 0) && <span className="text-xs text-destructive">{t('ruleViews.penyebut-harus-lebih-dari-0')}</span>}
               </div>
             ) : p.kind === 'rates' || p.kind === 'amounts' ? (
@@ -113,13 +113,15 @@ const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: t('rul
 }
 
 /** Invalid when a number is missing or negative, or a denominator is not positive. */
-export function paramProblem(params: Param[]) {
+type RuleCopy = (key: 'ruleViews.p0-isi-pembilang-dan-penyebut-positif' | 'ruleViews.p0-isi-angka-0-atau-lebih' | 'ruleViews.p0-tarif-paling-tinggi-100' | 'ruleViews.p0-setiap-tarif-0-sampai-100', values: { p0: string }) => string;
+
+export function paramProblem(params: Param[], say: RuleCopy) {
   for (const p of params) {
-    if (p.kind === 'fraction' && (!(p.den > 0) || !(p.num >= 0))) return `${p.label}: isi pembilang dan penyebut positif.`;
-    if ((p.kind === 'rate' || p.kind === 'amount' || p.kind === 'count') && !(p.value >= 0)) return `${p.label}: isi angka 0 atau lebih.`;
-    if (p.kind === 'rate' && p.value > 100) return `${p.label}: tarif paling tinggi 100%.`;
-    if (p.kind === 'rates' && p.rows.some((r) => !(r.rate >= 0 && r.rate <= 100))) return `${p.label}: setiap tarif 0 sampai 100%.`;
-    if (p.kind === 'amounts' && p.rows.some((r) => !(r.value >= 0))) return `${p.label}: isi angka 0 atau lebih.`;
+    if (p.kind === 'fraction' && (!(p.den > 0) || !(p.num >= 0))) return say('ruleViews.p0-isi-pembilang-dan-penyebut-positif', { p0: p.label });
+    if ((p.kind === 'rate' || p.kind === 'amount' || p.kind === 'count') && !(p.value >= 0)) return say('ruleViews.p0-isi-angka-0-atau-lebih', { p0: p.label });
+    if (p.kind === 'rate' && p.value > 100) return say('ruleViews.p0-tarif-paling-tinggi-100', { p0: p.label });
+    if (p.kind === 'rates' && p.rows.some((r) => !(r.rate >= 0 && r.rate <= 100))) return say('ruleViews.p0-setiap-tarif-0-sampai-100', { p0: p.label });
+    if (p.kind === 'amounts' && p.rows.some((r) => !(r.value >= 0))) return say('ruleViews.p0-isi-angka-0-atau-lebih', { p0: p.label });
   }
   return null;
 }
@@ -260,11 +262,11 @@ export function basisFor(f: RuleFamily, v: RuleVersion, label: string, dateBasis
 }
 
 /** Basis item for the company emergency rule, kept on original snapshots after supersession. */
-export function localBasis(state: LocalRuleState): BasisItem {
+export function localBasis(state: LocalRuleState, say: (key: 'ruleViews.revisi-r-p0-p1', values: { p0: number; p1: string }) => string): BasisItem {
   return {
     label: 'Hari libur untuk tenggat 15 Jan 2027',
     rule: `${localRule.id} ${localRule.title}`,
-    version: `Revisi r${localRule.revision}, ${LOCAL_STATE_LABEL[state]}`,
+    version: say('ruleViews.revisi-r-p0-p1', { p0: localRule.revision, p1: LOCAL_STATE_LABEL[state] }),
     dateBasis: 'Tanggal tenggat sebenarnya',
     source: { label: localRule.instrument, url: localRule.url },
     effective: interval(localRule.from, localRule.to),

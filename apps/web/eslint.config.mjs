@@ -1,9 +1,10 @@
 import i18next from 'eslint-plugin-i18next';
 import tseslint from 'typescript-eslint';
+import noHardcodedCopy from './eslint/no-hardcoded-copy.mjs';
 
 export default tseslint.config({
   files: ['src/app/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
-  plugins: { i18next },
+  plugins: { i18next, aequitas: { rules: { 'no-hardcoded-copy': noHardcodedCopy } } },
   languageOptions: {
     parser: tseslint.parser,
     parserOptions: { ecmaFeatures: { jsx: true } },
@@ -22,5 +23,6 @@ export default tseslint.config({
         words: { exclude: ['[0-9!-/:-@[-`{-~]+', '[A-Z0-9_-]+', '[−—–‹›→←·•…]+'] },
         callees: { exclude: ['t', 'cn', 'require'] },
       }],
+      'aequitas/no-hardcoded-copy': 'error',
     },
 });

@@ -23,5 +23,10 @@
   "tindakan": "Action",
   "total-dokumen-rp": "Document total (Rp)",
   "draf-akan-dibuang": "The draft will be discarded.",
-  "draf-pembalik-akan-dibuat": "A reversing draft will be created."
+  "draf-pembalik-akan-dibuat": "A reversing draft will be created.",
+  "nomor-coretax-p0": "Coretax number {p0}.",
+  "posting-p0": "Post {p0}?",
+  "kas-p0-dan-p1-p2-melunasi-p3-setelah-dip": "Kas {p0} and {p1} {p2} settle {p3}. After posting, the payment cannot be changed.{p4}",
+  "p0-akan-diposting": "{p0} will be posted.",
+  "balik-p0": "Reverse {p0}?"
 }

@@ -43,5 +43,11 @@
   "draf-akan-menunggu-posting-oleh-peninjau": "Draf akan menunggu posting oleh Peninjau.",
   "isi-nomor-e-bupot-21-dari-coretax": "Isi nomor e-Bupot 21 dari Coretax.",
   "pph-21-tidak-boleh-melebihi-gaji-bruto": "PPh 21 tidak boleh melebihi gaji bruto.",
-  "draf-jurnal-gaji-akan-menunggu-posting": "Draf jurnal gaji akan menunggu posting."
+  "draf-jurnal-gaji-akan-menunggu-posting": "Draf jurnal gaji akan menunggu posting.",
+  "debit-dan-kredit-belum-seimbang-selisih": "Debit dan kredit belum seimbang. Selisih {p0}.",
+  "akun-baris-p0": "Akun baris {p0}",
+  "debit-baris-p0": "Debit baris {p0}",
+  "kredit-baris-p0": "Kredit baris {p0}",
+  "buang-baris-p0-belum-disimpan": "Buang baris {p0} (belum disimpan)",
+  "seimbang-debit-p0-kredit-p1": "Seimbang: debit {p0} = kredit {p1}."
 }

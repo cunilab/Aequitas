@@ -8,5 +8,6 @@
   "saring-status-langganan": "Filter by subscription status",
   "status": "Status",
   "tidak-ada-pelanggan-dengan-status-ini": "No customers have this status.",
-  "daftar-pelanggan-tidak-dapat-dimuat": "The customer list could not be loaded."
+  "daftar-pelanggan-tidak-dapat-dimuat": "The customer list could not be loaded.",
+  "operator-title": "Aequitas — Operator"
 }

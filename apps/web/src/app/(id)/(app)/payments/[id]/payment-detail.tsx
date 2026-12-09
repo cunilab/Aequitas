@@ -100,7 +100,7 @@ export function PaymentDetail({ id }: { id: string }) {
                 <Link href={`/tax/${slip.id}`} className="num block font-medium text-primary hover:underline">{slip.id}</Link>
                 <div><DjpBadge doc={slip} /></div>
                 <p className="text-xs text-muted-foreground">
-                  {slip.taxType} {rp(slip.tax)} {t('paymentsIdPaymentDetail.atas')} {rp(slip.dpp)}. {slip.coretaxNumber ? `Nomor Coretax ${slip.coretaxNumber}.` : t('paymentsIdPaymentDetail.nomor-belum-dicatat')}
+                  {slip.taxType} {rp(slip.tax)} {t('paymentsIdPaymentDetail.atas')} {rp(slip.dpp)}. {slip.coretaxNumber ? t('paymentsIdPaymentDetail.nomor-coretax-p0', { p0: slip.coretaxNumber }) : t('paymentsIdPaymentDetail.nomor-belum-dicatat')}
                 </p>
               </div>
             </Panel>
@@ -111,11 +111,11 @@ export function PaymentDetail({ id }: { id: string }) {
                 <ConfirmAction
                   allowed={can('post', entry)}
                   label={t('paymentsIdPaymentDetail.posting-pembayaran')}
-                  title={`Posting ${p.id}?`}
-                  description={`Kas ${rp(p.cash)} dan ${p.withholdingType ?? 'tax'} ${rp(p.withheld)} melunasi ${rp(p.cash + p.withheld)}. Setelah diposting, pembayaran tidak bisa diubah.${entry.draftedBy === actorId ? t('paymentsIdPaymentDetail.anda-memposting-draf-sendiri-persetujuan-s') : ''}`}
+                  title={t('paymentsIdPaymentDetail.posting-p0', { p0: p.id })}
+                  description={t('paymentsIdPaymentDetail.kas-p0-dan-p1-p2-melunasi-p3-setelah-dip', { p0: rp(p.cash), p1: p.withholdingType ?? 'tax', p2: rp(p.withheld), p3: rp(p.cash + p.withheld), p4: entry.draftedBy === actorId ? t('paymentsIdPaymentDetail.anda-memposting-draf-sendiri-persetujuan-s') : '' })}
                   confirmLabel={t('dashboard.posting')}
                   needReason={entry.draftedBy === actorId}
-                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave('/payments', `${p.id} akan diposting.`); }}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave('/payments', t('paymentsIdPaymentDetail.p0-akan-diposting', { p0: p.id })); }}
                 />
                 <ConfirmAction variant="outline" allowed={canDiscard(entry.draftedBy)} label={t('paymentsIdPaymentDetail.buang-draf')} title={t('paymentsIdPaymentDetail.buang-draf-pembayaran')} description={t('paymentsIdPaymentDetail.draf-berstatus-dibuang-tanpa-efek-ke-buku-')} confirmLabel={t('paymentsIdPaymentDetail.buang-draf')} needReason onConfirm={() => fakeSave('/payments', t('paymentsIdPaymentDetail.draf-akan-dibuang'))} />
               </div>
@@ -124,7 +124,7 @@ export function PaymentDetail({ id }: { id: string }) {
                 variant="outline"
                 allowed={reverseAllowed}
                 label={t('paymentsIdPaymentDetail.balik-pembayaran')}
-                title={`Balik ${p.id}?`}
+                title={t('paymentsIdPaymentDetail.balik-p0', { p0: p.id })}
                 description={t('paymentsIdPaymentDetail.draf-entri-pembalik-dibuat-setelah-diposti')}
                 confirmLabel={t('journalIdEntryDetail.buat-draf-pembalik')}
                 needReason

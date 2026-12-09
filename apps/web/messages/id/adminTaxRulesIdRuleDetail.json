@@ -82,5 +82,14 @@
   "versi-berlaku": "Versi berlaku",
   "versi-tetap-dicatat-tetapi-aplikasi-tidak-": "Versi tetap dicatat, tetapi aplikasi tidak menjalankan kalkulator untuk aturan ini.",
   "wib-mengubah-kandidat-memulai-ulang-masa-t": "WIB. Mengubah kandidat memulai ulang masa tunggu.",
-  "versi-aturan-tidak-dipulihkan-buat-versi-b": "Versi aturan tidak dipulihkan; buat versi baru dengan Mulai berlaku sendiri."
+  "versi-aturan-tidak-dipulihkan-buat-versi-b": "Versi aturan tidak dipulihkan; buat versi baru dengan Mulai berlaku sendiri.",
+  "mulai-berlaku-harus-setelah-p0-versi-v-p": "Mulai berlaku harus setelah {p0} (versi v{p1}).",
+  "jalur-cepat-hanya-untuk-tenggat-sebelum": "Jalur cepat hanya untuk tenggat sebelum masa tunggu berakhir ({p0}).",
+  "v-p0-diterbitkan-mulai-berlaku-p1-pember": "v{p0} diterbitkan, mulai berlaku {p1}. Pemberitahuan dikirim di aplikasi.",
+  "p0-kalkulator-p1-dasar-tanggal-p2": "{p0}. Kalkulator {p1}. Dasar tanggal: {p2}.",
+  "v-p0-lalu-v-p1": "v{p0}, lalu v{p1}",
+  "kandidat-diajukan-ke-nadia-putri": "Kandidat diajukan ke Nadia Putri.",
+  "masa-tunggu-berakhir-p0-wib-gunakan-jalu": "Masa tunggu berakhir {p0} WIB. Gunakan jalur cepat hanya untuk tenggat undang-undang yang lebih awal.",
+  "terbitkan-v-p0-mulai-berlaku-p1": "Terbitkan v{p0}, mulai berlaku {p1}?",
+  "jalur-cepat-tenggat-p0-p1": "Jalur cepat: tenggat {p0}, {p1}"
 }

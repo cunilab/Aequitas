@@ -116,7 +116,7 @@ function DemoProfile() {
               confirmLabel={t('settingsUsers.cabut-sesi')}
               onConfirm={() => {
                 update((x) => ({ sessions: { ...x.sessions, [actorId]: undefined }, members: x.members.map((m) => (m.actor === actorId ? { ...m, session: undefined } : m)) }));
-                appendTrail(company.id, { actor: actorId, action: 'MEMBERSHIP', target: actorName, summary: `Sesi di ${session!.device} dicabut oleh pemiliknya` });
+                appendTrail(company.id, { actor: actorId, action: 'MEMBERSHIP', target: actorName, summary: t('profile.sesi-di-p0-dicabut-oleh-pemiliknya', { p0: session!.device }) });
                 fakeSave('/login', t('profile.sesi-dicabut'));
               }}
             />

@@ -32,5 +32,6 @@
   "setiap-akun-hanya-bisa-masuk-di-satu-peran": ". Setiap akun hanya bisa masuk di satu perangkat.",
   "setiap-jurnal-seimbang-sebelum-bisa-dipost": "Setiap jurnal seimbang sebelum bisa diposting.",
   "untuk-menerima-undangan-ke": "untuk menerima undangan ke",
-  "isi-email-dan-kata-sandi": "Isi email dan kata sandi."
+  "isi-email-dan-kata-sandi": "Isi email dan kata sandi.",
+  "undangan-ini-untuk-p0-masuk-dengan-email": "Undangan ini untuk {p0}. Masuk dengan email itu."
 }

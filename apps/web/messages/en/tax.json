@@ -16,5 +16,6 @@
   "saring-jenis-dokumen": "Filter by document type",
   "tidak-ada-dokumen-pada-filter-ini": "No documents match this filter",
   "tinjauan": "Review",
-  "titik-pajak": "Tax point"
+  "titik-pajak": "Tax point",
+  "perlu-ditindaklanjuti-p0": "Needs action ({p0})"
 }

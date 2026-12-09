@@ -43,5 +43,14 @@
   "draf-pembayaran-akan-menunggu-posting": "The payment draft will wait to be posted.",
   "tidak-dipotong": "Not withheld",
   "pph-23-jasa-lain-pph23-jasa-lain": "PPh 23 other services (pph23-jasa-lain)",
-  "pph-4-2-aturan-belum-dimuat": "PPh 4(2): rule not loaded yet"
+  "pph-4-2-aturan-belum-dimuat": "PPh 4(2): rule not loaded yet",
+  "alokasi-ke-p0-melebihi-sisa-p1-kelebihan": "The allocation to {p0} exceeds the open amount {p1}. An overpayment is rejected.",
+  "kas-p0-pajak-dipotong-p1-p2-belum-sama-d": "Kas {p0} + tax withheld {p1} = {p2}, which does not equal the allocation {p3}.",
+  "alokasi-ke-p0": "Allocation to {p0}",
+  "sumber-p0-berlaku-sejak-p1": "Source: {p0}. Effective from {p1}.",
+  "dan-pph-23-dibayar-dimuka-p0": "and prepaid PPh 23 {p0}",
+  "dan-utang-pph-23-p0": "and Utang PPh 23 {p0}",
+  "debit-kas-p0-p1-kredit-piutang-usaha-p2": "debit Kas {p0}{p1}, credit Piutang usaha {p2}",
+  "debit-utang-usaha-p0-kredit-kas-p1-p2": "debit Utang usaha {p0}, credit Kas {p1}{p2}",
+  "seimbang-jurnal-p0": "Balanced. Journal: {p0}."
 }

@@ -99,7 +99,7 @@ const DISPOSITIONS = [
                 if (problem || !open) return;
                 const label = DISPOSITIONS.find((d) => d.value === form.disposition)!.label;
                 setDone({ ...done, [open.id]: label });
-                appendTrail(company.id, { actor: actorId, role, action: 'SETTINGS', target: open.id, summary: `Rekonsiliasi selesai: ${label}${form.evidence.trim() ? ` (${form.evidence.trim()})` : ''}`, reason: form.reason.trim() });
+                appendTrail(company.id, { actor: actorId, role, action: 'SETTINGS', target: open.id, summary: t('settingsTaxReconciliation.rekonsiliasi-selesai', { p0: label, p1: form.evidence.trim() ? ` (${form.evidence.trim()})` : '' }), reason: form.reason.trim() });
                 setOpen(null);
                 fakeSave(undefined, t('settingsTaxReconciliation.rekonsiliasi-dicatat-di-jejak-audit'));
               }}

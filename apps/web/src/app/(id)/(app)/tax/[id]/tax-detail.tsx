@@ -68,8 +68,8 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
   const usesLocal = doc.id === 'BP-2026-0001' && localRuleUsed(localState);
   const basis =
     doc.taxType === 'PPN'
-      ? [basisOf('vat-ordinary', 'DPP dan PPN', `Titik pajak ${fmt.date(doc.taxPointDate)}`), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', `Masa faktur ${fmt.period(doc.invoicePeriod)}`)] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
-      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, `Saat terutang ${fmt.date(doc.taxPointDate)}`), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${fmt.period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState)] : [])];
+      ? [basisOf('vat-ordinary', 'DPP dan PPN', t('taxIdTaxDetail.titik-pajak-p0', { p0: fmt.date(doc.taxPointDate) })), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.masa-faktur-p0', { p0: fmt.period(doc.invoicePeriod) }))] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
+      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, t('taxIdTaxDetail.saat-terutang-p0', { p0: fmt.date(doc.taxPointDate) })), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${fmt.period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState, t)] : [])];
 
   return (
     <>
@@ -81,7 +81,7 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
           <>
           <CalculationBasis title={`${doc.id}, ${KIND_LABEL[doc.kind]} ${doc.taxType}`} items={basis} />
           <HistoryButton
-            record={`Dokumen pajak ${doc.id}`}
+            record={t('taxIdTaxDetail.dokumen-pajak-p0', { p0: doc.id })}
             versions={simpleHistory(
               `tax:${doc.id}`,
               { 'Status terakhir': doc.events[0].label, Catatan: doc.events[0].note ?? '—', DPP: rp(doc.dpp), Pajak: rp(doc.tax) },
@@ -112,7 +112,7 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
         {[
           [t('taxIdTaxDetail.tinjauan-internal'), <ReviewBadge key="r" doc={doc} />, t('taxIdTaxDetail.data-kita-sudah-diperiksa-bukan-persetujua')],
           [t('taxIdTaxDetail.coretax-djp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? `Nomor ${doc.coretaxNumber}` : t('taxIdTaxDetail.nomor-faktur-belum-ada')],
-          [t('taxIdTaxDetail.pengkreditan'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? `Batas kredit ${fmt.period('2027-03')}` : t('taxIdTaxDetail.hanya-untuk-faktur-masukan')],
+          [t('taxIdTaxDetail.pengkreditan'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? t('taxIdTaxDetail.batas-kredit-p0', { p0: fmt.period('2027-03') }) : t('taxIdTaxDetail.hanya-untuk-faktur-masukan')],
           [t('taxIdTaxDetail.pelaporan'), <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? t('taxIdTaxDetail.spt-masa-sudah-dilaporkan') : t('taxIdTaxDetail.belum-masuk-spt-masa')],
         ].map(([label, badge, note], i) => (
           <div key={i} className="bg-card p-5">

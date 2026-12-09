@@ -56,5 +56,6 @@
   "konfirmasi-kata-sandi-tidak-sama": "Konfirmasi kata sandi tidak sama.",
   "sesi-dicabut": "Sesi dicabut.",
   "profil-akan-disimpan": "Profil akan disimpan.",
-  "kata-sandi-akan-diganti": "Kata sandi akan diganti."
+  "kata-sandi-akan-diganti": "Kata sandi akan diganti.",
+  "sesi-di-p0-dicabut-oleh-pemiliknya": "Sesi di {p0} dicabut oleh pemiliknya"
 }

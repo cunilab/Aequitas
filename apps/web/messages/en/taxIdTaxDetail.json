@@ -32,5 +32,10 @@
   "pelaporan-dilaporkan-di-spt-masa": "Filing: reported on the monthly return",
   "masa-faktur": "Invoice period",
   "xml-disalin-ke-papan-klip": "XML copied to the clipboard.",
-  "status-akan-ditambahkan-ke-riwayat-dokumen": "The status will be added to the document history."
+  "status-akan-ditambahkan-ke-riwayat-dokumen": "The status will be added to the document history.",
+  "titik-pajak-p0": "Tax point {p0}",
+  "masa-faktur-p0": "Invoice period {p0}",
+  "saat-terutang-p0": "Due on {p0}",
+  "dokumen-pajak-p0": "Tax document {p0}",
+  "batas-kredit-p0": "Credit deadline {p0}"
 }

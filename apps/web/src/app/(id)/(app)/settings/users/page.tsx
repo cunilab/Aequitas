@@ -114,7 +114,7 @@ export default function UsersPage() {
   };
 
   const missing = reason.trim().length < 5;
-  const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? `Kursi penuh: ${used} dari ${company.seats} kursi terpakai. Nonaktifkan akun lain atau minta tim Aequitas menaikkan batas.` : roleProblem(reRoles)) : null;
+  const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? t('settingsUsers.kursi-penuh-p0-dari-p1-kursi-terpakai-no', { p0: used, p1: company.seats }) : roleProblem(reRoles)) : null;
 
   if (live) return <LiveUsers />;
 
@@ -230,7 +230,7 @@ export default function UsersPage() {
                     e.preventDefault();
                     setReqTried(true);
                     if (reqProblem) return;
-                    fakeSave(undefined, `Permintaan akun untuk ${email} akan dikirim ke tim Aequitas.`);
+                    fakeSave(undefined, t('settingsUsers.permintaan-akun-untuk-p0-akan-dikirim-ke', { p0: email }));
                     setEmail(''); setPurpose(''); setReqTried(false);
                   }}
                 >
@@ -266,7 +266,7 @@ export default function UsersPage() {
                           className="h-8"
                           allowed={membershipOp}
                           label={t('settingsUsers.tarik')}
-                          title={`Tarik permintaan untuk ${r.email}?`}
+                          title={t('settingsUsers.tarik-permintaan-untuk-p0', { p0: r.email })}
                           description={t('settingsUsers.permintaan-berstatus-ditarik-dan-tetap-ter')}
                           confirmLabel={t('settingsUsers.tarik-permintaan')}
                           needReason
@@ -321,10 +321,10 @@ export default function UsersPage() {
                 if (editProblem || missing) return;
                 const n = actorById(edit!.actor).name;
                 setMember(edit!.actor, { roles: edit!.roles, session: undefined });
-                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: `Peran diubah menjadi ${edit!.roles.map(roleLabel).join(', ')}; sesi di perusahaan ini dicabut`, reason: reason.trim() });
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: t('settingsUsers.peran-diubah-menjadi-p0-sesi-di-perusaha', { p0: edit!.roles.map(roleLabel).join(', ') }), reason: reason.trim() });
                 setEdit(null);
                 setReason('');
-                fakeSave(undefined, `Peran ${n} diperbarui.`);
+                fakeSave(undefined, t('settingsUsers.peran-p0-diperbarui', { p0: n }));
               }}
             >
               {t('settingsUsers.simpan-peran')} </Button>
@@ -343,8 +343,8 @@ export default function UsersPage() {
                 <AlertDialogDescription>
                   {{
                     deactivate: t('settingsUsers.sesi-dicabut-seketika-dan-orang-ini-tidak-'),
-                    reactivate: `Konfirmasi peran yang diberikan lagi. Orang ini harus masuk dan memakai MFA lagi. Satu kursi akan terpakai (${used} dari ${company.seats} terpakai sekarang).`,
-                    revoke: `Sesi ${actorById(act.member.actor).name} di perusahaan ini (${act.member.session?.device ?? t('settingsUsers.perangkat-itu')}) berakhir pada permintaan berikutnya. Perusahaan lain tidak terpengaruh. Orang ini bisa masuk lagi.`,
+                    reactivate: t('settingsUsers.konfirmasi-peran-yang-diberikan-lagi-ora', { p0: used, p1: company.seats }),
+                    revoke: t('settingsUsers.sesi-p0-di-perusahaan-ini-p1-berakhir-pa', { p0: actorById(act.member.actor).name, p1: act.member.session?.device ?? t('settingsUsers.perangkat-itu') }),
                   }[act.kind]}
                 </AlertDialogDescription>
               </AlertDialogHeader>
@@ -368,10 +368,10 @@ export default function UsersPage() {
                     if (act.kind === 'revoke') revokeContext(company.id, m.actor, actorId, why);
                     else {
                       setMember(m.actor, act.kind === 'deactivate' ? { active: false, session: undefined } : { active: true, roles: reRoles });
-                      appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? 'Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan' : `Keanggotaan diaktifkan kembali sebagai ${reRoles.map(roleLabel).join(', ')}; satu kursi terpakai`, reason: why });
+                      appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? 'Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan' : t('settingsUsers.keanggotaan-diaktifkan-kembali-sebagai-p', { p0: reRoles.map(roleLabel).join(', ') }), reason: why });
                     }
                     setAct(null);
-                    fakeSave(undefined, { deactivate: `${n} dinonaktifkan.`, reactivate: `${n} diaktifkan kembali.`, revoke: `Sesi ${n} di perusahaan ini dicabut.` }[act.kind]);
+                    fakeSave(undefined, { deactivate: t('settingsUsers.p0-dinonaktifkan', { p0: n }), reactivate: t('settingsUsers.p0-diaktifkan-kembali', { p0: n }), revoke: t('settingsUsers.sesi-p0-di-perusahaan-ini-dicabut', { p0: n }) }[act.kind]);
                   }}
                 >
                   {{ deactivate: t('settingsUsers.nonaktifkan'), reactivate: t('settingsUsers.aktifkan-kembali'), revoke: t('settingsUsers.cabut-sesi') }[act.kind]}

@@ -35,7 +35,7 @@ export default function SettingsPage() {
               { at: '2026-12-01T08:20', by: 'Andi Pratama', action: 'Dibuat saat penyiapan' },
               [
                 { at: '2026-12-01T08:30', by: 'Andi Pratama', action: 'Kerangka ditetapkan', reason: 'Pengaturan awal perusahaan', set: { Kerangka: 'SAK EMKM, berlaku 1 Des 2026' } },
-                ...(company.pkp.status === 'pkp' ? [{ at: '2026-12-01T08:34', by: 'Andi Pratama', action: 'Status PKP dicatat', reason: `Sesuai SPPKP ${company.pkp.sppkp}`, set: { [t('settings.status-pkp')]: 'PKP sejak masa Desember 2026' } }] : []),
+                ...(company.pkp.status === 'pkp' ? [{ at: '2026-12-01T08:34', by: 'Andi Pratama', action: 'Status PKP dicatat', reason: t('settings.sesuai-sppkp-p0', { p0: company.pkp.sppkp ?? '' }), set: { [t('settings.status-pkp')]: 'PKP sejak masa Desember 2026' } }] : []),
               ],
             )}
             restore={{ ok: false, reason: 'Pengaturan diubah lewat formulirnya dengan tanggal berlaku, bukan dipulihkan dari riwayat.' }}

@@ -23,5 +23,6 @@
   "ikuti-hasil-resmi-tidak-ada-koreksi": "Ikuti hasil resmi; tidak ada koreksi",
   "koreksi-lewat-dokumen-terkait": "Koreksi lewat dokumen terkait",
   "catat-ketetapan-sanksi-sebagai-bukti": "Catat ketetapan sanksi sebagai bukti",
-  "rekonsiliasi-dicatat-di-jejak-audit": "Rekonsiliasi dicatat di jejak audit."
+  "rekonsiliasi-dicatat-di-jejak-audit": "Rekonsiliasi dicatat di jejak audit.",
+  "rekonsiliasi-selesai": "Rekonsiliasi selesai: {p0}{p1}"
 }

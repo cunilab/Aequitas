@@ -23,5 +23,12 @@
   "membalik-entri": "Reverse an entry",
   "dibalik-oleh": "Reversed by",
   "draf-akan-dibuang-baris-tetap-tercatat-di": "The draft will be discarded. The lines stay in the audit trail.",
-  "buat-draf-pembalik": "Create a reversing draft"
+  "buat-draf-pembalik": "Create a reversing draft",
+  "sudah-dibalik-oleh-p0-entri-hanya-bisa-d": "Already reversed by {p0}. An entry can be reversed only once.",
+  "entri-jurnal-p0": "Journal entry {p0}",
+  "posting-p0": "Post {p0}?",
+  "entri-masuk-ke-buku-besar-dan-laporan-se": "The entry goes into the general ledger and the statements. After posting, it cannot be edited or deleted; a correction is a reversing entry.{p0}",
+  "p0-diposting-ke-buku-besar": "{p0} posted to the general ledger.",
+  "balik-p0": "Reverse {p0}?",
+  "draf-p0-rev-akan-dibuat-untuk-diposting": "Draft {p0}-REV will be created for a Reviewer to post."
 }

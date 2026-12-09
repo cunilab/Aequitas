@@ -24,5 +24,7 @@
   "versi-yang-disimpan-mengikuti-kebijakan-re": ". Versi yang disimpan mengikuti kebijakan retensi. Waktu dalam WIB, dicatat saat perubahan disimpan.",
   "wib-versi-pertama-disimpan": "WIB. Versi pertama disimpan",
   "belum-ada-versi-lama-untuk-dipulihkan": "Belum ada versi lama untuk dipulihkan.",
-  "wib": "WIB:"
+  "wib": "WIB:",
+  "pulihkan-v-p0-sebagai-v-p1": "Pulihkan v{p0} sebagai v{p1}?",
+  "v-p0-akan-dipulihkan-sebagai-v-p1": "v{p0} akan dipulihkan sebagai v{p1}."
 }

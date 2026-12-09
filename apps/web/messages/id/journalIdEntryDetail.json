@@ -23,5 +23,12 @@
   "membalik-entri": "Membalik entri",
   "dibalik-oleh": "Dibalik oleh",
   "draf-akan-dibuang-baris-tetap-tercatat-di": "Draf akan dibuang. Baris tetap tercatat di jejak audit.",
-  "buat-draf-pembalik": "Buat draf pembalik"
+  "buat-draf-pembalik": "Buat draf pembalik",
+  "sudah-dibalik-oleh-p0-entri-hanya-bisa-d": "Sudah dibalik oleh {p0}. Entri hanya bisa dibalik sekali.",
+  "entri-jurnal-p0": "Entri jurnal {p0}",
+  "posting-p0": "Posting {p0}?",
+  "entri-masuk-ke-buku-besar-dan-laporan-se": "Entri masuk ke buku besar dan laporan. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik.{p0}",
+  "p0-diposting-ke-buku-besar": "{p0} diposting ke buku besar.",
+  "balik-p0": "Balik {p0}?",
+  "draf-p0-rev-akan-dibuat-untuk-diposting": "Draf {p0}-REV akan dibuat untuk diposting Peninjau."
 }

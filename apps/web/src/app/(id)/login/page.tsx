@@ -88,7 +88,7 @@ function SignInForm() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!email.trim() || !pw) return setError(t('login.isi-email-dan-kata-sandi'));
-          if (invite && email.trim().toLowerCase() !== invite.email) return setError(`Undangan ini untuk ${invite.email}. Masuk dengan email itu.`);
+          if (invite && email.trim().toLowerCase() !== invite.email) return setError(t('login.undangan-ini-untuk-p0-masuk-dengan-email', { p0: invite.email }));
           setError(null);
           setPending(true);
           void api('/api/login', { method: 'POST', body: JSON.stringify({ email, password: pw }) })

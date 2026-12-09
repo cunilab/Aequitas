@@ -68,7 +68,7 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
     : !area
       ? { field: 'area', text: 'Pilih satu area.' }
       : !Number.isInteger(h) || h < 1 || h > maxHours
-        ? { field: 'hours', text: request ? `Durasi 1 sampai ${maxHours} jam, tidak lebih dari yang diminta.` : 'Durasi 1 sampai 24 jam.' }
+        ? { field: 'hours', text: request ? t('companiesIdCompanyDetail.durasi-1-sampai-p0-jam-tidak-lebih-dari', { p0: maxHours }) : 'Durasi 1 sampai 24 jam.' }
         : reason.trim().length < 5
           ? { field: 'reason', text: t('confirm.tulis-alasan-minimal-5-karakter') }
           : null;
@@ -102,7 +102,7 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
             {area && (
               <fieldset className="space-y-1.5">
                 <legend className="text-sm font-medium">{t('companiesIdCompanyDetail.catatan-tertentu-opsional')}</legend>
-                <p className="text-xs text-muted-foreground">{records.length ? `${records.length} catatan dipilih; hanya catatan ini yang bisa dibuka.` : `Tidak ada yang dipilih: ${request?.records.length ? t('companiesIdCompanyDetail.catatan-dalam-permintaan') : `seluruh ${areaLabel(area)}`}.`}</p>
+                <p className="text-xs text-muted-foreground">{records.length ? t('companiesIdCompanyDetail.p0-catatan-dipilih-hanya-catatan-ini-yan', { p0: records.length }) : t('companiesIdCompanyDetail.tidak-ada-yang-dipilih', { p0: request?.records.length ? t('companiesIdCompanyDetail.catatan-dalam-permintaan') : t('companiesIdCompanyDetail.seluruh-area', { p0: areaLabel(area) }) })}</p>
                 {choices.length ? (
                   <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-card p-2.5">
                     {choices.map((r) => (
@@ -184,8 +184,8 @@ function SupportPanel() {
   const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'manager', action: 'ACCESS', target: t('companiesIdCompanyDetail.akses-dukungan'), summary, reason });
   const give = (g: GrantForm, how: string) => {
     grantNow(company.id, g);
-    log(`${how} dengan MFA: ${operatorName(g.operator)}, ${grantScope(g)}, baca saja, ${g.hours} jam`, g.reason);
-    fakeSave(undefined, `Akses ${grantScope(g)} selama ${g.hours} jam diberikan.`);
+    log(t('companiesIdCompanyDetail.p0-dengan-mfa-p1-p2-baca-saja-p3-jam', { p0: how, p1: operatorName(g.operator), p2: grantScope(g), p3: g.hours }), g.reason);
+    fakeSave(undefined, t('companiesIdCompanyDetail.akses-p0-selama-p1-jam-diberikan', { p0: grantScope(g), p1: g.hours }));
   };
 
   return (
@@ -225,7 +225,7 @@ function SupportPanel() {
           <Facts
             items={[
               { label: t('companiesIdCompanyDetail.area'), value: grantScope(grant) },
-              { label: t('companiesIdCompanyDetail.durasi'), value: `${grant.hours} jam sejak disetujui` },
+              { label: t('companiesIdCompanyDetail.durasi'), value: t('companiesIdCompanyDetail.p0-jam-sejak-disetujui', { p0: grant.hours }) },
               { label: t('settingsUsers.diminta'), value: <span className="num">{fmt.dateTime(grant.requestedAt)}</span> },
               { label: t('adminTaxRulesCalendar.alasan'), value: grant.reason },
               { label: t('companiesIdCompanyDetail.yang-boleh-dilakukan'), value: LIMITS },
@@ -236,7 +236,7 @@ function SupportPanel() {
               allowed={grantAllowed}
               label={t('companiesIdCompanyDetail.setujui')}
               title={t('companiesIdCompanyDetail.setujui-akses-dukungan')}
-              description={`${operatorName(grant.operator)} dapat membaca ${grantScope(grant)} selama ${grant.hours} jam. ${LIMITS}`}
+              description={t('companiesIdCompanyDetail.p0-dapat-membaca-p1-selama-p2-jam-p3', { p0: operatorName(grant.operator), p1: grantScope(grant), p2: grant.hours, p3: LIMITS })}
               confirmLabel={t('companiesIdCompanyDetail.setujui-akses')}
               stepUp
               onConfirm={() => give(grant, 'Disetujui')}
@@ -250,7 +250,7 @@ function SupportPanel() {
               description={t('companiesIdCompanyDetail.tim-aequitas-mendapat-pemberitahuan-permin')}
               confirmLabel={t('companiesIdCompanyDetail.tolak-permintaan')}
               needReason
-              onConfirm={(reason) => { setGrantStatus(company.id, 'none'); log(`Permintaan ${operatorName(grant.operator)} ditolak`, reason); fakeSave(undefined, t('errors.origin')); }}
+              onConfirm={(reason) => { setGrantStatus(company.id, 'none'); log(t('companiesIdCompanyDetail.permintaan-p0-ditolak', { p0: operatorName(grant.operator) }), reason); fakeSave(undefined, t('errors.origin')); }}
             />
           </div>
         </div>
@@ -273,7 +273,7 @@ function SupportPanel() {
             title={t('companiesIdCompanyDetail.cabut-akses-dukungan-sekarang')}
             description={t('companiesIdCompanyDetail.sesi-dukungan-ditutup-dan-permintaan-berik')}
             confirmLabel={t('companiesIdCompanyDetail.cabut-akses')}
-            onConfirm={() => { setGrantStatus(company.id, 'revoked'); log(`Akses ${operatorName(grant.operator)} dicabut oleh pemilik; sesi dukungan ditutup`); fakeSave(undefined, t('companiesIdCompanyDetail.akses-dukungan-dicabut')); }}
+            onConfirm={() => { setGrantStatus(company.id, 'revoked'); log(t('companiesIdCompanyDetail.akses-p0-dicabut-oleh-pemilik-sesi-dukun', { p0: operatorName(grant.operator) })); fakeSave(undefined, t('companiesIdCompanyDetail.akses-dukungan-dicabut')); }}
           />
         </div>
       )}
@@ -346,8 +346,8 @@ function TransferPanel() {
               <ConfirmAction
                 allowed={restricted}
                 label={<><Crown /> {t('companiesIdCompanyDetail.terima-kepemilikan')}</>}
-                title={`Terima kepemilikan ${company.name}?`}
-                description={`Anda menjadi pemilik bisnis dan Admin. ${actorById(transfer.from).name} ${transfer.deactivate ? 'dinonaktifkan' : t('companiesIdCompanyDetail.tetap-admin')}. Semua akses dukungan dicabut.`}
+                title={t('companiesIdCompanyDetail.terima-kepemilikan-p0', { p0: company.name })}
+                description={t('companiesIdCompanyDetail.anda-menjadi-pemilik-bisnis-dan-admin-p0', { p0: actorById(transfer.from).name, p1: transfer.deactivate ? t('companiesIdCompanyDetail.dinonaktifkan') : t('companiesIdCompanyDetail.tetap-admin') })}
                 confirmLabel={t('companiesIdCompanyDetail.terima-kepemilikan')}
                 stepUp
                 onConfirm={() => { acceptTransfer(company.id); fakeSave(undefined, t('companiesIdCompanyDetail.kepemilikan-diterima-anda-sekarang-pemilik')); }}
@@ -366,7 +366,7 @@ function TransferPanel() {
                 needReason
                 onConfirm={(reason) => {
                   update((x) => ({ transfer: { ...x.transfer, [company.id]: undefined } }));
-                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: `Alih kepemilikan ke ${actorById(transfer.to).name} dibatalkan`, reason });
+                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: t('companiesIdCompanyDetail.alih-kepemilikan-ke-p0-dibatalkan', { p0: actorById(transfer.to).name }), reason });
                 }}
               />
             )}
@@ -390,13 +390,13 @@ function TransferPanel() {
               allowed={!allowed.ok ? allowed : !successor ? { ok: false, reason: 'Pilih penerus dulu.' } : { ok: true }}
               label={<><UserRoundCog /> {t('companiesIdCompanyDetail.alihkan-kepemilikan')}</>}
               title={t('companiesIdCompanyDetail.mulai-alih-kepemilikan')}
-              description={`${successor ? actorById(successor).name : t('companiesIdCompanyDetail.penerus')} harus menerima dengan MFA. Sampai diterima, Anda tetap pemilik. ${deactivateMe ? t('companiesIdCompanyDetail.keanggotaan-anda-dinonaktifkan-setelah-ali') : t('companiesIdCompanyDetail.keanggotaan-anda-tetap-aktif-sebagai-admin')}`}
+              description={t('companiesIdCompanyDetail.p0-harus-menerima-dengan-mfa-sampai-dite', { p0: successor ? actorById(successor).name : t('companiesIdCompanyDetail.penerus'), p1: deactivateMe ? t('companiesIdCompanyDetail.keanggotaan-anda-dinonaktifkan-setelah-ali') : t('companiesIdCompanyDetail.keanggotaan-anda-tetap-aktif-sebagai-admin') })}
               confirmLabel={t('companiesIdCompanyDetail.kirim-ke-penerus')}
               needReason
               stepUp
               onConfirm={(reason) => {
                 update((x) => ({ transfer: { ...x.transfer, [company.id]: { from: company.owner, to: successor!, deactivate: deactivateMe, reason, at: demoIso() } } }));
-                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: `Alih kepemilikan dimulai dengan MFA; menunggu ${actorById(successor!).name} menerima`, reason });
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: t('admin.pemilik-bisnis'), summary: t('companiesIdCompanyDetail.alih-kepemilikan-dimulai-dengan-mfa-menu', { p0: actorById(successor!).name }), reason });
                 fakeSave(undefined, t('companiesIdCompanyDetail.permintaan-alih-kepemilikan-dikirim-ke-pen'));
               }}
             />

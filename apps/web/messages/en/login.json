@@ -32,5 +32,6 @@
   "setiap-akun-hanya-bisa-masuk-di-satu-peran": ". An account can be signed in on only one device.",
   "setiap-jurnal-seimbang-sebelum-bisa-dipost": "Every journal balances before it can be posted.",
   "untuk-menerima-undangan-ke": "to accept the invitation to",
-  "isi-email-dan-kata-sandi": "Enter your email and password."
+  "isi-email-dan-kata-sandi": "Enter your email and password.",
+  "undangan-ini-untuk-p0-masuk-dengan-email": "This invitation is for {p0}. Sign in with that email."
 }

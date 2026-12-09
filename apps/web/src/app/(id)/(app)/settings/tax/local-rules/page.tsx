@@ -48,14 +48,14 @@ export default function LocalRulesPage() {
   const authorId = solo ? 'andi' : 'maya';
   const author = actorById(authorId);
   const isAuthor = actorId === authorId && role === 'manager';
-  const authorOnly = isAuthor ? { ok: true } : { ok: false, reason: `Hanya penyusunnya (${author.name}, Admin) yang dapat melakukan ini.` };
+  const authorOnly = isAuthor ? { ok: true } : { ok: false, reason: t('settingsTaxLocalRules.hanya-penyusunnya-p0-admin-yang-dapat-me', { p0: author.name }) };
   const approve = solo
     ? { ok: false, reason: t('settingsTaxLocalRules.tidak-ada-pemberi-persetujuan-lain-yang-ak') }
     : isAuthor
       ? { ok: false, reason: t('settingsTaxLocalRules.penyusun-tidak-dapat-menyetujui-versinya-s') }
       : isOwner || role === 'closer'
         ? { ok: true }
-        : { ok: false, reason: `Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda ${roleLabel(role)}${role === 'manager' ? ' (bukan pemilik)' : ''}.` };
+        : { ok: false, reason: t('settingsTaxLocalRules.hanya-pemilik-bisnis-atau-penutup-buku-y', { p0: roleLabel(role), p1: role === 'manager' ? t('settingsTaxLocalRules.bukan-pemilik') : '' }) };
   const selfApprove = !solo
     ? { ok: false, reason: t('settingsTaxLocalRules.ada-pemberi-persetujuan-lain-yang-aktif-ve') }
     : isOwner && isAuthor
@@ -96,7 +96,7 @@ export default function LocalRulesPage() {
             <div className="space-y-6">
               <Panel
                 title={`${r.id} ${r.title}`}
-                description={`Revisi r${solo ? 1 : r.revision}, disusun ${author.name}. Mengubah isi membuat revisi baru dan membatalkan persetujuan.`}
+                description={t('settingsTaxLocalRules.revisi-r-p0-disusun-p1-mengubah-isi-memb', { p0: solo ? 1 : r.revision, p1: author.name })}
                 action={<Pill tone={TONE[state]}>{LOCAL_STATE_LABEL[state]}</Pill>}
               >
                 <Facts
@@ -155,15 +155,15 @@ export default function LocalRulesPage() {
                   {state === 'draft' && (
                     <>
                       <p className="text-sm text-muted-foreground">{t('settingsTaxLocalRules.draf-belum-dipakai-di-dokumen-mana-pun')}</p>
-                      <ConfirmAction allowed={authorOnly} label={t('settingsTaxLocalRules.ajukan-persetujuan')} title={t('settingsTaxLocalRules.ajukan-untuk-persetujuan')} description={solo ? t('settingsTaxLocalRules.tidak-ada-pemberi-persetujuan-lain-sebagai') : t('settingsTaxLocalRules.pemilik-bisnis-atau-penutup-buku-selain-pe')} confirmLabel={t('settingsTaxLocalRules.ajukan')} onConfirm={() => set('pending', `${r.id} diajukan untuk persetujuan.`)} />
+                      <ConfirmAction allowed={authorOnly} label={t('settingsTaxLocalRules.ajukan-persetujuan')} title={t('settingsTaxLocalRules.ajukan-untuk-persetujuan')} description={solo ? t('settingsTaxLocalRules.tidak-ada-pemberi-persetujuan-lain-sebagai') : t('settingsTaxLocalRules.pemilik-bisnis-atau-penutup-buku-selain-pe')} confirmLabel={t('settingsTaxLocalRules.ajukan')} onConfirm={() => set('pending', t('settingsTaxLocalRules.p0-diajukan-untuk-persetujuan', { p0: r.id }))} />
                     </>
                   )}
                   {state === 'pending' && (
                     <>
                       <p className="text-sm text-muted-foreground">{solo ? t('settingsTaxLocalRules.tidak-ada-pemilik-lain-atau-penutup-buku-y') : t('settingsTaxLocalRules.menunggu-pemilik-bisnis-andi-pratama-atau-')}</p>
-                      <ConfirmAction allowed={approve} label={t('settingsTaxLocalRules.setujui-versi')} title={`Setujui ${r.id} revisi r${r.revision}?`} description={t('settingsTaxLocalRules.persetujuan-menandatangani-revisi-persis-i')} confirmLabel={t('settingsTaxLocalRules.setujui-versi')} stepUp onConfirm={() => set('scheduled', `${r.id} disetujui; terjadwal ${fmt.date(r.from)}.`)} />
-                      <ConfirmAction variant="outline" allowed={approve} label={t('settingsTaxLocalRules.kembalikan-untuk-diperbaiki')} title={t('settingsTaxLocalRules.kembalikan-ke-penyusun')} description={t('settingsTaxLocalRules.versi-kembali-menjadi-draf-tulis-apa-yang-')} confirmLabel={t('settingsTaxLocalRules.kembalikan')} needReason onConfirm={(reason) => set('draft', `${r.id} dikembalikan untuk diperbaiki.`, reason)} />
-                      <ConfirmAction variant="outline" allowed={authorOnly} label={t('settingsTaxLocalRules.tarik-pengajuan')} title={t('settingsTaxLocalRules.tarik-pengajuan-2')} description={t('settingsTaxLocalRules.versi-kembali-menjadi-draf-dan-tidak-menun')} confirmLabel={t('settingsTaxLocalRules.tarik-pengajuan')} onConfirm={() => set('draft', `Pengajuan ${r.id} ditarik.`)} />
+                      <ConfirmAction allowed={approve} label={t('settingsTaxLocalRules.setujui-versi')} title={t('settingsTaxLocalRules.setujui-p0-revisi-r-p1', { p0: r.id, p1: r.revision })} description={t('settingsTaxLocalRules.persetujuan-menandatangani-revisi-persis-i')} confirmLabel={t('settingsTaxLocalRules.setujui-versi')} stepUp onConfirm={() => set('scheduled', t('settingsTaxLocalRules.p0-disetujui-terjadwal-p1', { p0: r.id, p1: fmt.date(r.from) }))} />
+                      <ConfirmAction variant="outline" allowed={approve} label={t('settingsTaxLocalRules.kembalikan-untuk-diperbaiki')} title={t('settingsTaxLocalRules.kembalikan-ke-penyusun')} description={t('settingsTaxLocalRules.versi-kembali-menjadi-draf-tulis-apa-yang-')} confirmLabel={t('settingsTaxLocalRules.kembalikan')} needReason onConfirm={(reason) => set('draft', t('settingsTaxLocalRules.p0-dikembalikan-untuk-diperbaiki', { p0: r.id }), reason)} />
+                      <ConfirmAction variant="outline" allowed={authorOnly} label={t('settingsTaxLocalRules.tarik-pengajuan')} title={t('settingsTaxLocalRules.tarik-pengajuan-2')} description={t('settingsTaxLocalRules.versi-kembali-menjadi-draf-dan-tidak-menun')} confirmLabel={t('settingsTaxLocalRules.tarik-pengajuan')} onConfirm={() => set('draft', t('settingsTaxLocalRules.pengajuan-p0-ditarik', { p0: r.id }))} />
                       {solo && (
                         <ConfirmAction
                           allowed={selfApprove}
@@ -173,7 +173,7 @@ export default function LocalRulesPage() {
                           confirmLabel={t('settingsTaxLocalRules.sahkan-sendiri')}
                           needReason
                           stepUp
-                          onConfirm={(reason) => set('scheduled', `${r.id} disahkan sendiri oleh pemilik; terjadwal ${fmt.date(r.from)}.`, reason)}
+                          onConfirm={(reason) => set('scheduled', t('settingsTaxLocalRules.p0-disahkan-sendiri-oleh-pemilik-terjadw', { p0: r.id, p1: fmt.date(r.from) }), reason)}
                         />
                       )}
                     </>

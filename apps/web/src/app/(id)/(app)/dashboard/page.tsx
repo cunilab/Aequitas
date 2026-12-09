@@ -105,7 +105,7 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title={t('dashboard.dasbor')}
-        description={`${company.name}, periode Desember 2026.`}
+        description={t('dashboard.p0-periode-desember-2026', { p0: company.name })}
         actions={company.hasData && can('draft').ok ? <LinkButton href="/journal/new">{t('dashboard.buat-jurnal')}</LinkButton> : undefined}
       />
       <NoDataYet>
@@ -219,7 +219,7 @@ export default function DashboardPage() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('dashboard.batal')}</AlertDialogCancel>
-            <Button onClick={() => { fakeSave(undefined, `${confirm!.id} akan diposting ke buku besar.`); setConfirm(null); }}>{t('dashboard.posting')}</Button>
+            <Button onClick={() => { fakeSave(undefined, t('dashboard.p0-akan-diposting-ke-buku-besar', { p0: confirm!.id })); setConfirm(null); }}>{t('dashboard.posting')}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

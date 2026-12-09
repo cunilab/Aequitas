@@ -77,7 +77,7 @@ export default function TaxSettingsPage() {
 
         <Panel
           title={t('settingsTax.aturan-yang-berlaku')}
-          description={`Dari pustaka aturan pajak Aequitas, per ${fmt.date(DEMO_NOW)}. Hanya bisa dibaca; perubahan diterbitkan tim Aequitas dengan tanggal berlaku.`}
+          description={t('settingsTax.dari-pustaka-aturan-pajak-aequitas-per-p', { p0: fmt.date(DEMO_NOW) })}
           flush
         >
           {company.pkp.status !== 'pkp' && <p className="border-b px-5 py-3 text-sm text-muted-foreground">{company.name} {t('settingsTax.bukan-pkp-aturan-ppn-tidak-dipakai-untuk-f')}</p>}
@@ -107,7 +107,7 @@ export default function TaxSettingsPage() {
             </li>
             <li>
               <Link href="/settings/tax/reconciliation" className="font-medium text-primary hover:underline">{t('settingsTax.perlu-rekonsiliasi')}</Link>
-              <p className="text-sm text-muted-foreground">{t('settingsTax.selisih-setelah-aturan-resmi-menggantikan-')} {company.hasData && localState === 'superseded' ? `${reconciliationItems.length} catatan menunggu Penutup Buku.` : t('settingsTax.tidak-ada-yang-menunggu')}</p>
+              <p className="text-sm text-muted-foreground">{t('settingsTax.selisih-setelah-aturan-resmi-menggantikan-')} {company.hasData && localState === 'superseded' ? t('settingsTax.p0-catatan-menunggu-penutup-buku', { p0: reconciliationItems.length }) : t('settingsTax.tidak-ada-yang-menunggu')}</p>
             </li>
           </ul>
         </Panel>

@@ -23,5 +23,7 @@
   "pengusaha-kena-pajak-pkp": "Pengusaha Kena Pajak (PKP)",
   "pelanggan-dan-pemasok": "Pelanggan dan pemasok",
   "nama-wajib-diisi": "Nama wajib diisi.",
-  "kontak-akan-disimpan": "Kontak akan disimpan."
+  "kontak-akan-disimpan": "Kontak akan disimpan.",
+  "npwp-harus-16-digit-sekarang-p0-digit": "NPWP harus 16 digit. Sekarang {p0} digit.",
+  "nik-harus-16-digit-sekarang-p0-digit": "NIK harus 16 digit. Sekarang {p0} digit."
 }

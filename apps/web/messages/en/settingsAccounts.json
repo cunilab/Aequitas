@@ -15,5 +15,6 @@
   "tambah-akun": "Add an account",
   "tindakan": "Action",
   "formulir-akun-baru-akan-dibuka": "The new account form will open.",
-  "tidak-dipakai-gunakan-beban-jasa": "Not in use; use Service expense"
+  "tidak-dipakai-gunakan-beban-jasa": "Not in use; use Service expense",
+  "p0-akan-p1": "{p0} will be {p1}."
 }

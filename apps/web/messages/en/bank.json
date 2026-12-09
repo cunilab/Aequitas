@@ -10,5 +10,6 @@
   "rekonsiliasi": "Reconciliation",
   "selisih": "Difference",
   "tanggal": "Date",
-  "uraian-bank": "Bank description"
+  "uraian-bank": "Bank description",
+  "kertas-kerja-rekonsiliasi-p0-31-des-2026": "Reconciliation worksheet for {p0}, 31 Dec 2026. This worksheet does not create a journal."
 }

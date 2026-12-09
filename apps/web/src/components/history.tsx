@@ -143,11 +143,11 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
                 variant="outline"
                 allowed={restoreAllowed}
                 label={<><RotateCcw /> {t('history.pulihkan')}</>}
-                title={`Pulihkan v${target} sebagai v${latest.v + 1}?`}
+                title={t('history.pulihkan-v-p0-sebagai-v-p1', { p0: target, p1: latest.v + 1 })}
                 description={t('history.perubahan-di-bawah-ini-akan-disimpan-sebag')}
                 confirmLabel={t('history.pulihkan-sebagai-versi-baru')}
                 needReason
-                onConfirm={() => { setOpen(false); onRestore(`v${target} akan dipulihkan sebagai v${latest.v + 1}.`); }}
+                onConfirm={() => { setOpen(false); onRestore(t('history.v-p0-akan-dipulihkan-sebagai-v-p1', { p0: target, p1: latest.v + 1 })); }}
               >
                 <div className="rounded-md border bg-card p-3">
                   <p className="mb-2 text-xs text-muted-foreground">{t('history.v')}{latest.v} {t('history.saat-ini-v')}{latest.v + 1}</p>

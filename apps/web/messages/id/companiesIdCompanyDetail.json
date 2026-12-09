@@ -104,5 +104,21 @@
   "status-langganan": "Status langganan",
   "akun-aktif": "Akun aktif",
   "buat-ekspor": "Buat ekspor",
-  "ekspor-lengkap-akan-dibuat-simulasi-tautan": "Ekspor lengkap akan dibuat (simulasi). Tautan unduh berlaku 24 jam."
+  "ekspor-lengkap-akan-dibuat-simulasi-tautan": "Ekspor lengkap akan dibuat (simulasi). Tautan unduh berlaku 24 jam.",
+  "durasi-1-sampai-p0-jam-tidak-lebih-dari": "Durasi 1 sampai {p0} jam, tidak lebih dari yang diminta.",
+  "p0-catatan-dipilih-hanya-catatan-ini-yan": "{p0} catatan dipilih; hanya catatan ini yang bisa dibuka.",
+  "p0-dengan-mfa-p1-p2-baca-saja-p3-jam": "{p0} dengan MFA: {p1}, {p2}, baca saja, {p3} jam",
+  "akses-p0-selama-p1-jam-diberikan": "Akses {p0} selama {p1} jam diberikan.",
+  "p0-jam-sejak-disetujui": "{p0} jam sejak disetujui",
+  "p0-dapat-membaca-p1-selama-p2-jam-p3": "{p0} dapat membaca {p1} selama {p2} jam. {p3}",
+  "permintaan-p0-ditolak": "Permintaan {p0} ditolak",
+  "akses-p0-dicabut-oleh-pemilik-sesi-dukun": "Akses {p0} dicabut oleh pemilik; sesi dukungan ditutup",
+  "terima-kepemilikan-p0": "Terima kepemilikan {p0}?",
+  "dinonaktifkan": "dinonaktifkan",
+  "alih-kepemilikan-ke-p0-dibatalkan": "Alih kepemilikan ke {p0} dibatalkan",
+  "p0-harus-menerima-dengan-mfa-sampai-dite": "{p0} harus menerima dengan MFA. Sampai diterima, Anda tetap pemilik. {p1}",
+  "alih-kepemilikan-dimulai-dengan-mfa-menu": "Alih kepemilikan dimulai dengan MFA; menunggu {p0} menerima",
+  "anda-menjadi-pemilik-bisnis-dan-admin-p0": "Anda menjadi pemilik bisnis dan Admin. {p0} {p1}. Semua akses dukungan dicabut.",
+  "tidak-ada-yang-dipilih": "Tidak ada yang dipilih: {p0}.",
+  "seluruh-area": "seluruh {p0}"
 }

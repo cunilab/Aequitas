@@ -65,12 +65,12 @@ const STEPS = ['Profil', t('onboarding.status-pkp'), t('companies.kerangka'), t(
   const debit = Object.values(opening).reduce((s, v) => s + v.d, 0);
   const credit = Object.values(opening).reduce((s, v) => s + v.c, 0);
   const problems: (string | null)[] = [
-    !p.name.trim() ? 'Nama perusahaan wajib diisi.' : digits(p.npwp).length !== 16 ? `NPWP harus 16 digit. Sekarang ${digits(p.npwp).length} digit.` : null,
+    !p.name.trim() ? 'Nama perusahaan wajib diisi.' : digits(p.npwp).length !== 16 ? t('onboarding.npwp-harus-16-digit-sekarang-p0-digit', { p0: digits(p.npwp).length }) : null,
     !pkp ? 'Pilih status PKP. Aequitas tidak menebak status ini.' : pkp === 'pkp' && sppkp.trim().length < 5 ? 'Isi nomor SPPKP dari surat pengukuhan.' : null,
     !eligible ? 'Centang pernyataan bahwa perusahaan memenuhi kriteria SAK EMKM.' : null,
     !fyStart ? 'Pilih bulan awal tahun buku.' : null,
     null,
-    debit !== credit ? `Saldo awal belum seimbang. Selisih ${rp(Math.abs(debit - credit))}.` : null,
+    debit !== credit ? t('onboarding.saldo-awal-belum-seimbang-selisih-p0', { p0: rp(Math.abs(debit - credit)) }) : null,
   ];
   const problem = problems[step];
   const last = step === STEPS.length - 1;

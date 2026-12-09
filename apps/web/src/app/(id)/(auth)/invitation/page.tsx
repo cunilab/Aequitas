@@ -92,7 +92,7 @@ function Invitation() {
     );
   if (!seatFree(s, invite.company))
     return (
-      <Shell eyebrow={`Undangan ke ${c.name}`} title={t('invitation.kursi-penuh')}>
+      <Shell eyebrow={t('invitation.undangan-ke-p0', { p0: c.name })} title={t('invitation.kursi-penuh')}>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {t('invitation.semua')} {s.seats[invite.company]} {t('invitation.kursi')} {c.name} {t('invitation.terpakai')}{seatsUsed(s, invite.company)} {t('invitation.akun-aktif-undangan-ini-belum-bisa-diterim')} {fmt.date(invite.expiresAt)}{t('invitation.buka-lagi-setelah-pemilik-bisnis-menonakti')} </p>
         <Details invite={invite} company={c.name} />
@@ -100,7 +100,7 @@ function Invitation() {
       </Shell>
     );
 
-  const eyebrow = `Tautan aktivasi dari tim Aequitas, atas permintaan pemilik bisnis ${c.owner.name}`;
+  const eyebrow = t('invitation.tautan-aktivasi-dari-tim-aequitas-atas-p', { p0: c.owner.name });
 
   if (s.signedIn === invite.email)
     return (
@@ -113,7 +113,7 @@ function Invitation() {
             onClick={() => {
               if (!seatFree(s, invite.company)) return;
               acceptInvite(invite.token);
-              toast(t('periodClose.prototipe-data-tidak-disimpan'), { description: `Undangan diterima. Anda anggota ${c.name}.` });
+              toast(t('periodClose.prototipe-data-tidak-disimpan'), { description: t('invitation.undangan-diterima-anda-anggota-p0', { p0: c.name }) });
               router.push('/dashboard');
             }}
           >
@@ -196,7 +196,7 @@ function ApiAccept({ token }: { token: string }) {
     );
   }
   return (
-    <Shell eyebrow={`Undangan ke ${preview.company_name}`} title={t('invitation.aktifkan-akun')}>
+    <Shell eyebrow={t('invitation.undangan-ke-p0', { p0: preview.company_name })} title={t('invitation.aktifkan-akun')}>
       <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-ini-untuk')} {preview.email}{t('invitation.buat-kata-sandi-untuk-menerima-undangan-ta')}</p>
       <form
         noValidate

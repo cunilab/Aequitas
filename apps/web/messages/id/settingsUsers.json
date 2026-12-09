@@ -60,5 +60,16 @@
   "akses-tidak-dipulihkan-dari-riwayat-gunaka": "Akses tidak dipulihkan dari riwayat; gunakan Aktifkan kembali atau Ubah peran.",
   "tarik-permintaan": "Tarik permintaan",
   "permintaan-akan-ditarik": "Permintaan akan ditarik.",
-  "persetujuan-sendiri-aktif-untuk-sesi-demo": "Persetujuan sendiri aktif untuk sesi demo ini."
+  "persetujuan-sendiri-aktif-untuk-sesi-demo": "Persetujuan sendiri aktif untuk sesi demo ini.",
+  "kursi-penuh-p0-dari-p1-kursi-terpakai-no": "Kursi penuh: {p0} dari {p1} kursi terpakai. Nonaktifkan akun lain atau minta tim Aequitas menaikkan batas.",
+  "permintaan-akun-untuk-p0-akan-dikirim-ke": "Permintaan akun untuk {p0} akan dikirim ke tim Aequitas.",
+  "tarik-permintaan-untuk-p0": "Tarik permintaan untuk {p0}?",
+  "peran-diubah-menjadi-p0-sesi-di-perusaha": "Peran diubah menjadi {p0}; sesi di perusahaan ini dicabut",
+  "peran-p0-diperbarui": "Peran {p0} diperbarui.",
+  "konfirmasi-peran-yang-diberikan-lagi-ora": "Konfirmasi peran yang diberikan lagi. Orang ini harus masuk dan memakai MFA lagi. Satu kursi akan terpakai ({p0} dari {p1} terpakai sekarang).",
+  "sesi-p0-di-perusahaan-ini-p1-berakhir-pa": "Sesi {p0} di perusahaan ini ({p1}) berakhir pada permintaan berikutnya. Perusahaan lain tidak terpengaruh. Orang ini bisa masuk lagi.",
+  "keanggotaan-diaktifkan-kembali-sebagai-p": "Keanggotaan diaktifkan kembali sebagai {p0}; satu kursi terpakai",
+  "p0-dinonaktifkan": "{p0} dinonaktifkan.",
+  "p0-diaktifkan-kembali": "{p0} diaktifkan kembali.",
+  "sesi-p0-di-perusahaan-ini-dicabut": "Sesi {p0} di perusahaan ini dicabut."
 }

@@ -23,5 +23,10 @@
   "tindakan": "Tindakan",
   "total-dokumen-rp": "Total dokumen (Rp)",
   "draf-akan-dibuang": "Draf akan dibuang.",
-  "draf-pembalik-akan-dibuat": "Draf pembalik akan dibuat."
+  "draf-pembalik-akan-dibuat": "Draf pembalik akan dibuat.",
+  "nomor-coretax-p0": "Nomor Coretax {p0}.",
+  "posting-p0": "Posting {p0}?",
+  "kas-p0-dan-p1-p2-melunasi-p3-setelah-dip": "Kas {p0} dan {p1} {p2} melunasi {p3}. Setelah diposting, pembayaran tidak bisa diubah.{p4}",
+  "p0-akan-diposting": "{p0} akan diposting.",
+  "balik-p0": "Balik {p0}?"
 }

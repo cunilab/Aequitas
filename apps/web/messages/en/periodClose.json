@@ -29,5 +29,6 @@
   "selesaikan-pengecualian-pajak": "Resolve the tax exception",
   "periksa-neraca-saldo": "Review the trial balance",
   "prototipe-data-tidak-disimpan": "Prototype: nothing is saved",
-  "periode-dikunci-untuk-sesi-demo-ini-coba-p": "The period is locked for this demo session. Try posting a draft."
+  "periode-dikunci-untuk-sesi-demo-ini-coba-p": "The period is locked for this demo session. Try posting a draft.",
+  "p0-draf-belum-diposting-draf-tidak-masuk": "{p0} drafts are not posted yet. Drafts are left out of the statements; post them or leave them for the next month."
 }

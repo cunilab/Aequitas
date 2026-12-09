@@ -60,5 +60,16 @@
   "akses-tidak-dipulihkan-dari-riwayat-gunaka": "Access is not restored from history; use Reactivate or Change role.",
   "tarik-permintaan": "Withdraw request",
   "permintaan-akan-ditarik": "The request will be withdrawn.",
-  "persetujuan-sendiri-aktif-untuk-sesi-demo": "Self-approval is on for this demo session."
+  "persetujuan-sendiri-aktif-untuk-sesi-demo": "Self-approval is on for this demo session.",
+  "kursi-penuh-p0-dari-p1-kursi-terpakai-no": "Seats are full: {p0} of {p1} seats are in use. Deactivate another account or ask the Aequitas team to raise the limit.",
+  "permintaan-akun-untuk-p0-akan-dikirim-ke": "The account request for {p0} will be sent to the Aequitas team.",
+  "tarik-permintaan-untuk-p0": "Withdraw the request for {p0}?",
+  "peran-diubah-menjadi-p0-sesi-di-perusaha": "The role was changed to {p0}; the session in this company is revoked",
+  "peran-p0-diperbarui": "The role of {p0} was updated.",
+  "konfirmasi-peran-yang-diberikan-lagi-ora": "Confirm the granted role again. This person must sign in and use MFA again. One seat will be used ({p0} of {p1} in use now).",
+  "sesi-p0-di-perusahaan-ini-p1-berakhir-pa": "The session of {p0} in this company ({p1}) ends on the next request. Other companies are not affected. This person can sign in again.",
+  "keanggotaan-diaktifkan-kembali-sebagai-p": "Membership reactivated as {p0}; one seat is in use",
+  "p0-dinonaktifkan": "{p0} was deactivated.",
+  "p0-diaktifkan-kembali": "{p0} was reactivated.",
+  "sesi-p0-di-perusahaan-ini-dicabut": "The session of {p0} in this company was revoked."
 }

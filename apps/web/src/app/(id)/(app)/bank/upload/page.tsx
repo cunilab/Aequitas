@@ -43,7 +43,7 @@ export default function CsvUploadPage() {
 
         {file && (
           <>
-            <Panel title={t('bankUpload.2-tinjau-baris')} description={`${csvPreview.rows.length} baris terbaca dari ${file}. Pencocokan hanya usulan.`} flush>
+            <Panel title={t('bankUpload.2-tinjau-baris')} description={t('bankUpload.p0-baris-terbaca-dari-p1-pencocokan-hany', { p0: csvPreview.rows.length, p1: file })} flush>
               <Table>
                 <TableHeader>
                   <TableRow>

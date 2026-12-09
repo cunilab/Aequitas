@@ -103,16 +103,16 @@ function DemoRequests() {
                 <ConfirmAction
                   allowed={used < c.seats ? { ok: true } : { ok: false, reason: t('adminRequests.kursi-penuh-naikkan-batas-kursi-pelanggan') }}
                   label={t('adminRequests.penuhi')}
-                  title={`Penuhi ${r.id}?`}
-                  description={`Akun untuk ${r.email} dibuat di ${c.name} dan tautan aktivasi sekali pakai dikirim. Pemilik melihat status Dipenuhi; penerimaan tautan ditampilkan terpisah.`}
+                  title={t('adminRequests.penuhi-p0', { p0: r.id })}
+                  description={t('adminRequests.akun-untuk-p0-dibuat-di-p1-dan-tautan-ak', { p0: r.email, p1: c.name })}
                   confirmLabel={t('adminRequests.penuhi-dan-kirim-tautan')}
-                  onConfirm={() => fakeAdminSave(`Tautan aktivasi akan dikirim ke ${r.email}.`)}
+                  onConfirm={() => fakeAdminSave(t('adminRequests.tautan-aktivasi-akan-dikirim-ke-p0', { p0: r.email }))}
                 />
                 <ConfirmAction
                   variant="outline"
                   allowed={{ ok: true }}
                   label={t('adminRequests.tolak')}
-                  title={`Tolak ${r.id}?`}
+                  title={t('adminRequests.tolak-p0', { p0: r.id })}
                   description={t('adminRequests.pemilik-bisnis-melihat-status-ditolak-bese')}
                   confirmLabel={t('companiesIdCompanyDetail.tolak-permintaan')}
                   needReason

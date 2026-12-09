@@ -70,7 +70,7 @@ export function LiveUsers() {
 
   return (
     <>
-      <PageHeader title={t('settingsUsersLive.pengaturan')} description={`Anggota ${company.name}. Perubahan peran, sesi dan permintaan akun disimpan lewat API.`} />
+      <PageHeader title={t('settingsUsersLive.pengaturan')} description={t('settingsUsersLive.anggota-p0-perubahan-peran-sesi-dan-perm', { p0: company.name })} />
       <SubNav items={settingsNav} />
       <div className="space-y-6">
         {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
@@ -143,7 +143,7 @@ export function LiveUsers() {
                   setError(null);
                   void Promise.all(calls)
                     .then(async () => {
-                      setNotice(`Peran ${edit.name} diperbarui.`);
+                      setNotice(t('settingsUsersLive.peran-p0-diperbarui', { p0: edit.name }));
                       setEdit(null);
                       await refreshSession();
                     })

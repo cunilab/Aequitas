@@ -14,8 +14,8 @@ import { useTranslations } from 'next-intl';
 export default function NotesPage() {
   const t = useTranslations();
 const INITIAL = [
-  { title: t('paymentsPaymentForm.kas'), text: `Kas terdiri dari rekening giro BCA. Saldo per 31 Desember 2026 ${rp(balanceOf('1-1010'))}, sesuai rekonsiliasi bank setelah setoran PPN Rp 396.000 yang masih dalam perjalanan.` },
-  { title: t('reportsOpenDocuments.piutang-usaha'), text: `Piutang kepada PT Cahaya Abadi Teknik ${rp(balanceOf('1-1020'))}, jatuh tempo 5 Januari 2027. Tidak ada penyisihan piutang tak tertagih.` },
+  { title: t('paymentsPaymentForm.kas'), text: t('reportsNotes.kas-terdiri-dari-rekening-giro-bca-saldo', { p0: rp(balanceOf('1-1010')) }) },
+  { title: t('reportsOpenDocuments.piutang-usaha'), text: t('reportsNotes.piutang-kepada-pt-cahaya-abadi-teknik-p0', { p0: rp(balanceOf('1-1020')) }) },
   { title: t('reportsNotes.peristiwa-setelah-periode-pelaporan'), text: '' },
 ];
 

@@ -44,7 +44,7 @@ const FILTERS: { id: 'all' | DocStatus; label: string; empty: string }[] = [
       </div>
       <div className="rounded-lg border bg-card">
         {rows.length ? <InvoiceTable rows={rows} /> : (
-          <EmptyState icon={FileText} title={`Tidak ada dokumen “${f.label.toLowerCase()}”`} action={<Button variant="outline" onClick={() => setFilter('all')}>{t('docList.tampilkan-semua')}</Button>}>
+          <EmptyState icon={FileText} title={t('docList.tidak-ada-dokumen-p0', { p0: f.label.toLowerCase() })} action={<Button variant="outline" onClick={() => setFilter('all')}>{t('docList.tampilkan-semua')}</Button>}>
             {kind === 'sales' ? f.empty : f.empty.replace('faktur', 'tagihan').replace(/Pembayaran PAY.*$/, '')}
           </EmptyState>
         )}

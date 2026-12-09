@@ -82,5 +82,14 @@
   "versi-berlaku": "Version in effect",
   "versi-tetap-dicatat-tetapi-aplikasi-tidak-": "The version stays recorded, but the app does not run a calculator for this rule.",
   "wib-mengubah-kandidat-memulai-ulang-masa-t": "WIB. Changing the candidate restarts the waiting period.",
-  "versi-aturan-tidak-dipulihkan-buat-versi-b": "A rule version is not restored; create a new version with its own effective date."
+  "versi-aturan-tidak-dipulihkan-buat-versi-b": "A rule version is not restored; create a new version with its own effective date.",
+  "mulai-berlaku-harus-setelah-p0-versi-v-p": "The effective date must be after {p0} (version v{p1}).",
+  "jalur-cepat-hanya-untuk-tenggat-sebelum": "The fast path is only for a deadline before the waiting period ends ({p0}).",
+  "v-p0-diterbitkan-mulai-berlaku-p1-pember": "v{p0} was published, effective {p1}. A notice is sent in the app.",
+  "p0-kalkulator-p1-dasar-tanggal-p2": "{p0}. Calculator {p1}. Date basis: {p2}.",
+  "v-p0-lalu-v-p1": "v{p0}, then v{p1}",
+  "kandidat-diajukan-ke-nadia-putri": "The candidate was sent to Nadia Putri.",
+  "masa-tunggu-berakhir-p0-wib-gunakan-jalu": "The waiting period ends {p0} WIB. Use the fast path only for an earlier statutory deadline.",
+  "terbitkan-v-p0-mulai-berlaku-p1": "Publish v{p0}, effective {p1}?",
+  "jalur-cepat-tenggat-p0-p1": "Fast path: deadline {p0}, {p1}"
 }

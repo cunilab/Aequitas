@@ -77,7 +77,7 @@ const KINDS: { id: AccountKind; label: string }[] = [
                           description={a.active ? t('settingsAccounts.akun-tidak-bisa-dipilih-di-jurnal-baru-sal') : t('settingsAccounts.akun-bisa-dipilih-lagi-di-jurnal-baru-peru')}
                           confirmLabel={a.active ? 'Arsipkan akun' : t('settingsAccounts.aktifkan-kembali')}
                           needReason
-                          onConfirm={() => fakeSave(undefined, `${a.code} akan ${a.active ? 'diarsipkan' : 'diaktifkan kembali'}.`)}
+                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.p0-akan-p1', { p0: a.code, p1: a.active ? 'diarsipkan' : 'diaktifkan kembali' }))}
                         />
                       </div>
                     </TableCell>

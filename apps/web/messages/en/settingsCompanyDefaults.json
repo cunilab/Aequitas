@@ -36,5 +36,6 @@
   "bentrok-sudah-terbit": "Clash: {numbers} already issued.",
   "tidak-bentrok-dengan-nomor-yang-sudah-t": "Does not clash with a number already issued.",
   "bentrok-dengan-nomor": "Clashes with a number already issued: {numbers}. A number is never reused.",
-  "sertakan-tahun-isi-ya-atau-tidak": "Include the year: enter Ya or Tidak."
+  "sertakan-tahun-isi-ya-atau-tidak": "Include the year: enter Ya or Tidak.",
+  "versi-baru-p0-terjadwal-mulai-p1": "A new version of {p0} is scheduled from {p1}."
 }

@@ -29,5 +29,6 @@
   "selesaikan-pengecualian-pajak": "Selesaikan pengecualian pajak",
   "periksa-neraca-saldo": "Periksa neraca saldo",
   "prototipe-data-tidak-disimpan": "Prototipe: data tidak disimpan",
-  "periode-dikunci-untuk-sesi-demo-ini-coba-p": "Periode dikunci untuk sesi demo ini. Coba posting draf."
+  "periode-dikunci-untuk-sesi-demo-ini-coba-p": "Periode dikunci untuk sesi demo ini. Coba posting draf.",
+  "p0-draf-belum-diposting-draf-tidak-masuk": "{p0} draf belum diposting. Draf tidak masuk laporan; posting atau biarkan untuk bulan berikutnya."
 }

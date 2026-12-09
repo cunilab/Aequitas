@@ -23,5 +23,6 @@
   "ikuti-hasil-resmi-tidak-ada-koreksi": "Follow the official result; no adjustment",
   "koreksi-lewat-dokumen-terkait": "Correct it through the related document",
   "catat-ketetapan-sanksi-sebagai-bukti": "Record the penalty assessment as evidence",
-  "rekonsiliasi-dicatat-di-jejak-audit": "The reconciliation is recorded in the audit trail."
+  "rekonsiliasi-dicatat-di-jejak-audit": "The reconciliation is recorded in the audit trail.",
+  "rekonsiliasi-selesai": "Reconciliation finished: {p0}{p1}"
 }

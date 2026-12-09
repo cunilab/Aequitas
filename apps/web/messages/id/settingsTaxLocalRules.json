@@ -54,5 +54,15 @@
   "ajukan": "Ajukan",
   "kembalikan": "Kembalikan",
   "sahkan-sendiri": "Sahkan sendiri",
-  "versi-yang-sudah-disetujui-tidak-diubah-bu": "Versi yang sudah disetujui tidak diubah. Buat draf baru bila celah masih ada."
+  "versi-yang-sudah-disetujui-tidak-diubah-bu": "Versi yang sudah disetujui tidak diubah. Buat draf baru bila celah masih ada.",
+  "hanya-penyusunnya-p0-admin-yang-dapat-me": "Hanya penyusunnya ({p0}, Admin) yang dapat melakukan ini.",
+  "bukan-pemilik": " (bukan pemilik)",
+  "revisi-r-p0-disusun-p1-mengubah-isi-memb": "Revisi r{p0}, disusun {p1}. Mengubah isi membuat revisi baru dan membatalkan persetujuan.",
+  "p0-diajukan-untuk-persetujuan": "{p0} diajukan untuk persetujuan.",
+  "setujui-p0-revisi-r-p1": "Setujui {p0} revisi r{p1}?",
+  "p0-disetujui-terjadwal-p1": "{p0} disetujui; terjadwal {p1}.",
+  "p0-dikembalikan-untuk-diperbaiki": "{p0} dikembalikan untuk diperbaiki.",
+  "pengajuan-p0-ditarik": "Pengajuan {p0} ditarik.",
+  "p0-disahkan-sendiri-oleh-pemilik-terjadw": "{p0} disahkan sendiri oleh pemilik; terjadwal {p1}.",
+  "hanya-pemilik-bisnis-atau-penutup-buku-y": "Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda {p0}{p1}."
 }

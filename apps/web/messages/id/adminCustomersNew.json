@@ -12,5 +12,7 @@
   "pemilik-menerima-tautan-aktivasi-dan-membu": "Pemilik menerima tautan aktivasi dan membuat kata sandi. Email saja tidak cukup untuk mengaktifkan akses.",
   "tautan-aktivasi-diminta-untuk": "Tautan aktivasi diminta untuk",
   "tautan-aktivasi-pemilik": "Tautan aktivasi pemilik",
-  "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". Tautan berlaku 4 jam dan hanya sekali. Mengirim tautan baru membatalkan tautan lama."
+  "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". Tautan berlaku 4 jam dan hanya sekali. Mengirim tautan baru membatalkan tautan lama.",
+  "npwp-harus-16-digit-sekarang-p0-digit": "NPWP harus 16 digit. Sekarang {p0} digit.",
+  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} berstatus Aktif. Akun pemilik menunggu aktivasi."
 }

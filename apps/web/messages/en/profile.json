@@ -56,5 +56,6 @@
   "konfirmasi-kata-sandi-tidak-sama": "The password confirmation does not match.",
   "sesi-dicabut": "Session revoked.",
   "profil-akan-disimpan": "The profile will be saved.",
-  "kata-sandi-akan-diganti": "The password will be changed."
+  "kata-sandi-akan-diganti": "The password will be changed.",
+  "sesi-di-p0-dicabut-oleh-pemiliknya": "The session on {p0} was revoked by its owner"
 }

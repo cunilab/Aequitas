@@ -10,6 +10,7 @@ import { rp } from '@/lib/format';
 import { api, ApiError, type Session } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { useSession } from './session-context';
+import { useTranslations } from 'next-intl';
 
 const KNOWN_ROLES: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
@@ -65,6 +66,7 @@ function displayRole(roles: RoleId[], fallback: RoleId): RoleId {
 }
 
 export function DemoProvider({ children }: { children: ReactNode }) {
+  const t = useTranslations();
   const router = useRouter();
   const { state, refresh } = useSession();
   const session = state.status === 'live' ? state.session : null;
@@ -137,7 +139,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const allowedRole = acting.some((name) => allowed.includes(name));
     if (!allowedRole) {
       const who = allowed.map(roleLabel).join(' atau ');
-      return { ok: false, reason: `Hanya ${who} yang dapat melakukan ini.` };
+      return { ok: false, reason: t('demoContext.hanya-p0-yang-dapat-melakukan-ini', { p0: who }) };
     }
     if (action === 'post' && periodLocked) return { ok: false, reason: 'Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.' };
     if (action === 'post' && entry && entry.draftedBy === actor.id && !selfApproval)
@@ -149,7 +151,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     const d = can('draft');
     if (!d.ok) return d;
     const myRoles = store.members.find((m) => m.actor === actor.id)?.roles ?? [actor.role];
-    if (draftedBy !== actor.id) return { ok: false, reason: `Hanya penyusun draf ini (${actorById(draftedBy).name}) yang dapat membuangnya.` };
+    if (draftedBy !== actor.id) return { ok: false, reason: t('demoContext.hanya-penyusun-draf-ini-p0-yang-dapat-me', { p0: actorById(draftedBy).name }) };
     if (!myRoles.includes('preparer')) return { ok: false, reason: 'Hanya Penyusun yang dapat membuang draf buatannya.' };
     return { ok: true };
   };
@@ -157,11 +159,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const recordPost: Demo['recordPost'] = (entry, reason) => {
     const self = entry.draftedBy === actor.id;
     const total = entry.lines.reduce((s, l) => s + l.debit, 0);
-    appendTrail(company.id, { actor: actor.id, role, action: 'POSTING', target: entry.id, summary: `Draf → diposting senilai ${rp(total)}${self ? ' oleh penyusunnya sendiri' : ''}`, reason: reason || undefined, selfPosted: self || undefined });
+    appendTrail(company.id, { actor: actor.id, role, action: 'POSTING', target: entry.id, summary: t('demoContext.draf-diposting-senilai-p0-p1', { p0: rp(total), p1: self ? t('demoContext.oleh-penyusunnya-sendiri') : '' }), reason: reason || undefined, selfPosted: self || undefined });
   };
 
   const fakeSave: Demo['fakeSave'] = (href, message) => {
-    toast('Prototipe: data tidak disimpan', { description: message });
+    toast(t('demoContext.prototipe-data-tidak-disimpan'), { description: message });
     if (href) router.push(href);
   };
 

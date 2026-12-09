@@ -33,7 +33,7 @@ const rows = [
   return (
     <>
       <PageHeader title={t('taxPayAndFile.setor-lapor')} phase={2} description={t('taxPayAndFile.status-penyetoran-dan-pelaporan-per-jenis-')}
-        actions={<CalculationBasis title={t('taxPayAndFile.tenggat-masa-desember-2026')} items={[basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026'), basisOf('holidays', 'Hari libur', 'Tahun tenggat'), ...(company.hasData && localRuleUsed(localState) ? [localBasis(localState)] : [])]} />}
+        actions={<CalculationBasis title={t('taxPayAndFile.tenggat-masa-desember-2026')} items={[basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026'), basisOf('holidays', 'Hari libur', 'Tahun tenggat'), ...(company.hasData && localRuleUsed(localState) ? [localBasis(localState, t)] : [])]} />}
       />
       <SubNav items={taxNav} />
       <NoDataYet>

@@ -42,5 +42,7 @@
   "masa-pertama-wajib-memungut-ppn": "First period that must collect PPN",
   "belum-ada": "None yet",
   "bukan-pkp-pencabutan": "Not PKP (revoked)",
-  "perubahan-status-pkp-akan-dicatat-dan-diau": "The PKP status change will be recorded and audited."
+  "perubahan-status-pkp-akan-dicatat-dan-diau": "The PKP status change will be recorded and audited.",
+  "dari-pustaka-aturan-pajak-aequitas-per-p": "From the Aequitas tax-rule library, as of {p0}. Read-only; the Aequitas team publishes changes with an effective date.",
+  "p0-catatan-menunggu-penutup-buku": "{p0} records are waiting for the Closer."
 }

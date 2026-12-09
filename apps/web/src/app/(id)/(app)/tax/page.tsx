@@ -48,7 +48,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
               <div className="flex justify-between gap-4 border-t pt-2.5 font-semibold"><dt>{t('tax.kurang-bayar-sudah-disetor-30-des')}</dt><dd className="num">{rp(out - inCredit)}</dd></div>
             </dl>
           </Panel>
-          <Panel title={`Perlu ditindaklanjuti (${flagged.length})`} flush>
+          <Panel title={t('tax.perlu-ditindaklanjuti-p0', { p0: flagged.length })} flush>
             <ul className="divide-y">
               {flagged.map((d) => (
                 <li key={d.id} className="flex gap-3 px-5 py-3.5 text-sm">

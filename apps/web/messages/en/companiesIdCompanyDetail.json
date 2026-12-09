@@ -104,5 +104,21 @@
   "status-langganan": "Subscription status",
   "akun-aktif": "Active accounts",
   "buat-ekspor": "Create export",
-  "ekspor-lengkap-akan-dibuat-simulasi-tautan": "A full export will be created (simulation). The download link lasts 24 hours."
+  "ekspor-lengkap-akan-dibuat-simulasi-tautan": "A full export will be created (simulation). The download link lasts 24 hours.",
+  "durasi-1-sampai-p0-jam-tidak-lebih-dari": "Duration from 1 to {p0} hours, and not longer than requested.",
+  "p0-catatan-dipilih-hanya-catatan-ini-yan": "{p0} records selected; only these records can be opened.",
+  "p0-dengan-mfa-p1-p2-baca-saja-p3-jam": "{p0} with MFA: {p1}, {p2}, read-only, {p3} hours",
+  "akses-p0-selama-p1-jam-diberikan": "Access to {p0} was granted for {p1} hours.",
+  "p0-jam-sejak-disetujui": "{p0} hours since approval",
+  "p0-dapat-membaca-p1-selama-p2-jam-p3": "{p0} can read {p1} for {p2} hours. {p3}",
+  "permintaan-p0-ditolak": "Request from {p0} was rejected",
+  "akses-p0-dicabut-oleh-pemilik-sesi-dukun": "Access for {p0} was revoked by the owner; the support session is closed",
+  "terima-kepemilikan-p0": "Accept ownership of {p0}?",
+  "dinonaktifkan": "deactivated",
+  "alih-kepemilikan-ke-p0-dibatalkan": "The transfer to {p0} was cancelled",
+  "p0-harus-menerima-dengan-mfa-sampai-dite": "{p0} must accept with MFA. Until then, you remain the owner. {p1}",
+  "alih-kepemilikan-dimulai-dengan-mfa-menu": "Ownership transfer started with MFA; waiting for {p0} to accept",
+  "anda-menjadi-pemilik-bisnis-dan-admin-p0": "You become the business owner and Admin. {p0} is {p1}. All support access is revoked.",
+  "tidak-ada-yang-dipilih": "Nothing is selected: {p0}.",
+  "seluruh-area": "all of {p0}"
 }

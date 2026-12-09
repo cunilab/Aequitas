@@ -20,7 +20,7 @@ export default function PeriodClosePage() {
   const allowed = can('lock');
 
   const steps = [
-    { done: drafts.length === 0, title: t('periodClose.tinjau-draf-yang-tersisa'), body: `${drafts.length} draf belum diposting. Draf tidak masuk laporan; posting atau biarkan untuk bulan berikutnya.`, href: '/journal', warn: true },
+    { done: drafts.length === 0, title: t('periodClose.tinjau-draf-yang-tersisa'), body: t('periodClose.p0-draf-belum-diposting-draf-tidak-masuk', { p0: drafts.length }), href: '/journal', warn: true },
     { done: true, title: t('periodClose.cocokkan-rekening-bank'), body: 'Selisih Rp 0 setelah setoran PPN dalam perjalanan.', href: '/bank' },
     { done: true, title: t('periodClose.setor-ppn-masa-desember'), body: 'JE-2026-1206 diposting 30 Des 2026: Rp 396.000 dibayar.', href: '/journal/JE-2026-1206' },
     { done: false, title: t('periodClose.selesaikan-pengecualian-pajak'), body: 'Faktur FK-2026-0002 belum terbit. PPN tetap terutang untuk Desember.', href: '/tax/FK-2026-0002', warn: true },

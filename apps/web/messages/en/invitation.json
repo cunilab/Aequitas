@@ -43,5 +43,8 @@
   "terpakai": "in use (",
   "undangan-belum-bisa-diterima": "The invitation cannot be accepted yet",
   "undangan-hanya-bisa-diterima-oleh-penerima": ". Only the recipient can accept the invitation.",
-  "untuk": "For"
+  "untuk": "For",
+  "undangan-ke-p0": "Invitation to {p0}",
+  "tautan-aktivasi-dari-tim-aequitas-atas-p": "Activation link from the Aequitas team, at the request of business owner {p0}",
+  "undangan-diterima-anda-anggota-p0": "Invitation accepted. You are a member of {p0}."
 }

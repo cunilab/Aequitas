@@ -62,5 +62,7 @@
   "koperasi": "Koperasi",
   "orang-pribadi": "Orang pribadi",
   "pengaturan-pembukuan-akan-disimpan-dan-sal": "Pengaturan pembukuan akan disimpan dan saldo awal masuk sebagai draf jurnal untuk ditinjau.",
-  "templat-csv-akan-diunduh": "Templat CSV akan diunduh."
+  "templat-csv-akan-diunduh": "Templat CSV akan diunduh.",
+  "npwp-harus-16-digit-sekarang-p0-digit": "NPWP harus 16 digit. Sekarang {p0} digit.",
+  "saldo-awal-belum-seimbang-selisih-p0": "Saldo awal belum seimbang. Selisih {p0}."
 }

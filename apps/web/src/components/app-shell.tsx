@@ -137,7 +137,7 @@ function CompanySwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex w-full items-center gap-2.5 rounded-md border bg-card px-2.5 py-2 text-left text-sm hover:bg-muted"
-        aria-label={`Perusahaan aktif: ${company.name}. Ganti perusahaan`}
+        aria-label={t('appShell.perusahaan-aktif-p0-ganti-perusahaan', { p0: company.name })}
       >
         <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ function NotificationBell() {
   const unread = notices.filter((n) => !n.read);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={`Notifikasi, ${unread.length} belum dibaca`}>
+      <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={t('appShell.notifikasi-p0-belum-dibaca', { p0: unread.length })}>
         <Bell className="size-5 text-muted-foreground" aria-hidden />
         {unread.length > 0 && (
           <span className="num absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground" aria-hidden>
@@ -313,7 +313,7 @@ function PeriodIndicator() {
     <Link
       href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-      aria-label={`Periode aktif ${fmt.period(company.activePeriod)}, ${periodLocked ? 'terkunci' : 'terbuka'}`}
+      aria-label={t('appShell.periode-aktif-p0-p1', { p0: fmt.period(company.activePeriod), p1: periodLocked ? t('appShell.terkunci-2') : t('appShell.terbuka-2') })}
     >
       {periodLocked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
       <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(company.activePeriod).replace(t('appShell.desember'), t('appShell.des'))}</span>

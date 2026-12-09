@@ -24,7 +24,7 @@ export function EntryDetail({ id }: { id: string }) {
   const party = partyById(entry.partyId);
   const history = [...auditEvents, ...trail].filter((a) => a.target === entry.id);
   const reversedBy = entries.find((e) => e.reversalOf === entry.id);
-  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: `Sudah dibalik oleh ${reversedBy.id}. Entri hanya bisa dibalik sekali.` } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.entri-pembalik-tidak-dapat-dibalik-lagi') } : periodLocked ? { ok: false, reason: t('journalIdEntryDetail.periode-terkunci-pembalikan-harus-dipostin') } : { ok: true };
+  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: t('journalIdEntryDetail.sudah-dibalik-oleh-p0-entri-hanya-bisa-d', { p0: reversedBy.id }) } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.entri-pembalik-tidak-dapat-dibalik-lagi') } : periodLocked ? { ok: false, reason: t('journalIdEntryDetail.periode-terkunci-pembalikan-harus-dipostin') } : { ok: true };
 
   return (
     <>
@@ -35,7 +35,7 @@ export function EntryDetail({ id }: { id: string }) {
         actions={
           <>
             <HistoryButton
-              record={`Entri jurnal ${entry.id}`}
+              record={t('journalIdEntryDetail.entri-jurnal-p0', { p0: entry.id })}
               versions={simpleHistory(
                 `journal:${entry.id}`,
                 { Tanggal: fmt.date(entry.date), Memo: entry.memo, Pihak: party?.name ?? 'Tanpa pihak', Baris: `${entry.lines.length} baris`, 'Total debit': rp(entryTotal(entry)), Status: t('docViews.draf') },
@@ -78,11 +78,11 @@ export function EntryDetail({ id }: { id: string }) {
                 <ConfirmAction
                   allowed={can('post', entry)}
                   label={t('journalIdEntryDetail.posting-entri')}
-                  title={`Posting ${entry.id}?`}
-                  description={`Entri masuk ke buku besar dan laporan. Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik.${self ? t('journalIdEntryDetail.anda-memposting-draf-sendiri-persetujuan-s') : ''}`}
+                  title={t('journalIdEntryDetail.posting-p0', { p0: entry.id })}
+                  description={t('journalIdEntryDetail.entri-masuk-ke-buku-besar-dan-laporan-se', { p0: self ? t('journalIdEntryDetail.anda-memposting-draf-sendiri-persetujuan-s') : '' })}
                   confirmLabel={t('dashboard.posting')}
                   needReason={self}
-                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(undefined, `${entry.id} diposting ke buku besar.`); }}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(undefined, t('journalIdEntryDetail.p0-diposting-ke-buku-besar', { p0: entry.id })); }}
                 />
                 <ConfirmAction
                   variant="outline"
@@ -103,11 +103,11 @@ export function EntryDetail({ id }: { id: string }) {
                   variant="outline"
                   allowed={reverseAllowed}
                   label={<><Undo2 /> {t('journalIdEntryDetail.buat-entri-pembalik')}</>}
-                  title={`Balik ${entry.id}?`}
+                  title={t('journalIdEntryDetail.balik-p0', { p0: entry.id })}
                   description={t('journalIdEntryDetail.draf-entri-baru-dengan-debit-dan-kredit-di')}
                   confirmLabel={t('journalIdEntryDetail.buat-draf-pembalik')}
                   needReason
-                  onConfirm={() => fakeSave('/journal', `Draf ${entry.id}-REV akan dibuat untuk diposting Peninjau.`)}
+                  onConfirm={() => fakeSave('/journal', t('journalIdEntryDetail.draf-p0-rev-akan-dibuat-untuk-diposting', { p0: entry.id }))}
                 />
               </div>
             )}

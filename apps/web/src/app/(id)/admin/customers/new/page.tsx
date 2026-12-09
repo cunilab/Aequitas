@@ -20,7 +20,7 @@ export default function NewCustomerPage() {
   const problem = f.name.trim().length < 3
     ? 'Isi nama perusahaan sesuai akta.'
     : digits(f.npwp).length !== 16
-      ? `NPWP harus 16 digit. Sekarang ${digits(f.npwp).length} digit.`
+      ? t('adminCustomersNew.npwp-harus-16-digit-sekarang-p0-digit', { p0: digits(f.npwp).length })
       : f.owner.trim().length < 3
         ? 'Isi nama pemilik bisnis.'
         : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)
@@ -32,7 +32,7 @@ export default function NewCustomerPage() {
   if (link)
     return (
       <>
-        <PageHeader back={{ href: '/admin', label: t('admin.pelanggan') }} title={t('adminCustomersNew.pelanggan-dibuat')} description={`${f.name} berstatus Aktif. Akun pemilik menunggu aktivasi.`} />
+        <PageHeader back={{ href: '/admin', label: t('admin.pelanggan') }} title={t('adminCustomersNew.pelanggan-dibuat')} description={t('adminCustomersNew.p0-berstatus-aktif-akun-pemilik-menunggu', { p0: f.name })} />
         <Panel title={t('adminCustomersNew.tautan-aktivasi-pemilik')} className="max-w-2xl">
           <p className="mb-3 text-sm text-muted-foreground">{t('adminCustomersNew.tautan-aktivasi-diminta-untuk')} {f.email}{t('adminCustomersNew.tautan-berlaku-4-jam-dan-hanya-sekali-meng')}</p>
           {link !== 'sent' && (

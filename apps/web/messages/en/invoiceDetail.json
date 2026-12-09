@@ -42,5 +42,17 @@
   "uraian": "Description",
   "ada-pembayaran-diposting-untuk-dokumen-ini": "A posted payment exists for this document. Reverse the payment before you void it.",
   "nomor-dari-pemasok": "Number from the supplier",
-  "buat-pembalik": "Create reversal"
+  "buat-pembalik": "Create reversal",
+  "kepada": "to",
+  "dibatalkan-dibalik-p0": "Voided, reversed by {p0}",
+  "dilunasi-p0-persen": "Settled {p0} percent",
+  "nomor-coretax-p0": "Coretax number {p0}.",
+  "batas-pengkreditan-p0": "Credit deadline: {p0}.",
+  "posting-p0": "Post {p0}?",
+  "pendapatan-p0-dan-ppn-keluaran-p1-diakui": "Revenue {p0} and output PPN {p1} are recognized on {p2}. After posting, the invoice cannot be changed; void it to correct it.",
+  "utang-p0-dicatat-setelah-diposting-tagih": "The payable {p0} is recorded. After posting, the bill cannot be changed.",
+  "p0-dan-jurnal-p1-akan-diposting": "{p0} and journal {p1} will be posted.",
+  "batalkan-p0": "Void {p0}?",
+  "draf-entri-pembalik-untuk-p0-akan-dibuat": "A reversing draft for {p0} will be created and a Reviewer must post it. {p1}",
+  "draf-pembalik-p0-akan-dibuat": "Reversing draft {p0} will be created."
 }

@@ -25,5 +25,7 @@
   "selisih-rp-0-setelah-1-pembayaran-dalam-pe": "Difference Rp 0 after 1 payment in transit.",
   "senilai": ", for",
   "setelah-diposting-entri-tidak-bisa-diubah-": ". After posting, an entry cannot be edited or deleted; a correction is only a reversing entry.",
-  "setor-rp-48-000-paling-lambat-15-jan-2027": "Pay Rp 48.000 by 15 Jan 2027."
+  "setor-rp-48-000-paling-lambat-15-jan-2027": "Pay Rp 48.000 by 15 Jan 2027.",
+  "p0-periode-desember-2026": "{p0}, December 2026 period.",
+  "p0-akan-diposting-ke-buku-besar": "{p0} will be posted to the general ledger."
 }

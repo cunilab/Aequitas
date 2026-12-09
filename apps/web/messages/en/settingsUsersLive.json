@@ -30,5 +30,7 @@
   "tidak-ada-sesi-terbuka-di-perusahaan-ini": "There are no open sessions at this company.",
   "tim-aequitas-memeriksa-permintaan-lalu-men": "The Aequitas team reviews the request and then sends an activation link.",
   "tujuan": "Purpose",
-  "ubah-peran": "Edit roles"
+  "ubah-peran": "Edit roles",
+  "anggota-p0-perubahan-peran-sesi-dan-perm": "Members of {p0}. Role, session, and account-request changes are saved through the API.",
+  "peran-p0-diperbarui": "The role of {p0} was updated."
 }

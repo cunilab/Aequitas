@@ -24,7 +24,7 @@ export default function DjpImportPage() {
       <SubNav items={taxRulesNav} />
       <div className="space-y-6">
         <Panel
-          title={`Impor terakhir: ${d.table}, terjadwal mulai ${fmt.date(d.from)}`}
+          title={t('adminTaxRulesImports.impor-terakhir-p0-terjadwal-mulai-p1', { p0: d.table, p1: fmt.date(d.from) })}
           description={t('adminTaxRulesImports.contoh-demo-ditinjau-nadia-putri-dan-diter')}
           action={<Button className="h-9" onClick={() => fakeAdminSave(t('adminTaxRulesImports.di-aplikasi-sungguhan-berkas-djp-dipilih-d'))}><Upload aria-hidden /> {t('adminTaxRulesImports.unggah-berkas-djp')}</Button>}
         >

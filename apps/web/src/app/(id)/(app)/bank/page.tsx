@@ -30,7 +30,7 @@ export default function BankPage() {
     <>
       <PageHeader
         title={t('bank.bank')}
-        description={`Kertas kerja rekonsiliasi ${bankStatement.account}, 31 Des 2026. Kertas kerja ini tidak membuat jurnal.`}
+        description={t('bank.kertas-kerja-rekonsiliasi-p0-31-des-2026', { p0: bankStatement.account })}
       />
       <SubNav items={bankNav} />
       <NoDataYet>

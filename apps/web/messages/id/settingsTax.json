@@ -42,5 +42,7 @@
   "masa-pertama-wajib-memungut-ppn": "Masa pertama wajib memungut PPN",
   "belum-ada": "Belum ada",
   "bukan-pkp-pencabutan": "Bukan PKP (pencabutan)",
-  "perubahan-status-pkp-akan-dicatat-dan-diau": "Perubahan status PKP akan dicatat dan diaudit."
+  "perubahan-status-pkp-akan-dicatat-dan-diau": "Perubahan status PKP akan dicatat dan diaudit.",
+  "dari-pustaka-aturan-pajak-aequitas-per-p": "Dari pustaka aturan pajak Aequitas, per {p0}. Hanya bisa dibaca; perubahan diterbitkan tim Aequitas dengan tanggal berlaku.",
+  "p0-catatan-menunggu-penutup-buku": "{p0} catatan menunggu Penutup Buku."
 }

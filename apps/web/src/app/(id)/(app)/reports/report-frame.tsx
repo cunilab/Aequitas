@@ -12,13 +12,14 @@ import { useTranslations } from 'next-intl';
 
 /** PDF and XLSX buttons; the prototype only shows a toast. */
 export function ExportButtons({ what }: { what: string }) {
+  const t = useTranslations();
   const { fakeSave } = useDemo();
   return (
     <>
-      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, `Di aplikasi sungguhan, ${what} diunduh sebagai PDF.`)}>
+      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.di-aplikasi-sungguhan-p0-diunduh-sebagai', { p0: what }))}>
         <Download /> PDF
       </Button>
-      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, `Di aplikasi sungguhan, ${what} diunduh sebagai XLSX.`)}>
+      <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('reportsReportFrame.di-aplikasi-sungguhan-p0-diunduh-sebagai-2', { p0: what }))}>
         <Download /> XLSX
       </Button>
     </>

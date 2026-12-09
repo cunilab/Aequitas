@@ -18,5 +18,7 @@
   "ubah": "Ubah",
   "arsipkan-kontak": "Arsipkan kontak",
   "belum-diisi": "Belum diisi",
-  "alamat": "Alamat"
+  "alamat": "Alamat",
+  "arsipkan-p0": "Arsipkan {p0}?",
+  "p0-akan-diarsipkan": "{p0} akan diarsipkan."
 }

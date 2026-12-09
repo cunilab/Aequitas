@@ -116,7 +116,7 @@ function ExportPortal() {
     <>
       <PageHeader
         title={t('accountViews.portal-ekspor')}
-        description={`Langganan ${company.name} sudah berakhir. Selama masa retensi, hanya pemilik bisnis yang dapat membuka portal ini. Tidak ada yang bisa menulis atau memposting.`}
+        description={t('accountViews.langganan-p0-sudah-berakhir-selama-masa', { p0: company.name })}
       />
       <div className="grid max-w-4xl gap-6 md:grid-cols-2">
         <Panel title={t('accountViews.ekspor-lengkap')} description={t('accountViews.satu-titik-waktu-untuk-seluruh-buku-perusa')}>

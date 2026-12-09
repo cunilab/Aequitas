@@ -19,11 +19,13 @@ const NAV = [
 ] as const;
 
 /** Operator forms never save: same prototype toast as the customer app. */
-export const fakeAdminSave = (message: string) => toast('Prototipe: data tidak disimpan', { description: message });
+let prototypeSaved = 'Prototype: nothing is saved';
+export const fakeAdminSave = (message: string) => toast(prototypeSaved, { description: message });
 
 /** Operator area shell: a dark top bar, kept visibly apart from the customer app's light sidebar. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
+  prototypeSaved = t('adminShell.prototipe-data-tidak-disimpan');
 
   const pathname = usePathname();
   const router = useRouter();

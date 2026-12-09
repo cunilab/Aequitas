@@ -41,7 +41,7 @@ export function InvoiceDetail({ id }: { id: string }) {
         back={{ href: base, label: sale ? t('appShell.navSales') : t('appShell.navPurchases') }}
         phase={sale ? undefined : 2}
         title={inv.id}
-        description={`${sale ? t('invoiceDetail.faktur-penjualan') : t('invoiceDetail.tagihan-pembelian')} ${sale ? 'kepada' : t('accountViews.dari')} ${party.name}`}
+        description={`${sale ? t('invoiceDetail.faktur-penjualan') : t('invoiceDetail.tagihan-pembelian')} ${sale ? t('invoiceDetail.kepada') : t('accountViews.dari')} ${party.name}`}
         actions={
           <>
             <HistoryButton
@@ -52,7 +52,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
                 [
                   ...(entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('docViews.diposting') } }] : []),
-                  ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: `Dibatalkan, dibalik ${inv.reversedBy}` } }] : []),
+                  ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: t('invoiceDetail.dibatalkan-dibalik-p0', { p0: inv.reversedBy ?? '' }) } }] : []),
                 ],
               )}
               restore={inv.status === 'draft' ? can('draft') : RESTORE_POSTED}
@@ -137,7 +137,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               <div className="flex justify-between gap-3"><dt className="text-muted-foreground">{t('invoiceDetail.dilunasi-kas-potongan')}</dt><dd className="num">{rp(settled)}</dd></div>
               <div className="flex justify-between gap-3 border-t pt-2 font-semibold"><dt>{t('invoiceDetail.sisa')}</dt><dd className="num">{rp(status === 'voided' || status === 'draft' ? 0 : inv.total - settled)}</dd></div>
             </dl>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`Dilunasi ${Math.round((settled / inv.total) * 100)} persen`}>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={t('invoiceDetail.dilunasi-p0-persen', { p0: Math.round((settled / inv.total) * 100) })}>
               <div className="h-full bg-primary" style={{ width: `${(settled / inv.total) * 100}%` }} />
             </div>
             {pays.some((p) => p.status === 'draft') && <p className="mt-3 text-xs text-muted-foreground">{t('invoiceDetail.ada-pembayaran-draf-pelunasan-dihitung-set')}</p>}
@@ -149,7 +149,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                 <Link href={`/tax/${tax.id}`} className="num block font-medium text-primary hover:underline">{tax.id}</Link>
                 <div className="flex flex-wrap gap-2"><DjpBadge doc={tax} />{!sale && <CreditBadge doc={tax} />}</div>
                 <p className="text-xs text-muted-foreground">
-                  {tax.coretaxNumber ? `Nomor Coretax ${tax.coretaxNumber}.` : t('invoiceDetail.nomor-faktur-belum-dicatat-dari-coretax')} {t('invoiceDetail.status-coretax-tidak-menghalangi-posting-j')} {!sale && ` Batas pengkreditan: ${fmt.period('2027-03')}.`}
+                  {tax.coretaxNumber ? t('invoiceDetail.nomor-coretax-p0', { p0: tax.coretaxNumber }) : t('invoiceDetail.nomor-faktur-belum-dicatat-dari-coretax')} {t('invoiceDetail.status-coretax-tidak-menghalangi-posting-j')} {!sale && t('invoiceDetail.batas-pengkreditan-p0', { p0: fmt.period('2027-03') })}
                 </p>
               </div>
             </Panel>
@@ -161,11 +161,11 @@ export function InvoiceDetail({ id }: { id: string }) {
                 <ConfirmAction
                   allowed={can('post', entry)}
                   label={sale ? t('invoiceDetail.posting-faktur') : t('invoiceDetail.posting-tagihan')}
-                  title={`Posting ${inv.id}?`}
-                  description={(sale ? `Pendapatan ${rp(inv.subtotal)} dan PPN keluaran ${rp(inv.vat)} diakui pada ${fmt.date(inv.date)}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.` : `Utang ${rp(inv.total)} dicatat. Setelah diposting, tagihan tidak bisa diubah.`) + (entry.draftedBy === actorId ? t('invoiceDetail.anda-memposting-draf-sendiri-persetujuan-s') : '')}
+                  title={t('invoiceDetail.posting-p0', { p0: inv.id })}
+                  description={(sale ? t('invoiceDetail.pendapatan-p0-dan-ppn-keluaran-p1-diakui', { p0: rp(inv.subtotal), p1: rp(inv.vat), p2: fmt.date(inv.date) }) : t('invoiceDetail.utang-p0-dicatat-setelah-diposting-tagih', { p0: rp(inv.total) })) + (entry.draftedBy === actorId ? t('invoiceDetail.anda-memposting-draf-sendiri-persetujuan-s') : '')}
                   confirmLabel={t('dashboard.posting')}
                   needReason={entry.draftedBy === actorId}
-                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(base, `${inv.id} dan jurnal ${entry.id} akan diposting.`); }}
+                  onConfirm={(reason) => { recordPost(entry, reason); fakeSave(base, t('invoiceDetail.p0-dan-jurnal-p1-akan-diposting', { p0: inv.id, p1: entry.id })); }}
                 />
                 <ConfirmAction
                   variant="outline"
@@ -187,11 +187,11 @@ export function InvoiceDetail({ id }: { id: string }) {
                   variant="destructive"
                   allowed={voidAllowed}
                   label={sale ? t('invoiceDetail.batalkan-faktur') : t('invoiceDetail.batalkan-tagihan')}
-                  title={`Batalkan ${inv.id}?`}
-                  description={`Draf entri pembalik untuk ${entry.id} akan dibuat dan harus diposting Peninjau. ${sale ? t('invoiceDetail.batalkan-juga-faktur-pajaknya-di-coretax-l') : ''}`}
+                  title={t('invoiceDetail.batalkan-p0', { p0: inv.id })}
+                  description={t('invoiceDetail.draf-entri-pembalik-untuk-p0-akan-dibuat', { p0: entry.id, p1: sale ? t('invoiceDetail.batalkan-juga-faktur-pajaknya-di-coretax-l') : '' })}
                   confirmLabel={t('invoiceDetail.buat-pembalik')}
                   needReason
-                  onConfirm={() => fakeSave(base, `Draf pembalik ${entry.id} akan dibuat.`)}
+                  onConfirm={() => fakeSave(base, t('invoiceDetail.draf-pembalik-p0-akan-dibuat', { p0: entry.id }))}
                 />
               </div>
             )}

@@ -48,8 +48,8 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
 
   const problem = !party ? 'Pilih pihak.'
     : allocated === 0 ? t('paymentsPaymentForm.alokasikan-pembayaran-ke-minimal-satu-doku')
-    : over ? `Alokasi ke ${over.id} melebihi sisa ${rp(over.total - settledOf(over.id))}. Kelebihan bayar ditolak.`
-    : settled !== allocated ? `Kas ${rp(cash)} + pajak dipotong ${rp(tax)} = ${rp(settled)}, belum sama dengan alokasi ${rp(allocated)}.`
+    : over ? t('paymentsPaymentForm.alokasi-ke-p0-melebihi-sisa-p1-kelebihan', { p0: over.id, p1: rp(over.total - settledOf(over.id)) })
+    : settled !== allocated ? t('paymentsPaymentForm.kas-p0-pajak-dipotong-p1-p2-belum-sama-d', { p0: rp(cash), p1: rp(tax), p2: rp(settled), p3: rp(allocated) })
     : inbound && withholds && !/^\w{8,}$/.test(withholdingSlip) ? t('paymentsPaymentForm.isi-nomor-bukti-potong-dari-pelanggan-dari')
     : null;
 
@@ -104,7 +104,7 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
                       <td className="num px-3 text-muted-foreground">{fmt.date(i.dueDate)}</td>
                       <td className="num px-3 text-right">{num(i.total - settledOf(i.id))}</td>
                       <td className="py-2 pr-5">
-                        <Input aria-label={`Alokasi ke ${i.id}`} inputMode="numeric" value={alloc[i.id] ? num(alloc[i.id]) : ''} onChange={(e) => setAlloc({ ...alloc, [i.id]: parse(e.target.value) })} className="num h-9 bg-card text-right" />
+                        <Input aria-label={t('paymentsPaymentForm.alokasi-ke-p0', { p0: i.id })} inputMode="numeric" value={alloc[i.id] ? num(alloc[i.id]) : ''} onChange={(e) => setAlloc({ ...alloc, [i.id]: parse(e.target.value) })} className="num h-9 bg-card text-right" />
                       </td>
                     </tr>
                   ))}
@@ -131,7 +131,7 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
             </div>
           ) : (
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label={t('paymentsPaymentForm.aturan-pemotongan')} htmlFor="rule" hint={ruleRow?.loaded ? `Sumber: ${ruleRow.source}. Berlaku sejak ${fmt.date(ruleRow.from)}.` : t('paymentsPaymentForm.tanpa-aturan-yang-dimuat-tidak-ada-pajak-y')}>
+              <Field label={t('paymentsPaymentForm.aturan-pemotongan')} htmlFor="rule" hint={ruleRow?.loaded ? t('paymentsPaymentForm.sumber-p0-berlaku-sejak-p1', { p0: ruleRow.source, p1: fmt.date(ruleRow.from) }) : t('paymentsPaymentForm.tanpa-aturan-yang-dimuat-tidak-ada-pajak-y')}>
                 <Choice
                   id="rule"
                   value={rule}
@@ -168,7 +168,7 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
           </dl>
           <div role="status" className={cn('flex items-center gap-2 border-t px-5 py-3 text-sm', !problem ? 'bg-accent text-accent-foreground' : tried ? 'bg-danger-soft text-destructive' : 'text-muted-foreground')}>
             {problem ? <AlertCircle className="size-4 shrink-0" aria-hidden /> : <CheckCircle2 className="size-4 shrink-0" aria-hidden />}
-            {problem ?? `Seimbang. Jurnal: ${inbound ? `debit Kas ${rp(cash)}${tax ? ` dan PPh 23 dibayar dimuka ${rp(tax)}` : ''}, kredit Piutang usaha ${rp(allocated)}` : `debit Utang usaha ${rp(allocated)}, kredit Kas ${rp(cash)}${tax ? ` dan Utang PPh 23 ${rp(tax)}` : ''}`}.`}
+            {problem ?? t('paymentsPaymentForm.seimbang-jurnal-p0', { p0: inbound ? t('paymentsPaymentForm.debit-kas-p0-p1-kredit-piutang-usaha-p2', { p0: rp(cash), p1: tax ? t('paymentsPaymentForm.dan-pph-23-dibayar-dimuka-p0', { p0: rp(tax) }) : '', p2: rp(allocated) }) : t('paymentsPaymentForm.debit-utang-usaha-p0-kredit-kas-p1-p2', { p0: rp(allocated), p1: rp(cash), p2: tax ? t('paymentsPaymentForm.dan-utang-pph-23-p0', { p0: rp(tax) }) : '' }) })}
           </div>
         </section>
 

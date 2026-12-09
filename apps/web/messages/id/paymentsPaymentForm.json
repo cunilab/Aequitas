@@ -43,5 +43,14 @@
   "draf-pembayaran-akan-menunggu-posting": "Draf pembayaran akan menunggu posting.",
   "tidak-dipotong": "Tidak dipotong",
   "pph-23-jasa-lain-pph23-jasa-lain": "PPh 23 jasa lain (pph23-jasa-lain)",
-  "pph-4-2-aturan-belum-dimuat": "PPh 4(2): aturan belum dimuat"
+  "pph-4-2-aturan-belum-dimuat": "PPh 4(2): aturan belum dimuat",
+  "alokasi-ke-p0-melebihi-sisa-p1-kelebihan": "Alokasi ke {p0} melebihi sisa {p1}. Kelebihan bayar ditolak.",
+  "kas-p0-pajak-dipotong-p1-p2-belum-sama-d": "Kas {p0} + pajak dipotong {p1} = {p2}, belum sama dengan alokasi {p3}.",
+  "alokasi-ke-p0": "Alokasi ke {p0}",
+  "sumber-p0-berlaku-sejak-p1": "Sumber: {p0}. Berlaku sejak {p1}.",
+  "dan-pph-23-dibayar-dimuka-p0": "dan PPh 23 dibayar dimuka {p0}",
+  "dan-utang-pph-23-p0": "dan Utang PPh 23 {p0}",
+  "debit-kas-p0-p1-kredit-piutang-usaha-p2": "debit Kas {p0}{p1}, kredit Piutang usaha {p2}",
+  "debit-utang-usaha-p0-kredit-kas-p1-p2": "debit Utang usaha {p0}, kredit Kas {p1}{p2}",
+  "seimbang-jurnal-p0": "Seimbang. Jurnal: {p0}."
 }

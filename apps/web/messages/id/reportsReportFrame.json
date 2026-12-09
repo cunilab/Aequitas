@@ -15,5 +15,7 @@
   "posisi-keuangan": "Posisi keuangan",
   "catatan-calk": "Catatan (CALK)",
   "dokumen-belum-lunas": "Dokumen belum lunas",
-  "laba-rugi": "Laba rugi"
+  "laba-rugi": "Laba rugi",
+  "di-aplikasi-sungguhan-p0-diunduh-sebagai": "Di aplikasi sungguhan, {p0} diunduh sebagai PDF.",
+  "di-aplikasi-sungguhan-p0-diunduh-sebagai-2": "Di aplikasi sungguhan, {p0} diunduh sebagai XLSX."
 }

@@ -32,5 +32,7 @@
   "faktur-ditolak-djp": "Faktur ditolak DJP",
   "ppn-masukan-tertahan": "PPN masukan tertahan",
   "posting-setoran": "Posting setoran",
-  "usulan-setoran-akan-diposting": "Usulan setoran akan diposting."
+  "usulan-setoran-akan-diposting": "Usulan setoran akan diposting.",
+  "p0-30-des": "{p0}, 30 Des",
+  "disusun-dan-diposting-penutup-buku-p0-di": "Disusun dan diposting Penutup Buku. {p0}, diposting {p1}."
 }

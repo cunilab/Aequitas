@@ -35,5 +35,6 @@
   "terpakai": "terpakai",
   "tim-aequitas-dapat-membaca": "(tim Aequitas) dapat membaca",
   "used-dari-limit-kursi-terpakai": "{used} dari {limit} kursi terpakai",
-  "ekspor-lengkap-akan-dibuat-tautan-unduh-be": "Ekspor lengkap akan dibuat. Tautan unduh berlaku 24 jam."
+  "ekspor-lengkap-akan-dibuat-tautan-unduh-be": "Ekspor lengkap akan dibuat. Tautan unduh berlaku 24 jam.",
+  "langganan-p0-sudah-berakhir-selama-masa": "Langganan {p0} sudah berakhir. Selama masa retensi, hanya pemilik bisnis yang dapat membuka portal ini. Tidak ada yang bisa menulis atau memposting."
 }

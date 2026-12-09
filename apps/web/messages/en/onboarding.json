@@ -62,5 +62,7 @@
   "koperasi": "Cooperative",
   "orang-pribadi": "Individual",
   "pengaturan-pembukuan-akan-disimpan-dan-sal": "The bookkeeping setup will be saved and the opening balances will enter as a journal draft to review.",
-  "templat-csv-akan-diunduh": "The CSV template will download."
+  "templat-csv-akan-diunduh": "The CSV template will download.",
+  "npwp-harus-16-digit-sekarang-p0-digit": "NPWP must be 16 digits. It has {p0} now.",
+  "saldo-awal-belum-seimbang-selisih-p0": "The opening balances do not balance. The difference is {p0}."
 }

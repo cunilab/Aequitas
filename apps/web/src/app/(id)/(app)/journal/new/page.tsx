@@ -48,7 +48,7 @@ function ManualForm() {
   const problem =
     lines.some((l) => !l.account) ? 'Pilih akun untuk setiap baris.'
     : lines.some((l) => (l.debit > 0) === (l.credit > 0)) ? t('journalNew.setiap-baris-harus-berisi-debit-atau-kredi')
-    : debit !== credit ? `Debit dan kredit belum seimbang. Selisih ${rp(Math.abs(debit - credit))}.`
+    : debit !== credit ? t('journalNew.debit-dan-kredit-belum-seimbang-selisih', { p0: rp(Math.abs(debit - credit)) })
     : null;
   const set = (i: number, patch: Partial<Line>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
@@ -88,12 +88,12 @@ function ManualForm() {
               {lines.map((l, i) => (
                 <tr key={i} className="border-b last:border-b-0">
                   <td className="py-2 pl-5">
-                    <Choice aria-label={`Akun baris ${i + 1}`} value={l.account} onChange={(v) => set(i, { account: v })} options={accountOptions} placeholder={t('journalNew.pilih-akun')} />
+                    <Choice aria-label={t('journalNew.akun-baris-p0', { p0: i + 1 })} value={l.account} onChange={(v) => set(i, { account: v })} options={accountOptions} placeholder={t('journalNew.pilih-akun')} />
                   </td>
-                  <td className="px-2 py-2"><AmountInput label={`Debit baris ${i + 1}`} value={l.debit} onChange={(n) => set(i, { debit: n })} /></td>
-                  <td className="px-2 py-2"><AmountInput label={`Kredit baris ${i + 1}`} value={l.credit} onChange={(n) => set(i, { credit: n })} /></td>
+                  <td className="px-2 py-2"><AmountInput label={t('journalNew.debit-baris-p0', { p0: i + 1 })} value={l.debit} onChange={(n) => set(i, { debit: n })} /></td>
+                  <td className="px-2 py-2"><AmountInput label={t('journalNew.kredit-baris-p0', { p0: i + 1 })} value={l.credit} onChange={(n) => set(i, { credit: n })} /></td>
                   <td className="py-2 pr-5 text-right">
-                    <Button type="button" variant="ghost" size="icon" disabled={lines.length <= 2} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={`Buang baris ${i + 1} (belum disimpan)`}>
+                    <Button type="button" variant="ghost" size="icon" disabled={lines.length <= 2} onClick={() => setLines(lines.filter((_, j) => j !== i))} aria-label={t('journalNew.buang-baris-p0-belum-disimpan', { p0: i + 1 })}>
                       <Trash2 />
                     </Button>
                   </td>
@@ -121,7 +121,7 @@ function ManualForm() {
           )}
         >
           {problem ? <AlertCircle className="size-4" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}
-          {problem ?? `Seimbang: debit ${rp(debit)} = kredit ${rp(credit)}.`}
+          {problem ?? t('journalNew.seimbang-debit-p0-kredit-p1', { p0: rp(debit), p1: rp(credit) })}
         </div>
       </Panel>
 

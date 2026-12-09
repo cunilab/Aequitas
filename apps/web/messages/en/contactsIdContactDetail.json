@@ -18,5 +18,7 @@
   "ubah": "Edit",
   "arsipkan-kontak": "Archive contact",
   "belum-diisi": "Not filled in",
-  "alamat": "Address"
+  "alamat": "Address",
+  "arsipkan-p0": "Archive {p0}?",
+  "p0-akan-diarsipkan": "{p0} will be archived."
 }

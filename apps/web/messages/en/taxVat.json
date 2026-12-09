@@ -32,5 +32,7 @@
   "faktur-ditolak-djp": "Tax invoice rejected by DJP",
   "ppn-masukan-tertahan": "Input VAT held",
   "posting-setoran": "Post the payment",
-  "usulan-setoran-akan-diposting": "The proposed payment will be posted."
+  "usulan-setoran-akan-diposting": "The proposed payment will be posted.",
+  "p0-30-des": "{p0}, 30 Dec",
+  "disusun-dan-diposting-penutup-buku-p0-di": "Drafted and posted by the Closer. {p0}, posted {p1}."
 }

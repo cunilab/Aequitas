@@ -42,5 +42,17 @@
   "uraian": "Uraian",
   "ada-pembayaran-diposting-untuk-dokumen-ini": "Ada pembayaran diposting untuk dokumen ini. Balik pembayarannya dulu sebelum membatalkan.",
   "nomor-dari-pemasok": "Nomor dari pemasok",
-  "buat-pembalik": "Buat pembalik"
+  "buat-pembalik": "Buat pembalik",
+  "kepada": "kepada",
+  "dibatalkan-dibalik-p0": "Dibatalkan, dibalik {p0}",
+  "dilunasi-p0-persen": "Dilunasi {p0} persen",
+  "nomor-coretax-p0": "Nomor Coretax {p0}.",
+  "batas-pengkreditan-p0": "Batas pengkreditan: {p0}.",
+  "posting-p0": "Posting {p0}?",
+  "pendapatan-p0-dan-ppn-keluaran-p1-diakui": "Pendapatan {p0} dan PPN keluaran {p1} diakui pada {p2}. Setelah diposting, faktur tidak bisa diubah; koreksi hanya dengan membatalkannya.",
+  "utang-p0-dicatat-setelah-diposting-tagih": "Utang {p0} dicatat. Setelah diposting, tagihan tidak bisa diubah.",
+  "p0-dan-jurnal-p1-akan-diposting": "{p0} dan jurnal {p1} akan diposting.",
+  "batalkan-p0": "Batalkan {p0}?",
+  "draf-entri-pembalik-untuk-p0-akan-dibuat": "Draf entri pembalik untuk {p0} akan dibuat dan harus diposting Peninjau. {p1}",
+  "draf-pembalik-p0-akan-dibuat": "Draf pembalik {p0} akan dibuat."
 }

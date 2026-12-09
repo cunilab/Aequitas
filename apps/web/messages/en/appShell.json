@@ -45,5 +45,10 @@
   "roletext": ", {roleText}",
   "status-langganan-perusahaan-ini": "Subscription status of this company",
   "terbuka": "Open",
-  "terkunci": "Locked"
+  "terkunci": "Locked",
+  "perusahaan-aktif-p0-ganti-perusahaan": "Active company: {p0}. Switch company",
+  "notifikasi-p0-belum-dibaca": "Notifications, {p0} unread",
+  "terkunci-2": "locked",
+  "terbuka-2": "open",
+  "periode-aktif-p0-p1": "Active period {p0}, {p1}"
 }

@@ -47,11 +47,11 @@ export function ContactDetail({ id }: { id: string }) {
                   variant="outline"
                   allowed={{ ok: true }}
                   label={<><Archive /> {t('contactsIdContactDetail.arsipkan')}</>}
-                  title={`Arsipkan ${p.name}?`}
+                  title={t('contactsIdContactDetail.arsipkan-p0', { p0: p.name })}
                   description={t('contactsIdContactDetail.kontak-tidak-lagi-muncul-di-pilihan-untuk-')}
                   confirmLabel={t('contactsIdContactDetail.arsipkan-kontak')}
                   needReason
-                  onConfirm={() => fakeSave('/contacts', `${p.name} akan diarsipkan.`)}
+                  onConfirm={() => fakeSave('/contacts', t('contactsIdContactDetail.p0-akan-diarsipkan', { p0: p.name }))}
                 />
                 <LinkButton variant="outline" href={`/contacts/${id}/edit`}>{t('contactsIdContactDetail.ubah')}</LinkButton>
                 {p.kind !== 'supplier' && <LinkButton href="/sales/new">{t('contactsIdContactDetail.buat-faktur')}</LinkButton>}

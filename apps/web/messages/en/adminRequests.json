@@ -18,5 +18,9 @@
   "alasan-penolakan": "Reason for rejection",
   "kursi-penuh-naikkan-batas-kursi-pelanggan": "Seats are full. Raise the customer's seat limit first.",
   "penuhi-dan-kirim-tautan": "Fulfill and send the link",
-  "permintaan-akan-ditolak": "The request will be rejected."
+  "permintaan-akan-ditolak": "The request will be rejected.",
+  "penuhi-p0": "Fulfill {p0}?",
+  "akun-untuk-p0-dibuat-di-p1-dan-tautan-ak": "An account for {p0} is created in {p1} and a single-use activation link is sent. The owner sees the status Fulfilled; accepting the link is shown separately.",
+  "tautan-aktivasi-akan-dikirim-ke-p0": "The activation link will be sent to {p0}.",
+  "tolak-p0": "Reject {p0}?"
 }

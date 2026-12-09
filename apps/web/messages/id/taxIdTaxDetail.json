@@ -32,5 +32,10 @@
   "pelaporan-dilaporkan-di-spt-masa": "Pelaporan: dilaporkan di SPT Masa",
   "masa-faktur": "Masa faktur",
   "xml-disalin-ke-papan-klip": "XML disalin ke papan klip.",
-  "status-akan-ditambahkan-ke-riwayat-dokumen": "Status akan ditambahkan ke riwayat dokumen."
+  "status-akan-ditambahkan-ke-riwayat-dokumen": "Status akan ditambahkan ke riwayat dokumen.",
+  "titik-pajak-p0": "Titik pajak {p0}",
+  "masa-faktur-p0": "Masa faktur {p0}",
+  "saat-terutang-p0": "Saat terutang {p0}",
+  "dokumen-pajak-p0": "Dokumen pajak {p0}",
+  "batas-kredit-p0": "Batas kredit {p0}"
 }
