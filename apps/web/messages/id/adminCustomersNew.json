@@ -1,0 +1,16 @@
+{
+  "batas-kursi": "Batas kursi",
+  "buat-pelanggan": "Buat pelanggan",
+  "buat-perusahaan-dan-akun-pemilik-bisnisnya": "Buat perusahaan dan akun pemilik bisnisnya setelah pembayaran diterima. Perusahaan langsung berstatus Aktif; tidak ada masa uji coba.",
+  "email-pemilik-bisnis": "Email pemilik bisnis",
+  "jumlah-akun-aktif-yang-termasuk-langganan": "Jumlah akun aktif yang termasuk langganan.",
+  "kembali-ke-pelanggan": "Kembali ke Pelanggan",
+  "nama-pemilik-bisnis": "Nama pemilik bisnis",
+  "nama-perusahaan-sesuai-akta": "Nama perusahaan sesuai akta",
+  "npwp-badan-16-digit": "NPWP badan (16 digit)",
+  "pelanggan-dibuat": "Pelanggan dibuat",
+  "pemilik-menerima-tautan-aktivasi-dan-membu": "Pemilik menerima tautan aktivasi dan membuat kata sandi. Email saja tidak cukup untuk mengaktifkan akses.",
+  "tautan-aktivasi-diminta-untuk": "Tautan aktivasi diminta untuk",
+  "tautan-aktivasi-pemilik": "Tautan aktivasi pemilik",
+  "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". Tautan berlaku 4 jam dan hanya sekali. Mengirim tautan baru membatalkan tautan lama."
+}

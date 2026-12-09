@@ -1,0 +1,20 @@
+{
+  "1-pilih-file": "1. Pilih file",
+  "2-tinjau-baris": "2. Tinjau baris",
+  "bank": "Bank",
+  "baris": "Baris",
+  "baris-tidak-terbaca-dan-akan-dilewati-bari": "baris tidak terbaca dan akan dilewati. Baris lain tetap bisa disimpan ke kertas kerja.",
+  "cocok": "Cocok",
+  "ganti-file": "Ganti file",
+  "gunakan-contoh": "Gunakan contoh",
+  "hanya-draf": "Hanya draf",
+  "jumlah-rp": "Jumlah (Rp)",
+  "kolom-tanggal-dd-mm-yyyy-uraian-jumlah-mak": "Kolom: tanggal (DD/MM/YYYY), uraian, jumlah. Maksimal 5 MB.",
+  "pilih-file-csv-mutasi-rekening": "Pilih file CSV mutasi rekening",
+  "simpan-ke-kertas-kerja": "Simpan ke kertas kerja",
+  "tanggal": "Tanggal",
+  "tidak-terbaca": "Tidak terbaca",
+  "unggah-mutasi-rekening-dalam-format-csv-ba": "Unggah mutasi rekening dalam format CSV. Baris masuk ke kertas kerja untuk ditinjau; tidak ada yang diposting.",
+  "uraian": "Uraian",
+  "usulan": "Usulan"
+}

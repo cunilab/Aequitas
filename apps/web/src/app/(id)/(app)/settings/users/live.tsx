@@ -11,6 +11,7 @@ import { roleLabel, roles, type RoleId } from '@/lib/demo-data';
 import { api, ApiError, type SessionMember } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { settingsNav } from '../nav';
+import { useTranslations } from 'next-intl';
 
 const BOOK: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
@@ -21,6 +22,8 @@ function message(error: unknown) {
 }
 
 export function LiveUsers() {
+  const t = useTranslations();
+
   const { session, isOwner, role, refreshSession, company } = useDemo();
   const companyId = session?.company?.id;
   const canManage = isOwner || session?.company?.roles.includes('manager');
@@ -56,9 +59,9 @@ export function LiveUsers() {
   if (!canManage) {
     return (
       <>
-        <PageHeader title="Pengaturan" description="Anggota, peran dan sesi perusahaan ini." />
+        <PageHeader title={t('settingsUsersLive.pengaturan')} description={t('settingsUsersLive.anggota-peran-dan-sesi-perusahaan-ini')} />
         <SubNav items={settingsNav} />
-        <Denied reason="Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.">Peran Anda di perusahaan ini adalah {roleLabel(role)}.</Denied>
+        <Denied reason="Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.">{t('settingsUsersLive.peran-anda-di-perusahaan-ini-adalah')} {roleLabel(role)}.</Denied>
       </>
     );
   }
@@ -67,12 +70,12 @@ export function LiveUsers() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" description={`Anggota ${company.name}. Perubahan peran, sesi dan permintaan akun disimpan lewat API.`} />
+      <PageHeader title={t('settingsUsersLive.pengaturan')} description={`Anggota ${company.name}. Perubahan peran, sesi dan permintaan akun disimpan lewat API.`} />
       <SubNav items={settingsNav} />
       <div className="space-y-6">
         {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
         {notice && <Notice>{notice}</Notice>}
-        <Panel title="Anggota" description="Pemilik tidak bisa diubah di sini. Alih kepemilikan ada di bawah." flush>
+        <Panel title={t('settingsUsersLive.anggota')} description={t('settingsUsersLive.pemilik-tidak-bisa-diubah-di-sini-alih-kep')} flush>
           <ul className="divide-y text-sm">
             {members.map((member) => {
               const owner = member.roles.includes('owner');
@@ -80,7 +83,7 @@ export function LiveUsers() {
               return (
                 <li key={member.membership_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>
-                    <p className="font-medium">{member.name} {owner && <Pill tone="accent">Pemilik bisnis</Pill>} {!seated && <Pill tone="warning">{member.status === 'pending' ? 'Menunggu kursi' : 'Nonaktif'}</Pill>}</p>
+                    <p className="font-medium">{member.name} {owner && <Pill tone="accent">{t('settingsUsersLive.pemilik-bisnis')}</Pill>} {!seated && <Pill tone="warning">{member.status === 'pending' ? t('settingsUsersLive.menunggu-kursi') : t('settingsUsersLive.nonaktif')}</Pill>}</p>
                     <p className="text-xs text-muted-foreground">{member.email}</p>
                     <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(item as RoleId) : item}</Pill>)}</p>
                   </div>
@@ -93,8 +96,7 @@ export function LiveUsers() {
                       setEditRoles(member.roles.filter((item): item is RoleId => BOOK.includes(item as RoleId) && item !== 'owner'));
                     }}
                   >
-                    Ubah peran
-                  </Button>
+                    {t('settingsUsersLive.ubah-peran')} </Button>
                 </li>
               );
             })}
@@ -148,15 +150,14 @@ export function LiveUsers() {
                     .catch((err: unknown) => setError(message(err)));
                 }}
               >
-                Simpan peran
-              </Button>
-              <Button variant="ghost" className="h-9" onClick={() => setEdit(null)}>Batal</Button>
+                {t('settingsUsersLive.simpan-peran')} </Button>
+              <Button variant="ghost" className="h-9" onClick={() => setEdit(null)}>{t('settingsUsersLive.batal')}</Button>
             </div>
           </Panel>
         )}
 
         {isOwner && companyId && (
-          <Panel title="Minta akun baru" description="Tim Aequitas memeriksa permintaan lalu mengirim tautan aktivasi.">
+          <Panel title={t('settingsUsersLive.minta-akun-baru')} description={t('settingsUsersLive.tim-aequitas-memeriksa-permintaan-lalu-men')}>
             <form
               className="space-y-4"
               onSubmit={(event) => {
@@ -174,11 +175,11 @@ export function LiveUsers() {
                   .catch((err: unknown) => setError(message(err)));
               }}
             >
-              <Field label="Email kerja" htmlFor="request-email">
+              <Field label={t('settingsUsersLive.email-kerja')} htmlFor="request-email">
                 <Input id="request-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="h-9 bg-card" />
               </Field>
               <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">Peran</legend>
+                <legend className="text-sm font-medium">{t('settingsUsersLive.peran')}</legend>
                 {roles.map((item) => (
                   <label key={item.id} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={reqRoles.includes(item.id)} onChange={(event) => setReqRoles(toggle(reqRoles, item.id, event.target.checked))} />
@@ -186,20 +187,20 @@ export function LiveUsers() {
                   </label>
                 ))}
               </fieldset>
-              <Field label="Tujuan" htmlFor="request-purpose">
+              <Field label={t('settingsUsersLive.tujuan')} htmlFor="request-purpose">
                 <Textarea id="request-purpose" rows={2} value={purpose} onChange={(event) => setPurpose(event.target.value)} className="bg-card" />
               </Field>
-              <Button type="submit" className="h-9"><Send aria-hidden /> Kirim permintaan</Button>
+              <Button type="submit" className="h-9"><Send aria-hidden /> {t('settingsUsersLive.kirim-permintaan')}</Button>
             </form>
           </Panel>
         )}
 
         {isOwner && companyId && (
-          <Panel title="Sesi di perusahaan ini" description="Mencabut sesi hanya menutup akses ke perusahaan ini." flush>
+          <Panel title={t('settingsUsersLive.sesi-di-perusahaan-ini')} description={t('settingsUsersLive.mencabut-sesi-hanya-menutup-akses-ke-perus')} flush>
             <ul className="divide-y text-sm">
               {sessions.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span>{item.user_agent || 'Perangkat'}{item.place ? `, ${item.place}` : ''}</span>
+                  <span>{item.user_agent || t('settingsUsersLive.perangkat')}{item.place ? `, ${item.place}` : ''}</span>
                   <Button
                     variant="outline"
                     className="h-8"
@@ -213,17 +214,16 @@ export function LiveUsers() {
                         .catch((err: unknown) => setError(message(err)));
                     }}
                   >
-                    Cabut
-                  </Button>
+                    {t('settingsUsersLive.cabut')} </Button>
                 </li>
               ))}
-              {!sessions.length && <li className="px-5 py-6 text-sm text-muted-foreground">Tidak ada sesi terbuka di perusahaan ini.</li>}
+              {!sessions.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('settingsUsersLive.tidak-ada-sesi-terbuka-di-perusahaan-ini')}</li>}
             </ul>
           </Panel>
         )}
 
         {isOwner && companyId && (
-          <Panel title="Alihkan kepemilikan" description="Konfirmasi kata sandi, lalu penerus menerima dengan kata sandinya sendiri.">
+          <Panel title={t('settingsUsersLive.alihkan-kepemilikan')} description={t('settingsUsersLive.konfirmasi-kata-sandi-lalu-penerus-menerim')}>
             <form
               className="space-y-4"
               onSubmit={(event) => {
@@ -238,21 +238,21 @@ export function LiveUsers() {
                   .catch((err: unknown) => setError(message(err)));
               }}
             >
-              <Field label="Penerus" htmlFor="successor">
+              <Field label={t('settingsUsersLive.penerus')} htmlFor="successor">
                 <select id="successor" className="h-9 w-full rounded-md border bg-card px-2 text-sm" value={successor} onChange={(event) => setSuccessor(event.target.value)}>
-                  <option value="">Pilih anggota</option>
+                  <option value="">{t('settingsUsersLive.pilih-anggota')}</option>
                   {members.filter((member) => member.membership_id !== session?.company?.membership_id && member.status === 'active').map((member) => (
                     <option key={member.membership_id} value={member.membership_id}>{member.name}</option>
                   ))}
                 </select>
               </Field>
-              <Field label="Alasan" htmlFor="transfer-reason">
+              <Field label={t('settingsUsersLive.alasan')} htmlFor="transfer-reason">
                 <Textarea id="transfer-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-card" />
               </Field>
-              <Field label="Kata sandi Anda" htmlFor="step-password">
+              <Field label={t('settingsUsersLive.kata-sandi-anda')} htmlFor="step-password">
                 <Input id="step-password" type="password" value={stepPassword} onChange={(event) => setStepPassword(event.target.value)} className="h-9 bg-card" />
               </Field>
-              <Button type="submit" className="h-9">Mulai alih kepemilikan</Button>
+              <Button type="submit" className="h-9">{t('settingsUsersLive.mulai-alih-kepemilikan')}</Button>
             </form>
             <form
               className="mt-6 space-y-3 border-t pt-4"
@@ -266,10 +266,10 @@ export function LiveUsers() {
                   .catch((err: unknown) => setError(message(err)));
               }}
             >
-              <Field label="Terima sebagai penerus" htmlFor="accept-password" hint="Isi kata sandi bila alih ini ditujukan kepada Anda.">
+              <Field label={t('settingsUsersLive.terima-sebagai-penerus')} htmlFor="accept-password" hint={t('settingsUsersLive.isi-kata-sandi-bila-alih-ini-ditujukan-kep')}>
                 <Input id="accept-password" type="password" value={acceptPassword} onChange={(event) => setAcceptPassword(event.target.value)} className="h-9 bg-card" />
               </Field>
-              <Button type="submit" variant="outline" className="h-9">Terima kepemilikan</Button>
+              <Button type="submit" variant="outline" className="h-9">{t('settingsUsersLive.terima-kepemilikan')}</Button>
             </form>
           </Panel>
         )}

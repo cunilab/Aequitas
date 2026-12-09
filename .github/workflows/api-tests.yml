@@ -38,3 +38,8 @@ jobs:
 
       - name: API integration tests
         run: pnpm test:api
+
+      - name: Localization checks
+        run: |
+          git fetch origin main --depth=1
+          pnpm check:i18n

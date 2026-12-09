@@ -1,6 +1,7 @@
 //! Access SQL. The statements live in `migrations/0001_access.sql`.
 
 pub const MIGRATION_SQL: &str = include_str!("../migrations/0001_access.sql");
+pub const LOCALE_MIGRATION_SQL: &str = include_str!("../migrations/0002_identity_locale.sql");
 
 #[cfg(test)]
 mod tests {
@@ -49,6 +50,34 @@ mod tests {
                 .contains("immutable history"),
             "delete error should name the trigger"
         );
+    }
+
+    #[test]
+    fn locale_defaults_to_indonesian_and_rejects_other_values() {
+        let connection = open();
+        connection
+            .execute_batch(super::LOCALE_MIGRATION_SQL)
+            .expect("locale migration");
+        identity(&connection, "person", "ada@example.com");
+        let locale: String = connection
+            .query_row(
+                "SELECT locale FROM identities WHERE id = 'person'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("locale");
+        assert_eq!(locale, "id");
+        let rejected = connection.execute(
+            "UPDATE identities SET locale = 'fr' WHERE id = 'person'",
+            [],
+        );
+        assert!(rejected.is_err(), "locale must be id or en");
+        connection
+            .execute(
+                "UPDATE identities SET locale = 'en' WHERE id = 'person'",
+                [],
+            )
+            .expect("english");
     }
 
     fn identity(connection: &Connection, id: &str, email: &str) {

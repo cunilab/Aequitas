@@ -1,6 +1,7 @@
 import { Pill } from '@/components/kit';
 import type { TaxDocument } from '@/lib/demo-data';
 import { period } from '@/lib/format';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 export const KIND_LABEL: Record<TaxDocument['kind'], string> = {
   output_tax_invoice: 'Faktur keluaran',
@@ -19,8 +20,10 @@ const DJP: Record<TaxDocument['tracks']['djp'], [string, 'accent' | 'warning' | 
   replaced: ['Diganti', 'muted'],
 };
 
-export function ReviewBadge({ doc }: { doc: TaxDocument }) {
-  return doc.tracks.review === 'reviewed' ? <Pill tone="accent">Ditinjau</Pill> : <Pill tone="neutral">Disiapkan</Pill>;
+export async function ReviewBadge({ doc }: { doc: TaxDocument }) {
+  const t = await getTranslations();
+
+  return doc.tracks.review === 'reviewed' ? <Pill tone="accent">{t('taxTracks.ditinjau')}</Pill> : <Pill tone="neutral">{t('taxTracks.disiapkan')}</Pill>;
 }
 
 export function DjpBadge({ doc }: { doc: TaxDocument }) {
@@ -28,14 +31,19 @@ export function DjpBadge({ doc }: { doc: TaxDocument }) {
   return <Pill tone={tone}>{label}</Pill>;
 }
 
-export function CreditBadge({ doc }: { doc: TaxDocument }) {
-  if (doc.kind !== 'input_tax_invoice') return <span className="text-xs text-muted-foreground">Tidak berlaku</span>;
+export async function CreditBadge({ doc }: { doc: TaxDocument }) {
+  const t = await getTranslations();
+
+  if (doc.kind !== 'input_tax_invoice') return <span className="text-xs text-muted-foreground">{t('taxTracks.tidak-berlaku')}</span>;
   const c = doc.tracks.credit;
-  if (c === 'creditable') return <Pill tone="accent">Dapat dikreditkan</Pill>;
-  if (c === 'non_creditable') return <Pill tone="muted">Tidak dapat dikreditkan</Pill>;
-  return <Pill tone="warning">Menunggu</Pill>;
+  if (c === 'creditable') return <Pill tone="accent">{t('taxTracks.dapat-dikreditkan')}</Pill>;
+  if (c === 'non_creditable') return <Pill tone="muted">{t('taxTracks.tidak-dapat-dikreditkan')}</Pill>;
+  return <Pill tone="warning">{t('taxTracks.menunggu')}</Pill>;
 }
 
-export function ReportBadge({ doc }: { doc: TaxDocument }) {
-  return doc.tracks.reportedPeriod ? <Pill tone="accent">Dilaporkan {period(doc.tracks.reportedPeriod).replace('Desember', 'Des')}</Pill> : <Pill tone="muted">Belum dilaporkan</Pill>;
+export async function ReportBadge({ doc }: { doc: TaxDocument }) {
+  const t = await getTranslations();
+  const locale = (await getLocale()) === 'en' ? 'en' as const : 'id' as const;
+
+  return doc.tracks.reportedPeriod ? <Pill tone="accent">{t('taxTracks.dilaporkan')} {period(doc.tracks.reportedPeriod, locale).replace(t('taxTracks.desember'), t('taxTracks.des'))}</Pill> : <Pill tone="muted">{t('taxTracks.belum-dilaporkan')}</Pill>;
 }

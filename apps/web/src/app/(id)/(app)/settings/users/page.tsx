@@ -29,6 +29,8 @@ import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } 
 import { dateTime } from '@/lib/format';
 import { settingsNav } from '../nav';
 import { LiveUsers } from './live';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 const WRITE_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager'];
 
@@ -40,9 +42,11 @@ function roleProblem(sel: RoleId[]) {
 }
 
 function RolePicker({ value, onChange, idPrefix, locked }: { value: RoleId[]; onChange: (v: RoleId[]) => void; idPrefix: string; locked?: { role: RoleId; reason: string } }) {
+  const t = useTranslations();
+
   return (
     <fieldset className="space-y-2.5">
-      <legend className="mb-2 text-sm font-medium">Peran (boleh lebih dari satu, kecuali Auditor)</legend>
+      <legend className="mb-2 text-sm font-medium">{t('settingsUsers.peran-boleh-lebih-dari-satu-kecuali-audito')}</legend>
       {roles.map((r) => {
         const isLocked = locked?.role === r.id;
         return (
@@ -63,6 +67,9 @@ const REQUEST_TONE = { pending: 'warning', fulfilled: 'accent', declined: 'dange
 type MemberAction = { kind: 'deactivate' | 'reactivate' | 'revoke'; member: Member };
 
 export default function UsersPage() {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const { role, actorId, company, isOwner, fakeSave, selfApproval, setSelfApproval, opAllowed, can, live } = useDemo();
   const store = useStore();
   const used = seatsUsed(store, company.id);
@@ -83,8 +90,8 @@ export default function UsersPage() {
   const reqProblem = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)
     ? 'Masukkan alamat email kerja yang valid.'
     : pendingEmails.includes(normalize(email))
-      ? 'Sudah ada permintaan yang menunggu untuk email ini.'
-      : roleProblem(reqRoles) ?? (purpose.trim().length < 5 ? 'Tulis tujuan akun minimal 5 karakter.' : null);
+      ? t('errors.already_pending')
+      : roleProblem(reqRoles) ?? (purpose.trim().length < 5 ? t('settingsUsers.tulis-tujuan-akun-minimal-5-karakter') : null);
   const editProblem = edit ? roleProblem(edit.roles) : null;
   const ownerId = company.owner;
   const list = company.hasData ? store.members : store.members.filter((m) => m.actor === ownerId);
@@ -97,11 +104,11 @@ export default function UsersPage() {
     if (!op.ok) return op;
     if (m.actor === ownerId) {
       if (!isOwner) return { ok: false, reason: 'Hanya pemilik bisnis yang dapat mengubah akun pemilik.' };
-      if (kind === 'roles') return { ok: false, reason: 'Peran pemilik hanya berubah lewat Alihkan kepemilikan.' };
-      if (kind === 'status') return { ok: false, reason: 'Pemilik tidak bisa dinonaktifkan di luar alih kepemilikan.' };
+      if (kind === 'roles') return { ok: false, reason: t('settingsUsers.peran-pemilik-hanya-berubah-lewat-alihkan') };
+      if (kind === 'status') return { ok: false, reason: t('settingsUsers.pemilik-tidak-bisa-dinonaktifkan-di-luar-a') };
       return { ok: true };
     }
-    if (m.actor === actorId && !isOwner) return { ok: false, reason: 'Anda tidak bisa mengubah keanggotaan sendiri.' };
+    if (m.actor === actorId && !isOwner) return { ok: false, reason: t('settingsUsers.anda-tidak-bisa-mengubah-keanggotaan-sendi') };
     if (kind === 'session' && !isOwner) return { ok: false, reason: 'Hanya pemilik bisnis yang dapat mencabut sesi.' };
     return { ok: true };
   };
@@ -113,32 +120,31 @@ export default function UsersPage() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" description="Anggota, peran dan aturan persetujuan perusahaan ini. Setiap perubahan dicatat di jejak audit." />
+      <PageHeader title={t('settingsUsers.pengaturan')} description={t('settingsUsers.anggota-peran-dan-aturan-persetujuan-perus')} />
       <SubNav items={settingsNav} />
       {role !== 'manager' ? (
-        <Denied reason="Hanya Manajer yang dapat melihat dan mengelola pengguna.">Ganti peran demo ke Manajer untuk mencoba.</Denied>
+        <Denied reason="Hanya Manajer yang dapat melihat dan mengelola pengguna.">{t('settingsUsers.ganti-peran-demo-ke-manajer-untuk-mencoba')}</Denied>
       ) : (
         <div className="space-y-6">
           <Panel
-            title="Anggota"
-            description="Akun dibuat oleh tim Aequitas. Satu keanggotaan per orang per perusahaan; peran efektif adalah gabungan perannya. Setiap akun hanya bisa masuk di satu perangkat."
+            title={t('settingsUsers.anggota')}
+            description={t('settingsUsers.akun-dibuat-oleh-tim-aequitas-satu-keanggo')}
             action={<SeatCount used={used} limit={company.seats} />}
             flush
           >
             {!isOwner && (
               <p className="border-b px-5 py-3 text-sm text-muted-foreground">
-                Anda masuk sebagai Manajer, bukan pemilik bisnis. Anda bisa mengubah peran dan status anggota biasa. Akun pemilik, keanggotaan Anda sendiri, daftar sesi dan permintaan akun hanya dikelola pemilik.
-              </p>
+                {t('settingsUsers.anda-masuk-sebagai-manajer-bukan-pemilik-b')} </p>
             )}
             <div className="relative overflow-x-auto">
               <Table className="min-w-[860px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Nama</TableHead>
-                    <TableHead>Peran</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Sesi di perusahaan ini</TableHead>
-                    <TableHead className="pr-5 text-right"><span className="sr-only">Tindakan</span></TableHead>
+                    <TableHead className="pl-5">{t('settingsUsers.nama')}</TableHead>
+                    <TableHead>{t('settingsUsers.peran')}</TableHead>
+                    <TableHead>{t('settingsUsers.status')}</TableHead>
+                    <TableHead>{t('settingsUsers.sesi-di-perusahaan-ini')}</TableHead>
+                    <TableHead className="pr-5 text-right"><span className="sr-only">{t('settingsUsers.tindakan')}</span></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -146,28 +152,28 @@ export default function UsersPage() {
                     const name = actorById(m.actor).name;
                     const roleGuard = guard(m, 'roles');
                     const statusGuard = guard(m, 'status');
-                    const sessionGuard = !m.session ? { ok: false, reason: 'Tidak ada sesi aktif.' } : guard(m, 'session');
+                    const sessionGuard = !m.session ? { ok: false, reason: t('settingsUsers.tidak-ada-sesi-aktif') } : guard(m, 'session');
                     return (
                       <TableRow key={m.actor} className="align-top">
                         <TableCell className="pl-5">
                           <span className="flex flex-wrap items-center gap-2 font-medium">
                             {name}
-                            {m.actor === ownerId && <Pill tone="accent"><Crown className="size-3" aria-hidden /> Pemilik bisnis</Pill>}
+                            {m.actor === ownerId && <Pill tone="accent"><Crown className="size-3" aria-hidden /> {t('settingsUsers.pemilik-bisnis')}</Pill>}
                           </span>
                           <span className="block text-xs text-muted-foreground">{m.email}</span>
                         </TableCell>
                         <TableCell><span className="flex flex-wrap gap-1.5">{m.roles.map((r) => <Pill key={r} tone={m.active ? 'neutral' : 'muted'}>{roleLabel(r)}</Pill>)}</span></TableCell>
-                        <TableCell>{m.active ? <Pill tone="accent">Aktif</Pill> : <Pill tone="muted">Nonaktif</Pill>}</TableCell>
+                        <TableCell>{m.active ? <Pill tone="accent">{t('settingsUsers.aktif')}</Pill> : <Pill tone="muted">{t('settingsUsers.nonaktif')}</Pill>}</TableCell>
                         <TableCell className="text-sm">
                           {!isOwner ? (
-                            <span className="text-xs text-muted-foreground">Hanya untuk pemilik</span>
+                            <span className="text-xs text-muted-foreground">{t('settingsUsers.hanya-untuk-pemilik')}</span>
                           ) : m.session ? (
                             <>
                               <span className="block">{m.session.device}, {m.session.place}</span>
-                              <span className="num block text-xs text-muted-foreground">Masuk {dateTime(m.session.since)}</span>
+                              <span className="num block text-xs text-muted-foreground">{t('settingsUsers.masuk')} {fmt.dateTime(m.session.since)}</span>
                             </>
                           ) : (
-                            <span className="text-xs text-muted-foreground">Tidak ada sesi. Terakhir {dateTime(m.lastSeen)}</span>
+                            <span className="text-xs text-muted-foreground">{t('settingsUsers.tidak-ada-sesi-terakhir')} {fmt.dateTime(m.lastSeen)}</span>
                           )}
                         </TableCell>
                         <TableCell className="pr-5">
@@ -176,29 +182,29 @@ export default function UsersPage() {
                               record={`Keanggotaan ${name}`}
                               versions={simpleHistory(
                                 `member:${m.actor}`,
-                                { Email: m.email, Peran: (m.actor === 'budi' ? ['reviewer'] as RoleId[] : m.roles).map(roleLabel).join(', '), Status: 'Aktif' },
-                                { at: '2026-12-01T09:00', by: m.actor === ownerId ? 'Tim Aequitas' : 'Tim Aequitas, atas permintaan Andi Pratama', action: 'Akun dibuat' },
+                                { Email: m.email, Peran: (m.actor === 'budi' ? ['reviewer'] as RoleId[] : m.roles).map(roleLabel).join(', '), Status: t('settingsUsers.aktif') },
+                                { at: '2026-12-01T09:00', by: m.actor === ownerId ? t('audit.tim-aequitas') : 'Tim Aequitas, atas permintaan Andi Pratama', action: 'Akun dibuat' },
                                 [
                                   ...(m.actor === 'budi' ? [{ at: '2026-12-10T09:00', by: 'Andi Pratama', action: 'Peran diubah', reason: 'Membantu menyusun saat akhir bulan', set: { Peran: 'Peninjau, Penyusun' } }] : []),
-                                  ...(!m.active ? [{ at: '2026-12-30T08:40', by: 'Andi Pratama', action: 'Dinonaktifkan', reason: 'Kontrak magang selesai', set: { Status: 'Nonaktif' } }] : []),
+                                  ...(!m.active ? [{ at: '2026-12-30T08:40', by: 'Andi Pratama', action: 'Dinonaktifkan', reason: 'Kontrak magang selesai', set: { Status: t('settingsUsers.nonaktif') } }] : []),
                                 ],
                               )}
-                              restore={{ ok: false, reason: 'Akses tidak dipulihkan dari riwayat; gunakan Aktifkan kembali atau Ubah peran.' }}
+                              restore={{ ok: false, reason: t('settingsUsers.akses-tidak-dipulihkan-dari-riwayat-gunaka') }}
                               onRestore={(msg) => fakeSave(undefined, msg)}
                             />
                             <DropdownMenu>
                               <DropdownMenuTrigger render={<Button variant="outline" className="h-9 px-3.5" />}>
-                                Kelola <ChevronDown aria-hidden />
+                                {t('settingsUsers.kelola')} <ChevronDown aria-hidden />
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="w-72">
                                 <DropdownMenuGroup>
-                                  <ActionItem allowed={roleGuard} onClick={() => { setTried(false); setEdit({ actor: m.actor, roles: [...m.roles] }); }}>Ubah peran</ActionItem>
+                                  <ActionItem allowed={roleGuard} onClick={() => { setTried(false); setEdit({ actor: m.actor, roles: [...m.roles] }); }}>{t('settingsUsers.ubah-peran')}</ActionItem>
                                   {m.active ? (
-                                    <ActionItem allowed={statusGuard} onClick={() => { setReason(''); setTried(false); setAct({ kind: 'deactivate', member: m }); }}>Nonaktifkan</ActionItem>
+                                    <ActionItem allowed={statusGuard} onClick={() => { setReason(''); setTried(false); setAct({ kind: 'deactivate', member: m }); }}>{t('settingsUsers.nonaktifkan')}</ActionItem>
                                   ) : (
-                                    <ActionItem allowed={statusGuard} onClick={() => { setReason(''); setTried(false); setReRoles([...m.roles]); setAct({ kind: 'reactivate', member: m }); }}>Aktifkan kembali</ActionItem>
+                                    <ActionItem allowed={statusGuard} onClick={() => { setReason(''); setTried(false); setReRoles([...m.roles]); setAct({ kind: 'reactivate', member: m }); }}>{t('settingsUsers.aktifkan-kembali')}</ActionItem>
                                   )}
-                                  <ActionItem allowed={sessionGuard} onClick={() => { setReason(''); setTried(false); setAct({ kind: 'revoke', member: m }); }}>Cabut sesi</ActionItem>
+                                  <ActionItem allowed={sessionGuard} onClick={() => { setReason(''); setTried(false); setAct({ kind: 'revoke', member: m }); }}>{t('settingsUsers.cabut-sesi')}</ActionItem>
                                 </DropdownMenuGroup>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -213,9 +219,9 @@ export default function UsersPage() {
           </Panel>
 
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-            <Panel title="Minta akun baru" description="Tim Aequitas memeriksa permintaan lalu mengirim tautan aktivasi ke email itu.">
+            <Panel title={t('settingsUsers.minta-akun-baru')} description={t('settingsUsers.tim-aequitas-memeriksa-permintaan-lalu-men')}>
               {!isOwner ? (
-                <p className="text-sm text-muted-foreground">Hanya pemilik bisnis yang dapat meminta akun baru. Minta Andi Pratama bila perlu anggota baru.</p>
+                <p className="text-sm text-muted-foreground">{t('settingsUsers.hanya-pemilik-bisnis-yang-dapat-meminta-ak')}</p>
               ) : (
                 <form
                   noValidate
@@ -228,30 +234,29 @@ export default function UsersPage() {
                     setEmail(''); setPurpose(''); setReqTried(false);
                   }}
                 >
-                  <Field label="Email kerja" htmlFor="request-email">
+                  <Field label={t('settingsUsers.email-kerja')} htmlFor="request-email">
                     <Input id="request-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={reqTried && reqProblem?.includes('email') ? true : undefined} className="h-9 bg-card" />
                   </Field>
                   <RolePicker value={reqRoles} onChange={setReqRoles} idPrefix="request" />
-                  <Field label="Tujuan" htmlFor="request-purpose">
-                    <Textarea id="request-purpose" rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder="Contoh: staf keuangan baru mulai Januari" className="bg-card" />
+                  <Field label={t('settingsUsers.tujuan')} htmlFor="request-purpose">
+                    <Textarea id="request-purpose" rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} placeholder={t('settingsUsers.contoh-staf-keuangan-baru-mulai-januari')} className="bg-card" />
                   </Field>
                   <Notice tone="info">
-                    Setiap akun aktif memakai satu kursi, termasuk Auditor. Saat ini {used} dari {company.seats} kursi terpakai. Undangan hanya bisa diterima bila ada kursi kosong.
-                  </Notice>
+                    {t('settingsUsers.setiap-akun-aktif-memakai-satu-kursi-terma')} {used} {t('settingsUsers.dari')} {company.seats} {t('settingsUsers.kursi-terpakai-undangan-hanya-bisa-diterim')} </Notice>
                   {reqTried && reqProblem && <p className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{reqProblem}</p>}
-                  <GuardedButton type="submit" allowed={membershipOp}><Send aria-hidden /> Kirim permintaan</GuardedButton>
+                  <GuardedButton type="submit" allowed={membershipOp}><Send aria-hidden /> {t('settingsUsers.kirim-permintaan')}</GuardedButton>
                 </form>
               )}
             </Panel>
 
-            <Panel title="Status permintaan" description="Satu permintaan menunggu per email. Status pengiriman tautan ditampilkan terpisah." flush>
+            <Panel title={t('settingsUsers.status-permintaan')} description={t('settingsUsers.satu-permintaan-menunggu-per-email-status-')} flush>
               <ul className="divide-y">
                 {requests.map((r) => (
                   <li key={r.email} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
                     <div className="min-w-0">
                       <p className="text-sm font-medium break-all">{r.email}</p>
                       <p className="text-xs text-muted-foreground">{r.roles.map(roleLabel).join(', ')}. {r.purpose}</p>
-                      <p className="num text-xs text-muted-foreground">Diminta {dateTime(r.at)}{r.note && `. ${r.note}`}</p>
+                      <p className="num text-xs text-muted-foreground">{t('settingsUsers.diminta')} {fmt.dateTime(r.at)}{r.note && `. ${r.note}`}</p>
                     </div>
                     <div className="flex items-center gap-2">
                       <Pill tone={REQUEST_TONE[r.status]}>{LOGIN_REQUEST_LABEL[r.status]}</Pill>
@@ -260,29 +265,28 @@ export default function UsersPage() {
                           variant="outline"
                           className="h-8"
                           allowed={membershipOp}
-                          label="Tarik"
+                          label={t('settingsUsers.tarik')}
                           title={`Tarik permintaan untuk ${r.email}?`}
-                          description="Permintaan berstatus Ditarik dan tetap tercatat. Anda bisa membuat permintaan baru nanti."
-                          confirmLabel="Tarik permintaan"
+                          description={t('settingsUsers.permintaan-berstatus-ditarik-dan-tetap-ter')}
+                          confirmLabel={t('settingsUsers.tarik-permintaan')}
                           needReason
-                          onConfirm={() => fakeSave(undefined, 'Permintaan akan ditarik.')}
+                          onConfirm={() => fakeSave(undefined, t('settingsUsers.permintaan-akan-ditarik'))}
                         />
                       )}
                     </div>
                   </li>
                 ))}
-                {!requests.length && <li className="px-5 py-8 text-center text-sm text-muted-foreground">Belum ada permintaan akun.</li>}
+                {!requests.length && <li className="px-5 py-8 text-center text-sm text-muted-foreground">{t('settingsUsers.belum-ada-permintaan-akun')}</li>}
               </ul>
             </Panel>
           </div>
 
-          <Panel title="Persetujuan sendiri">
+          <Panel title={t('settingsUsers.persetujuan-sendiri')}>
             <div className="flex items-start justify-between gap-6">
               <div className="max-w-[60ch] text-sm">
-                <label htmlFor="self" className="font-medium">Izinkan Peninjau memposting draf yang ia susun sendiri</label>
+                <label htmlFor="self" className="font-medium">{t('settingsUsers.izinkan-peninjau-memposting-draf-yang-ia-s')}</label>
                 <p className="mt-1 text-muted-foreground">
-                  Nonaktif secara bawaan: setiap draf disusun satu orang dan diposting orang lain. Aktifkan hanya bila perusahaan punya satu staf keuangan. Setiap posting oleh penyusunnya sendiri diberi tanda di jejak audit.
-                </p>
+                  {t('settingsUsers.nonaktif-secara-bawaan-setiap-draf-disusun')} </p>
               </div>
               <Switch id="self" disabled={!can('settings').ok} checked={selfApproval} onCheckedChange={(v) => (v ? (setReason(''), setTried(false), setConfirmSelf(true)) : setSelfApproval(false))} />
             </div>
@@ -293,8 +297,8 @@ export default function UsersPage() {
       <Dialog open={!!edit} onOpenChange={(o) => !o && setEdit(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Peran {edit && actorById(edit.actor).name}</DialogTitle>
-            <DialogDescription>Perubahan peran dicatat di jejak audit beserta alasannya, dan sesi orang itu dicabut agar peran baru berlaku.</DialogDescription>
+            <DialogTitle>{t('settingsUsers.peran')} {edit && actorById(edit.actor).name}</DialogTitle>
+            <DialogDescription>{t('settingsUsers.perubahan-peran-dicatat-di-jejak-audit-bes')}</DialogDescription>
           </DialogHeader>
           {edit && (
             <RolePicker
@@ -305,12 +309,12 @@ export default function UsersPage() {
             />
           )}
           <div className="space-y-1.5">
-            <label htmlFor="role-reason" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
+            <label htmlFor="role-reason" className="text-sm font-medium">{t('settingsUsers.alasan-dicatat-di-jejak-audit')}</label>
             <Textarea id="role-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className="bg-card" />
           </div>
-          {tried && (editProblem || missing) && <p className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{editProblem ?? 'Tulis alasan minimal 5 karakter.'}</p>}
+          {tried && (editProblem || missing) && <p className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{editProblem ?? t('settingsUsers.tulis-alasan-minimal-5-karakter')}</p>}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEdit(null)}>Batal</Button>
+            <Button variant="outline" onClick={() => setEdit(null)}>{t('settingsUsers.batal')}</Button>
             <Button
               onClick={() => {
                 setTried(true);
@@ -323,8 +327,7 @@ export default function UsersPage() {
                 fakeSave(undefined, `Peran ${n} diperbarui.`);
               }}
             >
-              Simpan peran
-            </Button>
+              {t('settingsUsers.simpan-peran')} </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -335,25 +338,25 @@ export default function UsersPage() {
             <>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {{ deactivate: 'Nonaktifkan', reactivate: 'Aktifkan kembali', revoke: 'Cabut sesi' }[act.kind]} {actorById(act.member.actor).name}?
+                  {{ deactivate: t('settingsUsers.nonaktifkan'), reactivate: t('settingsUsers.aktifkan-kembali'), revoke: t('settingsUsers.cabut-sesi') }[act.kind]} {actorById(act.member.actor).name}?
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {{
-                    deactivate: 'Sesi dicabut seketika dan orang ini tidak bisa masuk ke perusahaan ini. ID anggota dan semua catatannya tetap utuh; kursinya dibebaskan. Perusahaan lain tidak terpengaruh.',
+                    deactivate: t('settingsUsers.sesi-dicabut-seketika-dan-orang-ini-tidak-'),
                     reactivate: `Konfirmasi peran yang diberikan lagi. Orang ini harus masuk dan memakai MFA lagi. Satu kursi akan terpakai (${used} dari ${company.seats} terpakai sekarang).`,
-                    revoke: `Sesi ${actorById(act.member.actor).name} di perusahaan ini (${act.member.session?.device ?? 'perangkat itu'}) berakhir pada permintaan berikutnya. Perusahaan lain tidak terpengaruh. Orang ini bisa masuk lagi.`,
+                    revoke: `Sesi ${actorById(act.member.actor).name} di perusahaan ini (${act.member.session?.device ?? t('settingsUsers.perangkat-itu')}) berakhir pada permintaan berikutnya. Perusahaan lain tidak terpengaruh. Orang ini bisa masuk lagi.`,
                   }[act.kind]}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               {act.kind === 'reactivate' && <RolePicker value={reRoles} onChange={setReRoles} idPrefix="reactivate" />}
               {tried && reProblem && <p id="member-problem" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{reProblem}</p>}
               <div className="space-y-1.5">
-                <label htmlFor="member-reason" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
+                <label htmlFor="member-reason" className="text-sm font-medium">{t('settingsUsers.alasan-dicatat-di-jejak-audit')}</label>
                 <Textarea id="member-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={tried && missing ? true : undefined} aria-describedby={tried && missing ? 'member-reason-error' : undefined} className="bg-card" />
-                {tried && missing && <p id="member-reason-error" className="text-xs text-destructive">Tulis alasan minimal 5 karakter.</p>}
+                {tried && missing && <p id="member-reason-error" className="text-xs text-destructive">{t('settingsUsers.tulis-alasan-minimal-5-karakter')}</p>}
               </div>
               <AlertDialogFooter>
-                <AlertDialogCancel>Batal</AlertDialogCancel>
+                <AlertDialogCancel>{t('settingsUsers.batal')}</AlertDialogCancel>
                 <Button
                   variant={act.kind === 'reactivate' ? 'default' : 'destructive'}
                   onClick={() => {
@@ -371,7 +374,7 @@ export default function UsersPage() {
                     fakeSave(undefined, { deactivate: `${n} dinonaktifkan.`, reactivate: `${n} diaktifkan kembali.`, revoke: `Sesi ${n} di perusahaan ini dicabut.` }[act.kind]);
                   }}
                 >
-                  {{ deactivate: 'Nonaktifkan', reactivate: 'Aktifkan kembali', revoke: 'Cabut sesi' }[act.kind]}
+                  {{ deactivate: t('settingsUsers.nonaktifkan'), reactivate: t('settingsUsers.aktifkan-kembali'), revoke: t('settingsUsers.cabut-sesi') }[act.kind]}
                 </Button>
               </AlertDialogFooter>
             </>
@@ -382,17 +385,17 @@ export default function UsersPage() {
       <AlertDialog open={confirmSelf} onOpenChange={setConfirmSelf}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Aktifkan persetujuan sendiri?</AlertDialogTitle>
-            <AlertDialogDescription>Peninjau akan bisa memposting draf buatannya sendiri. Setiap posting seperti itu ditandai di jejak audit.</AlertDialogDescription>
+            <AlertDialogTitle>{t('settingsUsers.aktifkan-persetujuan-sendiri')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('settingsUsers.peninjau-akan-bisa-memposting-draf-buatann')}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-1.5">
-            <label htmlFor="self-approval-reason" className="text-sm font-medium">Alasan (dicatat di jejak audit)</label>
-            <Textarea id="self-approval-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Contoh: hanya satu staf keuangan sejak Januari" className="bg-card" />
-            {tried && missing && <p className="text-xs text-destructive">Tulis alasan minimal 5 karakter.</p>}
+            <label htmlFor="self-approval-reason" className="text-sm font-medium">{t('settingsUsers.alasan-dicatat-di-jejak-audit')}</label>
+            <Textarea id="self-approval-reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('settingsUsers.contoh-hanya-satu-staf-keuangan-sejak-janu')} className="bg-card" />
+            {tried && missing && <p className="text-xs text-destructive">{t('settingsUsers.tulis-alasan-minimal-5-karakter')}</p>}
           </div>
           <AlertDialogFooter>
-            <AlertDialogCancel>Batal</AlertDialogCancel>
-            <Button onClick={() => { setTried(true); if (missing) return; setSelfApproval(true); setConfirmSelf(false); fakeSave(undefined, 'Persetujuan sendiri aktif untuk sesi demo ini.'); }}>Aktifkan</Button>
+            <AlertDialogCancel>{t('settingsUsers.batal')}</AlertDialogCancel>
+            <Button onClick={() => { setTried(true); if (missing) return; setSelfApproval(true); setConfirmSelf(false); fakeSave(undefined, t('settingsUsers.persetujuan-sendiri-aktif-untuk-sesi-demo')); }}>{t('settingsUsers.aktifkan')}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

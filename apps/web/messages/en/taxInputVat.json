@@ -1,0 +1,22 @@
+{
+  "antrean-ppn-masukan": "Input VAT queue",
+  "batas-kredit": "Credit limit*",
+  "coretax": "Coretax",
+  "dikreditkan-di": "Credited in",
+  "faktur": "Invoice",
+  "faktur-yang-ditandai-tidak-dapat-dikreditk": "An invoice marked not creditable stays recorded as part of the cost.",
+  "kredit": "Credit",
+  "memindahkan-ppn-dari-akun-ditangguhkan-ke-": "Moves PPN from the deferred account to input PPN. Prepared by a Preparer and posted by a Reviewer.",
+  "pengingat-tiga-masa-setelah-masa-faktur-at": "* A reminder three periods after the invoice period. The crediting-limit rule is not loaded as a tax rule yet, so it blocks nothing.",
+  "penjual": "Seller",
+  "persetujuan-pengkreditan": "Credit approval",
+  "ppn-dari-faktur-yang-belum-disetujui-djp-a": "PPN from a faktur that DJP has not approved or that has not been reviewed is held in deferred input PPN, and it is not included in the payment.",
+  "ppn-rp": "PPN (Rp)",
+  "saring-status-pengkreditan": "Filter by credit status",
+  "semua-faktur-masukan-desember-sudah-disetu": "Every December input faktur has been approved by DJP and reviewed. A new faktur that is not approved yet will appear here; a Preparer prepares the transfer and a Reviewer posts the approval.",
+  "siapkan-pemindahan": "Prepare the transfer",
+  "tanggal-faktur": "Invoice date",
+  "tidak-ada-faktur-pada-status-ini": "No invoices have this status",
+  "tidak-ada-ppn-masukan-yang-tertahan": "There is no input PPN on hold",
+  "tidak-ada-faktur-tertahan-untuk-disetujui": "There are no held invoices to approve."
+}

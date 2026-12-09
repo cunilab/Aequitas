@@ -1,0 +1,14 @@
+{
+  "bank": "Bank",
+  "bank-dan-buku-cocok": ". Bank dan buku cocok.",
+  "belum-di-bank": "Belum di bank",
+  "dari-csv-yang-diunggah-31-des-2026": "Dari CSV yang diunggah 31 Des 2026.",
+  "dicocokkan": "Dicocokkan",
+  "jumlah-rp": "Jumlah (Rp)",
+  "mencocokkan-baris-tidak-memposting-apa-pun": "Mencocokkan baris tidak memposting apa pun. Biaya bank yang baru terlihat di rekening koran perlu dicatat sebagai jurnal baru oleh Penyusun dan diposting oleh Peninjau.",
+  "mutasi-rekening-koran": "Mutasi rekening koran",
+  "rekonsiliasi": "Rekonsiliasi",
+  "selisih": "Selisih",
+  "tanggal": "Tanggal",
+  "uraian-bank": "Uraian bank"
+}

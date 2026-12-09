@@ -51,7 +51,7 @@ erDiagram
 
 Source: `crates/store/migrations/0001_access.sql`
 
-`credentials` also stores `password_hash`, `salt`, `algorithm`, `params_version`, and `created_at`. One active credential per identity. One active session per identity. `sessions` also stores `created_at`, `last_seen_at`, `absolute_expires_at`, `step_up_at`, and `replaced_by`. `sign_in_events` also stores `at`, `user_agent`, and `approximate_place`. `identities` also stores `name` and `row_version`. `operator_roles.role` is only `platform_owner`.
+`credentials` also stores `password_hash`, `salt`, `algorithm`, `params_version`, and `created_at`. One active credential per identity. One active session per identity. `sessions` also stores `created_at`, `last_seen_at`, `absolute_expires_at`, `step_up_at`, and `replaced_by`. `sign_in_events` also stores `at`, `user_agent`, and `approximate_place`. `identities` also stores `name`, `row_version`, and `locale` (`id` or `en`, default `id`, added in `0002_identity_locale.sql`). `locale` is a plain preference, not an encrypted field. `operator_roles.role` is only `platform_owner`.
 
 ## Companies and links
 

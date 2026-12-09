@@ -1,7 +1,7 @@
 import { Landing, landingMetadata } from '@/components/landing';
 
-export const metadata = landingMetadata('id');
+export const generateMetadata = landingMetadata;
 
 export default function HomePage() {
-  return <Landing lang="id" />;
+  return <Landing />;
 }

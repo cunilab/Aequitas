@@ -6,36 +6,39 @@ import { Field, GuardedButton, PageHeader, Panel, SubNav } from '@/components/ki
 import { bankNav } from '../nav';
 import { useState } from 'react';
 import { Choice } from '@/components/choice';
+import { useTranslations } from 'next-intl';
 
 export default function ManualBankLinePage() {
+  const t = useTranslations();
+
   const { can, fakeSave } = useDemo();
   const [direction, setDirection] = useState<string | null>('out');
   return (
     <>
-      <PageHeader title="Bank" description="Catat baris rekening koran satu per satu, misalnya bila bank tidak menyediakan CSV." />
+      <PageHeader title={t('bankRecord.bank')} description={t('bankRecord.catat-baris-rekening-koran-satu-per-satu-m')} />
       <SubNav items={bankNav} />
-      <Panel title="Baris rekening koran" className="max-w-2xl">
+      <Panel title={t('bankRecord.baris-rekening-koran')} className="max-w-2xl">
         <form
           className="grid gap-5 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            fakeSave('/bank', 'Baris akan masuk kertas kerja rekonsiliasi tanpa membuat jurnal.');
+            fakeSave('/bank', t('bankRecord.baris-akan-masuk-kertas-kerja-rekonsiliasi'));
           }}
         >
-          <Field label="Tanggal" htmlFor="date">
+          <Field label={t('bankRecord.tanggal')} htmlFor="date">
             <Input id="date" type="date" defaultValue="2026-12-31" className="num h-9 bg-card" />
           </Field>
-          <Field label="Arah" htmlFor="direction">
-            <Choice id="direction" value={direction} onChange={setDirection} options={[{ value: 'in', label: 'Uang masuk' }, { value: 'out', label: 'Uang keluar' }]} />
+          <Field label={t('bankRecord.arah')} htmlFor="direction">
+            <Choice id="direction" value={direction} onChange={setDirection} options={[{ value: 'in', label: t('bankRecord.uang-masuk') }, { value: 'out', label: t('bankRecord.uang-keluar') }]} />
           </Field>
-          <Field label="Uraian bank" htmlFor="description" className="sm:col-span-2">
+          <Field label={t('bankRecord.uraian-bank')} htmlFor="description" className="sm:col-span-2">
             <Input id="description" defaultValue="BIAYA ADM" className="h-9 bg-card" />
           </Field>
-          <Field label="Jumlah (Rp)" htmlFor="amount">
+          <Field label={t('bankRecord.jumlah-rp')} htmlFor="amount">
             <Input id="amount" inputMode="numeric" defaultValue="50.000" className="num h-9 bg-card text-right" />
           </Field>
           <div className="sm:col-span-2">
-            <GuardedButton type="submit" allowed={can('draft')}>Tambah ke kertas kerja</GuardedButton>
+            <GuardedButton type="submit" allowed={can('draft')}>{t('bankRecord.tambah-ke-kertas-kerja')}</GuardedButton>
           </div>
         </form>
       </Panel>

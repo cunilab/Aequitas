@@ -8,6 +8,7 @@ import { SubscriptionPill } from '@/components/account-views';
 import { LinkButton, PageHeader, Segmented } from '@/components/kit';
 import { SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
 import { api, ApiError } from '@/lib/api';
+import { useTranslations } from 'next-intl';
 
 type CompanyRow = {
   id: string;
@@ -22,6 +23,8 @@ type CompanyRow = {
 const STATES = Object.keys(SUBSCRIPTION_LABEL) as Subscription[];
 
 export default function CustomersPage() {
+  const t = useTranslations();
+
   const [state, setState] = useState<'all' | Subscription>('all');
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +35,7 @@ export default function CustomersPage() {
         if (!cancel) setRows(body.companies ?? []);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : 'Daftar pelanggan tidak dapat dimuat.');
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('admin.daftar-pelanggan-tidak-dapat-dimuat'));
       });
     return () => {
       cancel = true;
@@ -42,18 +45,18 @@ export default function CustomersPage() {
   return (
     <>
       <PageHeader
-        title="Pelanggan"
-        description="Perusahaan berlangganan dan status langganannya. Hanya data layanan; isi buku tidak terlihat di sini."
-        actions={<LinkButton href="/admin/customers/new"><Plus /> Buat pelanggan</LinkButton>}
+        title={t('admin.pelanggan')}
+        description={t('admin.perusahaan-berlangganan-dan-status-langgan')}
+        actions={<LinkButton href="/admin/customers/new"><Plus /> {t('admin.buat-pelanggan')}</LinkButton>}
       />
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
       <div className="mb-4">
         <Segmented
-          label="Saring status langganan"
+          label={t('admin.saring-status-langganan')}
           value={state}
           onChange={setState}
           options={[
-            { id: 'all', label: 'Semua', count: rows.length },
+            { id: 'all', label: t('audit.semua'), count: rows.length },
             ...STATES.map((item) => ({ id: item, label: SUBSCRIPTION_LABEL[item], count: rows.filter((row) => row.status === item).length })),
           ]}
         />
@@ -62,10 +65,10 @@ export default function CustomersPage() {
         <Table className="min-w-[760px]">
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">Perusahaan</TableHead>
-              <TableHead>Pemilik bisnis</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="pr-5 text-right">Kursi</TableHead>
+              <TableHead className="pl-5">{t('admin.perusahaan')}</TableHead>
+              <TableHead>{t('admin.pemilik-bisnis')}</TableHead>
+              <TableHead>{t('admin.status')}</TableHead>
+              <TableHead className="pr-5 text-right">{t('admin.kursi')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -80,7 +83,7 @@ export default function CustomersPage() {
               </TableRow>
             ))}
             {!shown.length && !error && (
-              <TableRow><TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">Tidak ada pelanggan dengan status ini.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">{t('admin.tidak-ada-pelanggan-dengan-status-ini')}</TableCell></TableRow>
             )}
           </TableBody>
         </Table>

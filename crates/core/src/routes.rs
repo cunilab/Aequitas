@@ -23,6 +23,7 @@ pub enum ApiRoute {
     },
     SwitchCompany,
     SignIns,
+    SetLocale,
     StepUp,
     CompanySessions {
         company_id: String,
@@ -70,6 +71,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/admin/companies") => ApiRoute::CreateCompany,
         ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
+        ("POST", "/api/profile/locale") => ApiRoute::SetLocale,
         ("POST", "/api/step-up") => ApiRoute::StepUp,
         ("GET", "/api/admin/requests") => ApiRoute::ListRequests,
         ("GET", "/api/admin/companies") => ApiRoute::ListCompanies,
@@ -224,9 +226,27 @@ mod tests {
         assert_eq!(match_route("POST", "/api/register"), ApiRoute::NotFound);
         assert_eq!(match_route("POST", "/api/login/totp"), ApiRoute::NotFound);
         assert_eq!(match_route("GET", "/api/profile/mfa"), ApiRoute::NotFound);
+        assert_eq!(
+            match_route("POST", "/api/profile/locale"),
+            ApiRoute::SetLocale
+        );
+        assert_eq!(
+            match_route("GET", "/api/profile/locale"),
+            ApiRoute::NotFound
+        );
+        assert_eq!(
+            match_route("POST", "/api/profile/locale/en"),
+            ApiRoute::NotFound
+        );
         assert_eq!(match_route("POST", "/api/login"), ApiRoute::Login);
-        assert_eq!(match_route("GET", "/api/admin/requests"), ApiRoute::ListRequests);
-        assert_eq!(match_route("GET", "/api/admin/companies"), ApiRoute::ListCompanies);
+        assert_eq!(
+            match_route("GET", "/api/admin/requests"),
+            ApiRoute::ListRequests
+        );
+        assert_eq!(
+            match_route("GET", "/api/admin/companies"),
+            ApiRoute::ListCompanies
+        );
         assert_eq!(match_route("GET", "/api/admin/audit"), ApiRoute::ListAudit);
         assert_eq!(
             match_route("GET", "/api/admin/companies/co-1"),
@@ -284,7 +304,9 @@ mod tests {
     #[test]
     fn origin_list() {
         assert!(origin_allowed("https://aequitas.andresholivin.tech"));
-        assert!(origin_allowed("https://aequitas.staging.andresholivin.tech"));
+        assert!(origin_allowed(
+            "https://aequitas.staging.andresholivin.tech"
+        ));
         assert!(origin_allowed("http://127.0.0.1:8787"));
         assert!(!origin_allowed("https://evil.example"));
         assert!(!origin_allowed(""));

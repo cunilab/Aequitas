@@ -1,0 +1,27 @@
+---
+title: Languages
+description: How the web app chooses Indonesian or English, and the checks that keep the catalogs together.
+---
+
+The signed-in app and the operator area use `next-intl`. The URL does not change with the language. There is no `/en` prefix on app pages. The public landing keeps `/` for Indonesian and `/en` for English.
+
+## Which language is shown
+
+The server reads the language in this order:
+
+1. The landing path. `/` is Indonesian and `/en` is English.
+2. The signed-in person's `identities.locale`, from `GET /api/session`.
+3. The `aequitas_locale` cookie, set by the switch on the sign-in, recovery, and invitation pages.
+4. Indonesian (`id`).
+
+After sign-in, the profile value wins. Changing it does not require a new sign-in. `POST /api/profile/locale` stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
+
+## Catalogs
+
+Messages live in `apps/web/messages/id` and `apps/web/messages/en`, one JSON file per feature. The Indonesian files are the typed source (`apps/web/global.ts`). In development a missing key throws. In production the screen shows the Indonesian string and the key is logged.
+
+The books, faktur, tax files, official tax terms, and sample ledger data stay Indonesian in both languages. English translates the screen chrome: navigation, buttons, labels, errors, empty states, dialogs, and toasts.
+
+## Checks
+
+`pnpm check:i18n` fails when a key is missing in either language, a key is unused, an ICU placeholder differs, or the English and Indonesian strings are identical and the key is not on the allow-list or made only of glossary terms. ESLint rejects a new hard-coded user-visible JSX string in `apps/web/src/app` and `apps/web/src/components`. The same command checks that a user-guide page and its `.id.mdx` pair change together. `content/docs/development/` is not part of that pair check.

@@ -3,6 +3,7 @@
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "test:api": "node scripts/api-integration.mjs"
+    "test:api": "node scripts/api-integration.mjs",
+    "check:i18n": "node scripts/check-i18n.mjs && pnpm --filter @aequitas/web lint"
   }
 }

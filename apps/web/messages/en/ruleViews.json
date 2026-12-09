@@ -1,0 +1,22 @@
+{
+  "aturan": "Rule",
+  "berlaku": "in effect",
+  "berlaku-2": "In effect",
+  "berlaku-sampai": "Effective until",
+  "dasar-perhitungan": "Calculation basis",
+  "dasar-tanggal": "Date basis",
+  "isi": "Contents",
+  "lihat-dasar-perhitungan": "View the calculation basis",
+  "menggunakan-aturan-khusus-perusahaan": "Uses the company emergency rule",
+  "mulai-berlaku": "Effective from",
+  "parameter": "Parameter",
+  "penyebut-harus-lebih-dari-0": "The denominator must be greater than 0.",
+  "rp": "Rp",
+  "sebelum-riwayat": "Before history",
+  "sumber": "Source",
+  "tanpa-akhir": "No end",
+  "terjadwal": "Scheduled",
+  "v": "v",
+  "versi": "Version",
+  "versi-aturan-disematkan-saat-dokumen-disim": ". The rule version is pinned when the document is saved or posted; a later rule change does not change this result."
+}

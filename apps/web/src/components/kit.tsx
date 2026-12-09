@@ -7,12 +7,15 @@ import { Inbox, ShieldAlert } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useDemo } from './demo-context';
+import { useTranslations } from 'next-intl';
 
 /** Small header badge for screens that belong to a later PRD phase. */
 export function PhaseBadge({ phase, label }: { phase: 2 | 3; label?: string }) {
+  const t = useTranslations();
+
   return (
     <Pill tone="muted" className="border-dashed align-middle">
-      {label ?? `Fase ${phase}`}
+      {label ?? t('kit.fase-phase', { phase })}
     </Pill>
   );
 }
@@ -72,7 +75,9 @@ export function Pill({ tone = 'neutral', children, className }: { tone?: Tone; c
 }
 
 export function EntryStatus({ status }: { status: 'draft' | 'posted' }) {
-  return status === 'posted' ? <Pill tone="accent">Diposting</Pill> : <Pill tone="warning">Draf</Pill>;
+  const t = useTranslations();
+
+  return status === 'posted' ? <Pill tone="accent">{t('kit.diposting')}</Pill> : <Pill tone="warning">{t('kit.draf')}</Pill>;
 }
 
 export function EmptyState({ icon: Icon = Inbox, title, children, action }: { icon?: ComponentType<{ className?: string }>; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -90,6 +95,8 @@ export function EmptyState({ icon: Icon = Inbox, title, children, action }: { ic
 
 /** Second demo company has no transactions: every data screen shows this instead. */
 export function NoDataYet({ children }: { children: ReactNode }) {
+  const t = useTranslations();
+
   const { company } = useDemo();
   if (company.hasData) return <>{children}</>;
   return (
@@ -98,12 +105,10 @@ export function NoDataYet({ children }: { children: ReactNode }) {
         title={`${company.name} belum punya transaksi`}
         action={
           <Link href="/journal/new" className={buttonVariants()}>
-            Buat jurnal pertama
-          </Link>
+            {t('kit.buat-jurnal-pertama')} </Link>
         }
       >
-        Laporan, buku besar dan pajak akan terisi setelah jurnal pertama diposting. Mulai dengan setoran modal atau saldo awal.
-      </EmptyState>
+        {t('kit.laporan-buku-besar-dan-pajak-akan-terisi-s')} </EmptyState>
     </div>
   );
 }
@@ -156,9 +161,11 @@ export function Facts({ items, className }: { items: { label: string; value: Rea
 
 /** Page-level tabs that are real routes (each view has its own URL). */
 export function SubNav({ items }: { items: { href: string; label: string }[] }) {
+  const t = useTranslations();
+
   const pathname = usePathname();
   return (
-    <nav aria-label="Sub-halaman" className="mb-6 flex gap-1 overflow-x-auto border-b">
+    <nav aria-label={t('kit.sub-halaman')} className="mb-6 flex gap-1 overflow-x-auto border-b">
       {items.map((i) => {
         const active = pathname === i.href;
         return (
@@ -181,9 +188,11 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
 
 /** Whole-screen permission refusal for the demo role (the real check lives in apps/api). */
 export function Denied({ reason, children }: { reason: string; children?: ReactNode }) {
+  const t = useTranslations();
+
   return (
     <div className="rounded-lg border bg-card">
-      <EmptyState icon={ShieldAlert} title="Anda tidak punya akses ke halaman ini">
+      <EmptyState icon={ShieldAlert} title={t('kit.anda-tidak-punya-akses-ke-halaman-ini')}>
         {reason} {children}
       </EmptyState>
     </div>

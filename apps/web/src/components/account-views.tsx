@@ -11,6 +11,8 @@ import { SUBSCRIPTION_LABEL, SUPPORT_AREAS, type Subscription } from '@/lib/demo
 import { operatorName, useGrant, useStore, type Grant, type GrantStatus } from '@/lib/demo-store';
 import { date, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 export const areaLabel = (v: string) => SUPPORT_AREAS.find((a) => a.value === v)?.label ?? v;
 
@@ -40,12 +42,13 @@ export function SubscriptionPill({ state }: { state: Subscription }) {
 }
 
 export function SeatCount({ used, limit, className }: { used: number; limit: number; className?: string }) {
+  const t = useTranslations();
+
   return (
     <div className={cn('min-w-48', className)}>
       <p className="text-sm">
-        Kursi: <span className="num font-medium">{used}</span> dari <span className="num font-medium">{limit}</span> terpakai
-      </p>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${used} dari ${limit} kursi terpakai`}>
+        {t('accountViews.kursi')} <span className="num font-medium">{used}</span> {t('accountViews.dari')} <span className="num font-medium">{limit}</span> {t('accountViews.terpakai')} </p>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={t('accountViews.used-dari-limit-kursi-terpakai', { used, limit })}>
         <div className={cn('h-full rounded-full', used >= limit ? 'bg-warning' : 'bg-primary')} style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
       </div>
     </div>
@@ -53,6 +56,9 @@ export function SeatCount({ used, limit, className }: { used: number; limit: num
 }
 
 export function StatusBanners() {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const { subscription, company } = useDemo();
   const { grant, clock, until } = useGrant(company.id);
   const cancelAt = useStore().cancelAt[company.id];
@@ -61,23 +67,20 @@ export function StatusBanners() {
       <GrantAnnouncer status={grant.status} />
       {cancelAt && (
         <Notice icon={CalendarClock}>
-          <span className="font-medium">Pembatalan langganan terjadwal: berlaku <span className="num">{date(cancelAt)}</span>.</span> Sampai tanggal itu pekerjaan berjalan normal. Setelahnya hanya pemilik bisnis yang dapat membuka portal ekspor dan jejak audit.
-        </Notice>
+          <span className="font-medium">{t('accountViews.pembatalan-langganan-terjadwal-berlaku')} <span className="num">{fmt.date(cancelAt)}</span>.</span> {t('accountViews.sampai-tanggal-itu-pekerjaan-berjalan-norm')} </Notice>
       )}
       {subscription === 'past_due' && (
         <Notice icon={CalendarClock}>
-          <span className="font-medium">Langganan lewat jatuh tempo sejak 28 Des 2026.</span> Pekerjaan berjalan normal selama masa tenggang sampai <span className="num">4 Jan 2027</span>. Setelah itu perusahaan ditangguhkan dan buku hanya bisa dibaca. Hubungi tim Aequitas untuk pembayaran.
-        </Notice>
+          <span className="font-medium">{t('accountViews.langganan-lewat-jatuh-tempo-sejak-28-des-2')}</span> {t('accountViews.pekerjaan-berjalan-normal-selama-masa-teng')} <span className="num">{t('accountViews.4-jan-2027')}</span>{t('accountViews.setelah-itu-perusahaan-ditangguhkan-dan-bu')} </Notice>
       )}
       {subscription === 'suspended' && (
         <Notice tone="danger" icon={ShieldOff}>
-          <span className="font-medium">Langganan ditangguhkan.</span> Buku hanya bisa dibaca: penulisan dan posting diblokir. Hanya pemilik bisnis dan Auditor yang dapat masuk; pemilik dapat membuat ekspor lengkap. Tim Aequitas mengaktifkan kembali setelah verifikasi pembayaran.
-        </Notice>
+          <span className="font-medium">{t('accountViews.langganan-ditangguhkan')}</span> {t('accountViews.buku-hanya-bisa-dibaca-penulisan-dan-posti')} </Notice>
       )}
       {grant.status === 'active' && (
         <Notice tone="info" icon={Eye}>
-          <span className="font-medium">Akses dukungan aktif.</span> {operatorName(grant.operator)} (tim Aequitas) dapat membaca {grantScope(grant)} sampai <span className="num">{until && dateTime(until)}</span> (sisa <span className="num">{clock}</span>). Setiap tampilan dicatat di jejak audit.{' '}
-          <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">Kelola akses</Link>
+          <span className="font-medium">{t('accountViews.akses-dukungan-aktif')}</span> {operatorName(grant.operator)} {t('accountViews.tim-aequitas-dapat-membaca')} {grantScope(grant)} {t('accountViews.sampai')} <span className="num">{until && fmt.dateTime(until)}</span> {t('accountViews.sisa')} <span className="num">{clock}</span>{t('accountViews.setiap-tampilan-dicatat-di-jejak-audit')}{' '}
+          <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">{t('accountViews.kelola-akses')}</Link>
         </Notice>
       )}
     </div>
@@ -90,50 +93,53 @@ export function StatusBanners() {
  * (which shows only the picker's own data); the active company's detail follows its own state.
  */
 export function AccountGate({ children }: { children: ReactNode }) {
+  const t = useTranslations();
+
   const { subscription, isOwner, role, company, live } = useDemo();
   const pathname = usePathname();
   const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
   if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
   if (subscription === 'suspended' && !isOwner && role !== 'auditor')
-    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? 'Hubungi pemilik bisnis jika Anda memerlukan akses.' : 'Pilih perusahaan lain di halaman Perusahaan, atau ganti peran demo ke Admin (pemilik) atau Auditor.'}</Denied>;
+    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? t('accountViews.hubungi-pemilik-bisnis-jika-anda-memerluka') : t('accountViews.pilih-perusahaan-lain-di-halaman-perusahaa')}</Denied>;
   if (subscription === 'ended') {
-    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? 'Hanya pemilik bisnis yang dapat membuka portal ini.' : 'Ganti peran demo ke Admin (pemilik bisnis) untuk melihatnya.'}</Denied>;
+    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? t('accountViews.hanya-pemilik-bisnis-yang-dapat-membuka-po') : t('accountViews.ganti-peran-demo-ke-admin-pemilik-bisnis-u')}</Denied>;
     if (pathname !== '/audit') return <ExportPortal />;
   }
   return <>{children}</>;
 }
 
 function ExportPortal() {
+  const t = useTranslations();
+
   const { company, fakeSave } = useDemo();
   return (
     <>
       <PageHeader
-        title="Portal ekspor"
+        title={t('accountViews.portal-ekspor')}
         description={`Langganan ${company.name} sudah berakhir. Selama masa retensi, hanya pemilik bisnis yang dapat membuka portal ini. Tidak ada yang bisa menulis atau memposting.`}
       />
       <div className="grid max-w-4xl gap-6 md:grid-cols-2">
-        <Panel title="Ekspor lengkap" description="Satu titik waktu untuk seluruh buku perusahaan.">
+        <Panel title={t('accountViews.ekspor-lengkap')} description={t('accountViews.satu-titik-waktu-untuk-seluruh-buku-perusa')}>
           <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Laporan dan CSV yang bisa dibaca</li>
-            <li>Catatan berversi yang bisa dibaca mesin, dengan ID referensi</li>
-            <li>Tanda terima audit dan dokumen asli</li>
-            <li>Deskripsi skema dan manifest checksum</li>
+            <li>{t('accountViews.laporan-dan-csv-yang-bisa-dibaca')}</li>
+            <li>{t('accountViews.catatan-berversi-yang-bisa-dibaca-mesin-de')}</li>
+            <li>{t('accountViews.tanda-terima-audit-dan-dokumen-asli')}</li>
+            <li>{t('accountViews.deskripsi-skema-dan-manifest-checksum')}</li>
           </ul>
           <ConfirmAction
             allowed={{ ok: true }}
-            label={<><FileDown /> Buat ekspor lengkap</>}
-            title="Buat ekspor lengkap?"
-            description="Pembuatan dan pengunduhan dicatat di jejak audit. Tautan unduh berlaku 24 jam dan pemilik menerima notifikasi."
-            confirmLabel="Buat ekspor"
+            label={<><FileDown /> {t('accountViews.buat-ekspor-lengkap')}</>}
+            title={t('accountViews.buat-ekspor-lengkap-2')}
+            description={t('accountViews.pembuatan-dan-pengunduhan-dicatat-di-jejak')}
+            confirmLabel={t('companiesIdCompanyDetail.buat-ekspor')}
             stepUp
-            onConfirm={() => fakeSave(undefined, 'Ekspor lengkap akan dibuat. Tautan unduh berlaku 24 jam.')}
+            onConfirm={() => fakeSave(undefined, t('accountViews.ekspor-lengkap-akan-dibuat-tautan-unduh-be'))}
           />
         </Panel>
-        <Panel title="Jejak audit" description="Semua catatan audit perusahaan tetap bisa dibaca.">
-          <p className="mb-5 text-sm text-muted-foreground">Termasuk tindakan tim Aequitas yang memengaruhi perusahaan ini dan tanda terima akses dukungan.</p>
+        <Panel title={t('accountViews.jejak-audit')} description={t('accountViews.semua-catatan-audit-perusahaan-tetap-bisa-')}>
+          <p className="mb-5 text-sm text-muted-foreground">{t('accountViews.termasuk-tindakan-tim-aequitas-yang-memeng')}</p>
           <Link href="/audit" className="inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-medium hover:bg-muted">
-            <Archive className="size-4" aria-hidden /> Buka jejak audit
-          </Link>
+            <Archive className="size-4" aria-hidden /> {t('accountViews.buka-jejak-audit')} </Link>
         </Panel>
       </div>
     </>

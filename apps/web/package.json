@@ -7,7 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "build:worker": "opennextjs-cloudflare build",
-    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "lint": "eslint src/app src/components",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -16,6 +18,7 @@
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
     "next": "16.4.6",
+    "next-intl": "^4.17.1",
     "next-themes": "^0.4.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -28,8 +31,11 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-i18next": "^6.1.5",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.75.0",
     "wrangler": "^4.153.0"
   }
 }

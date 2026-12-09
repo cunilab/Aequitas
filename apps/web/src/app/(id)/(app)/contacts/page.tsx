@@ -11,6 +11,7 @@ import { EmptyState, LinkButton, NoDataYet, PageHeader, Pill, Segmented } from '
 import { parties, partyBalance } from '@/lib/demo-data';
 import { num } from '@/lib/format';
 import { KIND_LABEL } from './labels';
+import { useTranslations } from 'next-intl';
 
 const trading = parties.filter((p) => p.kind !== 'other');
 
@@ -19,6 +20,8 @@ const isCustomer = (k: string) => k === 'customer' || k === 'both';
 const isVendor = (k: string) => k === 'supplier' || k === 'both';
 
 export default function ContactsPage() {
+  const t = useTranslations();
+
   const { can } = useDemo();
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -32,44 +35,43 @@ export default function ContactsPage() {
   return (
     <>
       <PageHeader
-        title="Kontak"
-        description="Pelanggan dan pemasok. NPWP dan NITKU disimpan persis seperti yang diketik dan dipakai di faktur serta bukti potong."
-        actions={can('draft').ok ? <LinkButton href="/contacts/new">Tambah kontak</LinkButton> : undefined}
+        title={t('contacts.kontak')}
+        description={t('contacts.pelanggan-dan-pemasok-npwp-dan-nitku-disim')}
+        actions={can('draft').ok ? <LinkButton href="/contacts/new">{t('contacts.tambah-kontak')}</LinkButton> : undefined}
       />
       <NoDataYet>
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Segmented
-            label="Saring jenis kontak"
+            label={t('contacts.saring-jenis-kontak')}
             value={filter}
             onChange={setFilter}
             options={[
-              { id: 'all', label: 'Semua', count: trading.length },
-              { id: 'customer', label: 'Pelanggan', count: trading.filter((p) => isCustomer(p.kind)).length },
-              { id: 'supplier', label: 'Pemasok', count: trading.filter((p) => isVendor(p.kind)).length },
+              { id: 'all', label: t('audit.semua'), count: trading.length },
+              { id: 'customer', label: t('admin.pelanggan'), count: trading.filter((p) => isCustomer(p.kind)).length },
+              { id: 'supplier', label: t('docViews.pemasok'), count: trading.filter((p) => isVendor(p.kind)).length },
             ]}
           />
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <label htmlFor="search-contacts" className="sr-only">Cari kontak</label>
-            <Input id="search-contacts" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari nama, NPWP atau NIK" className="h-9 bg-card pl-8" />
+            <label htmlFor="search-contacts" className="sr-only">{t('contacts.cari-kontak')}</label>
+            <Input id="search-contacts" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('contacts.cari-nama-npwp-atau-nik')} className="h-9 bg-card pl-8" />
           </div>
         </div>
         <div className="rounded-lg border bg-card">
           {rows.length === 0 ? (
-            <EmptyState icon={SearchX} title="Tidak ada kontak yang cocok" action={<Button variant="outline" onClick={() => { setQ(''); setFilter('all'); }}>Hapus filter</Button>}>
-              Tidak ada kontak dengan kata “{q}”. Periksa ejaan atau tambahkan kontak baru.
-            </EmptyState>
+            <EmptyState icon={SearchX} title={t('contacts.tidak-ada-kontak-yang-cocok')} action={<Button variant="outline" onClick={() => { setQ(''); setFilter('all'); }}>{t('contacts.hapus-filter')}</Button>}>
+              {t('contacts.tidak-ada-kontak-dengan-kata')}{q}{t('contacts.periksa-ejaan-atau-tambahkan-kontak-baru')} </EmptyState>
           ) : (
             <div className="relative overflow-x-auto">
               <Table className="min-w-[720px]">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">Nama</TableHead>
-                    <TableHead>Jenis</TableHead>
-                    <TableHead>NPWP / NIK</TableHead>
+                    <TableHead className="pl-5">{t('contacts.nama')}</TableHead>
+                    <TableHead>{t('contacts.jenis')}</TableHead>
+                    <TableHead>{t('contacts.npwp-nik')}</TableHead>
                     <TableHead>PKP</TableHead>
-                    <TableHead className="text-right">Piutang (Rp)</TableHead>
-                    <TableHead className="pr-5 text-right">Utang (Rp)</TableHead>
+                    <TableHead className="text-right">{t('contacts.piutang-rp')}</TableHead>
+                    <TableHead className="pr-5 text-right">{t('contacts.utang-rp')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -83,7 +85,7 @@ export default function ContactsPage() {
                         </TableCell>
                         <TableCell className="text-muted-foreground">{KIND_LABEL[p.kind]}</TableCell>
                         <TableCell className="num">{p.nik ? <>NIK {p.nik}</> : p.npwp}</TableCell>
-                        <TableCell>{p.pkp ? <Pill tone="accent">PKP</Pill> : <Pill tone="muted">Bukan PKP</Pill>}</TableCell>
+                        <TableCell>{p.pkp ? <Pill tone="accent">PKP</Pill> : <Pill tone="muted">{t('contacts.bukan-pkp')}</Pill>}</TableCell>
                         <TableCell className="num text-right">{b.receivable ? num(b.receivable) : '—'}</TableCell>
                         <TableCell className="num pr-5 text-right">{b.payable ? num(b.payable) : '—'}</TableCell>
                       </TableRow>

@@ -1,0 +1,22 @@
+{
+  "dari": "dari",
+  "diminta": ", diminta",
+  "kursi": "Kursi",
+  "menunggu": "Menunggu",
+  "pemilik-bisnis": "(pemilik bisnis),",
+  "pemilik-bisnis-melihat-status-ditolak-bese": "Pemilik bisnis melihat status Ditolak beserta alasan ini.",
+  "penuhi": "Penuhi",
+  "penuhi-dengan-tautan-aktivasi-atau-tolak-d": "Penuhi dengan tautan aktivasi, atau tolak dengan alasan.",
+  "penuhi-hanya-bila-permintaan-datang-dari-p": "Penuhi hanya bila permintaan datang dari pemilik bisnis yang tercatat dan kursinya cukup. Mengirim ulang tautan membatalkan tautan lama. Jangan memberi tahu pemohon tentang akun di perusahaan lain.",
+  "peran-diminta": "Peran diminta",
+  "permintaan-akun": "Permintaan akun",
+  "permintaan-akun-tambahan-dari-pemilik-bisn": "Permintaan akun tambahan dari pemilik bisnis pelanggan. Periksa permintaannya, lalu penuhi dengan tautan aktivasi atau tolak dengan alasan.",
+  "terpakai": "terpakai",
+  "tidak-ada-permintaan-yang-menunggu": "Tidak ada permintaan yang menunggu.",
+  "tolak": "Tolak",
+  "tujuan": "Tujuan",
+  "alasan-penolakan": "Alasan penolakan",
+  "kursi-penuh-naikkan-batas-kursi-pelanggan": "Kursi penuh. Naikkan batas kursi pelanggan dulu.",
+  "penuhi-dan-kirim-tautan": "Penuhi dan kirim tautan",
+  "permintaan-akan-ditolak": "Permintaan akan ditolak."
+}

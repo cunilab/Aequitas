@@ -1,0 +1,11 @@
+{
+  "alasan": "Reason:",
+  "audit-platform": "Platform audit",
+  "belum-ada-catatan": "There are no records yet.",
+  "pelaku": "Actor",
+  "pelanggan": "Customer",
+  "target": "Target",
+  "tindakan": "Action",
+  "tindakan-yang-tercatat-di-platform-audit-p": "Actions recorded in platform_audit. Newest first, up to 200 rows.",
+  "waktu": "Time"
+}

@@ -45,58 +45,63 @@ import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { useDemo } from './demo-context';
 import { goToLogin, useSession } from './session-context';
 import { AccountGate, StatusBanners } from './account-views';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
-const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
-  { items: [{ href: '/dashboard', label: 'Dasbor', icon: LayoutDashboard }] },
+const NAV = [
+  { items: [{ href: '/dashboard', label: 'appShell.navDashboard', icon: LayoutDashboard }] },
   {
-    label: 'Transaksi',
+    label: 'appShell.navTransactions',
     items: [
-      { href: '/sales', label: 'Penjualan', icon: FileOutput },
-      { href: '/purchases', label: 'Pembelian', icon: FileInput },
-      { href: '/payments', label: 'Pembayaran', icon: Wallet },
-      { href: '/journal', label: 'Jurnal', icon: NotebookPen },
-      { href: '/contacts', label: 'Kontak', icon: Contact },
+      { href: '/sales', label: 'appShell.navSales', icon: FileOutput },
+      { href: '/purchases', label: 'appShell.navPurchases', icon: FileInput },
+      { href: '/payments', label: 'appShell.navPayments', icon: Wallet },
+      { href: '/journal', label: 'appShell.navJournal', icon: NotebookPen },
+      { href: '/contacts', label: 'appShell.navContacts', icon: Contact },
     ],
   },
   {
-    label: 'Pembukuan',
+    label: 'appShell.navBooks',
     items: [
-      { href: '/ledger', label: 'Buku Besar', icon: BookOpen },
-      { href: '/reports', label: 'Laporan', icon: FileText },
-      { href: '/bank', label: 'Bank', icon: Landmark },
-      { href: '/period-close', label: 'Tutup Buku', icon: Lock },
+      { href: '/ledger', label: 'appShell.navLedger', icon: BookOpen },
+      { href: '/reports', label: 'appShell.navReports', icon: FileText },
+      { href: '/bank', label: 'appShell.navBank', icon: Landmark },
+      { href: '/period-close', label: 'appShell.navClose', icon: Lock },
     ],
   },
-  { label: 'Pajak', items: [{ href: '/tax', label: 'Pajak', icon: Receipt }] },
+  { label: 'appShell.navTax', items: [{ href: '/tax', label: 'appShell.navTaxItem', icon: Receipt }] },
   {
-    label: 'Administrasi',
+    label: 'appShell.navAdmin',
     items: [
-      { href: '/audit', label: 'Jejak Audit', icon: ScrollText },
-      { href: '/settings', label: 'Pengaturan', icon: Settings },
-      { href: '/help', label: 'Bantuan', icon: CircleHelp },
+      { href: '/audit', label: 'appShell.navAudit', icon: ScrollText },
+      { href: '/settings', label: 'appShell.navSettings', icon: Settings },
+      { href: '/help', label: 'appShell.navHelp', icon: CircleHelp },
     ],
   },
-];
+] as const;
 
 function Brand() {
+  const t = useTranslations();
+
   return (
     <Link href="/dashboard" className="flex items-center gap-2.5 px-2 py-1 text-[15px] font-semibold tracking-tight">
       <svg viewBox="0 0 24 24" className="size-6 text-primary" aria-hidden>
         <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
       </svg>
-      Aequitas
-    </Link>
+      {t('appShell.aequitas')} </Link>
   );
 }
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations();
+
   const pathname = usePathname();
   return (
-    <nav aria-label="Navigasi utama" className="space-y-4">
+    <nav aria-label={t('appShell.navigasi-utama')} className="space-y-4">
       {NAV.map((group, gi) => (
       <div key={gi}>
-      {group.label && <h2 className="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{group.label}</h2>}
+      {'label' in group && group.label && <h2 className="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{t(group.label)}</h2>}
       <ul className="space-y-0.5">
         {group.items.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/');
@@ -112,7 +117,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden />
-                {label}
+                {t(label)}
               </Link>
             </li>
           );
@@ -125,6 +130,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function CompanySwitcher() {
+  const t = useTranslations();
+
   const { company, setCompanyId, activeCompanyId, switchCompanies, live } = useDemo();
   return (
     <DropdownMenu>
@@ -135,13 +142,13 @@ function CompanySwitcher() {
         <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{company.name}</span>
-          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : 'Non-PKP'}, {company.framework}</span>}
+          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : t('appShell.non-pkp')}, {company.framework}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Ganti perusahaan</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.ganti-perusahaan')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={activeCompanyId} onValueChange={(v) => setCompanyId(String(v))}>
             {switchCompanies.map((c) => (
               <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
@@ -152,14 +159,16 @@ function CompanySwitcher() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/companies" />}>
-          <Building2 /> Kelola perusahaan
-        </DropdownMenuItem>
+          <Building2 /> {t('appShell.kelola-perusahaan')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 function NotificationBell() {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const unread = notices.filter((n) => !n.read);
   return (
     <DropdownMenu>
@@ -173,27 +182,28 @@ function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Notifikasi</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.notifikasi')}</DropdownMenuLabel>
           {notices.slice(0, 4).map((n) => (
             <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
               <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
               <span className="min-w-0">
                 <span className={cn('block text-sm', !n.read && 'font-medium')}>{n.title}</span>
-                <span className="num block text-xs text-muted-foreground">{dateTime(n.at)}</span>
+                <span className="num block text-xs text-muted-foreground">{fmt.dateTime(n.at)}</span>
               </span>
             </DropdownMenuItem>
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/notifications" />} className="justify-center text-primary">
-          Lihat semua notifikasi
-        </DropdownMenuItem>
+          {t('appShell.lihat-semua-notifikasi')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 function UserMenu() {
+  const t = useTranslations();
+
   const { actorName, logout, live, session, role } = useDemo();
   const initials = actorName.split(' ').map((w) => w[0]).join('').slice(0, 2);
   const known: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
@@ -202,12 +212,12 @@ function UserMenu() {
     ? liveRoles.length
       ? liveRoles.map(roleLabel).join(', ')
       : session?.identity.kind === 'operator'
-        ? 'Operator'
+        ? t('adminShell.operator')
         : ''
     : roleLabel(role);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={`Akun ${actorName}${roleText ? `, ${roleText}` : ''}`}>
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={`Akun ${actorName}${roleText ? t('appShell.roletext', { roleText }) : ''}`}>
         <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold">{initials}</span>
         {roleText && <span className="hidden text-sm sm:inline">{roleText}</span>}
       </DropdownMenuTrigger>
@@ -217,27 +227,29 @@ function UserMenu() {
             {actorName}
             {roleText && <span className="block text-xs font-normal text-muted-foreground">{roleText}</span>}
           </DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> Profil akun</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> Perusahaan</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> Bantuan</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> {t('appShell.profil-akun')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> {t('appShell.perusahaan')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> {t('appShell.bantuan')}</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void logout()}><LogOut /> Keluar</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void logout()}><LogOut /> {t('appShell.keluar')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 function RoleSwitcher() {
+  const t = useTranslations();
+
   const { role, setRole, actorName, ownerView, setOwnerView, subscription, setSubscription } = useDemo();
   const label = roles.find((r) => r.id === role)!.label;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex items-center gap-2 rounded-md border border-dashed border-warning/50 bg-warning-soft px-2.5 py-1.5 text-sm text-foreground hover:border-warning"
-        aria-label={`Kontrol demo, peran aktif ${label}. Ganti peran`}
+        aria-label={t('appShell.kontrol-demo-peran-aktif-label-ganti-peran', { label })}
       >
-        <span className="rounded-sm bg-warning px-1.5 py-px text-[11px] font-semibold text-white">Demo</span>
+        <span className="rounded-sm bg-warning px-1.5 py-px text-[11px] font-semibold text-white">{t('appShell.demo')}</span>
         <UserRound className="hidden size-4 text-muted-foreground sm:block" aria-hidden />
         <span className="hidden sm:inline">{actorName}</span>
         <span className="font-medium">{label}</span>
@@ -247,8 +259,7 @@ function RoleSwitcher() {
       <DropdownMenuContent align="end" className="max-h-[80vh] w-80 overflow-y-auto">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="leading-snug">
-            Kontrol demo. Di aplikasi sungguhan, peran berasal dari keanggotaan Anda dan tidak bisa diganti di sini.
-          </DropdownMenuLabel>
+            {t('appShell.kontrol-demo-di-aplikasi-sungguhan-peran-b')} </DropdownMenuLabel>
           <DropdownMenuRadioGroup value={role} onValueChange={(v) => setRole(v as RoleId)}>
             {roles.map((r) => (
               <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick className="items-start py-1.5">
@@ -264,17 +275,17 @@ function RoleSwitcher() {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Manajer yang aktif</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('appShell.manajer-yang-aktif')}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={ownerView ? 'owner' : 'other'} onValueChange={(v) => setOwnerView(v === 'owner')}>
-                <DropdownMenuRadioItem value="owner" closeOnClick>Andi Pratama, pemilik bisnis</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, manajer lain</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="owner" closeOnClick>{t('appShell.andi-pratama-pemilik-bisnis')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="other" closeOnClick>{t('appShell.maya-kusuma-manajer-lain')}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Status langganan perusahaan ini</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.status-langganan-perusahaan-ini')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={subscription} onValueChange={(v) => setSubscription(v as Subscription)}>
             {(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => (
               <DropdownMenuRadioItem key={s} value={s} closeOnClick>{SUBSCRIPTION_LABEL[s]}</DropdownMenuRadioItem>
@@ -284,11 +295,9 @@ function RoleSwitcher() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem render={<Link href="/login?reason=other-device" />}>
-            <LogOut /> Keluar karena masuk di perangkat lain
-          </DropdownMenuItem>
+            <LogOut /> {t('appShell.keluar-karena-masuk-di-perangkat-lain')} </DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/admin" />}>
-            <UserRound /> Buka area operator
-          </DropdownMenuItem>
+            <UserRound /> {t('appShell.buka-area-operator')} </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -296,35 +305,41 @@ function RoleSwitcher() {
 }
 
 function PeriodIndicator() {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const { company, periodLocked } = useDemo();
   return (
     <Link
       href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-      aria-label={`Periode aktif ${period(company.activePeriod)}, ${periodLocked ? 'terkunci' : 'terbuka'}`}
+      aria-label={`Periode aktif ${fmt.period(company.activePeriod)}, ${periodLocked ? 'terkunci' : 'terbuka'}`}
     >
       {periodLocked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
-      <span className="font-medium whitespace-nowrap sm:hidden">{period(company.activePeriod).replace('Desember', 'Des')}</span>
-      <span className="hidden font-medium whitespace-nowrap sm:inline">{period(company.activePeriod)}</span>
-      <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? 'Terkunci' : 'Terbuka'}</span>
+      <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(company.activePeriod).replace(t('appShell.desember'), t('appShell.des'))}</span>
+      <span className="hidden font-medium whitespace-nowrap sm:inline">{fmt.period(company.activePeriod)}</span>
+      <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? t('appShell.terkunci') : t('appShell.terbuka')}</span>
     </Link>
   );
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations();
+
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
       <Brand />
       <CompanySwitcher />
       <NavLinks onNavigate={onNavigate} />
       <p className="mt-auto px-2 text-xs leading-relaxed text-muted-foreground">
-        Buku masih memakai data contoh. Akun mengikuti sesi bila API terjangkau.
-      </p>
+        {t('appShell.buku-masih-memakai-data-contoh-akun-mengik')} </p>
     </div>
   );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const t = useTranslations();
+
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { state } = useSession();
@@ -339,8 +354,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
-        Lewati ke konten
-      </a>
+        {t('appShell.lewati-ke-konten')} </a>
       <aside className="hidden w-60 shrink-0 border-r bg-sidebar lg:block">
         <div className="sticky top-0 h-screen">
           <Sidebar />
@@ -348,7 +362,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-72 p-0">
-          <SheetTitle className="sr-only">Menu</SheetTitle>
+          <SheetTitle className="sr-only">{t('appShell.menu')}</SheetTitle>
           <Sidebar onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -358,7 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             className="rounded-md p-2 hover:bg-muted lg:hidden"
             onClick={() => setOpen(true)}
-            aria-label="Buka menu"
+            aria-label={t('appShell.buka-menu')}
           >
             <Menu className="size-5" aria-hidden />
           </button>

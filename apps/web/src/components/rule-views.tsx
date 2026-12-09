@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import type { LocalRuleState } from '@/lib/demo-store';
 import { addDays, currentVersion, interval, LOCAL_STATE_LABEL, localRule, paramText, ruleById, type Param, type Phase, type RuleFamily, type RuleVersion } from '@/lib/tax-rules';
 import { Pill } from './kit';
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 export function PhaseLabel({ phase }: { phase: Phase }) {
   return <Pill tone={phase === 'Fase 1' || phase === 'Fase 2' ? 'neutral' : 'muted'} className="border-dashed">{phase}</Pill>;
@@ -46,15 +48,16 @@ export function ParamList({ params }: { params: Param[] }) {
   );
 }
 
-const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: 'Rp' };
-
 /** Typed fields for a draft version: numbers stay numbers, fractions keep a positive denominator. */
 export function ParamEditor({ params, onChange, disabled }: { params: Param[]; onChange: (p: Param[]) => void; disabled?: boolean }) {
+  const t = useTranslations();
+const UNIT: Partial<Record<Param['kind'], string>> = { rate: '%', amount: t('ruleViews.rp') };
+
   const set = (i: number, next: Param) => onChange(params.map((p, j) => (j === i ? next : p)));
   const n = (v: string) => (v === '' ? NaN : Number(v.replace(',', '.')));
   return (
     <fieldset disabled={disabled} className="space-y-4">
-      <legend className="sr-only">Parameter</legend>
+      <legend className="sr-only">{t('ruleViews.parameter')}</legend>
       {params.map((p, i) => {
         const id = `param-${p.key}`;
         return (
@@ -65,7 +68,7 @@ export function ParamEditor({ params, onChange, disabled }: { params: Param[]; o
                 <Input id={id} aria-label={`${p.label}, pembilang`} inputMode="numeric" value={Number.isNaN(p.num) ? '' : p.num} onChange={(e) => set(i, { ...p, num: n(e.target.value) })} className="num h-9 w-20 bg-card" />
                 <span aria-hidden>/</span>
                 <Input aria-label={`${p.label}, penyebut`} inputMode="numeric" value={Number.isNaN(p.den) ? '' : p.den} onChange={(e) => set(i, { ...p, den: n(e.target.value) })} aria-invalid={!(p.den > 0) || undefined} className="num h-9 w-20 bg-card" />
-                {!(p.den > 0) && <span className="text-xs text-destructive">Penyebut harus lebih dari 0.</span>}
+                {!(p.den > 0) && <span className="text-xs text-destructive">{t('ruleViews.penyebut-harus-lebih-dari-0')}</span>}
               </div>
             ) : p.kind === 'rates' || p.kind === 'amounts' ? (
               <table id={id} className="w-full text-sm">
@@ -75,7 +78,7 @@ export function ParamEditor({ params, onChange, disabled }: { params: Param[]; o
                       <td className="py-1.5 pr-3">{r.label}</td>
                       <td className="w-40 py-1.5">
                         <div className="flex items-center gap-1.5">
-                          {p.kind === 'amounts' && <span className="text-xs text-muted-foreground">Rp</span>}
+                          {p.kind === 'amounts' && <span className="text-xs text-muted-foreground">{t('ruleViews.rp')}</span>}
                           <Input
                             aria-label={`${p.label}: ${r.label}`}
                             inputMode="decimal"
@@ -126,12 +129,15 @@ export function paramProblem(params: Param[]) {
  * A scheduled next version is drawn dashed after the current one.
  */
 export function VersionHistory({ versions, next, current }: { versions: RuleVersion[]; next?: { from: string; summary: string; source: string }; current: number }) {
+  const t = useTranslations();
+  const fmt = useFormat();
+
   const start = versions.find((v) => v.from)?.from ?? '2020-01-01';
   const left = (v: RuleVersion) => v.from || addDays(start, -3 * 365);
   const ends = '2027-12-31';
-  const t = (iso: string) => new Date(iso).getTime();
-  const span = t(ends) - t(left(versions[0]));
-  const segs = versions.map((v) => ({ v, w: ((t(v.to ?? (next?.from ?? ends)) - t(left(v))) / span) * 100 }));
+  const millis = (iso: string) => new Date(iso).getTime();
+  const span = millis(ends) - millis(left(versions[0]));
+  const segs = versions.map((v) => ({ v, w: ((millis(v.to ?? (next?.from ?? ends)) - millis(left(v))) / span) * 100 }));
   return (
     <div className="space-y-4">
       <div aria-hidden className="flex h-9 w-full gap-0.5 overflow-hidden rounded-md">
@@ -141,12 +147,12 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
             style={{ width: `${Math.max(w, 6)}%` }}
             className={cn('flex min-w-0 items-center px-2 text-xs whitespace-nowrap', v.v === current ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}
           >
-            <span className="truncate"><span className="font-semibold">v{v.v}</span> {v.summary}</span>
+            <span className="truncate"><span className="font-semibold">{t('ruleViews.v')}{v.v}</span> {v.summary}</span>
           </div>
         ))}
         {next && (
-          <div style={{ width: `${Math.max(((t(ends) - t(next.from)) / span) * 100, 10)}%` }} className="flex min-w-0 items-center rounded-r-md border border-dashed border-primary/50 px-2 text-xs whitespace-nowrap text-primary">
-            <span className="truncate">Terjadwal</span>
+          <div style={{ width: `${Math.max(((millis(ends) - millis(next.from)) / span) * 100, 10)}%` }} className="flex min-w-0 items-center rounded-r-md border border-dashed border-primary/50 px-2 text-xs whitespace-nowrap text-primary">
+            <span className="truncate">{t('ruleViews.terjadwal')}</span>
           </div>
         )}
       </div>
@@ -154,18 +160,18 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
-              <th scope="col" className="py-2 pr-3 font-medium">Versi</th>
-              <th scope="col" className="px-3 py-2 font-medium">Mulai berlaku</th>
-              <th scope="col" className="px-3 py-2 font-medium">Berlaku sampai</th>
-              <th scope="col" className="px-3 py-2 font-medium">Isi</th>
-              <th scope="col" className="py-2 pl-3 font-medium">Sumber</th>
+              <th scope="col" className="py-2 pr-3 font-medium">{t('ruleViews.versi')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.mulai-berlaku')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.berlaku-sampai')}</th>
+              <th scope="col" className="px-3 py-2 font-medium">{t('ruleViews.isi')}</th>
+              <th scope="col" className="py-2 pl-3 font-medium">{t('ruleViews.sumber')}</th>
             </tr>
           </thead>
           <tbody>
             {next && (
               <tr className="border-b text-primary">
-                <td className="py-2.5 pr-3"><Pill tone="muted" className="border-dashed text-primary">Terjadwal</Pill></td>
-                <td className="num px-3">{date(next.from)}</td>
+                <td className="py-2.5 pr-3"><Pill tone="muted" className="border-dashed text-primary">{t('ruleViews.terjadwal')}</Pill></td>
+                <td className="num px-3">{fmt.date(next.from)}</td>
                 <td className="px-3">—</td>
                 <td className="px-3">{next.summary}</td>
                 <td className="pl-3">{next.source}</td>
@@ -173,9 +179,9 @@ export function VersionHistory({ versions, next, current }: { versions: RuleVers
             )}
             {[...versions].reverse().map((v) => (
               <tr key={v.v} className={cn('border-b last:border-b-0 align-top', v.v !== current && 'text-muted-foreground')}>
-                <td className="py-2.5 pr-3"><Pill tone={v.v === current ? 'accent' : 'neutral'}>v{v.v}</Pill>{v.v === current && <span className="ml-1.5 text-xs">berlaku</span>}</td>
-                <td className="num px-3 whitespace-nowrap">{v.from ? date(v.from) : 'Sebelum riwayat'}</td>
-                <td className="num px-3 whitespace-nowrap">{v.to ? date(addDays(v.to, -1)) : 'Tanpa akhir'}</td>
+                <td className="py-2.5 pr-3"><Pill tone={v.v === current ? 'accent' : 'neutral'}>{t('ruleViews.v')}{v.v}</Pill>{v.v === current && <span className="ml-1.5 text-xs">{t('ruleViews.berlaku')}</span>}</td>
+                <td className="num px-3 whitespace-nowrap">{v.from ? fmt.date(v.from) : t('ruleViews.sebelum-riwayat')}</td>
+                <td className="num px-3 whitespace-nowrap">{v.to ? fmt.date(addDays(v.to, -1)) : t('ruleViews.tanpa-akhir')}</td>
                 <td className="px-3 text-foreground">{v.summary}</td>
                 <td className="pl-3"><a href={v.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{v.source.label}</a></td>
               </tr>
@@ -199,22 +205,25 @@ export interface BasisItem {
 }
 
 export function LocalRuleBadge() {
-  return <Pill tone="warning">Menggunakan aturan khusus perusahaan</Pill>;
+  const t = useTranslations();
+
+  return <Pill tone="warning">{t('ruleViews.menggunakan-aturan-khusus-perusahaan')}</Pill>;
 }
 
 /** "Lihat dasar perhitungan": which version, date basis and source produced a result. */
 export function CalculationBasis({ title, items }: { title: string; items: BasisItem[] }) {
+  const t = useTranslations();
+
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="outline" className="h-9 px-3.5" onClick={() => setOpen(true)}>
-        <Scale aria-hidden /> Lihat dasar perhitungan
-      </Button>
+        <Scale aria-hidden /> {t('ruleViews.lihat-dasar-perhitungan')} </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-lg">
           <SheetHeader className="border-b px-5 py-4">
-            <SheetTitle>Dasar perhitungan</SheetTitle>
-            <SheetDescription>{title}. Versi aturan disematkan saat dokumen disimpan atau diposting; perubahan aturan berikutnya tidak mengubah hasil ini.</SheetDescription>
+            <SheetTitle>{t('ruleViews.dasar-perhitungan')}</SheetTitle>
+            <SheetDescription>{title}{t('ruleViews.versi-aturan-disematkan-saat-dokumen-disim')}</SheetDescription>
           </SheetHeader>
           <ul className="divide-y">
             {items.map((i) => (
@@ -224,15 +233,15 @@ export function CalculationBasis({ title, items }: { title: string; items: Basis
                   {i.local && <LocalRuleBadge />}
                 </div>
                 <dl className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-                  <dt className="text-muted-foreground">Aturan</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.aturan')}</dt>
                   <dd>{i.rule}</dd>
-                  <dt className="text-muted-foreground">Versi</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.versi')}</dt>
                   <dd>{i.version}</dd>
-                  <dt className="text-muted-foreground">Berlaku</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.berlaku-2')}</dt>
                   <dd className="num">{i.effective}</dd>
-                  <dt className="text-muted-foreground">Dasar tanggal</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.dasar-tanggal')}</dt>
                   <dd>{i.dateBasis}</dd>
-                  <dt className="text-muted-foreground">Sumber</dt>
+                  <dt className="text-muted-foreground">{t('ruleViews.sumber')}</dt>
                   <dd><a href={i.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{i.source.label}</a></dd>
                 </dl>
                 {i.local && <p className="rounded-md border border-warning/30 bg-warning-soft px-3 py-2 text-xs text-warning">{i.local}</p>}

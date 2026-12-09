@@ -1,0 +1,20 @@
+{
+  "coretax": "Coretax",
+  "dokumen": "Document",
+  "dokumen-pajak-masa-desember-2026-setiap-do": "Tax documents for December 2026. Each document has four status tracks: internal review, Coretax, crediting, and filing.",
+  "dokumen-pajak-muncul-di-sini-setelah-faktu": "Tax documents appear here after the related invoice, bill or payment is drafted.",
+  "kredit": "Credit",
+  "kurang-bayar-sudah-disetor-30-des": "Underpaid, paid on 30 Dec",
+  "pajak": "Tax",
+  "pajak-rp": "Tax (Rp)",
+  "pelaporan": "Filing",
+  "perlu-tindak-lanjut": "Needs a follow-up",
+  "pihak": "Party",
+  "ppn-keluaran-titik-pajak-desember": "Output PPN (December tax point)",
+  "ppn-masa-desember-2026": "PPN for December 2026",
+  "ppn-masukan-dikreditkan": "Input PPN credited",
+  "saring-jenis-dokumen": "Filter by document type",
+  "tidak-ada-dokumen-pada-filter-ini": "No documents match this filter",
+  "tinjauan": "Review",
+  "titik-pajak": "Tax point"
+}

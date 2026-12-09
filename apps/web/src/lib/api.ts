@@ -17,7 +17,7 @@ export type SessionMember = {
 };
 
 export type Session = {
-  identity: { id: string; email: string; name: string; kind: string };
+  identity: { id: string; email: string; name: string; kind: string; locale: 'id' | 'en' };
   company: SessionCompany | null;
   companies: SessionCompany[];
   members: SessionMember[];

@@ -1,0 +1,22 @@
+{
+  "akan-muncul-di-sini": "will appear here.",
+  "akan-muncul-di-sini-setelah-dibuat": "will appear here after they are created.",
+  "akan-muncul-di-sini-setelah-dicatat": "will appear here after they are recorded.",
+  "arsipkan": "Archive",
+  "belum-ada-faktur-penjualan": "There are no sales invoices yet",
+  "belum-ada-pembayaran": "There are no payments yet",
+  "belum-ada-tagihan-pembelian": "There are no purchase bills yet",
+  "buat-faktur": "New invoice",
+  "bukan-pkp": "Not PKP",
+  "faktur-penjualan": "Sales invoice",
+  "faktur-untuk": "Invoices for",
+  "kontak-tidak-lagi-muncul-di-pilihan-untuk-": "The contact no longer appears in pickers for new transactions. Invoices, payments and their history stay intact and still point at this contact. The contact can be activated again as a new version.",
+  "pembayaran": "Payments",
+  "pembayaran-yang-dialokasikan-ke-dokumen": "Payments allocated to the document",
+  "tagihan-dari": "Bills from",
+  "tagihan-pembelian": "Purchase bills",
+  "ubah": "Edit",
+  "arsipkan-kontak": "Archive contact",
+  "belum-diisi": "Not filled in",
+  "alamat": "Address"
+}

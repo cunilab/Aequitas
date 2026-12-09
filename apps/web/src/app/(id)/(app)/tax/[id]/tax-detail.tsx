@@ -15,15 +15,8 @@ import { basisOf, CalculationBasis, localBasis, LocalRuleBadge } from '@/compone
 import { useStore } from '@/lib/demo-store';
 import { localRule, localRuleUsed } from '@/lib/tax-rules';
 import { CreditBadge, DjpBadge, KIND_LABEL, ReportBadge, ReviewBadge } from '../tracks';
-
-const TRACK_LABEL = { review: 'Tinjauan', djp: 'Coretax', credit: 'Kredit', report: 'Pelaporan' } as const;
-
-const EVENT_OPTIONS = [
-  { value: 'submitted', label: 'Coretax: diunggah' },
-  { value: 'djp_approved', label: 'Coretax: disetujui DJP' },
-  { value: 'djp_rejected', label: 'Coretax: ditolak DJP' },
-  { value: 'reported', label: 'Pelaporan: dilaporkan di SPT Masa' },
-];
+import { useFormat } from '@/i18n/format-hook';
+import { useTranslations } from 'next-intl';
 
 function xmlFor(id: string) {
   const d = taxDocById(id)!;
@@ -55,6 +48,16 @@ function xmlFor(id: string) {
 }
 
 export function TaxDetail({ id }: { id: string }) {
+  const t = useTranslations();
+const EVENT_OPTIONS = [
+  { value: 'submitted', label: t('taxIdTaxDetail.coretax-diunggah') },
+  { value: 'djp_approved', label: t('taxIdTaxDetail.coretax-disetujui-djp') },
+  { value: 'djp_rejected', label: t('taxIdTaxDetail.coretax-ditolak-djp') },
+  { value: 'reported', label: t('taxIdTaxDetail.pelaporan-dilaporkan-di-spt-masa') },
+];
+const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: t('login.kredit'), report: t('taxIdTaxDetail.pelaporan') } as const;
+  const fmt = useFormat();
+
   const { can, fakeSave } = useDemo();
   const doc = taxDocById(id)!;
   const party = partyById(doc.partyId)!;
@@ -65,13 +68,13 @@ export function TaxDetail({ id }: { id: string }) {
   const usesLocal = doc.id === 'BP-2026-0001' && localRuleUsed(localState);
   const basis =
     doc.taxType === 'PPN'
-      ? [basisOf('vat-ordinary', 'DPP dan PPN', `Titik pajak ${date(doc.taxPointDate)}`), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', `Masa faktur ${period(doc.invoicePeriod)}`)] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
-      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, `Saat terutang ${date(doc.taxPointDate)}`), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState)] : [])];
+      ? [basisOf('vat-ordinary', 'DPP dan PPN', `Titik pajak ${fmt.date(doc.taxPointDate)}`), basisOf('vat-rounding', 'Pembulatan'), ...(doc.kind === 'input_tax_invoice' ? [basisOf('input-vat-credit', 'Batas pengkreditan', `Masa faktur ${fmt.period(doc.invoicePeriod)}`)] : [basisOf('faktur-deadlines', 'Batas unggah faktur', 'Tanggal pembuatan faktur')])]
+      : [basisOf(doc.taxType === 'PPh 23' ? 'pph23' : 'pph21-ter', doc.taxType, `Saat terutang ${fmt.date(doc.taxPointDate)}`), basisOf('deposit-filing', 'Tenggat setor dan lapor', `Masa ${fmt.period(doc.invoicePeriod)}`), ...(usesLocal ? [localBasis(localState)] : [])];
 
   return (
     <>
       <PageHeader
-        back={{ href: '/tax', label: 'Pajak' }}
+        back={{ href: '/tax', label: t('appShell.navTax') }}
         title={doc.id}
         description={`${KIND_LABEL[doc.kind]} ${doc.taxType}, ${party.name}`}
         actions={
@@ -94,23 +97,23 @@ export function TaxDetail({ id }: { id: string }) {
 
       {usesLocal && (
         <p className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <LocalRuleBadge /> Tenggat setornya dihitung dengan <Link href="/settings/tax/local-rules" className="text-primary hover:underline">{localRule.id}</Link>.
+          <LocalRuleBadge /> {t('taxIdTaxDetail.tenggat-setornya-dihitung-dengan')} <Link href="/settings/tax/local-rules" className="text-primary hover:underline">{localRule.id}</Link>.
         </p>
       )}
 
       {doc.flag && (
         <p className="mb-6 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>{doc.flag} Ini catatan kelengkapan dokumen; jurnal tidak ditahan.</span>
+          <span>{doc.flag} {t('taxIdTaxDetail.ini-catatan-kelengkapan-dokumen-jurnal-tid')}</span>
         </p>
       )}
 
-      <section aria-label="Status per jalur" className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
+      <section aria-label={t('taxIdTaxDetail.status-per-jalur')} className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
         {[
-          ['Tinjauan internal', <ReviewBadge key="r" doc={doc} />, 'Data kita sudah diperiksa. Bukan persetujuan DJP.'],
-          ['Coretax (DJP)', <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? `Nomor ${doc.coretaxNumber}` : 'Nomor faktur belum ada'],
-          ['Pengkreditan', <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? `Batas kredit ${period('2027-03')}` : 'Hanya untuk faktur masukan'],
-          ['Pelaporan', <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? 'SPT Masa sudah dilaporkan' : 'Belum masuk SPT Masa'],
+          [t('taxIdTaxDetail.tinjauan-internal'), <ReviewBadge key="r" doc={doc} />, t('taxIdTaxDetail.data-kita-sudah-diperiksa-bukan-persetujua')],
+          [t('taxIdTaxDetail.coretax-djp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? `Nomor ${doc.coretaxNumber}` : t('taxIdTaxDetail.nomor-faktur-belum-ada')],
+          [t('taxIdTaxDetail.pengkreditan'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? `Batas kredit ${fmt.period('2027-03')}` : t('taxIdTaxDetail.hanya-untuk-faktur-masukan')],
+          [t('taxIdTaxDetail.pelaporan'), <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? t('taxIdTaxDetail.spt-masa-sudah-dilaporkan') : t('taxIdTaxDetail.belum-masuk-spt-masa')],
         ].map(([label, badge, note], i) => (
           <div key={i} className="bg-card p-5">
             <div className="text-xs text-muted-foreground">{label}</div>
@@ -122,48 +125,47 @@ export function TaxDetail({ id }: { id: string }) {
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-6">
-          <Panel title="Data dokumen">
+          <Panel title={t('taxIdTaxDetail.data-dokumen')}>
             <Facts
               items={[
-                { label: 'Pihak', value: party.name },
+                { label: t('docViews.pihak'), value: party.name },
                 { label: 'NPWP', value: <span className="num">{party.npwp}</span> },
                 { label: 'NITKU', value: <span className="num">{party.nitku}</span> },
-                { label: 'Titik pajak', value: <span className="num">{date(doc.taxPointDate)}</span> },
-                { label: 'Tanggal faktur', value: doc.taxInvoiceDate ? <span className="num">{date(doc.taxInvoiceDate)}</span> : 'Belum ada' },
-                { label: 'Masa faktur', value: period(doc.invoicePeriod) },
+                { label: t('tax.titik-pajak'), value: <span className="num">{fmt.date(doc.taxPointDate)}</span> },
+                { label: t('taxInputVat.tanggal-faktur'), value: doc.taxInvoiceDate ? <span className="num">{fmt.date(doc.taxInvoiceDate)}</span> : t('settingsTax.belum-ada') },
+                { label: t('taxIdTaxDetail.masa-faktur'), value: fmt.period(doc.invoicePeriod) },
                 { label: doc.taxType === 'PPN' ? 'Harga jual' : 'Penghasilan bruto', value: <span className="num">{rp(doc.sellingPrice)}</span> },
-                { label: doc.taxType === 'PPN' ? 'DPP (11/12)' : 'Dasar pemotongan', value: <span className="num">{rp(doc.dpp)}</span> },
+                { label: doc.taxType === 'PPN' ? t('salesNew.dpp-11-12') : 'Dasar pemotongan', value: <span className="num">{rp(doc.dpp)}</span> },
                 { label: doc.taxType, value: <span className="num font-semibold">{rp(doc.tax)}</span> },
-                { label: 'Jurnal terkait', value: <Link href={`/journal/${doc.entryId}`} className="num text-primary hover:underline">{doc.entryId}</Link> },
+                { label: t('invoiceDetail.jurnal-terkait'), value: <Link href={`/journal/${doc.entryId}`} className="num text-primary hover:underline">{doc.entryId}</Link> },
               ]}
             />
           </Panel>
 
           {isOutputTaxInvoice && (
             <Panel
-              title="Pratinjau XML Coretax"
-              description="Untuk diunggah manual ke Coretax. Ekspor tidak sama dengan pengunggahan atau persetujuan."
+              title={t('taxIdTaxDetail.pratinjau-xml-coretax')}
+              description={t('taxIdTaxDetail.untuk-diunggah-manual-ke-coretax-ekspor-ti')}
               action={
-                <Button variant="outline" className="h-8" onClick={() => { void navigator.clipboard?.writeText(xmlFor(doc.id)); fakeSave(undefined, 'XML disalin ke papan klip.'); }}>
-                  <Copy /> Salin XML
-                </Button>
+                <Button variant="outline" className="h-8" onClick={() => { void navigator.clipboard?.writeText(xmlFor(doc.id)); fakeSave(undefined, t('taxIdTaxDetail.xml-disalin-ke-papan-klip')); }}>
+                  <Copy /> {t('taxIdTaxDetail.salin-xml')} </Button>
               }
               flush
             >
-              <pre className="overflow-x-auto bg-muted/50 px-5 py-4 font-mono text-xs leading-relaxed" tabIndex={0} aria-label="Isi XML">{xmlFor(doc.id)}</pre>
+              <pre className="overflow-x-auto bg-muted/50 px-5 py-4 font-mono text-xs leading-relaxed" tabIndex={0} aria-label={t('taxIdTaxDetail.isi-xml')}>{xmlFor(doc.id)}</pre>
             </Panel>
           )}
 
-          <Panel title="Riwayat status" description="Setiap langkah ditambahkan sebagai catatan baru; data dokumen tidak pernah diubah.">
+          <Panel title={t('taxIdTaxDetail.riwayat-status')} description={t('taxIdTaxDetail.setiap-langkah-ditambahkan-sebagai-catatan')}>
             <ol className="relative space-y-5 border-l pl-5">
               {doc.events.map((e, i) => (
                 <li key={i} className="relative">
                   <span className="absolute top-1.5 -left-[24.5px] size-2 rounded-full bg-primary ring-4 ring-card" aria-hidden />
                   <div className="text-sm">
                     <span className="font-medium">{e.label}</span>
-                    <span className="text-muted-foreground"> di jalur {TRACK_LABEL[e.track]}, oleh {actorById(e.by).name}</span>
+                    <span className="text-muted-foreground"> {t('taxIdTaxDetail.di-jalur')} {TRACK_LABEL[e.track]}{t('taxIdTaxDetail.oleh')} {actorById(e.by).name}</span>
                   </div>
-                  <div className="num text-xs text-muted-foreground">{dateTime(e.at)}</div>
+                  <div className="num text-xs text-muted-foreground">{fmt.dateTime(e.at)}</div>
                   {e.note && <p className="mt-1 text-sm text-muted-foreground">{e.note}</p>}
                 </li>
               ))}
@@ -172,24 +174,24 @@ export function TaxDetail({ id }: { id: string }) {
         </div>
 
         <aside>
-          <Panel title="Catat status dari Coretax">
+          <Panel title={t('taxIdTaxDetail.catat-status-dari-coretax')}>
             <form
               className="space-y-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                fakeSave(`/tax/${doc.id}`, 'Status akan ditambahkan ke riwayat dokumen.');
+                fakeSave(`/tax/${doc.id}`, t('taxIdTaxDetail.status-akan-ditambahkan-ke-riwayat-dokumen'));
               }}
             >
-              <Field label="Status baru" htmlFor="status">
+              <Field label={t('taxIdTaxDetail.status-baru')} htmlFor="status">
                 <Choice id="status" value={event} onChange={setEvent} options={EVENT_OPTIONS} />
               </Field>
-              <Field label="Nomor faktur dari Coretax" htmlFor="number" hint="Salin dari Coretax. Aequitas tidak membuat nomor faktur.">
+              <Field label={t('taxIdTaxDetail.nomor-faktur-dari-coretax')} htmlFor="number" hint={t('taxIdTaxDetail.salin-dari-coretax-aequitas-tidak-membuat-')}>
                 <Input id="number" placeholder="04002600000000" className="num h-9 bg-card" />
               </Field>
-              <Field label="Tanggal di Coretax" htmlFor="djp-date">
+              <Field label={t('taxIdTaxDetail.tanggal-di-coretax')} htmlFor="djp-date">
                 <Input id="djp-date" type="date" defaultValue="2026-12-31" className="num h-9 bg-card" />
               </Field>
-              <GuardedButton type="submit" allowed={can('tax')}>Catat status</GuardedButton>
+              <GuardedButton type="submit" allowed={can('tax')}>{t('taxIdTaxDetail.catat-status')}</GuardedButton>
             </form>
           </Panel>
         </aside>

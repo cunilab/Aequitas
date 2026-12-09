@@ -1,25 +1,50 @@
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-const MONTHS_LONG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+export type UiLocale = 'id' | 'en';
 
-const group = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+const NUMBER_LOCALE: Record<UiLocale, string> = { id: 'id-ID', en: 'en-US' };
+const DATE_LOCALE: Record<UiLocale, string> = { id: 'id-ID', en: 'en-GB' };
 
-/** 11100000 -> "11.100.000" (whole Rupiah, dot grouping). */
-export const num = (n: number) => (n < 0 ? '−' : '') + group.format(Math.abs(n));
+const groups: Record<UiLocale, Intl.NumberFormat> = {
+  id: new Intl.NumberFormat(NUMBER_LOCALE.id, { maximumFractionDigits: 0 }),
+  en: new Intl.NumberFormat(NUMBER_LOCALE.en, { maximumFractionDigits: 0 }),
+};
 
-/** 11100000 -> "Rp 11.100.000"; negatives as "−Rp 396.000". */
-export const rp = (n: number) => (n < 0 ? '−' : '') + 'Rp ' + group.format(Math.abs(n));
-
-/** "2026-12-20" or "2026-12-20T14:05" -> "20 Des 2026". */
-export function date(iso: string) {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+/** Whole figures. `id` groups with dots. Pass `en` only for a count, not for rupiah. */
+export function num(n: number, locale: UiLocale = 'id') {
+  return (n < 0 ? '−' : '') + groups[locale].format(Math.abs(n));
 }
 
-/** "2026-12-20T14:05" -> "20 Des 2026, 14.05". */
-export const dateTime = (iso: string) => `${date(iso)}, ${iso.slice(11, 16).replace(':', '.')}`;
+/** 11100000 -> "Rp 11.100.000". Rupiah grouping stays Indonesian in both languages. */
+export const rp = (n: number) => (n < 0 ? '−' : '') + 'Rp ' + groups.id.format(Math.abs(n));
 
-/** "2026-12" -> "Desember 2026". */
-export function period(ym: string) {
+function utcDate(iso: string) {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+/** "2026-12-20" -> "20 Des 2026" or "20 Dec 2026". */
+export function date(iso: string, locale: UiLocale = 'id') {
+  const value = utcDate(iso);
+  if (!value) return iso.slice(0, 10);
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(value);
+}
+
+/** "2026-12-20T14:05" -> "20 Des 2026, 14.05". The clock stays hour.minute. */
+export const dateTime = (iso: string, locale: UiLocale = 'id') =>
+  `${date(iso, locale)}, ${iso.slice(11, 16).replace(':', '.')}`;
+
+/** "2026-12" -> "Desember 2026" or "December 2026". */
+export function period(ym: string, locale: UiLocale = 'id') {
   const [y, m] = ym.split('-').map(Number);
-  return `${MONTHS_LONG[m - 1]} ${y}`;
+  if (!y || !m) return ym;
+  const month = new Intl.DateTimeFormat(DATE_LOCALE[locale], {
+    month: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(y, m - 1, 1)));
+  return `${month} ${y}`;
 }
