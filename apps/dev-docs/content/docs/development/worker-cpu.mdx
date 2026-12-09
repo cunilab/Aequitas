@@ -1,0 +1,18 @@
+---
+title: Worker CPU
+description: "Measured login-sim CPU time next to the 10 ms Free budget."
+---
+
+The bars are the `/login-sim` sample written on the access architecture page. Median is 22 ms and max is 46 ms, from 20 calls that all returned HTTP 200. The Free budget on that page is 10 ms. The minimum in the same table is 18 ms. The bench also ran a TOTP check. Product login does not.
+
+```mermaid
+xychart-beta
+    title "login-sim CPU milliseconds"
+    x-axis [median, max, budget]
+    y-axis "ms" 0 --> 50
+    bar [22, 46, 10]
+```
+
+Source: `apps/dev-docs/content/docs/development/auth-architecture.md`
+
+`budget` is the published Free cap of 10 ms, not a third measurement. The page records that every sample was over that cap and still returned 200.
