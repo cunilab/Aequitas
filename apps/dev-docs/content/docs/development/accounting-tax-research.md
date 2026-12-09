@@ -143,7 +143,7 @@ This is a recommended accounting treatment derived from the recognition rules ab
 
 **Source + confidence:** Confirmed rule distinction — PP 44/2022 Art. 23(5) [s5][s5]; PER-11/PJ/2025 Arts. 58, 60 [s7][s7]. **Unverified:** the exact Coretax correction steps for case 2. The prompt's word “issued” alone does not distinguish these cases.
 
-When no faktur exists, Art. 60(1) supplies no invoice reporting date. Retain the liability on the tax-point reconciliation with an owner, deadline and documented filing or correction action. See the settlement controls in [P-03](/docs/development/blocker-proposals#vat-settlement-and-spt-reconciliation).
+When no faktur exists, Art. 60(1) supplies no invoice reporting date. Retain the liability on the tax-point reconciliation with an owner, deadline and documented filing or correction action. See the settlement controls in [P-03](/dev-docs/development/blocker-proposals#vat-settlement-and-spt-reconciliation).
 
 ### E. Withholding taxes and e-Bupot
 

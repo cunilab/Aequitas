@@ -3,7 +3,7 @@ title: Accounts, support access and record history
 description: Provisioning, company entitlements, customer-granted support, versioned records and retained exports.
 ---
 
-The [Decision Register](/docs/development/decision-register) records D-25 through D-34. The [platform administration guide](/docs/development/platform-administration) covers the operator workflow. Where this page puts the business owner on an Admin membership, names an Admin role, or requires MFA, the [access architecture](/docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred.
+The [Decision Register](/dev-docs/development/decision-register) records D-25 through D-34. The [platform administration guide](/dev-docs/development/platform-administration) covers the operator workflow. Where this page puts the business owner on an Admin membership, names an Admin role, or requires MFA, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred.
 
 ## Accounts and tenancy
 

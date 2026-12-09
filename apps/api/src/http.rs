@@ -65,7 +65,10 @@ async fn login(req: &mut Request, env: &Env) -> Result<Response> {
     let body: LoginBody = json_body(req).await?;
     let email = routes::normalize_email(&body.email);
     let db = env.d1("DB")?;
-    let pepper = access::pepper_from_env(env).await?;
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
+    };
     let now = now_iso();
     let hour_ago = shift_ms(-3_600_000.0);
     let failures = failure_count(&db, &email, &hour_ago).await?;
@@ -494,7 +497,10 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
     if !password::length_ok(&password) {
         return error(400, "password_length");
     }
-    let pepper = access::pepper_from_env(env).await?;
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
+    };
     let credential = access::hash_password(&password, &pepper).await?;
     let identity_id = match field(&invite, "identity_id") {
         Some(id) => id,
@@ -591,7 +597,10 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
         return error(404, "not_found");
     };
     let identity_id = field(&link, "identity_id").unwrap_or_default();
-    let pepper = access::pepper_from_env(env).await?;
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
+    };
     let credential = access::hash_password(&password, &pepper).await?;
     let statements = vec![
         db.prepare("UPDATE credentials SET status = 'retired' WHERE identity_id = ?1 AND status = 'active'")
@@ -1164,7 +1173,10 @@ async fn step_up(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(credential) = credential else {
         return error(401, "invalid_login");
     };
-    let pepper = access::pepper_from_env(env).await?;
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
+    };
     let matched = access::verify_password(
         &body.password,
         &field(&credential, "salt").unwrap_or_default(),
@@ -1530,7 +1542,10 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
     let Some(credential) = credential else {
         return error(401, "invalid_login");
     };
-    let pepper = access::pepper_from_env(env).await?;
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(response),
+    };
     let matched = access::verify_password(
         &body.password,
         &field(&credential, "salt").unwrap_or_default(),
@@ -1769,6 +1784,19 @@ async fn company_members(db: &D1Database, company_id: &str) -> Result<Vec<Value>
 
 fn error(status: u16, code: &str) -> Result<Response> {
     Ok(Response::from_json(&json!({"error": code}))?.with_status(status))
+}
+
+/// A missing or malformed pepper is a configuration failure, not a bad password.
+async fn load_pepper(env: &Env) -> Result<std::result::Result<[u8; HASH_LEN], Response>> {
+    match access::pepper_from_env(env).await {
+        Ok(value) => Ok(Ok(value)),
+        Err(_) => {
+            let (status, code) = aequitas_core::password::pepper_misconfigured(None)
+                .expect("a missing pepper is unavailable");
+            worker::console_log!("{}", aequitas_core::password::PEPPER_MISCONFIGURED);
+            Ok(Err(error(status, code)?))
+        }
+    }
 }
 
 fn now_iso() -> String {
