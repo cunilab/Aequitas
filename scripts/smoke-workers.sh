@@ -45,7 +45,7 @@ check_docs() {
 }
 
 test "$(get "$public/api/health?smoke=1")" = 'ok'
-test "$(curl --silent --show-error --max-time 20 --write-out '\n%{http_code}' "$public/api")" = $'Not Found\n404'
+test "$(curl --silent --show-error --max-time 20 --write-out '\n%{http_code}' "$public/api")" = $'{"error":"not_found"}\n404'
 expect_missing "$public/health"
 check_web "$public"
 check_docs "$public"
