@@ -42,7 +42,7 @@ export default function LocalRulesPage() {
   };
   const authorId = solo ? 'andi' : 'maya';
   const author = actorById(authorId);
-  const isAuthor = actorId === authorId && role === 'admin';
+  const isAuthor = actorId === authorId && role === 'manager';
   const authorOnly = isAuthor ? { ok: true } : { ok: false, reason: `Hanya penyusunnya (${author.name}, Admin) yang dapat melakukan ini.` };
   const approve = solo
     ? { ok: false, reason: 'Tidak ada pemberi persetujuan lain yang aktif. Pemilik memakai Sahkan sendiri sebagai pemilik.' }
@@ -50,7 +50,7 @@ export default function LocalRulesPage() {
       ? { ok: false, reason: 'Penyusun tidak dapat menyetujui versinya sendiri, meski memegang peran lain.' }
       : isOwner || role === 'closer'
         ? { ok: true }
-        : { ok: false, reason: `Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda ${roleLabel(role)}${role === 'admin' ? ' (bukan pemilik)' : ''}.` };
+        : { ok: false, reason: `Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda ${roleLabel(role)}${role === 'manager' ? ' (bukan pemilik)' : ''}.` };
   const selfApprove = !solo
     ? { ok: false, reason: 'Ada pemberi persetujuan lain yang aktif; versi harus disetujui orang lain.' }
     : isOwner && isAuthor

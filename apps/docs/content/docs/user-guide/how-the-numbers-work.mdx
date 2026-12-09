@@ -56,7 +56,7 @@ stateDiagram-v2
   Posted --> Reversed: Post a linked reversing entry
 ```
 
-A **Penyusun** (Preparer) creates a **Draf** (Draft). A draft can be corrected or discarded before posting. It adds Rp 0 to the ledger and the financial reports. A different user with **Peninjau** (Reviewer) posts it. When the company needs a one-person workflow, an **Admin** (Administrator) can enable **Izinkan Peninjau memposting draf yang ia susun sendiri** (Allow reviewers to post their own drafts) with an audit reason. It starts off. The user needs both roles, and each self-approved post is marked in **Jejak Audit** (Audit Trail). The prototype role switch is a demo control.
+A **Penyusun** (Preparer) creates a **Draf** (Draft). A draft can be corrected or discarded before posting. It adds Rp 0 to the ledger and the financial reports. A different user with **Peninjau** (Reviewer) posts it. When the company needs a one-person workflow, an **Manajer** (Manager) can enable **Izinkan Peninjau memposting draf yang ia susun sendiri** (Allow reviewers to post their own drafts) with an audit reason. It starts off. The user needs both roles, and each self-approved post is marked in **Jejak Audit** (Audit Trail). The prototype role switch is a demo control.
 
 After **Diposting** (Posted), the entry and its lines are permanent. To correct one, draft a linked reversal and have it posted in an open month. Swap debit and credit on each line. The original and reversal both stay in the ledger, so a reader can see what happened and when. Reverse an original once at most. A reversal itself cannot be reversed. Reverse any active linked payments before reversing an invoice or bill. A reversed source stays void and a replacement needs a new document.
 

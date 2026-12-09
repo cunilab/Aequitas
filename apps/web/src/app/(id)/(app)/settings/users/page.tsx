@@ -28,8 +28,9 @@ import { actorById, LOGIN_REQUEST_LABEL, loginRequests, roleLabel, roles, simple
 import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { settingsNav } from '../nav';
+import { LiveUsers } from './live';
 
-const WRITE_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'admin'];
+const WRITE_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager'];
 
 /** D-12: compatible roles combine in one membership; Auditor stands alone. */
 function roleProblem(sel: RoleId[]) {
@@ -62,7 +63,7 @@ const REQUEST_TONE = { pending: 'warning', fulfilled: 'accent', declined: 'dange
 type MemberAction = { kind: 'deactivate' | 'reactivate' | 'revoke'; member: Member };
 
 export default function UsersPage() {
-  const { role, actorId, company, isOwner, fakeSave, selfApproval, setSelfApproval, opAllowed, can } = useDemo();
+  const { role, actorId, company, isOwner, fakeSave, selfApproval, setSelfApproval, opAllowed, can, live } = useDemo();
   const store = useStore();
   const used = seatsUsed(store, company.id);
   const [reRoles, setReRoles] = useState<RoleId[]>([]);
@@ -108,12 +109,14 @@ export default function UsersPage() {
   const missing = reason.trim().length < 5;
   const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? `Kursi penuh: ${used} dari ${company.seats} kursi terpakai. Nonaktifkan akun lain atau minta tim Aequitas menaikkan batas.` : roleProblem(reRoles)) : null;
 
+  if (live) return <LiveUsers />;
+
   return (
     <>
       <PageHeader title="Pengaturan" description="Anggota, peran dan aturan persetujuan perusahaan ini. Setiap perubahan dicatat di jejak audit." />
       <SubNav items={settingsNav} />
-      {role !== 'admin' ? (
-        <Denied reason="Hanya Admin yang dapat melihat dan mengelola pengguna.">Ganti peran demo ke Admin untuk mencoba.</Denied>
+      {role !== 'manager' ? (
+        <Denied reason="Hanya Manajer yang dapat melihat dan mengelola pengguna.">Ganti peran demo ke Manajer untuk mencoba.</Denied>
       ) : (
         <div className="space-y-6">
           <Panel
@@ -124,7 +127,7 @@ export default function UsersPage() {
           >
             {!isOwner && (
               <p className="border-b px-5 py-3 text-sm text-muted-foreground">
-                Anda masuk sebagai Admin, bukan pemilik bisnis. Anda bisa mengubah peran dan status anggota biasa. Akun pemilik, keanggotaan Anda sendiri, daftar sesi dan permintaan akun hanya dikelola pemilik.
+                Anda masuk sebagai Manajer, bukan pemilik bisnis. Anda bisa mengubah peran dan status anggota biasa. Akun pemilik, keanggotaan Anda sendiri, daftar sesi dan permintaan akun hanya dikelola pemilik.
               </p>
             )}
             <div className="relative overflow-x-auto">
@@ -298,7 +301,7 @@ export default function UsersPage() {
               value={edit.roles}
               onChange={(r) => setEdit({ ...edit, roles: r })}
               idPrefix="edit"
-              locked={!isOwner && !edit.roles.includes('admin') ? { role: 'admin', reason: 'Hanya pemilik bisnis yang dapat memberi peran Admin.' } : undefined}
+              locked={!isOwner && !edit.roles.includes('manager') ? { role: 'manager', reason: 'Hanya pemilik bisnis yang dapat memberi peran Manajer.' } : undefined}
             />
           )}
           <div className="space-y-1.5">
@@ -314,7 +317,7 @@ export default function UsersPage() {
                 if (editProblem || missing) return;
                 const n = actorById(edit!.actor).name;
                 setMember(edit!.actor, { roles: edit!.roles, session: undefined });
-                appendTrail(company.id, { actor: actorId, role: 'admin', action: 'MEMBERSHIP', target: n, summary: `Peran diubah menjadi ${edit!.roles.map(roleLabel).join(', ')}; sesi di perusahaan ini dicabut`, reason: reason.trim() });
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: `Peran diubah menjadi ${edit!.roles.map(roleLabel).join(', ')}; sesi di perusahaan ini dicabut`, reason: reason.trim() });
                 setEdit(null);
                 setReason('');
                 fakeSave(undefined, `Peran ${n} diperbarui.`);
@@ -362,7 +365,7 @@ export default function UsersPage() {
                     if (act.kind === 'revoke') revokeContext(company.id, m.actor, actorId, why);
                     else {
                       setMember(m.actor, act.kind === 'deactivate' ? { active: false, session: undefined } : { active: true, roles: reRoles });
-                      appendTrail(company.id, { actor: actorId, role: 'admin', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? 'Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan' : `Keanggotaan diaktifkan kembali sebagai ${reRoles.map(roleLabel).join(', ')}; satu kursi terpakai`, reason: why });
+                      appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? 'Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan' : `Keanggotaan diaktifkan kembali sebagai ${reRoles.map(roleLabel).join(', ')}; satu kursi terpakai`, reason: why });
                     }
                     setAct(null);
                     fakeSave(undefined, { deactivate: `${n} dinonaktifkan.`, reactivate: `${n} diaktifkan kembali.`, revoke: `Sesi ${n} di perusahaan ini dicabut.` }[act.kind]);

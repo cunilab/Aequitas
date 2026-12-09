@@ -1,0 +1,278 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { AlertCircle, Send } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { useDemo } from '@/components/demo-context';
+import { Denied, Field, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { roleLabel, roles, type RoleId } from '@/lib/demo-data';
+import { api, ApiError, type SessionMember } from '@/lib/api';
+import { apiErrorText } from '@/lib/api-errors';
+import { settingsNav } from '../nav';
+
+const BOOK: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager', 'auditor'];
+
+type CompanySession = { id: string; started_at: string; user_agent: string | null; place: string | null };
+
+function message(error: unknown) {
+  return error instanceof ApiError ? error.message : apiErrorText('unavailable');
+}
+
+export function LiveUsers() {
+  const { session, isOwner, role, refreshSession, company } = useDemo();
+  const companyId = session?.company?.id;
+  const canManage = isOwner || session?.company?.roles.includes('manager');
+  const members = session?.members ?? [];
+  const [email, setEmail] = useState('');
+  const [purpose, setPurpose] = useState('');
+  const [reqRoles, setReqRoles] = useState<RoleId[]>(['preparer']);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sessions, setSessions] = useState<CompanySession[]>([]);
+  const [successor, setSuccessor] = useState('');
+  const [reason, setReason] = useState('');
+  const [stepPassword, setStepPassword] = useState('');
+  const [acceptPassword, setAcceptPassword] = useState('');
+  const [edit, setEdit] = useState<SessionMember | null>(null);
+  const [editRoles, setEditRoles] = useState<RoleId[]>([]);
+
+  useEffect(() => {
+    if (!companyId || !isOwner) return;
+    let cancel = false;
+    api<{ sessions: CompanySession[] }>(`/api/companies/${companyId}/sessions`)
+      .then((body) => {
+        if (!cancel) setSessions(body.sessions ?? []);
+      })
+      .catch(() => {
+        if (!cancel) setSessions([]);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [companyId, isOwner]);
+
+  if (!canManage) {
+    return (
+      <>
+        <PageHeader title="Pengaturan" description="Anggota, peran dan sesi perusahaan ini." />
+        <SubNav items={settingsNav} />
+        <Denied reason="Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.">Peran Anda di perusahaan ini adalah {roleLabel(role)}.</Denied>
+      </>
+    );
+  }
+
+  const toggle = (current: RoleId[], id: RoleId, on: boolean) => (on ? [...current, id] : current.filter((item) => item !== id));
+
+  return (
+    <>
+      <PageHeader title="Pengaturan" description={`Anggota ${company.name}. Perubahan peran, sesi dan permintaan akun disimpan lewat API.`} />
+      <SubNav items={settingsNav} />
+      <div className="space-y-6">
+        {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
+        {notice && <Notice>{notice}</Notice>}
+        <Panel title="Anggota" description="Pemilik tidak bisa diubah di sini. Alih kepemilikan ada di bawah." flush>
+          <ul className="divide-y text-sm">
+            {members.map((member) => {
+              const owner = member.roles.includes('owner');
+              return (
+                <li key={member.membership_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <div>
+                    <p className="font-medium">{member.name} {owner && <Pill tone="accent">Pemilik bisnis</Pill>}</p>
+                    <p className="text-xs text-muted-foreground">{member.email}</p>
+                    <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(item as RoleId) : item}</Pill>)}</p>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="h-8"
+                    disabled={owner}
+                    onClick={() => {
+                      setEdit(member);
+                      setEditRoles(member.roles.filter((item): item is RoleId => BOOK.includes(item as RoleId) && item !== 'owner'));
+                    }}
+                  >
+                    Ubah peran
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+
+        {edit && companyId && (
+          <Panel title={`Peran ${edit.name}`}>
+            <fieldset className="space-y-2">
+              {roles.map((item) => (
+                <label key={item.id} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={editRoles.includes(item.id)}
+                    onChange={(event) => setEditRoles(toggle(editRoles, item.id, event.target.checked))}
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </fieldset>
+            <div className="mt-4 flex gap-2">
+              <Button
+                className="h-9"
+                onClick={() => {
+                  const before = new Set(edit.roles);
+                  const after = new Set(editRoles);
+                  const calls: Promise<unknown>[] = [];
+                  for (const item of editRoles) {
+                    if (!before.has(item)) {
+                      calls.push(api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ assign: item }),
+                      }));
+                    }
+                  }
+                  for (const item of edit.roles) {
+                    if (BOOK.includes(item as RoleId) && item !== 'owner' && !after.has(item as RoleId)) {
+                      calls.push(api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
+                        method: 'POST',
+                        body: JSON.stringify({ remove: item }),
+                      }));
+                    }
+                  }
+                  setError(null);
+                  void Promise.all(calls)
+                    .then(async () => {
+                      setNotice(`Peran ${edit.name} diperbarui.`);
+                      setEdit(null);
+                      await refreshSession();
+                    })
+                    .catch((err: unknown) => setError(message(err)));
+                }}
+              >
+                Simpan peran
+              </Button>
+              <Button variant="ghost" className="h-9" onClick={() => setEdit(null)}>Batal</Button>
+            </div>
+          </Panel>
+        )}
+
+        {isOwner && companyId && (
+          <Panel title="Minta akun baru" description="Tim Aequitas memeriksa permintaan lalu mengirim tautan aktivasi.">
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setError(null);
+                void api(`/api/companies/${companyId}/login-requests`, {
+                  method: 'POST',
+                  body: JSON.stringify({ email, roles: reqRoles, purpose }),
+                })
+                  .then(() => {
+                    setNotice('Permintaan akun terkirim.');
+                    setEmail('');
+                    setPurpose('');
+                  })
+                  .catch((err: unknown) => setError(message(err)));
+              }}
+            >
+              <Field label="Email kerja" htmlFor="request-email">
+                <Input id="request-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="h-9 bg-card" />
+              </Field>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">Peran</legend>
+                {roles.map((item) => (
+                  <label key={item.id} className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={reqRoles.includes(item.id)} onChange={(event) => setReqRoles(toggle(reqRoles, item.id, event.target.checked))} />
+                    {item.label}
+                  </label>
+                ))}
+              </fieldset>
+              <Field label="Tujuan" htmlFor="request-purpose">
+                <Textarea id="request-purpose" rows={2} value={purpose} onChange={(event) => setPurpose(event.target.value)} className="bg-card" />
+              </Field>
+              <Button type="submit" className="h-9"><Send aria-hidden /> Kirim permintaan</Button>
+            </form>
+          </Panel>
+        )}
+
+        {isOwner && companyId && (
+          <Panel title="Sesi di perusahaan ini" description="Mencabut sesi hanya menutup akses ke perusahaan ini." flush>
+            <ul className="divide-y text-sm">
+              {sessions.map((item) => (
+                <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                  <span>{item.user_agent || 'Perangkat'}{item.place ? `, ${item.place}` : ''}</span>
+                  <Button
+                    variant="outline"
+                    className="h-8"
+                    onClick={() => {
+                      void api(`/api/companies/${companyId}/sessions/${item.id}/revoke`, { method: 'POST' })
+                        .then(async () => {
+                          setNotice('Sesi di perusahaan ini dicabut.');
+                          setSessions((list) => list.filter((row) => row.id !== item.id));
+                          await refreshSession();
+                        })
+                        .catch((err: unknown) => setError(message(err)));
+                    }}
+                  >
+                    Cabut
+                  </Button>
+                </li>
+              ))}
+              {!sessions.length && <li className="px-5 py-6 text-sm text-muted-foreground">Tidak ada sesi terbuka di perusahaan ini.</li>}
+            </ul>
+          </Panel>
+        )}
+
+        {isOwner && companyId && (
+          <Panel title="Alihkan kepemilikan" description="Konfirmasi kata sandi, lalu penerus menerima dengan kata sandinya sendiri.">
+            <form
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setError(null);
+                void api('/api/step-up', { method: 'POST', body: JSON.stringify({ password: stepPassword }) })
+                  .then(() => api(`/api/companies/${companyId}/transfer`, {
+                    method: 'POST',
+                    body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: false }),
+                  }))
+                  .then(() => setNotice('Alih kepemilikan menunggu penerus.'))
+                  .catch((err: unknown) => setError(message(err)));
+              }}
+            >
+              <Field label="Penerus" htmlFor="successor">
+                <select id="successor" className="h-9 w-full rounded-md border bg-card px-2 text-sm" value={successor} onChange={(event) => setSuccessor(event.target.value)}>
+                  <option value="">Pilih anggota</option>
+                  {members.filter((member) => member.membership_id !== session?.company?.membership_id && member.status === 'active').map((member) => (
+                    <option key={member.membership_id} value={member.membership_id}>{member.name}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Alasan" htmlFor="transfer-reason">
+                <Textarea id="transfer-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-card" />
+              </Field>
+              <Field label="Kata sandi Anda" htmlFor="step-password">
+                <Input id="step-password" type="password" value={stepPassword} onChange={(event) => setStepPassword(event.target.value)} className="h-9 bg-card" />
+              </Field>
+              <Button type="submit" className="h-9">Mulai alih kepemilikan</Button>
+            </form>
+            <form
+              className="mt-6 space-y-3 border-t pt-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void api(`/api/companies/${companyId}/transfer/accept`, { method: 'POST', body: JSON.stringify({ password: acceptPassword }) })
+                  .then(async () => {
+                    setNotice('Kepemilikan diterima.');
+                    await refreshSession();
+                  })
+                  .catch((err: unknown) => setError(message(err)));
+              }}
+            >
+              <Field label="Terima sebagai penerus" htmlFor="accept-password" hint="Isi kata sandi bila alih ini ditujukan kepada Anda.">
+                <Input id="accept-password" type="password" value={acceptPassword} onChange={(event) => setAcceptPassword(event.target.value)} className="h-9 bg-card" />
+              </Field>
+              <Button type="submit" variant="outline" className="h-9">Terima kepemilikan</Button>
+            </form>
+          </Panel>
+        )}
+      </div>
+    </>
+  );
+}

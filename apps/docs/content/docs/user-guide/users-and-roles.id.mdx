@@ -9,7 +9,7 @@ Gunakan **Pengaturan** → **Pengguna & peran** di `/settings/users` untuk memin
 
 ## Sebelum mulai [#before-you-start]
 
-Buka perusahaan yang benar dan pastikan keanggotaan **Admin** Anda masih aktif. Satu Admin ditetapkan sebagai **Pemilik bisnis**. Hanya pemilik yang bisa meminta akun baru, memberi akses dukungan, mengalihkan kepemilikan, atau mengambil ekspor lengkap. Siapkan email kerja dan tentukan peran yang dibutuhkan. Tentukan siapa yang menyusun draf dan siapa yang memposting. Pengalih **Demo** hanya untuk mencoba peran contoh. Aplikasi memeriksa izin dari keanggotaan perusahaan setiap kali Anda mengambil tindakan.
+Buka perusahaan yang benar dan pastikan keanggotaan **Manajer** Anda masih aktif. Satu Admin ditetapkan sebagai **Pemilik bisnis**. Hanya pemilik yang bisa meminta akun baru, memberi akses dukungan, mengalihkan kepemilikan, atau mengambil ekspor lengkap. Siapkan email kerja dan tentukan peran yang dibutuhkan. Tentukan siapa yang menyusun draf dan siapa yang memposting. Pengalih **Demo** hanya untuk mencoba peran contoh. Aplikasi memeriksa izin dari keanggotaan perusahaan setiap kali Anda mengambil tindakan.
 
 ## Pilih peran [#roles]
 
@@ -18,7 +18,7 @@ Buka perusahaan yang benar dan pastikan keanggotaan **Admin** Anda masih aktif. 
 | **Penyusun** | Menyusun draf jurnal, faktur, dan pembayaran, mengelola kontak, mencatat bukti pajak dari luar aplikasi, serta mencocokkan mutasi bank. Dapat membuang draf sendiri yang belum diposting. | Siti Rahmawati membuat draf biaya bank. |
 | **Peninjau** | Memeriksa dan memposting draf yang memenuhi syarat dan dibuat oleh orang lain. | Budi Santoso memposting draf Siti yang sudah diperiksa. |
 | **Penutup Buku** | Mengunci atau membuka kembali bulan pembukuan, dan memposting usulan jurnal penyelesaian PPN dari sistem jika syaratnya terpenuhi. | Rina Wijaya mengunci Desember setelah peninjauan. |
-| **Admin** | Mengelola bagan akun, anggota, pengaturan dengan tanggal berlaku, dan pilihan persetujuan sendiri. | Andi Pratama meninjau peran anggota. |
+| **Manajer** | Mengelola bagan akun, anggota, pengaturan dengan tanggal berlaku, dan pilihan persetujuan sendiri. | Andi Pratama meninjau peran anggota. |
 | **Auditor** | Membaca buku, dokumen sumber dan pajak, lembar kerja bank, serta jejak audit. Peran ini berdiri sendiri dan hanya bisa membaca. | Dewi Lestari meninjau pembukuan. |
 
 Peran dalam satu perusahaan berlaku bersamaan. Peninjau dapat membuat draf jika ia juga memegang peran Penyusun. Penutup Buku perlu peran Peninjau untuk memposting jurnal biasa yang disusun pengguna. Admin memerlukan peran pembukuan yang sesuai untuk menyusun atau memposting. Jika hanya ada dua orang, satu orang bisa menjadi Penyusun, sementara satu lagi memegang peran Peninjau, Penutup Buku, dan Admin.
@@ -32,7 +32,7 @@ flowchart TD
   E --> F["Auditor membaca"]
 ```
 
-Pemilik yang ditunjuk dan **Admin** dapat membuat draf **Aturan khusus perusahaan**, mengajukannya, atau menarik pengajuan mereka sendiri selama masih menunggu persetujuan. Pemilik aktif atau **Penutup Buku** yang berbeda dari penyusun dapat menyetujui atau mengembalikannya. Penutup Buku perlu memiliki peran Admin untuk membuat draf. Jika tidak ada orang lain yang berwenang, hanya pemilik yang ditunjuk boleh mengesahkan sendiri setelah pemeriksaan wajib. **Peninjau** meninjau draf transaksi yang terdampak. Lihat [Memeriksa perubahan aturan pajak](/docs/id/user-guide/tax-rule-changes#emergency-rule).
+Pemilik yang ditunjuk dan **Manajer** dapat membuat draf **Aturan khusus perusahaan**, mengajukannya, atau menarik pengajuan mereka sendiri selama masih menunggu persetujuan. Pemilik aktif atau **Penutup Buku** yang berbeda dari penyusun dapat menyetujui atau mengembalikannya. Penutup Buku perlu memiliki peran Admin untuk membuat draf. Jika tidak ada orang lain yang berwenang, hanya pemilik yang ditunjuk boleh mengesahkan sendiri setelah pemeriksaan wajib. **Peninjau** meninjau draf transaksi yang terdampak. Lihat [Memeriksa perubahan aturan pajak](/docs/id/user-guide/tax-rule-changes#emergency-rule).
 
 ## Minta akun baru [#invite]
 
@@ -86,7 +86,7 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 | Label | Kegunaan | Wajib? | Format dan pemeriksaan | Contoh |
 | --- | --- | --- | --- | --- |
 | **Email** | Alamat kerja penerima | Ya, saat meminta akun | Format email valid. Pastikan alamatnya milik orang yang dituju. | `budi@example.com` |
-| **Penyusun**, **Peninjau**, **Penutup Buku**, **Admin**, **Auditor** | Peran yang diberikan lewat keanggotaan perusahaan | Minimal satu, saat meminta akun atau mengubah peran | Kotak centang. **Auditor** hanya boleh dipilih sendiri. | **Peninjau** dan **Penutup Buku** |
+| **Penyusun**, **Peninjau**, **Penutup Buku**, **Manajer**, **Auditor** | Peran yang diberikan lewat keanggotaan perusahaan | Minimal satu, saat meminta akun atau mengubah peran | Kotak centang. **Auditor** hanya boleh dipilih sendiri. | **Peninjau** dan **Penutup Buku** |
 | **Izinkan Peninjau memposting draf yang ia susun sendiri** | Pengecualian persetujuan sendiri untuk perusahaan | Opsional | Sakelar khusus Admin, awalnya nonaktif. Jika aktif, anggota tetap perlu izin menyusun dan memposting untuk menyetujui drafnya sendiri. | Aktif untuk staf keuangan satu orang |
 | **Alasan (dicatat di jejak audit)** | Alasan perubahan persetujuan sendiri | Ya untuk pengaktifan dan penonaktifan menurut aturan yang disetujui | Teks alasan yang tidak kosong. Demo meminta minimal lima karakter setelah spasi di awal dan akhir dibuang saat mengaktifkan. | Hanya satu staf keuangan sejak Januari. |
 

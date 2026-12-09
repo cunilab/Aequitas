@@ -1,0 +1,61 @@
+import { apiErrorText } from './api-errors';
+
+export type SessionCompany = {
+  id: string;
+  name: string;
+  status: string;
+  membership_id: string;
+  roles: string[];
+};
+
+export type SessionMember = {
+  membership_id: string;
+  email: string;
+  name: string;
+  status: string;
+  roles: string[];
+};
+
+export type Session = {
+  identity: { id: string; email: string; name: string; kind: string };
+  company: SessionCompany | null;
+  companies: SessionCompany[];
+  members: SessionMember[];
+};
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string) {
+    super(apiErrorText(code));
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: 'include',
+      headers: {
+        ...(init?.body ? { 'content-type': 'application/json' } : {}),
+        ...init?.headers,
+      },
+    });
+  } catch {
+    throw new ApiError(0, 'offline');
+  }
+  const text = await response.text();
+  let body: (T & { error?: string }) | { error?: string } = {};
+  if (text) {
+    try {
+      body = JSON.parse(text) as T & { error?: string };
+    } catch {
+      body = {};
+    }
+  }
+  if (!response.ok) throw new ApiError(response.status, body.error ?? 'unavailable');
+  return body as T;
+}

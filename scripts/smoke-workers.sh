@@ -37,10 +37,11 @@ check_docs() {
   local html
   html=$(get "$1/docs?smoke=1")
   [[ $html == *'Monorepo architecture and Cloudflare Workers runtime overview.'* ]]
-  html=$(get "$1/docs/deployment/workers")
-  [[ $html == *'Aequitas runs on three Cloudflare Workers.'* ]]
+  html=$(get "$1/docs/user-guide/sign-in")
+  [[ $html == *'Sign-in is the password only.'* ]]
   check_assets "$1" docs /docs "$html"
-  expect_missing "$1/docs/deployment/missing"
+  expect_missing "$1/docs/deployment/workers"
+  expect_missing "$1/docs/development/auth-architecture"
 }
 
 test "$(get "$public/api/health?smoke=1")" = 'ok'

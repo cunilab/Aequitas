@@ -5,6 +5,30 @@
   "compatibility_date": "2026-10-30",
   "workers_dev": true,
   "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aequitas",
+      "database_id": "7ede8c42-0e92-459c-8b23-ec59b7dd2b12",
+      "migrations_dir": "../../crates/store/migrations"
+    }
+  ],
+  "vars": {
+    "PUBLIC_ORIGIN": "https://aequitas.andresholivin.tech",
+    "MAIL_FROM": "Aequitas <noreply@andresholivin.tech>"
+  },
+  "secrets_store_secrets": [
+    {
+      "binding": "PASSWORD_PEPPER",
+      "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+      "secret_name": "AEQUITAS_PASSWORD_PEPPER"
+    },
+    {
+      "binding": "RESEND_API_KEY",
+      "store_id": "276d4d35c03b4fec9303b1f46e67379c",
+      "secret_name": "AEQUITAS_RESEND_API_KEY"
+    }
+  ],
   "build": {
     "command": "worker-build --release . --locked"
   }

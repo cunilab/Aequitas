@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Field, Pill } from '@/components/kit';
 import { customers, roleLabel, SUBSCRIPTION_LABEL, type Invite } from '@/lib/demo-data';
 import { acceptInvite, seatFree, seatsUsed, update, useStore } from '@/lib/demo-store';
 import { date, dateTime } from '@/lib/format';
+import { api, ApiError } from '@/lib/api';
 
 function Shell({ eyebrow, title, children }: { eyebrow?: string; title: string; children: ReactNode }) {
   return (
@@ -137,10 +138,88 @@ function Invitation() {
   );
 }
 
+function ApiAccept({ token }: { token: string }) {
+  const router = useRouter();
+  const [preview, setPreview] = useState<{ company_name: string; email: string } | null | 'missing' | 'offline'>('missing');
+  const [ready, setReady] = useState(false);
+  const [pw, setPw] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  useEffect(() => {
+    if (!token) return;
+    let cancel = false;
+    api<{ company_name: string; email: string }>('/api/invitations/preview', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    })
+      .then((row) => {
+        if (!cancel) {
+          setPreview(row);
+          setReady(true);
+        }
+      })
+      .catch((err: unknown) => {
+        if (cancel) return;
+        if (err instanceof ApiError && (err.status === 0 || err.status >= 500 || err.code === 'offline')) setPreview('offline');
+        else setPreview('missing');
+        setReady(true);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [token]);
+  if (!ready) {
+    return (
+      <Shell title="Memuat undangan">
+        <p className="mt-2 text-sm text-muted-foreground">Memeriksa tautan aktivasi.</p>
+      </Shell>
+    );
+  }
+  if (preview === 'offline') return <Invitation />;
+  if (preview === 'missing' || preview === null || !token) {
+    return (
+      <Shell title="Tautan aktivasi tidak valid">
+        <p className="mt-1.5 text-sm text-muted-foreground">Tautan ini tidak dikenal, sudah diganti, atau sudah lewat 4 jam. Minta tautan baru.</p>
+        {toLogin}
+      </Shell>
+    );
+  }
+  return (
+    <Shell eyebrow={`Undangan ke ${preview.company_name}`} title="Aktifkan akun">
+      <p className="mt-1.5 text-sm text-muted-foreground">Tautan ini untuk {preview.email}. Buat kata sandi untuk menerima undangan. Tautan hanya berlaku sekali.</p>
+      <form
+        noValidate
+        className="mt-6 space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pw.length < 12) return setError('Kata sandi minimal 12 karakter.');
+          setPending(true);
+          setError(null);
+          void api('/api/invitations/accept', { method: 'POST', body: JSON.stringify({ token, password: pw }) })
+            .then(() => router.push('/login'))
+            .catch((err: unknown) => setError(err instanceof ApiError ? err.message : 'Permintaan gagal. Coba lagi.'))
+            .finally(() => setPending(false));
+        }}
+      >
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Field label="Buat kata sandi" htmlFor="password" hint="Minimal 12 karakter.">
+          <Input id="password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="h-10" />
+        </Field>
+        <Button type="submit" className="h-10" disabled={pending}>Aktifkan akun</Button>
+      </form>
+    </Shell>
+  );
+}
+
+function InviteRoute() {
+  const token = useSearchParams().get('token') ?? '';
+  return <ApiAccept token={token} />;
+}
+
 export default function AcceptInvitePage() {
   return (
     <Suspense fallback={null}>
-      <Invitation />
+      <InviteRoute />
     </Suspense>
   );
 }

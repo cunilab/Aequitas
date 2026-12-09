@@ -1,0 +1,28 @@
+---
+title: Workers deployment
+description: Aequitas runs on three Cloudflare Workers.
+---
+
+The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, including Indonesian documentation at `/docs/id`, to the documentation Worker.
+
+Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with the body `ok`.
+
+## Run the web app and the API locally
+
+The deployed web Worker (`apps/web/worker.mjs`) forwards `/api` to the API Worker. `next dev` does not load that file. In development, `apps/web/next.config.ts` rewrites `/api` to `http://127.0.0.1:8787` instead. A production build leaves that rewrite empty.
+
+From the repository root, in two terminals:
+
+```sh
+pnpm --filter @aequitas/web exec wrangler d1 migrations apply aequitas --local --cwd ../api
+pnpm --filter @aequitas/web exec wrangler dev --cwd ../api --port 8787 --local
+pnpm --filter @aequitas/web dev
+```
+
+Open `http://localhost:3000`. The browser stays on port 3000, and Next forwards `/api` to the API Worker. Mail is sent as `Aequitas <noreply@andresholivin.tech>`. The public site stays `aequitas.andresholivin.tech`.
+
+The production Secrets Store `default_secrets_store` already has `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` (scope `workers`, active). The API Worker keeps the binding names `PASSWORD_PEPPER` and `RESEND_API_KEY` and reads those bindings. `wrangler dev` does not read the remote store. For a local run, create local test secrets with those same secret names. Do not copy the production values into the local store or into git.
+
+The book screens keep their example journals. Signed-in name, the active company, and roles come from `GET /api/session` when that call succeeds. The demo role switcher is compiled off unless `NEXT_PUBLIC_DEMO_SWITCHER=1` and the build is not production. A production build ignores the variable. When the session call succeeds, the switcher stays hidden.
+
+The platform-owner seed prints a `/recovery?token=…` link. Open that page on port 3000, set a password, then sign in.

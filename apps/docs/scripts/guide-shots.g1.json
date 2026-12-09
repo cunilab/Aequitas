@@ -1,6 +1,6 @@
 [
-  { "name": "g1-sign-in", "route": "/", "ready": "Masuk ke pembukuan", "mobile": true },
-  { "name": "g1-sign-in-error", "route": "/", "ready": "Masuk ke pembukuan" },
+  { "name": "g1-sign-in", "route": "/login", "ready": "Masuk ke pembukuan", "mobile": true },
+  { "name": "g1-sign-in-error", "route": "/login", "ready": "Masuk ke pembukuan" },
   { "name": "g1-sign-in-alias", "route": "/login", "ready": "Masuk ke pembukuan" },
   { "name": "g1-reset", "route": "/forgot-password", "ready": "Lupa kata sandi" },
   { "name": "g1-reset-sent", "route": "/forgot-password", "ready": "Lupa kata sandi" },

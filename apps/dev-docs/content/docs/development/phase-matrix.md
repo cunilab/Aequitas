@@ -3,7 +3,7 @@ title: Phase Matrix
 description: What each spec says about when each feature ships. Conflicts are marked; decisions go in the Decision Register.
 ---
 
-Each row is a feature; each column quotes what that document says about its phase or scope. A Yes in Conflict means the documents disagree; see the Decision Register.
+Each row is a feature; each column quotes what that document says about its phase or scope. A Yes in Conflict means the documents disagree; see the Decision Register. The phase-1 MFA row and the five-role list that includes Admin are superseded where they disagree with the [access architecture](/docs/development/auth-architecture) (2026-12-09): MFA is deferred, and the customer roles are owner, manager, preparer, reviewer, closer, and auditor.
 
 | Feature | PRD | BRD | Architecture | UI spec | Conflict |
 |---|---|---|---|---|---|

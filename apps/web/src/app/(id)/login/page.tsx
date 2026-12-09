@@ -3,12 +3,16 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AlertCircle, MonitorSmartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entries, accountByCode, customers, operators } from '@/lib/demo-data';
 import { getStore, signInHere, update, useStore } from '@/lib/demo-store';
 import { dateTime, num } from '@/lib/format';
+import { api, ApiError, type Session } from '@/lib/api';
+import { demoSwitcher } from '@/lib/demo-flag';
+import { useSession } from '@/components/session-context';
 
 const opening = entries[0];
 
@@ -37,11 +41,13 @@ function identityOf(email: string) {
 /** Sign-in form; with ?invite=TOKEN it returns to that invitation for explicit acceptance (D-25). */
 function SignInForm() {
   const router = useRouter();
+  const { adopt } = useSession();
   const inviteToken = useSearchParams().get('invite');
   const store = useStore();
   const invite = store.invites.find((i) => i.token === inviteToken);
-  const [email, setEmail] = useState(invite?.email ?? 'budi@nusantarasolusi.co.id');
-  const [pw, setPw] = useState('contoh-sandi');
+  const [email, setEmail] = useState(invite?.email ?? '');
+  const [pw, setPw] = useState('');
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmHere, setConfirmHere] = useState(false);
   const who = confirmHere ? identityOf(email) : null;
@@ -68,13 +74,26 @@ function SignInForm() {
         onSubmit={(e) => {
           e.preventDefault();
           if (!email.trim() || !pw) return setError('Isi email dan kata sandi.');
-          if (!email.includes('@')) return setError('Email atau kata sandi salah. Periksa lalu coba lagi.');
           if (invite && email.trim().toLowerCase() !== invite.email) return setError(`Undangan ini untuk ${invite.email}. Masuk dengan email itu.`);
           setError(null);
-          const id = identityOf(email);
-          // Only an existing session elsewhere needs the warning; otherwise sign in at once.
-          if (id && getStore().sessions[id.id]) setConfirmHere(true);
-          else finish();
+          setPending(true);
+          void api('/api/login', { method: 'POST', body: JSON.stringify({ email, password: pw }) })
+            .then(async () => {
+              const session = await api<Session>('/api/session');
+              flushSync(() => adopt(session));
+              if (inviteToken) router.push(`/invitation?token=${inviteToken}`);
+              else router.push(session.identity.kind === 'operator' ? '/admin' : '/dashboard');
+            })
+            .catch((err: unknown) => {
+              if (err instanceof ApiError && err.code === 'offline' && demoSwitcher) {
+                const id = identityOf(email);
+                if (id && getStore().sessions[id.id]) setConfirmHere(true);
+                else finish();
+                return;
+              }
+              setError(err instanceof ApiError ? err.message : 'Permintaan gagal. Coba lagi.');
+            })
+            .finally(() => setPending(false));
         }}
       >
         {error && (
@@ -105,7 +124,7 @@ function SignInForm() {
             </div>
           </div>
         ) : (
-          <Button type="submit" className="h-10 w-full">Masuk</Button>
+          <Button type="submit" className="h-10 w-full" disabled={pending}>Masuk</Button>
         )}
       </form>
     </>
@@ -141,9 +160,11 @@ export default function LandingPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             Akun dibuat oleh tim Aequitas untuk pelanggan berlangganan. Permintaan akses segera hadir.
           </p>
-          <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-            Ini prototipe tampilan. Tidak ada akun sungguhan; tombol Masuk langsung membuka data contoh PT Nusantara Solusi Persada.
-          </p>
+          {demoSwitcher && (
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+              Mode demo aktif. Bila API tidak berjalan, tombol Masuk membuka data contoh.
+            </p>
+          )}
         </div>
 
         <p className="text-xs text-muted-foreground">Pembukuan wajib dalam Bahasa Indonesia dan Rupiah (UU KUP Pasal 28).</p>

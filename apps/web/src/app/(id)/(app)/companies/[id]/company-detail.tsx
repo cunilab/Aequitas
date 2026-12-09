@@ -176,7 +176,7 @@ function SupportPanel() {
   const restricted = opAllowed('support');
   const grantAllowed = !ownerOnly.ok ? ownerOnly : !restricted.ok ? restricted : { ok: true };
   const shown = grant.status === 'revoked' ? 'none' : grant.status;
-  const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'admin', action: 'ACCESS', target: 'Akses dukungan', summary, reason });
+  const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'manager', action: 'ACCESS', target: 'Akses dukungan', summary, reason });
   const give = (g: GrantForm, how: string) => {
     grantNow(company.id, g);
     log(`${how} dengan MFA: ${operatorName(g.operator)}, ${grantScope(g)}, baca saja, ${g.hours} jam`, g.reason);
@@ -361,7 +361,7 @@ function TransferPanel() {
                 needReason
                 onConfirm={(reason) => {
                   update((x) => ({ transfer: { ...x.transfer, [company.id]: undefined } }));
-                  appendTrail(company.id, { actor: actorId, role: 'admin', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan ke ${actorById(t.to).name} dibatalkan`, reason });
+                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan ke ${actorById(t.to).name} dibatalkan`, reason });
                 }}
               />
             )}
@@ -391,7 +391,7 @@ function TransferPanel() {
               stepUp
               onConfirm={(reason) => {
                 update((x) => ({ transfer: { ...x.transfer, [company.id]: { from: company.owner, to: successor!, deactivate: deactivateMe, reason, at: demoIso() } } }));
-                appendTrail(company.id, { actor: actorId, role: 'admin', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan dimulai dengan MFA; menunggu ${actorById(successor!).name} menerima`, reason });
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: 'Pemilik bisnis', summary: `Alih kepemilikan dimulai dengan MFA; menunggu ${actorById(successor!).name} menerima`, reason });
                 fakeSave(undefined, 'Permintaan alih kepemilikan dikirim ke penerus.');
               }}
             />
@@ -464,7 +464,7 @@ export function CompanyDetail({ id }: { id: string }) {
                 confirmLabel="Buat ekspor"
                 stepUp
                 onConfirm={() => {
-                  appendTrail(company.id, { actor: actorId, role: 'admin', action: 'EXPORT', target: 'Ekspor lengkap', summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam' });
+                  appendTrail(company.id, { actor: actorId, role: 'manager', action: 'EXPORT', target: 'Ekspor lengkap', summary: 'Ekspor lengkap dibuat dengan MFA; tautan unduh berlaku 24 jam' });
                   fakeSave(undefined, 'Ekspor lengkap akan dibuat (simulasi). Tautan unduh berlaku 24 jam.');
                 }}
               />

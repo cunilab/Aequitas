@@ -1,8 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
   BookOpen,
@@ -39,9 +39,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { companies, notices, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
+import { notices, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
 import { dateTime, period } from '@/lib/format';
+import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { useDemo } from './demo-context';
+import { useSession } from './session-context';
 import { AccountGate, StatusBanners } from './account-views';
 
 const NAV: { label?: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
@@ -123,7 +125,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function CompanySwitcher() {
-  const { company, setCompanyId } = useDemo();
+  const { company, setCompanyId, activeCompanyId, switchCompanies, live } = useDemo();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -133,15 +135,15 @@ function CompanySwitcher() {
         <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{company.name}</span>
-          <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : 'Non-PKP'}, {company.framework}</span>
+          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : 'Non-PKP'}, {company.framework}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Ganti perusahaan</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={company.id} onValueChange={(v) => setCompanyId(String(v))}>
-            {companies.map((c) => (
+          <DropdownMenuRadioGroup value={activeCompanyId} onValueChange={(v) => setCompanyId(String(v))}>
+            {switchCompanies.map((c) => (
               <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
                 {c.name}
               </DropdownMenuRadioItem>
@@ -192,7 +194,7 @@ function NotificationBell() {
 }
 
 function UserMenu() {
-  const { actorName } = useDemo();
+  const { actorName, logout } = useDemo();
   const initials = actorName.split(' ').map((w) => w[0]).join('').slice(0, 2);
   return (
     <DropdownMenu>
@@ -207,7 +209,7 @@ function UserMenu() {
           <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> Bantuan</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/login" />}><LogOut /> Keluar</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void logout()}><LogOut /> Keluar</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -245,14 +247,14 @@ function RoleSwitcher() {
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
-        {role === 'admin' && (
+        {role === 'manager' && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>Admin yang aktif</DropdownMenuLabel>
+              <DropdownMenuLabel>Manajer yang aktif</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={ownerView ? 'owner' : 'other'} onValueChange={(v) => setOwnerView(v === 'owner')}>
                 <DropdownMenuRadioItem value="owner" closeOnClick>Andi Pratama, pemilik bisnis</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, Admin lain</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="other" closeOnClick>Maya Kusuma, manajer lain</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </>
@@ -303,7 +305,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <CompanySwitcher />
       <NavLinks onNavigate={onNavigate} />
       <p className="mt-auto px-2 text-xs leading-relaxed text-muted-foreground">
-        Prototipe tampilan. Data contoh, tidak ada yang disimpan.
+        Buku masih memakai data contoh. Akun mengikuti sesi bila API terjangkau.
       </p>
     </div>
   );
@@ -311,6 +313,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const { state } = useSession();
+  const { live } = useDemo();
+  useEffect(() => {
+    if (state.status === 'signed_out') {
+      router.replace(state.reason === 'other_device' ? '/login?reason=other-device' : '/login');
+    } else if (state.status === 'offline' && !demoOffline) {
+      router.replace('/login');
+    }
+  }, [router, state]);
   return (
     <div className="flex min-h-screen">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
@@ -339,7 +351,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <PeriodIndicator />
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <RoleSwitcher />
+            {demoSwitcher && !live && <RoleSwitcher />}
             <NotificationBell />
             <UserMenu />
           </div>
