@@ -39,7 +39,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
-import { notices, roleLabel, roles, SUBSCRIPTION_LABEL, type RoleId, type Subscription } from '@/lib/demo-data';
+import { notices, roles, SUBSCRIPTIONS, type RoleId, type Subscription } from '@/lib/demo-data';
+import { roleCan, roleLabel, subscriptionLabel, uiText } from '@/i18n/labels';
 import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { useDemo } from './demo-context';
@@ -187,7 +188,7 @@ function NotificationBell() {
             <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
               <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
               <span className="min-w-0">
-                <span className={cn('block text-sm', !n.read && 'font-medium')}>{n.title}</span>
+                <span className={cn('block text-sm', !n.read && 'font-medium')}>{uiText(t, n.title)}</span>
                 <span className="num block text-xs text-muted-foreground">{fmt.dateTime(n.at)}</span>
               </span>
             </DropdownMenuItem>
@@ -210,14 +211,14 @@ function UserMenu() {
   const liveRoles = (session?.company?.roles ?? []).filter((name): name is RoleId => known.includes(name as RoleId));
   const roleText = live
     ? liveRoles.length
-      ? liveRoles.map(roleLabel).join(', ')
+      ? liveRoles.map((id) => roleLabel(t, id)).join(', ')
       : session?.identity.kind === 'operator'
         ? t('adminShell.operator')
         : ''
-    : roleLabel(role);
+    : roleLabel(t, role);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={`Akun ${actorName}${roleText ? t('appShell.roletext', { roleText }) : ''}`}>
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={t('appShell.akun-p0-p1', { p0: actorName, p1: roleText ? t('appShell.roletext', { roleText }) : '' })}>
         <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold">{initials}</span>
         {roleText && <span className="hidden text-sm sm:inline">{roleText}</span>}
       </DropdownMenuTrigger>
@@ -242,7 +243,7 @@ function RoleSwitcher() {
   const t = useTranslations();
 
   const { role, setRole, actorName, ownerView, setOwnerView, subscription, setSubscription } = useDemo();
-  const label = roles.find((r) => r.id === role)!.label;
+  const label = roleLabel(t, role);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -253,7 +254,7 @@ function RoleSwitcher() {
         <UserRound className="hidden size-4 text-muted-foreground sm:block" aria-hidden />
         <span className="hidden sm:inline">{actorName}</span>
         <span className="font-medium">{label}</span>
-        {subscription !== 'active' && <span className="hidden rounded-sm border border-warning/40 px-1.5 text-xs text-warning md:inline">{SUBSCRIPTION_LABEL[subscription]}</span>}
+        {subscription !== 'active' && <span className="hidden rounded-sm border border-warning/40 px-1.5 text-xs text-warning md:inline">{subscriptionLabel(t, subscription)}</span>}
         <ChevronsUpDown className="hidden size-3.5 text-muted-foreground sm:block" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-[80vh] w-80 overflow-y-auto">
@@ -264,8 +265,8 @@ function RoleSwitcher() {
             {roles.map((r) => (
               <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick className="items-start py-1.5">
                 <span>
-                  <span className="block font-medium">{r.label}</span>
-                  <span className="block text-xs text-muted-foreground">{r.can}</span>
+                  <span className="block font-medium">{roleLabel(t, r.id)}</span>
+                  <span className="block text-xs text-muted-foreground">{roleCan(t, r.id)}</span>
                 </span>
               </DropdownMenuRadioItem>
             ))}
@@ -287,8 +288,8 @@ function RoleSwitcher() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('appShell.status-langganan-perusahaan-ini')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={subscription} onValueChange={(v) => setSubscription(v as Subscription)}>
-            {(Object.keys(SUBSCRIPTION_LABEL) as Subscription[]).map((s) => (
-              <DropdownMenuRadioItem key={s} value={s} closeOnClick>{SUBSCRIPTION_LABEL[s]}</DropdownMenuRadioItem>
+            {SUBSCRIPTIONS.map((s) => (
+              <DropdownMenuRadioItem key={s} value={s} closeOnClick>{subscriptionLabel(t, s)}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>

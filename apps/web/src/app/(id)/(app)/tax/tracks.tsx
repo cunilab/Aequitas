@@ -1,24 +1,19 @@
 import { Pill } from '@/components/kit';
 import type { TaxDocument } from '@/lib/demo-data';
 import { period } from '@/lib/format';
+import { djpLabel } from '@/i18n/labels';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 
-export const KIND_LABEL: Record<TaxDocument['kind'], string> = {
-  output_tax_invoice: 'Faktur keluaran',
-  input_tax_invoice: 'Faktur masukan',
-  withholding_slip_issued: 'Bukti potong dibuat',
-  withholding_slip_received: 'Bukti potong diterima',
-};
-
-const DJP: Record<TaxDocument['tracks']['djp'], [string, 'accent' | 'warning' | 'danger' | 'neutral' | 'muted']> = {
-  not_exported: ['Belum diekspor', 'warning'],
-  exported: ['Diekspor', 'neutral'],
-  submitted: ['Diunggah, menunggu', 'neutral'],
-  djp_approved: ['Disetujui DJP', 'accent'],
-  djp_rejected: ['Ditolak DJP', 'danger'],
-  cancelled: ['Dibatalkan', 'muted'],
-  replaced: ['Diganti', 'muted'],
-};
+const DJP_TONE = {
+  not_exported: 'warning',
+  exported: 'neutral',
+  submitted: 'neutral',
+  djp_approved: 'accent',
+  djp_rejected: 'danger',
+  cancelled: 'muted',
+  replaced: 'muted',
+} as const;
 
 export async function ReviewBadge({ doc }: { doc: TaxDocument }) {
   const t = await getTranslations();
@@ -27,8 +22,8 @@ export async function ReviewBadge({ doc }: { doc: TaxDocument }) {
 }
 
 export function DjpBadge({ doc }: { doc: TaxDocument }) {
-  const [label, tone] = DJP[doc.tracks.djp];
-  return <Pill tone={tone}>{label}</Pill>;
+  const t = useTranslations();
+  return <Pill tone={DJP_TONE[doc.tracks.djp]}>{djpLabel(t, doc.tracks.djp)}</Pill>;
 }
 
 export async function CreditBadge({ doc }: { doc: TaxDocument }) {

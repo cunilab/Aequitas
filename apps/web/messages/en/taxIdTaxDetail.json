@@ -37,5 +37,6 @@
   "masa-faktur-p0": "Invoice period {p0}",
   "saat-terutang-p0": "Due on {p0}",
   "dokumen-pajak-p0": "Tax document {p0}",
-  "batas-kredit-p0": "Credit deadline {p0}"
+  "batas-kredit-p0": "Credit deadline {p0}",
+  "nomor-p0": "Number {p0}"
 }

@@ -71,5 +71,12 @@
   "keanggotaan-diaktifkan-kembali-sebagai-p": "Membership reactivated as {p0}; one seat is in use",
   "p0-dinonaktifkan": "{p0} was deactivated.",
   "p0-diaktifkan-kembali": "{p0} was reactivated.",
-  "sesi-p0-di-perusahaan-ini-dicabut": "The session of {p0} in this company was revoked."
+  "sesi-p0-di-perusahaan-ini-dicabut": "The session of {p0} in this company was revoked.",
+  "pilih-minimal-satu-peran": "Choose at least one role.",
+  "auditor-hanya-membaca": "An auditor is read-only and cannot be combined with another role.",
+  "keanggotaan-dinonaktifkan": "Membership deactivated; the session in this company is revoked; the seat is freed",
+  "hanya-pemilik-ubah-akun": "Only the business owner can change the owner's account.",
+  "hanya-pemilik-cabut-sesi": "Only the business owner can revoke a session.",
+  "hanya-pemilik-peran-manajer": "Only the business owner can grant the Manager role.",
+  "hanya-manajer-melihat": "Only a Manager can see and manage users."
 }

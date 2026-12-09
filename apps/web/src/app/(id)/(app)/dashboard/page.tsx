@@ -9,6 +9,7 @@ import { useDemo } from '@/components/demo-context';
 import { EntrySheet } from '@/components/entry-views';
 import { LinkButton, NoDataYet, Notice, PageHeader, Panel } from '@/components/kit';
 import { actorById, balanceOf, drafts, entryTotal, posted, ruleChangeNotice, statements, type JournalEntry } from '@/lib/demo-data';
+import { uiText } from '@/i18n/labels';
 import { date, rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -112,10 +113,10 @@ export default function DashboardPage() {
         <div className="space-y-6">
           {company.pkp.status === 'pkp' && (
             <Notice tone="info" icon={BellRing}>
-              <p className="font-medium">{ruleChangeNotice.title}</p>
-              <p>{ruleChangeNotice.body}</p>
+              <p className="font-medium">{uiText(t, ruleChangeNotice.title)}</p>
+              <p>{uiText(t, ruleChangeNotice.body)}</p>
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {ruleChangeNotice.actions.map((a) => <LinkButton key={a.href} href={a.href} variant="outline" className="h-8 bg-card">{a.label}</LinkButton>)}
+                {ruleChangeNotice.actions.map((a) => <LinkButton key={a.href} href={a.href} variant="outline" className="h-8 bg-card">{uiText(t, a.label)}</LinkButton>)}
               </div>
             </Notice>
           )}

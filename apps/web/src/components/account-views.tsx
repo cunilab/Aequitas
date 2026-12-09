@@ -7,38 +7,41 @@ import { Archive, CalendarClock, Eye, FileDown, ShieldOff } from 'lucide-react';
 import { ConfirmAction } from './confirm';
 import { useDemo } from './demo-context';
 import { Denied, Notice, PageHeader, Panel, Pill } from './kit';
-import { SUBSCRIPTION_LABEL, SUPPORT_AREAS, type Subscription } from '@/lib/demo-data';
+import type { Subscription } from '@/lib/demo-data';
+import { subscriptionLabel, supportAreaLabel } from '@/i18n/labels';
 import { operatorName, useGrant, useStore, type Grant, type GrantStatus } from '@/lib/demo-store';
 import { date, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
-export const areaLabel = (v: string) => SUPPORT_AREAS.find((a) => a.value === v)?.label ?? v;
+export const areaLabel = (t: (key: 'labels.areaJournal' | 'labels.areaSales' | 'labels.areaPurchases' | 'labels.areaBank' | 'labels.areaTax') => string, v: string) => supportAreaLabel(t, v);
 
-/** "Jurnal" or "Jurnal: JE-2026-1201, JE-2026-1205" when narrowed to records. */
-export const grantScope = (g: Pick<Grant, 'area' | 'records'>) => (g.records.length ? `${areaLabel(g.area)}: ${g.records.join(', ')}` : areaLabel(g.area));
+/** "Journal" or "Journal: JE-2026-1201, JE-2026-1205" when narrowed to records. */
+export const grantScope = (t: (key: 'labels.areaJournal' | 'labels.areaSales' | 'labels.areaPurchases' | 'labels.areaBank' | 'labels.areaTax') => string, g: Pick<Grant, 'area' | 'records'>) => (g.records.length ? `${areaLabel(t, g.area)}: ${g.records.join(', ')}` : areaLabel(t, g.area));
 
-const ANNOUNCE: Partial<Record<GrantStatus, string>> = {
-  active: 'Akses dukungan dimulai.',
-  expired: 'Akses dukungan berakhir karena waktunya habis.',
-  revoked: 'Akses dukungan dicabut. Sesi dukungan ditutup.',
-};
+const ANNOUNCE = {
+  active: 'labels.grantStarted',
+  expired: 'labels.grantExpired',
+  revoked: 'labels.grantRevoked',
+} as const;
 
 /** Announces grant start, expiry and revocation once; the ticking timer stays out of any live region. */
 export function GrantAnnouncer({ status }: { status: GrantStatus }) {
+  const t = useTranslations();
   const [prev, setPrev] = useState(status);
   const [msg, setMsg] = useState('');
   if (status !== prev) {
     setPrev(status);
-    setMsg(ANNOUNCE[status] ?? '');
+    setMsg(status in ANNOUNCE ? t(ANNOUNCE[status as keyof typeof ANNOUNCE]) : '');
   }
   return <p role="status" className="sr-only">{msg}</p>;
 }
 
 const SUB_TONE = { active: 'accent', past_due: 'warning', suspended: 'danger', ended: 'muted' } as const;
 export function SubscriptionPill({ state }: { state: Subscription }) {
-  return <Pill tone={SUB_TONE[state]}>{SUBSCRIPTION_LABEL[state]}</Pill>;
+  const t = useTranslations();
+  return <Pill tone={SUB_TONE[state]}>{subscriptionLabel(t, state)}</Pill>;
 }
 
 export function SeatCount({ used, limit, className }: { used: number; limit: number; className?: string }) {
@@ -79,7 +82,7 @@ export function StatusBanners() {
       )}
       {grant.status === 'active' && (
         <Notice tone="info" icon={Eye}>
-          <span className="font-medium">{t('accountViews.akses-dukungan-aktif')}</span> {operatorName(grant.operator)} {t('accountViews.tim-aequitas-dapat-membaca')} {grantScope(grant)} {t('accountViews.sampai')} <span className="num">{until && fmt.dateTime(until)}</span> {t('accountViews.sisa')} <span className="num">{clock}</span>{t('accountViews.setiap-tampilan-dicatat-di-jejak-audit')}{' '}
+          <span className="font-medium">{t('accountViews.akses-dukungan-aktif')}</span> {operatorName(grant.operator)} {t('accountViews.tim-aequitas-dapat-membaca')} {grantScope(t, grant)} {t('accountViews.sampai')} <span className="num">{until && fmt.dateTime(until)}</span> {t('accountViews.sisa')} <span className="num">{clock}</span>{t('accountViews.setiap-tampilan-dicatat-di-jejak-audit')}{' '}
           <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">{t('accountViews.kelola-akses')}</Link>
         </Notice>
       )}

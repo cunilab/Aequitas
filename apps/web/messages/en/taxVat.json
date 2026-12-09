@@ -34,5 +34,9 @@
   "posting-setoran": "Post the payment",
   "usulan-setoran-akan-diposting": "The proposed payment will be posted.",
   "p0-30-des": "{p0}, 30 Dec",
-  "disusun-dan-diposting-penutup-buku-p0-di": "Drafted and posted by the Closer. {p0}, posted {p1}."
+  "disusun-dan-diposting-penutup-buku-p0-di": "Drafted and posted by the Closer. {p0}, posted {p1}.",
+  "jurnal-masih-draf": "The journal is still a draft. Its PPN is not in this remittance proposal yet.",
+  "ppn-tetap-terutang": "PPN remains payable from the tax point. Upload it to Coretax by the 20th of the following month.",
+  "faktur-saat-penyerahan": "The faktur must be issued when the goods or services are delivered.",
+  "tidak-ikut-usulan": "It stays out of the remittance proposal until the credit is approved."
 }

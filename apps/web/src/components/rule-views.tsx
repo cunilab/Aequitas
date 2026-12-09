@@ -8,26 +8,30 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { date } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { LocalRuleState } from '@/lib/demo-store';
-import { addDays, currentVersion, interval, LOCAL_STATE_LABEL, localRule, paramText, ruleById, type Param, type Phase, type RuleFamily, type RuleVersion } from '@/lib/tax-rules';
+import { addDays, currentVersion, interval, localRule, paramText, ruleById, type Param, type Phase, type RuleFamily, type RuleVersion } from '@/lib/tax-rules';
+import { capabilityLabel, localStateLabel, phaseLabel, uiText } from '@/i18n/labels';
 import { Pill } from './kit';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
 export function PhaseLabel({ phase }: { phase: Phase }) {
-  return <Pill tone={phase === 'Fase 1' || phase === 'Fase 2' ? 'neutral' : 'muted'} className="border-dashed">{phase}</Pill>;
+  const t = useTranslations();
+  return <Pill tone={phase === 'Fase 1' || phase === 'Fase 2' ? 'neutral' : 'muted'} className="border-dashed">{phaseLabel(t, phase)}</Pill>;
 }
 
 export function CapabilityLabel({ family }: { family: Pick<RuleFamily, 'capability' | 'auto'> }) {
-  return <Pill tone={family.auto ? 'accent' : 'muted'}>{family.capability}</Pill>;
+  const t = useTranslations();
+  return <Pill tone={family.auto ? 'accent' : 'muted'}>{capabilityLabel(t, family.capability)}</Pill>;
 }
 
 /** Read-only label/value list of a version's typed parameters. */
 export function ParamList({ params }: { params: Param[] }) {
+  const t = useTranslations();
   return (
     <dl className="divide-y text-sm">
       {params.map((p) => (
         <div key={p.key} className="grid gap-1 py-2.5 sm:grid-cols-[16rem_minmax(0,1fr)] sm:gap-4">
-          <dt className="text-muted-foreground">{p.label}</dt>
+          <dt className="text-muted-foreground">{uiText(t, p.label)}</dt>
           <dd className="min-w-0">
             {p.kind === 'rates' || p.kind === 'amounts' ? (
               <ul className="space-y-0.5">
@@ -39,7 +43,7 @@ export function ParamList({ params }: { params: Param[] }) {
                 ))}
               </ul>
             ) : (
-              <span className={p.kind === 'code' ? '' : 'num font-medium'}>{paramText(p)}</span>
+              <span className={p.kind === 'code' ? '' : 'num font-medium'}>{p.kind === 'code' ? uiText(t, p.value) : paramText(p)}</span>
             )}
           </dd>
         </div>
@@ -264,16 +268,16 @@ export function basisFor(f: RuleFamily, v: RuleVersion, label: string, dateBasis
 /** Basis item for the company emergency rule, kept on original snapshots after supersession. */
 export function localBasis(state: LocalRuleState, say: (key: 'ruleViews.revisi-r-p0-p1', values: { p0: number; p1: string }) => string): BasisItem {
   return {
-    label: 'Hari libur untuk tenggat 15 Jan 2027',
+    label: uiText(say as never, 'Hari libur untuk tenggat 15 Jan 2027'),
     rule: `${localRule.id} ${localRule.title}`,
-    version: say('ruleViews.revisi-r-p0-p1', { p0: localRule.revision, p1: LOCAL_STATE_LABEL[state] }),
-    dateBasis: 'Tanggal tenggat sebenarnya',
+    version: say('ruleViews.revisi-r-p0-p1', { p0: localRule.revision, p1: localStateLabel(say as never, state) }),
+    dateBasis: uiText(say as never, 'Tanggal tenggat sebenarnya'),
     source: { label: localRule.instrument, url: localRule.url },
     effective: interval(localRule.from, localRule.to),
     local:
       state === 'superseded'
-        ? 'Digantikan oleh aturan resmi: kalender pajak 2027 menetapkan tenggat 15 Jan 2027, aturan khusus 18 Jan 2027. Lencana tetap pada cuplikan asli; selisihnya ada di Perlu rekonsiliasi.'
-        : 'Tenggat setor bergeser ke Senin, 18 Jan 2027, untuk perusahaan ini saja.',
+        ? uiText(say as never, 'Digantikan oleh aturan resmi: kalender pajak 2027 menetapkan tenggat 15 Jan 2027, aturan khusus 18 Jan 2027. Lencana tetap pada cuplikan asli; selisihnya ada di Perlu rekonsiliasi.')
+        : uiText(say as never, 'Tenggat setor bergeser ke Senin, 18 Jan 2027, untuk perusahaan ini saja.'),
   };
 }
 

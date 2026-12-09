@@ -14,7 +14,8 @@ import { date, dateTime, period, rp } from '@/lib/format';
 import { basisOf, CalculationBasis, localBasis, LocalRuleBadge } from '@/components/rule-views';
 import { useStore } from '@/lib/demo-store';
 import { localRule, localRuleUsed } from '@/lib/tax-rules';
-import { CreditBadge, DjpBadge, KIND_LABEL, ReportBadge, ReviewBadge } from '../tracks';
+import { CreditBadge, DjpBadge, ReportBadge, ReviewBadge } from '../tracks';
+import { taxKindLabel, uiText } from '@/i18n/labels';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -76,10 +77,10 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
       <PageHeader
         back={{ href: '/tax', label: t('appShell.navTax') }}
         title={doc.id}
-        description={`${KIND_LABEL[doc.kind]} ${doc.taxType}, ${party.name}`}
+        description={`${taxKindLabel(t, doc.kind)} ${doc.taxType}, ${party.name}`}
         actions={
           <>
-          <CalculationBasis title={`${doc.id}, ${KIND_LABEL[doc.kind]} ${doc.taxType}`} items={basis} />
+          <CalculationBasis title={`${doc.id}, ${taxKindLabel(t, doc.kind)} ${doc.taxType}`} items={basis} />
           <HistoryButton
             record={t('taxIdTaxDetail.dokumen-pajak-p0', { p0: doc.id })}
             versions={simpleHistory(
@@ -104,14 +105,14 @@ const TRACK_LABEL = { review: t('tax.tinjauan'), djp: t('tax.coretax'), credit: 
       {doc.flag && (
         <p className="mb-6 flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span>{doc.flag} {t('taxIdTaxDetail.ini-catatan-kelengkapan-dokumen-jurnal-tid')}</span>
+          <span>{doc.flag && uiText(t, doc.flag)} {t('taxIdTaxDetail.ini-catatan-kelengkapan-dokumen-jurnal-tid')}</span>
         </p>
       )}
 
       <section aria-label={t('taxIdTaxDetail.status-per-jalur')} className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
         {[
           [t('taxIdTaxDetail.tinjauan-internal'), <ReviewBadge key="r" doc={doc} />, t('taxIdTaxDetail.data-kita-sudah-diperiksa-bukan-persetujua')],
-          [t('taxIdTaxDetail.coretax-djp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? `Nomor ${doc.coretaxNumber}` : t('taxIdTaxDetail.nomor-faktur-belum-ada')],
+          [t('taxIdTaxDetail.coretax-djp'), <DjpBadge key="d" doc={doc} />, doc.coretaxNumber ? t('taxIdTaxDetail.nomor-p0', { p0: doc.coretaxNumber }) : t('taxIdTaxDetail.nomor-faktur-belum-ada')],
           [t('taxIdTaxDetail.pengkreditan'), <CreditBadge key="c" doc={doc} />, doc.kind === 'input_tax_invoice' ? t('taxIdTaxDetail.batas-kredit-p0', { p0: fmt.period('2027-03') }) : t('taxIdTaxDetail.hanya-untuk-faktur-masukan')],
           [t('taxIdTaxDetail.pelaporan'), <ReportBadge key="p" doc={doc} />, doc.tracks.reportedPeriod ? t('taxIdTaxDetail.spt-masa-sudah-dilaporkan') : t('taxIdTaxDetail.belum-masuk-spt-masa')],
         ].map(([label, badge, note], i) => (

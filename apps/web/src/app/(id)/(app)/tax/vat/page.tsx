@@ -50,11 +50,11 @@ function DocRows({ docs }: { docs: TaxDocument[] }) {
 export default function VatSummaryPage() {
   const t = useTranslations();
 const checks = [
-  { label: t('taxVat.faktur-keluaran-belum-terbit'), docs: outputDocs.filter((d) => !d.coretaxNumber), note: 'PPN tetap terutang sejak titik pajak; unggah ke Coretax paling lambat tanggal 20 bulan berikutnya.' },
-  { label: t('taxVat.penyerahan-belum-diposting'), docs: outputDocs.filter((d) => !isPosted(d)), note: 'Jurnal masih draf. PPN-nya belum masuk usulan setoran ini.' },
-  { label: t('taxVat.tanggal-faktur-lebih-lambat-dari-titik-paj'), docs: vatDocs.filter((d) => d.taxInvoiceDate && d.taxInvoiceDate > d.taxPointDate), note: 'Faktur harus dibuat pada saat penyerahan.' },
+  { label: t('taxVat.faktur-keluaran-belum-terbit'), docs: outputDocs.filter((d) => !d.coretaxNumber), note: t('taxVat.ppn-tetap-terutang') },
+  { label: t('taxVat.penyerahan-belum-diposting'), docs: outputDocs.filter((d) => !isPosted(d)), note: t('taxVat.jurnal-masih-draf') },
+  { label: t('taxVat.tanggal-faktur-lebih-lambat-dari-titik-paj'), docs: vatDocs.filter((d) => d.taxInvoiceDate && d.taxInvoiceDate > d.taxPointDate), note: t('taxVat.faktur-saat-penyerahan') },
   { label: t('taxVat.faktur-ditolak-djp'), docs: vatDocs.filter((d) => d.tracks.djp === 'djp_rejected'), note: '' },
-  { label: t('taxVat.ppn-masukan-tertahan'), docs: inputDocs.filter((d) => d.tracks.credit === 'pending'), note: 'Tidak ikut usulan setoran sampai pengkreditan disetujui.' },
+  { label: t('taxVat.ppn-masukan-tertahan'), docs: inputDocs.filter((d) => d.tracks.credit === 'pending'), note: t('taxVat.tidak-ikut-usulan') },
 ];
   const fmt = useFormat();
 

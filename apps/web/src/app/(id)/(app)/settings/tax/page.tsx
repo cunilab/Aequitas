@@ -8,9 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Choice } from '@/components/choice';
 import { useDemo } from '@/components/demo-context';
 import { Facts, Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
-import { actorById, DEMO_NOW, pkpHistory, roleLabel } from '@/lib/demo-data';
+import { actorById, DEMO_NOW, pkpHistory } from '@/lib/demo-data';
+import { localStateLabel, roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
-import { currentVersion, LOCAL_STATE_LABEL, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
+import { currentVersion, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
 import { PhaseLabel } from '@/components/rule-views';
 import { date, dateTime, period as formatPeriod } from '@/lib/format';
 import { settingsNav } from '../nav';
@@ -38,7 +39,7 @@ export default function TaxSettingsPage() {
     <>
       <PageHeader title={t('settingsTax.pengaturan')} description={t('settingsTax.status-pkp-dan-aturan-pajak-berlaku-sejak-')} />
       <SubNav items={settingsNav} />
-      {!allowed.ok && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t('settingsTax.anda-melihat-sebagai')} {roleLabel(role)}{t('settingsTax.hanya-admin-yang-dapat-mengubah-status-pkp')}</p>}
+      {!allowed.ok && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t('settingsTax.anda-melihat-sebagai')} {roleLabel(t, role)}{t('settingsTax.hanya-admin-yang-dapat-mengubah-status-pkp')}</p>}
       <div className="space-y-6">
         <Panel title={t('settingsTax.riwayat-status-pkp')} description={t('settingsTax.diisi-dari-surat-pengukuhan-sppkp-tidak-ad')} action={<GuardedButton variant="outline" className="h-8" allowed={allowed} onClick={() => { setTried(false); setRef(''); setOpen(true); }}>{t('settingsTax.catat-perubahan-status')}</GuardedButton>} flush>
           <div className="relative overflow-x-auto">
@@ -92,7 +93,7 @@ export default function TaxSettingsPage() {
                 <div className="min-w-0 space-y-1 text-sm">
                   <p>{v.summary}. <span className="text-muted-foreground">{t('settingsTax.sumber')}</span> <a href={v.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{v.source.label}</a></p>
                   <p className="text-muted-foreground"><span className="text-foreground">{t('settingsTax.contoh')}</span> {f.example}</p>
-                  {f.next && <p className="text-primary">{t('settingsTax.terjadwal')} <span className="num">{fmt.date(f.next.from)}</span>: {f.next.summary}</p>}
+                  {f.next && <p className="text-primary">{t('settingsTax.terjadwal')} <span className="num">{fmt.date(f.next.from)}</span>: {uiText(t, f.next.summary)}</p>}
                 </div>
               </li>
             ))}
@@ -103,7 +104,7 @@ export default function TaxSettingsPage() {
           <ul className="grid gap-4 sm:grid-cols-2">
             <li>
               <Link href="/settings/tax/local-rules" className="font-medium text-primary hover:underline">{t('settingsTax.aturan-khusus-perusahaan')}</Link>
-              <p className="text-sm text-muted-foreground">{t('settingsTax.versi-darurat-bila-peraturan-baru-belum-di')} {company.hasData && <>{t('settingsTax.saat-ini')} {LOCAL_STATE_LABEL[localState]}.</>}</p>
+              <p className="text-sm text-muted-foreground">{t('settingsTax.versi-darurat-bila-peraturan-baru-belum-di')} {company.hasData && <>{t('settingsTax.saat-ini')} {localStateLabel(t, localState)}.</>}</p>
             </li>
             <li>
               <Link href="/settings/tax/reconciliation" className="font-medium text-primary hover:underline">{t('settingsTax.perlu-rekonsiliasi')}</Link>

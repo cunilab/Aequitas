@@ -9,7 +9,8 @@ import { taxNav } from './nav';
 import { partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
 import { date, num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import { CreditBadge, DjpBadge, KIND_LABEL, ReportBadge, ReviewBadge } from './tracks';
+import { CreditBadge, DjpBadge, ReportBadge, ReviewBadge } from './tracks';
+import { taxKindLabel, uiText } from '@/i18n/labels';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -55,7 +56,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
                     <Link href={`/tax/${d.id}`} className="num font-medium hover:underline">{d.id}</Link>
-                    <p className="text-muted-foreground">{d.flag}</p>
+                    <p className="text-muted-foreground">{d.flag && uiText(t, d.flag)}</p>
                   </div>
                 </li>
               ))}
@@ -100,7 +101,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
                   <TableRow key={d.id} className="relative">
                     <TableCell className="pl-5">
                       <Link href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
-                      <span className="block text-xs text-muted-foreground">{KIND_LABEL[d.kind]}, {d.taxType}</span>
+                      <span className="block text-xs text-muted-foreground">{taxKindLabel(t, d.kind)}, {d.taxType}</span>
                     </TableCell>
                     <TableCell className="max-w-[22ch] truncate">{partyById(d.partyId)?.name}</TableCell>
                     <TableCell className="num text-muted-foreground">{fmt.date(d.taxPointDate)}</TableCell>

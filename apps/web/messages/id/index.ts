@@ -37,6 +37,7 @@ import journal from './journal.json';
 import journalIdEntryDetail from './journalIdEntryDetail.json';
 import journalNew from './journalNew.json';
 import kit from './kit.json';
+import labels from './labels.json';
 import landing from './landing.json';
 import ledger from './ledger.json';
 import ledgerTrialBalance from './ledgerTrialBalance.json';
@@ -80,6 +81,6 @@ import taxWithholdingSlips from './taxWithholdingSlips.json';
 import uiDialog from './uiDialog.json';
 import uiSheet from './uiSheet.json';
 
-const messages = { accountViews, admin, adminAudit, adminCustomersIdLive, adminCustomersNew, adminRequests, adminShell, adminTaxRules, adminTaxRulesCalendar, adminTaxRulesIdRuleDetail, adminTaxRulesImports, adminTaxRulesLayout, appShell, audit, bank, bankRecord, bankUpload, common, companies, companiesIdCompanyDetail, confirm, contacts, contactsContactForm, contactsIdContactDetail, dashboard, demoContext, docList, docViews, entryViews, errors, forgotPassword, help, history, invitation, invoiceDetail, journal, journalIdEntryDetail, journalNew, kit, landing, ledger, ledgerTrialBalance, layout, login, notFound, notifications, onboarding, payments, paymentsIdPaymentDetail, paymentsPaymentForm, periodClose, profile, purchases, purchasesNew, recovery, reportsFinancialPosition, reportsIncomeStatement, reportsNotes, reportsOpenDocuments, reportsReportFrame, ruleViews, sales, salesNew, settings, settingsAccounts, settingsCompanyDefaults, settingsTax, settingsTaxLocalRules, settingsTaxReconciliation, settingsUsers, settingsUsersLive, tax, taxFinalTax, taxIdTaxDetail, taxInputVat, taxPayAndFile, taxTracks, taxVat, taxWithholdingSlips, uiDialog, uiSheet };
+const messages = { accountViews, admin, adminAudit, adminCustomersIdLive, adminCustomersNew, adminRequests, adminShell, adminTaxRules, adminTaxRulesCalendar, adminTaxRulesIdRuleDetail, adminTaxRulesImports, adminTaxRulesLayout, appShell, audit, bank, bankRecord, bankUpload, common, companies, companiesIdCompanyDetail, confirm, contacts, contactsContactForm, contactsIdContactDetail, dashboard, demoContext, docList, docViews, entryViews, errors, forgotPassword, help, history, invitation, invoiceDetail, journal, journalIdEntryDetail, journalNew, kit, labels, landing, ledger, ledgerTrialBalance, layout, login, notFound, notifications, onboarding, payments, paymentsIdPaymentDetail, paymentsPaymentForm, periodClose, profile, purchases, purchasesNew, recovery, reportsFinancialPosition, reportsIncomeStatement, reportsNotes, reportsOpenDocuments, reportsReportFrame, ruleViews, sales, salesNew, settings, settingsAccounts, settingsCompanyDefaults, settingsTax, settingsTaxLocalRules, settingsTaxReconciliation, settingsUsers, settingsUsersLive, tax, taxFinalTax, taxIdTaxDetail, taxInputVat, taxPayAndFile, taxTracks, taxVat, taxWithholdingSlips, uiDialog, uiSheet };
 
 export default messages;

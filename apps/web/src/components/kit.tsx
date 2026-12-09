@@ -219,17 +219,18 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
   );
 }
 
-const DOC_STATUS: Record<'draft' | 'posted' | 'partial' | 'paid' | 'voided', [string, Tone]> = {
-  draft: ['Draf', 'warning'],
-  posted: ['Diposting', 'neutral'],
-  partial: ['Dibayar sebagian', 'neutral'],
-  paid: ['Lunas', 'accent'],
-  voided: ['Dibatalkan', 'muted'],
-};
+const DOC_TONE = { draft: 'warning', posted: 'neutral', partial: 'neutral', paid: 'accent', voided: 'muted' } as const;
+const DOC_KEY = {
+  draft: 'kit.draf',
+  posted: 'kit.diposting',
+  partial: 'docList.dibayar-sebagian',
+  paid: 'docList.lunas',
+  voided: 'taxVat.dibatalkan',
+} as const;
 
-export function DocStatusPill({ status }: { status: keyof typeof DOC_STATUS }) {
-  const [label, tone] = DOC_STATUS[status];
-  return <Pill tone={tone}>{label}</Pill>;
+export function DocStatusPill({ status }: { status: keyof typeof DOC_TONE }) {
+  const t = useTranslations();
+  return <Pill tone={DOC_TONE[status]}>{t(DOC_KEY[status])}</Pill>;
 }
 
 /** Inline notice band (warning / info / danger) used above forms and details. */

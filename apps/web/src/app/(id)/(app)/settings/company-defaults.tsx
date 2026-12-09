@@ -172,7 +172,7 @@ export function CompanyDefaults() {
       <DatedDefault
         title={t('settingsCompanyDefaults.biaya-bank')}
         description={t('settingsCompanyDefaults.saran-biaya-per-transfer-keluar-dari-jadwa')}
-        basis="Dipakai menurut tanggal pembayaran."
+        basis={t('settingsCompanyDefaults.basis-bayar')}
         fields={[{ key: 'channel', label: t('settingsCompanyDefaults.saluran') }, { key: 'fee', label: t('settingsCompanyDefaults.biaya-per-transaksi'), type: 'number', unit: t('login.rp') }, { key: 'bearer', label: t('settingsCompanyDefaults.ditanggung-oleh') }]}
         seed={[
           { from: '2026-11-30', values: { channel: 'Transfer online antarbank', fee: '6500', bearer: t('admin.perusahaan') }, ...SETUP },
@@ -182,7 +182,7 @@ export function CompanyDefaults() {
       <DatedDefault
         title={t('settingsCompanyDefaults.termin-pembayaran')}
         description={t('settingsCompanyDefaults.termin-bawaan-faktur-penjualan-baru-termin')}
-        basis="Dipakai menurut tanggal faktur; jatuh tempo disalin ke faktur saat terbit."
+        basis={t('settingsCompanyDefaults.basis-faktur')}
         fields={[{ key: 'days', label: t('settingsCompanyDefaults.jangka-waktu'), type: 'number', unit: 'hari' }, { key: 'from', label: t('settingsCompanyDefaults.dihitung-dari') }]}
         seed={[
           { from: '2026-11-30', values: { days: '30', from: t('taxInputVat.tanggal-faktur') }, ...SETUP },
@@ -192,9 +192,9 @@ export function CompanyDefaults() {
       <DatedDefault
         title={t('settingsCompanyDefaults.penomoran-dokumen')}
         description={t('settingsCompanyDefaults.format-nomor-faktur-penjualan-internal-nom')}
-        basis="Dipakai menurut tanggal alokasi nomor; nomor yang sudah terbit tidak pernah diubah."
+        basis={t('settingsCompanyDefaults.basis-nomor')}
         fields={[{ key: 'prefix', label: t('settingsCompanyDefaults.awalan') }, { key: 'year', label: t('settingsCompanyDefaults.sertakan-tahun-ya-tidak') }, { key: 'padding', label: t('settingsCompanyDefaults.panjang-nomor'), type: 'number', unit: 'digit' }, { key: 'start', label: t('settingsCompanyDefaults.mulai-dari'), type: 'number' }]}
-        seed={[{ from: '2026-11-30', values: { prefix: 'INV', year: 'Ya', padding: '4', start: '1' }, ...SETUP }]}
+        seed={[{ from: '2026-11-30', values: { prefix: 'INV', year: t('settingsCompanyDefaults.ya'), padding: '4', start: '1' }, ...SETUP }]}
         check={numberingPreview}
       />
     </div>

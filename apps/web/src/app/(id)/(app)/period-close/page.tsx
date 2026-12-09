@@ -21,10 +21,10 @@ export default function PeriodClosePage() {
 
   const steps = [
     { done: drafts.length === 0, title: t('periodClose.tinjau-draf-yang-tersisa'), body: t('periodClose.p0-draf-belum-diposting-draf-tidak-masuk', { p0: drafts.length }), href: '/journal', warn: true },
-    { done: true, title: t('periodClose.cocokkan-rekening-bank'), body: 'Selisih Rp 0 setelah setoran PPN dalam perjalanan.', href: '/bank' },
-    { done: true, title: t('periodClose.setor-ppn-masa-desember'), body: 'JE-2026-1206 diposting 30 Des 2026: Rp 396.000 dibayar.', href: '/journal/JE-2026-1206' },
-    { done: false, title: t('periodClose.selesaikan-pengecualian-pajak'), body: 'Faktur FK-2026-0002 belum terbit. PPN tetap terutang untuk Desember.', href: '/tax/FK-2026-0002', warn: true },
-    { done: true, title: t('periodClose.periksa-neraca-saldo'), body: 'Debit sama dengan kredit: Rp 38.908.000.', href: '/ledger/trial-balance' },
+    { done: true, title: t('periodClose.cocokkan-rekening-bank'), body: t('periodClose.selisih-nol'), href: '/bank' },
+    { done: true, title: t('periodClose.setor-ppn-masa-desember'), body: t('periodClose.setoran-diposting'), href: '/journal/JE-2026-1206' },
+    { done: false, title: t('periodClose.selesaikan-pengecualian-pajak'), body: t('periodClose.faktur-belum-terbit'), href: '/tax/FK-2026-0002', warn: true },
+    { done: true, title: t('periodClose.periksa-neraca-saldo'), body: t('periodClose.debit-sama-kredit'), href: '/ledger/trial-balance' },
   ];
 
   return (

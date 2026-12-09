@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
-import { companies, roleLabel } from '@/lib/demo-data';
+import { companies } from '@/lib/demo-data';
+import { roleLabel } from '@/i18n/labels';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { api, ApiError } from '@/lib/api';
@@ -145,7 +146,7 @@ function DemoProfile() {
             {companies.map((c, i) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <span className="font-medium">{c.name}</span>
-                <span className="flex flex-wrap gap-1.5">{(i === 0 ? me.roles : ['manager' as const]).map((r) => <Pill key={r}>{roleLabel(r)}</Pill>)}</span>
+                <span className="flex flex-wrap gap-1.5">{(i === 0 ? me.roles : ['manager' as const]).map((r) => <Pill key={r}>{roleLabel(t, r)}</Pill>)}</span>
               </li>
             ))}
           </ul>

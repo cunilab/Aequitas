@@ -28,7 +28,7 @@ export default async function FinancialPositionPage() {
         { label: 'Jumlah ekuitas', value: s.equity, kind: 'subtotal' },
         { label: 'Jumlah liabilitas dan ekuitas', value: s.liabilities + s.equity, kind: 'total' },
       ]}
-      note="Saldo laba nol karena belum ada tahun buku sebelumnya. Laba tahun berjalan dihitung dari pendapatan dan beban, bukan dari jurnal penutup. SAK EMKM tidak mewajibkan laporan arus kas."
+      note={t('reportsFinancialPosition.catatan')}
     />
   );
 }

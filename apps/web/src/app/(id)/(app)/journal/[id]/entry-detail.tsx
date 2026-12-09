@@ -7,7 +7,8 @@ import { EntryLinesTable } from '@/components/entry-views';
 import { ConfirmAction } from '@/components/confirm';
 import { HistoryButton, RESTORE_POSTED } from '@/components/history';
 import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
-import { actorById, auditEvents, entries, entryById, entryTotal, partyById, roleLabel, simpleHistory } from '@/lib/demo-data';
+import { actorById, auditEvents, entries, entryById, entryTotal, partyById, simpleHistory } from '@/lib/demo-data';
+import { roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
 import { date, dateTime, rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
@@ -127,7 +128,7 @@ export function EntryDetail({ id }: { id: string }) {
               )}
               {history.map((h) => (
                 <li key={h.seq} className="text-xs text-muted-foreground">
-                  {t('journalIdEntryDetail.jejak-audit')}{h.seq}: {h.summary} {h.role && `(${roleLabel(h.role)})`}
+                  {t('journalIdEntryDetail.jejak-audit')}{h.seq}: {uiText(t, h.summary)} {h.role && `(${roleLabel(t, h.role)})`}
                   {h.selfPosted && h.reason && <span className="block text-foreground">{t('journalIdEntryDetail.alasan-persetujuan-sendiri')} {h.reason}</span>}
                 </li>
               ))}

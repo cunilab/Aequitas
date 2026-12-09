@@ -18,9 +18,9 @@ import { useTranslations } from 'next-intl';
 export default function DepositFilingPage() {
   const t = useTranslations();
 const rows = [
-  { tax: 'PPN', period: t('periodClose.desember-2026'), amount: 396_000, payDue: '2027-01-31', paid: '2026-12-30', ntpn: undefined as string | undefined, fileDue: '2027-01-31', filed: '2026-12-31', note: 'FK-2026-0002 (31 Des) belum termasuk: perlu pembetulan setelah jurnalnya diposting.' },
+  { tax: 'PPN', period: t('periodClose.desember-2026'), amount: 396_000, payDue: '2027-01-31', paid: '2026-12-30', ntpn: undefined as string | undefined, fileDue: '2027-01-31', filed: '2026-12-31', note: t('taxPayAndFile.fk-belum-termasuk') },
   { tax: t('journalNew.pph-21'), period: t('periodClose.desember-2026'), amount: 200_000, payDue: '2027-01-15', paid: undefined, ntpn: undefined, fileDue: '2027-01-20', filed: undefined, note: 'Dari e-Bupot BP-2026-0002.' },
-  { tax: 'PPh 23', period: t('periodClose.desember-2026'), amount: 48_000, payDue: '2027-01-15', paid: undefined, ntpn: undefined, fileDue: '2027-01-20', filed: undefined, note: 'Bukti potong BP-2026-0001 belum disetujui di Coretax.' },
+  { tax: 'PPh 23', period: t('periodClose.desember-2026'), amount: 48_000, payDue: '2027-01-15', paid: undefined, ntpn: undefined, fileDue: '2027-01-20', filed: undefined, note: t('taxPayAndFile.bp-belum-disetujui') },
 ];
   const fmt = useFormat();
 

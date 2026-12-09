@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { areaLabel, grantScope, SeatCount, SubscriptionPill } from '@/components/account-views';
+import { supportAreaLabel } from '@/i18n/labels';
 import { Choice } from '@/components/choice';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
@@ -42,7 +43,7 @@ const SUB_NOTE = {
   ended: 'Tidak ada yang bisa memposting. Pemilik bisnis memakai portal ekspor selama masa retensi.',
 };
 
-const LIMITS = 'Baca saja, satu area. NPWP dan nomor rekening disamarkan. Tanpa unduhan, ekspor, lampiran, administrasi pengguna, tagihan atau penulisan.';
+const LIMITS_KEY = 'companiesIdCompanyDetail.batas-akses' as const;
 
 /**
  * "Beri akses dukungan" (proactive: operator, one area, optional records, reason, 1 to 24 hours) or
@@ -97,12 +98,12 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
             </div>
             <div className="space-y-1.5">
               <label htmlFor="grant-area" className="text-sm font-medium">{t('companiesIdCompanyDetail.area-satu-saja')}</label>
-              <Choice id="grant-area" value={area} onChange={(v) => { setArea(v); setRecords([]); }} options={SUPPORT_AREAS.map((a) => ({ ...a, disabled: !!request && a.value !== request.area }))} {...err('area')} />
+              <Choice id="grant-area" value={area} onChange={(v) => { setArea(v); setRecords([]); }} options={SUPPORT_AREAS.map((a) => ({ value: a.value, label: supportAreaLabel(t, a.value), disabled: !!request && a.value !== request.area }))} {...err('area')} />
             </div>
             {area && (
               <fieldset className="space-y-1.5">
                 <legend className="text-sm font-medium">{t('companiesIdCompanyDetail.catatan-tertentu-opsional')}</legend>
-                <p className="text-xs text-muted-foreground">{records.length ? t('companiesIdCompanyDetail.p0-catatan-dipilih-hanya-catatan-ini-yan', { p0: records.length }) : t('companiesIdCompanyDetail.tidak-ada-yang-dipilih', { p0: request?.records.length ? t('companiesIdCompanyDetail.catatan-dalam-permintaan') : t('companiesIdCompanyDetail.seluruh-area', { p0: areaLabel(area) }) })}</p>
+                <p className="text-xs text-muted-foreground">{records.length ? t('companiesIdCompanyDetail.p0-catatan-dipilih-hanya-catatan-ini-yan', { p0: records.length }) : t('companiesIdCompanyDetail.tidak-ada-yang-dipilih', { p0: request?.records.length ? t('companiesIdCompanyDetail.catatan-dalam-permintaan') : t('companiesIdCompanyDetail.seluruh-area', { p0: areaLabel(t, area) }) })}</p>
                 {choices.length ? (
                   <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border bg-card p-2.5">
                     {choices.map((r) => (
@@ -130,13 +131,13 @@ function GrantDialog({ open, onOpenChange, request, companyId, onDone }: { open:
                 <Textarea id="grant-reason" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t('companiesIdCompanyDetail.contoh-minta-bantuan-memeriksa-selisih-kas')} className="bg-card" {...err('reason')} />
               )}
             </div>
-            <Notice tone="info" icon={Eye}>{LIMITS}</Notice>
+            <Notice tone="info" icon={Eye}>{t(LIMITS_KEY)}</Notice>
             {tried && problem && <p id="grant-error" className="text-sm text-destructive">{problem.text}</p>}
           </div>
         ) : (
           <div className="space-y-3">
             <p className="text-sm">
-              {operatorName(operator!)} {t('companiesIdCompanyDetail.dapat-membaca')} <span className="font-medium">{grantScope(form)}</span> {t('companiesIdCompanyDetail.selama')} <span className="num font-medium">{h} {t('companiesIdCompanyDetail.jam')}</span>.
+              {operatorName(operator!)} {t('companiesIdCompanyDetail.dapat-membaca')} <span className="font-medium">{grantScope(t, form)}</span> {t('companiesIdCompanyDetail.selama')} <span className="num font-medium">{h} {t('companiesIdCompanyDetail.jam')}</span>.
             </p>
             <div className="space-y-1.5">
               <label htmlFor="grant-code" className="text-sm font-medium">{t('companiesIdCompanyDetail.kode-autentikator-6-digit')}</label>
@@ -177,15 +178,15 @@ function SupportPanel() {
   const receipts = trail.filter((e) => e.receipt).reverse();
   const [grantOpen, setGrantOpen] = useState(false);
   const [narrowing, setNarrowing] = useState(false);
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: 'Hanya pemilik bisnis yang dapat memberi, menjawab atau mencabut akses dukungan.' };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik-akses') };
   const restricted = opAllowed('support');
   const grantAllowed = !ownerOnly.ok ? ownerOnly : !restricted.ok ? restricted : { ok: true };
   const shown = grant.status === 'revoked' ? 'none' : grant.status;
   const log = (summary: string, reason?: string) => appendTrail(company.id, { actor: actorId, role: 'manager', action: 'ACCESS', target: t('companiesIdCompanyDetail.akses-dukungan'), summary, reason });
   const give = (g: GrantForm, how: string) => {
     grantNow(company.id, g);
-    log(t('companiesIdCompanyDetail.p0-dengan-mfa-p1-p2-baca-saja-p3-jam', { p0: how, p1: operatorName(g.operator), p2: grantScope(g), p3: g.hours }), g.reason);
-    fakeSave(undefined, t('companiesIdCompanyDetail.akses-p0-selama-p1-jam-diberikan', { p0: grantScope(g), p1: g.hours }));
+    log(t('companiesIdCompanyDetail.p0-dengan-mfa-p1-p2-baca-saja-p3-jam', { p0: how, p1: operatorName(g.operator), p2: grantScope(t, g), p3: g.hours }), g.reason);
+    fakeSave(undefined, t('companiesIdCompanyDetail.akses-p0-selama-p1-jam-diberikan', { p0: grantScope(t, g), p1: g.hours }));
   };
 
   return (
@@ -224,11 +225,11 @@ function SupportPanel() {
             <span className="font-medium">{operatorName(grant.operator)} {t('companiesIdCompanyDetail.meminta-akses-dukungan')}</span> {t('companiesIdCompanyDetail.tanpa-jawaban-permintaan-berakhir')} {fmt.dateTime(plusHours(grant.requestedAt, 48))} {t('companiesIdCompanyDetail.48-jam')} </Notice>
           <Facts
             items={[
-              { label: t('companiesIdCompanyDetail.area'), value: grantScope(grant) },
+              { label: t('companiesIdCompanyDetail.area'), value: grantScope(t, grant) },
               { label: t('companiesIdCompanyDetail.durasi'), value: t('companiesIdCompanyDetail.p0-jam-sejak-disetujui', { p0: grant.hours }) },
               { label: t('settingsUsers.diminta'), value: <span className="num">{fmt.dateTime(grant.requestedAt)}</span> },
               { label: t('adminTaxRulesCalendar.alasan'), value: grant.reason },
-              { label: t('companiesIdCompanyDetail.yang-boleh-dilakukan'), value: LIMITS },
+              { label: t('companiesIdCompanyDetail.yang-boleh-dilakukan'), value: t(LIMITS_KEY) },
             ]}
           />
           <div className="flex flex-wrap items-start gap-2">
@@ -236,7 +237,7 @@ function SupportPanel() {
               allowed={grantAllowed}
               label={t('companiesIdCompanyDetail.setujui')}
               title={t('companiesIdCompanyDetail.setujui-akses-dukungan')}
-              description={t('companiesIdCompanyDetail.p0-dapat-membaca-p1-selama-p2-jam-p3', { p0: operatorName(grant.operator), p1: grantScope(grant), p2: grant.hours, p3: LIMITS })}
+              description={t('companiesIdCompanyDetail.p0-dapat-membaca-p1-selama-p2-jam-p3', { p0: operatorName(grant.operator), p1: grantScope(t, grant), p2: grant.hours, p3: t(LIMITS_KEY) })}
               confirmLabel={t('companiesIdCompanyDetail.setujui-akses')}
               stepUp
               onConfirm={() => give(grant, 'Disetujui')}
@@ -261,7 +262,7 @@ function SupportPanel() {
           <div className="flex flex-wrap items-start justify-between gap-4 rounded-md border border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground">
             <div>
               <p className="font-medium">{t('companiesIdCompanyDetail.akses-dukungan-aktif')}</p>
-              <p>{operatorName(grant.operator)} {t('companiesIdCompanyDetail.membaca')} {grantScope(grant)} {t('companiesIdCompanyDetail.sampai')} <span className="num">{until && fmt.dateTime(until)}</span>.</p>
+              <p>{operatorName(grant.operator)} {t('companiesIdCompanyDetail.membaca')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.sampai')} <span className="num">{until && fmt.dateTime(until)}</span>.</p>
               <p className="mt-1 text-xs">{t('companiesIdCompanyDetail.alasan')} {grant.reason}</p>
             </div>
             <p className="num text-2xl font-semibold tracking-tight"><span className="sr-only">{t('companiesIdCompanyDetail.sisa-waktu')} </span>{clock}</p>
@@ -281,7 +282,7 @@ function SupportPanel() {
       {entitled && shown === 'expired' && (
         <div className="space-y-4">
           <Notice icon={Eye}>
-            <span className="font-medium">{t('companiesIdCompanyDetail.akses-dukungan-berakhir')}{until ? ` ${fmt.dateTime(until)}` : ''}.</span> {t('companiesIdCompanyDetail.waktu-izin')} {operatorName(grant.operator)} {t('companiesIdCompanyDetail.untuk')} {grantScope(grant)} {t('companiesIdCompanyDetail.habis-dan-sesi-dukungan-ditutup-tim-aequit')} </Notice>
+            <span className="font-medium">{t('companiesIdCompanyDetail.akses-dukungan-berakhir')}{until ? ` ${fmt.dateTime(until)}` : ''}.</span> {t('companiesIdCompanyDetail.waktu-izin')} {operatorName(grant.operator)} {t('companiesIdCompanyDetail.untuk')} {grantScope(t, grant)} {t('companiesIdCompanyDetail.habis-dan-sesi-dukungan-ditutup-tim-aequit')} </Notice>
           <GuardedButton allowed={grantAllowed} onClick={() => { setNarrowing(false); setGrantOpen(true); }}><KeyRound /> {t('companiesIdCompanyDetail.beri-akses-dukungan')}</GuardedButton>
         </div>
       )}
@@ -328,7 +329,7 @@ function TransferPanel() {
   const transfer = s.transfer[company.id];
   const [successor, setSuccessor] = useState<string | null>(null);
   const [deactivateMe, setDeactivateMe] = useState(true);
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: 'Hanya pemilik bisnis yang dapat melakukan ini.' };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik') };
   const restricted = opAllowed('transfer');
   const allowed = !ownerOnly.ok ? ownerOnly : !restricted.ok ? restricted : { ok: true };
   const candidates = (company.hasData ? s.members : []).filter((m) => m.active && m.actor !== company.owner && !m.roles.includes('auditor'));
@@ -416,7 +417,7 @@ export function CompanyDetail({ id }: { id: string }) {
   const s = useStore();
   const c = companies.find((x) => x.id === id)!;
   const cancelAt = s.cancelAt[c.id];
-  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: 'Hanya pemilik bisnis yang dapat melakukan ini.' };
+  const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.hanya-pemilik') };
   const exportAllowed = !ownerOnly.ok ? ownerOnly : opAllowed('export');
 
   if (c.id !== company.id)

@@ -7,7 +7,8 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field, Pill } from '@/components/kit';
-import { customers, roleLabel, SUBSCRIPTION_LABEL, type Invite } from '@/lib/demo-data';
+import { customers, type Invite } from '@/lib/demo-data';
+import { roleLabel, subscriptionLabel } from '@/i18n/labels';
 import { acceptInvite, seatFree, seatsUsed, update, useStore } from '@/lib/demo-store';
 import { date, dateTime } from '@/lib/format';
 import { api, ApiError } from '@/lib/api';
@@ -33,7 +34,7 @@ function Details({ invite, company }: { invite: Invite; company: string }) {
       <dl className="grid grid-cols-[110px_1fr] gap-y-2.5">
         <dt className="text-muted-foreground">{t('invitation.perusahaan')}</dt><dd>{company}</dd>
         <dt className="text-muted-foreground">{t('invitation.untuk')}</dt><dd className="break-all">{invite.name}, {invite.email}</dd>
-        <dt className="text-muted-foreground">{t('invitation.peran')}</dt><dd className="flex flex-wrap gap-1.5">{invite.roles.map((r) => <Pill key={r}>{roleLabel(r)}</Pill>)}</dd>
+        <dt className="text-muted-foreground">{t('invitation.peran')}</dt><dd className="flex flex-wrap gap-1.5">{invite.roles.map((r) => <Pill key={r}>{roleLabel(t, r)}</Pill>)}</dd>
         <dt className="text-muted-foreground">{t('invitation.berlaku-sampai')}</dt><dd className="num">{fmt.dateTime(invite.expiresAt)}</dd>
       </dl>
     </div>
@@ -85,7 +86,7 @@ function Invitation() {
   if (state === 'suspended' || state === 'ended')
     return (
       <Shell title={t('invitation.undangan-belum-bisa-diterima')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.langganan')} {c.name} {t('invitation.sedang')} {SUBSCRIPTION_LABEL[state].toLowerCase()}{t('invitation.keanggotaan-baru-tidak-bisa-diterima-sampa')}</p>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.langganan')} {c.name} {t('invitation.sedang')} {subscriptionLabel(t, state).toLowerCase()}{t('invitation.keanggotaan-baru-tidak-bisa-diterima-sampa')}</p>
         <Details invite={invite} company={c.name} />
         <ToLogin />
       </Shell>

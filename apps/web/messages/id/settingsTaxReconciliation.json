@@ -24,5 +24,8 @@
   "koreksi-lewat-dokumen-terkait": "Koreksi lewat dokumen terkait",
   "catat-ketetapan-sanksi-sebagai-bukti": "Catat ketetapan sanksi sebagai bukti",
   "rekonsiliasi-dicatat-di-jejak-audit": "Rekonsiliasi dicatat di jejak audit.",
-  "rekonsiliasi-selesai": "Rekonsiliasi selesai: {p0}{p1}"
+  "rekonsiliasi-selesai": "Rekonsiliasi selesai: {p0}{p1}",
+  "pilih-penyelesaian": "Pilih penyelesaian.",
+  "sebut-dokumen": "Sebut dokumen koreksi yang ditautkan.",
+  "hanya-penutup": "Hanya Penutup Buku yang menyelesaikan rekonsiliasi masa terposting."
 }

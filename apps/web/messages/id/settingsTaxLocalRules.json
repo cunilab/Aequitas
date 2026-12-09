@@ -64,5 +64,19 @@
   "p0-dikembalikan-untuk-diperbaiki": "{p0} dikembalikan untuk diperbaiki.",
   "pengajuan-p0-ditarik": "Pengajuan {p0} ditarik.",
   "p0-disahkan-sendiri-oleh-pemilik-terjadw": "{p0} disahkan sendiri oleh pemilik; terjadwal {p1}.",
-  "hanya-pemilik-bisnis-atau-penutup-buku-y": "Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda {p0}{p1}."
+  "hanya-pemilik-bisnis-atau-penutup-buku-y": "Hanya pemilik bisnis atau Penutup Buku yang dapat menyetujui. Anda {p0}{p1}.",
+  "evt-draft": "Draf r1 dibuat",
+  "evt-draft-note": "Alasan, instrumen, cakupan dan contoh batas diisi.",
+  "evt-submit": "Diajukan untuk persetujuan",
+  "evt-return": "Dikembalikan untuk diperbaiki",
+  "evt-return-note": "Cakupan belum menyebut tenggat faktur tidak bergeser.",
+  "evt-resubmit": "Draf r2 diajukan ulang",
+  "evt-resubmit-note": "Tinjauan sebelumnya batal karena isi berubah.",
+  "evt-self": "Disahkan sendiri sebagai pemilik",
+  "evt-self-note": "Tidak ada pemilik lain atau Penutup Buku aktif. Pemilik diberi tahu di aplikasi.",
+  "evt-approved": "Versi r2 disetujui",
+  "evt-approved-note": "Dengan MFA ulang.",
+  "evt-active": "Berlaku",
+  "evt-superseded": "Digantikan oleh aturan resmi",
+  "evt-superseded-note": "Kalender pajak 2027 dari pustaka menutup tanggal dan cakupan yang sama."
 }

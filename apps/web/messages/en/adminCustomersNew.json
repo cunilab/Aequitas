@@ -14,5 +14,9 @@
   "tautan-aktivasi-pemilik": "Owner activation link",
   "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". The link lasts 4 hours and works once. Sending a new link cancels the old one.",
   "npwp-harus-16-digit-sekarang-p0-digit": "NPWP must be 16 digits. It has {p0} now.",
-  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} is active. The owner account is waiting to be activated."
+  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} is active. The owner account is waiting to be activated.",
+  "isi-nama-perusahaan": "Enter the company name as in the deed.",
+  "isi-nama-pemilik": "Enter the business owner's name.",
+  "email-pemilik": "Enter a valid owner email.",
+  "batas-kursi": "The seat limit is at least 1."
 }

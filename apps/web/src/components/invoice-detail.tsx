@@ -12,6 +12,7 @@ import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
 import { actorById, entryById, invoiceById, partyById, payments, settledOf, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, num, period, rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
+import { uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 export function InvoiceDetail({ id }: { id: string }) {
@@ -73,7 +74,7 @@ export function InvoiceDetail({ id }: { id: string }) {
       )}
       {tax?.flag && (
         <Notice icon={AlertTriangle} className="mb-6">
-          {tax.flag} <Link href={`/tax/${tax.id}`} className="font-medium underline">{t('invoiceDetail.buka-dokumen-pajak')}</Link>
+          {tax.flag && uiText(t, tax.flag)} <Link href={`/tax/${tax.id}`} className="font-medium underline">{t('invoiceDetail.buka-dokumen-pajak')}</Link>
         </Notice>
       )}
 
@@ -121,7 +122,7 @@ export function InvoiceDetail({ id }: { id: string }) {
             </div>
           </Panel>
 
-          <Panel title={t('invoiceDetail.jurnal-terkait')} description={`${entry.id}, ${entry.status === 'posted' ? 'diposting' : 'draf'}`} flush>
+          <Panel title={t('invoiceDetail.jurnal-terkait')} description={`${entry.id}, ${entry.status === 'posted' ? t('kit.diposting') : t('kit.draf')}`} flush>
             <EntryLinesTable entry={entry} />
           </Panel>
 

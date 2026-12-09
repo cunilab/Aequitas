@@ -18,15 +18,15 @@ export default function NewCustomerPage() {
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const problem = f.name.trim().length < 3
-    ? 'Isi nama perusahaan sesuai akta.'
+    ? t('adminCustomersNew.isi-nama-perusahaan')
     : digits(f.npwp).length !== 16
       ? t('adminCustomersNew.npwp-harus-16-digit-sekarang-p0-digit', { p0: digits(f.npwp).length })
       : f.owner.trim().length < 3
-        ? 'Isi nama pemilik bisnis.'
+        ? t('adminCustomersNew.isi-nama-pemilik')
         : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)
-          ? 'Masukkan email pemilik yang valid.'
+          ? t('adminCustomersNew.email-pemilik')
           : !(Number(f.seats) >= 1)
-            ? 'Batas kursi minimal 1.'
+            ? t('adminCustomersNew.batas-kursi')
             : null;
 
   if (link)

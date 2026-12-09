@@ -10,7 +10,7 @@ import { useDemo } from '@/components/demo-context';
 import { EmptyState, LinkButton, NoDataYet, PageHeader, Pill, Segmented } from '@/components/kit';
 import { parties, partyBalance } from '@/lib/demo-data';
 import { num } from '@/lib/format';
-import { KIND_LABEL } from './labels';
+import { contactKindLabel } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 const trading = parties.filter((p) => p.kind !== 'other');
@@ -83,7 +83,7 @@ export default function ContactsPage() {
                           <Link href={`/contacts/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.name}</Link>
                           <span className="block max-w-[38ch] truncate text-xs text-muted-foreground">{p.address}</span>
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{KIND_LABEL[p.kind]}</TableCell>
+                        <TableCell className="text-muted-foreground">{contactKindLabel(t, p.kind)}</TableCell>
                         <TableCell className="num">{p.nik ? <>NIK {p.nik}</> : p.npwp}</TableCell>
                         <TableCell>{p.pkp ? <Pill tone="accent">PKP</Pill> : <Pill tone="muted">{t('contacts.bukan-pkp')}</Pill>}</TableCell>
                         <TableCell className="num text-right">{b.receivable ? num(b.receivable) : '—'}</TableCell>

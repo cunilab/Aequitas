@@ -120,5 +120,8 @@
   "alih-kepemilikan-dimulai-dengan-mfa-menu": "Ownership transfer started with MFA; waiting for {p0} to accept",
   "anda-menjadi-pemilik-bisnis-dan-admin-p0": "You become the business owner and Admin. {p0} is {p1}. All support access is revoked.",
   "tidak-ada-yang-dipilih": "Nothing is selected: {p0}.",
-  "seluruh-area": "all of {p0}"
+  "seluruh-area": "all of {p0}",
+  "hanya-pemilik": "Only the business owner can do this.",
+  "batas-akses": "Read only, one area. The NPWP and bank account numbers are masked. No downloads, exports, attachments, user administration, billing, or writing.",
+  "hanya-pemilik-akses": "Only the business owner can grant, answer, or revoke support access."
 }

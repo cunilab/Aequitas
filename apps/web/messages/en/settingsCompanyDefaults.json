@@ -29,7 +29,7 @@
   "jangka-waktu": "Term",
   "dihitung-dari": "Calculated from",
   "awalan": "Prefix",
-  "sertakan-tahun-ya-tidak": "Include the year (Ya/Tidak)",
+  "sertakan-tahun-ya-tidak": "Include the year (Yes/No)",
   "panjang-nomor": "Number length",
   "mulai-dari": "Start from",
   "pratinjau-nomor-berikutnya-mulai": "Preview of the next numbers from",
@@ -37,5 +37,9 @@
   "tidak-bentrok-dengan-nomor-yang-sudah-t": "Does not clash with a number already issued.",
   "bentrok-dengan-nomor": "Clashes with a number already issued: {numbers}. A number is never reused.",
   "sertakan-tahun-isi-ya-atau-tidak": "Include the year: enter Ya or Tidak.",
-  "versi-baru-p0-terjadwal-mulai-p1": "A new version of {p0} is scheduled from {p1}."
+  "versi-baru-p0-terjadwal-mulai-p1": "A new version of {p0} is scheduled from {p1}.",
+  "basis-bayar": "Applied by the payment date.",
+  "basis-faktur": "Applied by the invoice date; the due date is copied onto the invoice when it is issued.",
+  "basis-nomor": "Applied by the date the number is assigned; a number already issued is never changed.",
+  "ya": "Yes"
 }

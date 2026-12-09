@@ -25,5 +25,6 @@
   "nama-wajib-diisi": "Nama wajib diisi.",
   "kontak-akan-disimpan": "Kontak akan disimpan.",
   "npwp-harus-16-digit-sekarang-p0-digit": "NPWP harus 16 digit. Sekarang {p0} digit.",
-  "nik-harus-16-digit-sekarang-p0-digit": "NIK harus 16 digit. Sekarang {p0} digit."
+  "nik-harus-16-digit-sekarang-p0-digit": "NIK harus 16 digit. Sekarang {p0} digit.",
+  "pkp-harus-npwp": "Kontak PKP harus memakai NPWP, bukan NIK."
 }

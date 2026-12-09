@@ -14,7 +14,7 @@ const AS_OF = '2026-12-31';
 const openDocs = (kind: Invoice['kind']) => invoices.filter((i) => i.kind === kind && ['posted', 'partial'].includes(invoiceStatus(i)));
 const age = (due: string) => {
   const days = Math.round((Date.parse(AS_OF) - Date.parse(due)) / 86_400_000);
-  return days <= 0 ? 'Belum jatuh tempo' : days <= 30 ? '1–30 hari' : days <= 60 ? '31–60 hari' : 'Lebih dari 60 hari';
+  return days <= 0 ? 'reportsOpenDocuments.belum-jatuh-tempo' : days <= 30 ? 'reportsOpenDocuments.hari-1-30' : days <= 60 ? 'reportsOpenDocuments.hari-31-60' : 'reportsOpenDocuments.lebih-dari-60';
 };
 
 function Section({ title, kind, ledger, account }: { title: string; kind: Invoice['kind']; ledger: number; account: string }) {
@@ -42,7 +42,7 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
                 <td className="py-2.5 pl-5"><Link href={`/${kind}/${i.id}`} className="num font-medium text-primary hover:underline">{i.id}</Link></td>
                 <td className="px-3">{partyById(i.partyId)?.name}</td>
                 <td className="num px-3">{fmt.date(i.dueDate)}</td>
-                <td className="px-3 text-muted-foreground">{age(i.dueDate)}</td>
+                <td className="px-3 text-muted-foreground">{t(age(i.dueDate))}</td>
                 <td className="num pr-5 text-right">{num(i.total - settledOf(i.id))}</td>
               </tr>
             ))}

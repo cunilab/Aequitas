@@ -20,5 +20,7 @@
   "tanggal-setor": "Tanggal setor",
   "tenggat-masa-desember-2026": "Tenggat masa Desember 2026",
   "tindakan": "Tindakan",
-  "setoran-akan-dicatat-di-riwayat-pajak": "Setoran akan dicatat di riwayat pajak."
+  "setoran-akan-dicatat-di-riwayat-pajak": "Setoran akan dicatat di riwayat pajak.",
+  "fk-belum-termasuk": "FK-2026-0002 (31 Des) belum termasuk: perlu pembetulan setelah jurnalnya diposting.",
+  "bp-belum-disetujui": "Bukti potong BP-2026-0001 belum disetujui di Coretax."
 }

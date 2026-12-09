@@ -24,7 +24,8 @@ import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
 import { Denied, Field, GuardedButton, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
-import { actorById, LOGIN_REQUEST_LABEL, loginRequests, roleLabel, roles, simpleHistory, type Member, type RoleId } from '@/lib/demo-data';
+import { actorById, loginRequests, roles, simpleHistory, type Member, type RoleId } from '@/lib/demo-data';
+import { loginRequestLabel, roleCan, roleLabel, uiText } from '@/i18n/labels';
 import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { settingsNav } from '../nav';
@@ -35,9 +36,9 @@ import { useTranslations } from 'next-intl';
 const WRITE_ROLES: RoleId[] = ['preparer', 'reviewer', 'closer', 'manager'];
 
 /** D-12: compatible roles combine in one membership; Auditor stands alone. */
-function roleProblem(sel: RoleId[]) {
-  if (!sel.length) return 'Pilih minimal satu peran.';
-  if (sel.includes('auditor') && sel.some((r) => WRITE_ROLES.includes(r))) return 'Auditor hanya membaca dan tidak bisa digabung dengan peran lain.';
+function roleProblem(sel: RoleId[], t: (key: 'settingsUsers.pilih-minimal-satu-peran' | 'settingsUsers.auditor-hanya-membaca') => string) {
+  if (!sel.length) return t('settingsUsers.pilih-minimal-satu-peran');
+  if (sel.includes('auditor') && sel.some((r) => WRITE_ROLES.includes(r))) return t('settingsUsers.auditor-hanya-membaca');
   return null;
 }
 
@@ -53,8 +54,8 @@ function RolePicker({ value, onChange, idPrefix, locked }: { value: RoleId[]; on
           <label key={r.id} htmlFor={`${idPrefix}-${r.id}`} className="flex items-start gap-3 text-sm">
             <Checkbox id={`${idPrefix}-${r.id}`} disabled={isLocked} checked={value.includes(r.id)} onCheckedChange={(c) => onChange(c ? [...value, r.id] : value.filter((x) => x !== r.id))} className="mt-0.5" />
             <span>
-              <span className="font-medium">{r.label}</span>
-              <span className="block text-xs text-muted-foreground">{isLocked ? locked.reason : r.can}</span>
+              <span className="font-medium">{roleLabel(t, r.id)}</span>
+              <span className="block text-xs text-muted-foreground">{isLocked ? locked.reason : roleCan(t, r.id)}</span>
             </span>
           </label>
         );
@@ -91,8 +92,8 @@ export default function UsersPage() {
     ? 'Masukkan alamat email kerja yang valid.'
     : pendingEmails.includes(normalize(email))
       ? t('errors.already_pending')
-      : roleProblem(reqRoles) ?? (purpose.trim().length < 5 ? t('settingsUsers.tulis-tujuan-akun-minimal-5-karakter') : null);
-  const editProblem = edit ? roleProblem(edit.roles) : null;
+      : roleProblem(reqRoles, t) ?? (purpose.trim().length < 5 ? t('settingsUsers.tulis-tujuan-akun-minimal-5-karakter') : null);
+  const editProblem = edit ? roleProblem(edit.roles, t) : null;
   const ownerId = company.owner;
   const list = company.hasData ? store.members : store.members.filter((m) => m.actor === ownerId);
   const membershipOp = opAllowed('membership');
@@ -103,18 +104,18 @@ export default function UsersPage() {
     const op = opAllowed(kind === 'session' ? 'revoke-session' : 'membership');
     if (!op.ok) return op;
     if (m.actor === ownerId) {
-      if (!isOwner) return { ok: false, reason: 'Hanya pemilik bisnis yang dapat mengubah akun pemilik.' };
+      if (!isOwner) return { ok: false, reason: t('settingsUsers.hanya-pemilik-ubah-akun') };
       if (kind === 'roles') return { ok: false, reason: t('settingsUsers.peran-pemilik-hanya-berubah-lewat-alihkan') };
       if (kind === 'status') return { ok: false, reason: t('settingsUsers.pemilik-tidak-bisa-dinonaktifkan-di-luar-a') };
       return { ok: true };
     }
     if (m.actor === actorId && !isOwner) return { ok: false, reason: t('settingsUsers.anda-tidak-bisa-mengubah-keanggotaan-sendi') };
-    if (kind === 'session' && !isOwner) return { ok: false, reason: 'Hanya pemilik bisnis yang dapat mencabut sesi.' };
+    if (kind === 'session' && !isOwner) return { ok: false, reason: t('settingsUsers.hanya-pemilik-cabut-sesi') };
     return { ok: true };
   };
 
   const missing = reason.trim().length < 5;
-  const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? t('settingsUsers.kursi-penuh-p0-dari-p1-kursi-terpakai-no', { p0: used, p1: company.seats }) : roleProblem(reRoles)) : null;
+  const reProblem = act?.kind === 'reactivate' ? (!seatFree(store, company.id) ? t('settingsUsers.kursi-penuh-p0-dari-p1-kursi-terpakai-no', { p0: used, p1: company.seats }) : roleProblem(reRoles, t)) : null;
 
   if (live) return <LiveUsers />;
 
@@ -123,7 +124,7 @@ export default function UsersPage() {
       <PageHeader title={t('settingsUsers.pengaturan')} description={t('settingsUsers.anggota-peran-dan-aturan-persetujuan-perus')} />
       <SubNav items={settingsNav} />
       {role !== 'manager' ? (
-        <Denied reason="Hanya Manajer yang dapat melihat dan mengelola pengguna.">{t('settingsUsers.ganti-peran-demo-ke-manajer-untuk-mencoba')}</Denied>
+        <Denied reason={t('settingsUsers.hanya-manajer-melihat')}>{t('settingsUsers.ganti-peran-demo-ke-manajer-untuk-mencoba')}</Denied>
       ) : (
         <div className="space-y-6">
           <Panel
@@ -162,7 +163,7 @@ export default function UsersPage() {
                           </span>
                           <span className="block text-xs text-muted-foreground">{m.email}</span>
                         </TableCell>
-                        <TableCell><span className="flex flex-wrap gap-1.5">{m.roles.map((r) => <Pill key={r} tone={m.active ? 'neutral' : 'muted'}>{roleLabel(r)}</Pill>)}</span></TableCell>
+                        <TableCell><span className="flex flex-wrap gap-1.5">{m.roles.map((r) => <Pill key={r} tone={m.active ? 'neutral' : 'muted'}>{roleLabel(t, r)}</Pill>)}</span></TableCell>
                         <TableCell>{m.active ? <Pill tone="accent">{t('settingsUsers.aktif')}</Pill> : <Pill tone="muted">{t('settingsUsers.nonaktif')}</Pill>}</TableCell>
                         <TableCell className="text-sm">
                           {!isOwner ? (
@@ -182,7 +183,7 @@ export default function UsersPage() {
                               record={`Keanggotaan ${name}`}
                               versions={simpleHistory(
                                 `member:${m.actor}`,
-                                { Email: m.email, Peran: (m.actor === 'budi' ? ['reviewer'] as RoleId[] : m.roles).map(roleLabel).join(', '), Status: t('settingsUsers.aktif') },
+                                { Email: m.email, Peran: (m.actor === 'budi' ? ['reviewer'] as RoleId[] : m.roles).map((id) => roleLabel(t, id)).join(', '), Status: t('settingsUsers.aktif') },
                                 { at: '2026-12-01T09:00', by: m.actor === ownerId ? t('audit.tim-aequitas') : 'Tim Aequitas, atas permintaan Andi Pratama', action: 'Akun dibuat' },
                                 [
                                   ...(m.actor === 'budi' ? [{ at: '2026-12-10T09:00', by: 'Andi Pratama', action: 'Peran diubah', reason: 'Membantu menyusun saat akhir bulan', set: { Peran: 'Peninjau, Penyusun' } }] : []),
@@ -255,11 +256,11 @@ export default function UsersPage() {
                   <li key={r.email} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3.5">
                     <div className="min-w-0">
                       <p className="text-sm font-medium break-all">{r.email}</p>
-                      <p className="text-xs text-muted-foreground">{r.roles.map(roleLabel).join(', ')}. {r.purpose}</p>
-                      <p className="num text-xs text-muted-foreground">{t('settingsUsers.diminta')} {fmt.dateTime(r.at)}{r.note && `. ${r.note}`}</p>
+                      <p className="text-xs text-muted-foreground">{r.roles.map((id) => roleLabel(t, id)).join(', ')}. {uiText(t, r.purpose)}</p>
+                      <p className="num text-xs text-muted-foreground">{t('settingsUsers.diminta')} {fmt.dateTime(r.at)}{r.note && `. ${uiText(t, r.note)}`}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Pill tone={REQUEST_TONE[r.status]}>{LOGIN_REQUEST_LABEL[r.status]}</Pill>
+                      <Pill tone={REQUEST_TONE[r.status]}>{loginRequestLabel(t, r.status)}</Pill>
                       {r.status === 'pending' && isOwner && (
                         <ConfirmAction
                           variant="outline"
@@ -305,7 +306,7 @@ export default function UsersPage() {
               value={edit.roles}
               onChange={(r) => setEdit({ ...edit, roles: r })}
               idPrefix="edit"
-              locked={!isOwner && !edit.roles.includes('manager') ? { role: 'manager', reason: 'Hanya pemilik bisnis yang dapat memberi peran Manajer.' } : undefined}
+              locked={!isOwner && !edit.roles.includes('manager') ? { role: 'manager', reason: t('settingsUsers.hanya-pemilik-peran-manajer') } : undefined}
             />
           )}
           <div className="space-y-1.5">
@@ -321,7 +322,7 @@ export default function UsersPage() {
                 if (editProblem || missing) return;
                 const n = actorById(edit!.actor).name;
                 setMember(edit!.actor, { roles: edit!.roles, session: undefined });
-                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: t('settingsUsers.peran-diubah-menjadi-p0-sesi-di-perusaha', { p0: edit!.roles.map(roleLabel).join(', ') }), reason: reason.trim() });
+                appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: t('settingsUsers.peran-diubah-menjadi-p0-sesi-di-perusaha', { p0: edit!.roles.map((id) => roleLabel(t, id)).join(', ') }), reason: reason.trim() });
                 setEdit(null);
                 setReason('');
                 fakeSave(undefined, t('settingsUsers.peran-p0-diperbarui', { p0: n }));
@@ -368,7 +369,7 @@ export default function UsersPage() {
                     if (act.kind === 'revoke') revokeContext(company.id, m.actor, actorId, why);
                     else {
                       setMember(m.actor, act.kind === 'deactivate' ? { active: false, session: undefined } : { active: true, roles: reRoles });
-                      appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? 'Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan' : t('settingsUsers.keanggotaan-diaktifkan-kembali-sebagai-p', { p0: reRoles.map(roleLabel).join(', ') }), reason: why });
+                      appendTrail(company.id, { actor: actorId, role: 'manager', action: 'MEMBERSHIP', target: n, summary: act.kind === 'deactivate' ? t('settingsUsers.keanggotaan-dinonaktifkan') : t('settingsUsers.keanggotaan-diaktifkan-kembali-sebagai-p', { p0: reRoles.map((id) => roleLabel(t, id)).join(', ') }), reason: why });
                     }
                     setAct(null);
                     fakeSave(undefined, { deactivate: t('settingsUsers.p0-dinonaktifkan', { p0: n }), reactivate: t('settingsUsers.p0-diaktifkan-kembali', { p0: n }), revoke: t('settingsUsers.sesi-p0-di-perusahaan-ini-dicabut', { p0: n }) }[act.kind]);

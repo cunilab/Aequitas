@@ -8,6 +8,7 @@ import { date } from '@/lib/format';
 import { currentVersion, ruleFamilies, type RuleFamily } from '@/lib/tax-rules';
 import { taxRulesNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
+import { groupLabel, uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 const GROUPS: RuleFamily['group'][] = ['PPN', 'PPh', 'Tenggat dan kalender', 'Referensi DJP', 'Pembukuan dan pelaporan'];
@@ -30,7 +31,7 @@ export default function TaxRuleLibraryPage() {
           label={t('adminTaxRules.saring-kelompok-aturan')}
           value={group}
           onChange={setGroup}
-          options={[{ id: 'all', label: t('audit.semua'), count: ruleFamilies.length }, ...GROUPS.map((g) => ({ id: g, label: g, count: ruleFamilies.filter((f) => f.group === g).length }))]}
+          options={[{ id: 'all', label: t('audit.semua'), count: ruleFamilies.length }, ...GROUPS.map((g) => ({ id: g, label: groupLabel(t, g), count: ruleFamilies.filter((f) => f.group === g).length }))]}
         />
       </div>
       <div className="relative overflow-x-auto rounded-lg border bg-card">
@@ -52,11 +53,11 @@ export default function TaxRuleLibraryPage() {
                 <tr key={f.id} className="border-b align-top last:border-b-0 hover:bg-muted/40">
                   <td className="py-3 pl-5">
                     <Link href={`/admin/tax-rules/${f.id}`} className="font-medium hover:underline">{f.name}</Link>
-                    <span className="block text-xs text-muted-foreground">{f.group}{t('adminTaxRules.v')}{v.v} {t('adminTaxRules.dari')} {f.versions.length}</span>
+                    <span className="block text-xs text-muted-foreground">{groupLabel(t, f.group)}{t('adminTaxRules.v')}{v.v} {t('adminTaxRules.dari')} {f.versions.length}</span>
                   </td>
                   <td className="max-w-[30ch] px-3 py-3">{v.summary}</td>
                   <td className="num px-3 py-3 whitespace-nowrap">{v.from ? fmt.date(v.from) : t('adminTaxRules.sebelum-riwayat')}</td>
-                  <td className="max-w-[24ch] px-3 py-3">{f.next ? <><span className="num whitespace-nowrap text-primary">{fmt.date(f.next.from)}</span><span className="block text-xs text-muted-foreground">{f.next.summary}</span></> : <span className="text-muted-foreground">{t('adminTaxRules.tidak-ada')}</span>}</td>
+                  <td className="max-w-[24ch] px-3 py-3">{f.next ? <><span className="num whitespace-nowrap text-primary">{fmt.date(f.next.from)}</span><span className="block text-xs text-muted-foreground">{uiText(t, f.next.summary)}</span></> : <span className="text-muted-foreground">{t('adminTaxRules.tidak-ada')}</span>}</td>
                   <td className="max-w-[22ch] px-3 py-3 text-muted-foreground">{v.source.label}</td>
                   <td className="py-3 pr-5">
                     <div className="flex flex-col items-start gap-1.5">

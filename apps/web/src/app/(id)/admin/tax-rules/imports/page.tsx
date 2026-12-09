@@ -9,6 +9,7 @@ import { date, dateTime } from '@/lib/format';
 import { djpImport as d, importHistory } from '@/lib/tax-rules';
 import { taxRulesNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
+import { uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 export default function DjpImportPage() {
@@ -36,7 +37,7 @@ export default function DjpImportPage() {
               { label: 'SHA-256', value: <span className="num">{d.sha256}</span> },
               { label: t('adminTaxRulesImports.rilis-sebelumnya'), value: d.previous },
               { label: t('adminTaxRules.mulai-berlaku'), value: <span className="num">{fmt.date(d.from)}</span> },
-              { label: t('adminTaxRulesImports.pemeriksaan'), value: 'Tata letak dikenal, tidak ada duplikat, nol di depan dipertahankan' },
+              { label: t('adminTaxRulesImports.pemeriksaan'), value: t('adminTaxRulesImports.tata-letak-dikenal') },
             ]}
           />
           <div className="relative overflow-x-auto rounded-md border">
@@ -99,8 +100,8 @@ export default function DjpImportPage() {
                     <td className="num py-2.5 pl-5">{fmt.dateTime(h.at)}</td>
                     <td className="px-3">{h.table}</td>
                     <td className="px-3 text-muted-foreground">{h.file}</td>
-                    <td className="px-3">{h.result}</td>
-                    <td className="pr-5">{h.state}</td>
+                    <td className="px-3">{uiText(t, h.result)}</td>
+                    <td className="pr-5">{uiText(t, h.state)}</td>
                   </tr>
                 ))}
               </tbody>

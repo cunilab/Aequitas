@@ -25,5 +25,6 @@
   "nama-wajib-diisi": "The name is required.",
   "kontak-akan-disimpan": "The contact will be saved.",
   "npwp-harus-16-digit-sekarang-p0-digit": "NPWP must be 16 digits. It has {p0} now.",
-  "nik-harus-16-digit-sekarang-p0-digit": "NIK must be 16 digits. It has {p0} now."
+  "nik-harus-16-digit-sekarang-p0-digit": "NIK must be 16 digits. It has {p0} now.",
+  "pkp-harus-npwp": "A PKP contact must use an NPWP, not a NIK."
 }

@@ -28,5 +28,6 @@
   "diambil-dari-djp": "Taken from DJP",
   "rilis-sebelumnya": "Previous release",
   "pemeriksaan": "Review",
-  "impor-terakhir-p0-terjadwal-mulai-p1": "Latest import: {p0}, scheduled from {p1}"
+  "impor-terakhir-p0-terjadwal-mulai-p1": "Latest import: {p0}, scheduled from {p1}",
+  "tata-letak-dikenal": "The layout is recognized, there are no duplicates, and leading zeros are kept"
 }

@@ -64,5 +64,19 @@
   "p0-dikembalikan-untuk-diperbaiki": "{p0} was sent back to be fixed.",
   "pengajuan-p0-ditarik": "Submission {p0} was withdrawn.",
   "p0-disahkan-sendiri-oleh-pemilik-terjadw": "{p0} was self-approved by the owner; scheduled {p1}.",
-  "hanya-pemilik-bisnis-atau-penutup-buku-y": "Only the business owner or the Closer can approve. You are {p0}{p1}."
+  "hanya-pemilik-bisnis-atau-penutup-buku-y": "Only the business owner or the Closer can approve. You are {p0}{p1}.",
+  "evt-draft": "Draft r1 created",
+  "evt-draft-note": "The reason, instrument, scope, and boundary example are filled in.",
+  "evt-submit": "Submitted for approval",
+  "evt-return": "Returned for revision",
+  "evt-return-note": "The scope does not yet say that the faktur deadline does not move.",
+  "evt-resubmit": "Draft r2 submitted again",
+  "evt-resubmit-note": "The previous review is void because the contents changed.",
+  "evt-self": "Approved by the owner alone",
+  "evt-self-note": "There is no other owner or active Closer. The owner is told in the app.",
+  "evt-approved": "Version r2 approved",
+  "evt-approved-note": "With MFA again.",
+  "evt-active": "In force",
+  "evt-superseded": "Replaced by the official rule",
+  "evt-superseded-note": "The 2027 tax calendar from the library covers the same date and scope."
 }

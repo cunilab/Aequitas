@@ -91,5 +91,13 @@
   "kandidat-diajukan-ke-nadia-putri": "Kandidat diajukan ke Nadia Putri.",
   "masa-tunggu-berakhir-p0-wib-gunakan-jalu": "Masa tunggu berakhir {p0} WIB. Gunakan jalur cepat hanya untuk tenggat undang-undang yang lebih awal.",
   "terbitkan-v-p0-mulai-berlaku-p1": "Terbitkan v{p0}, mulai berlaku {p1}?",
-  "jalur-cepat-tenggat-p0-p1": "Jalur cepat: tenggat {p0}, {p1}"
+  "jalur-cepat-tenggat-p0-p1": "Jalur cepat: tenggat {p0}, {p1}",
+  "isi-instrumen": "Isi instrumen dan pasal sumber.",
+  "isi-url": "Isi URL sumber resmi (https).",
+  "tulis-catatan": "Tulis catatan perubahan dalam Bahasa Indonesia.",
+  "uji-contoh": "Uji contoh",
+  "bandingkan-dampak": "Bandingkan dampak",
+  "tinjau-atau-terbitkan": "Tinjau atau terbitkan",
+  "versi-diterbitkan": "Versi diterbitkan",
+  "dimuat-ke-pustaka": "Dimuat ke pustaka"
 }

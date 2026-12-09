@@ -17,6 +17,7 @@ import { date, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { addDays, currentVersion, paramText, ruleById, type Param, type RuleVersion } from '@/lib/tax-rules';
 import { useFormat } from '@/i18n/format-hook';
+import { groupLabel, uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 type Stage = 'none' | 'edit' | 'test' | 'impact' | 'review' | 'approved' | 'cooling' | 'published';
@@ -26,7 +27,7 @@ const TODAY = DEMO_NOW.slice(0, 10);
 
 function Steps({ stage }: { stage: Stage }) {
   const t = useTranslations();
-const STEPS = [t('adminTaxRulesIdRuleDetail.buat-versi'), 'Uji contoh', 'Bandingkan dampak', 'Tinjau atau terbitkan'];
+const STEPS = [t('adminTaxRulesIdRuleDetail.buat-versi'), t('adminTaxRulesIdRuleDetail.uji-contoh'), t('adminTaxRulesIdRuleDetail.bandingkan-dampak'), t('adminTaxRulesIdRuleDetail.tinjau-atau-terbitkan')];
 
   const at = STEP_OF[stage];
   return (
@@ -78,7 +79,7 @@ export function RuleDetail({ id }: { id: string }) {
   }, [stage]);
 
   const changed = JSON.stringify(params) !== JSON.stringify(latest.params);
-  const formProblem = paramProblem(params, t) ?? (!/^\d{4}-\d{2}-\d{2}$/.test(from) ? t('settingsCompanyDefaults.isi-tanggal-mulai-berlaku') : latest.from && from <= latest.from ? t('adminTaxRulesIdRuleDetail.mulai-berlaku-harus-setelah-p0-versi-v-p', { p0: fmt.date(latest.from), p1: latest.v }) : source.label.trim().length < 5 ? 'Isi instrumen dan pasal sumber.' : !/^https:\/\/\S+$/.test(source.url.trim()) ? 'Isi URL sumber resmi (https).' : note.trim().length < 5 ? 'Tulis catatan perubahan dalam Bahasa Indonesia.' : null);
+  const formProblem = paramProblem(params, t) ?? (!/^\d{4}-\d{2}-\d{2}$/.test(from) ? t('settingsCompanyDefaults.isi-tanggal-mulai-berlaku') : latest.from && from <= latest.from ? t('adminTaxRulesIdRuleDetail.mulai-berlaku-harus-setelah-p0-versi-v-p', { p0: fmt.date(latest.from), p1: latest.v }) : source.label.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.isi-instrumen') : !/^https:\/\/\S+$/.test(source.url.trim()) ? t('adminTaxRulesIdRuleDetail.isi-url') : note.trim().length < 5 ? t('adminTaxRulesIdRuleDetail.tulis-catatan') : null);
   const results = f.cases.map((c, i) => {
     const actual = paramProblem(params, t) ? '—' : c.run(params);
     return { ...c, expected: expected[i], actual, pass: actual === expected[i] };
@@ -113,7 +114,7 @@ export function RuleDetail({ id }: { id: string }) {
     v: v.v,
     at: v.recorded.at,
     actor: v.recorded.by,
-    action: v.v === 1 ? 'Dimuat ke pustaka' : 'Versi diterbitkan',
+    action: v.v === 1 ? t('adminTaxRulesIdRuleDetail.dimuat-ke-pustaka') : t('adminTaxRulesIdRuleDetail.versi-diterbitkan'),
     reason: v.note,
     values: { [t('adminTaxRulesIdRuleDetail.mulai-berlaku')]: v.from ? fmt.date(v.from) : t('adminTaxRules.sebelum-riwayat'), Isi: v.summary, Sumber: v.source.label, ...Object.fromEntries(v.params.map((p) => [p.label, paramText(p)])) },
   }));
@@ -123,7 +124,7 @@ export function RuleDetail({ id }: { id: string }) {
       <PageHeader
         back={{ href: '/admin/tax-rules', label: t('adminTaxRules.pustaka-aturan-pajak') }}
         title={f.name}
-        description={t('adminTaxRulesIdRuleDetail.p0-kalkulator-p1-dasar-tanggal-p2', { p0: f.group, p1: f.calculator, p2: f.dateBasis })}
+        description={t('adminTaxRulesIdRuleDetail.p0-kalkulator-p1-dasar-tanggal-p2', { p0: groupLabel(t, f.group), p1: f.calculator, p2: f.dateBasis })}
         actions={
           <>
             <HistoryButton record={`Aturan ${f.name}`} versions={history} restore={{ ok: false, reason: t('adminTaxRulesIdRuleDetail.versi-aturan-tidak-dipulihkan-buat-versi-b') }} onRestore={fakeAdminSave} />
@@ -146,7 +147,7 @@ export function RuleDetail({ id }: { id: string }) {
               { label: t('adminTaxRulesIdRuleDetail.mulai-berlaku'), value: <span className="num">{cur.from ? fmt.date(cur.from) : t('adminTaxRulesIdRuleDetail.sebelum-riwayat-dimuat')}</span> },
               { label: t('history.versi'), value: `v${cur.v}, ${cur.summary}` },
               { label: t('adminTaxRules.sumber'), value: <a href={cur.source.url} target="_blank" rel="noreferrer" className="text-primary hover:underline">{cur.source.label}</a> },
-              { label: t('adminTaxRules.versi-berikutnya'), value: f.next ? <><span className="num">{fmt.date(f.next.from)}</span>: {f.next.summary}</> : published.length ? <><span className="num">{fmt.date(latest.from)}</span>{t('adminTaxRulesIdRuleDetail.v')}{latest.v}{t('adminTaxRulesIdRuleDetail.terjadwal')}</> : t('adminTaxRules.tidak-ada') },
+              { label: t('adminTaxRules.versi-berikutnya'), value: f.next ? <><span className="num">{fmt.date(f.next.from)}</span>: {uiText(t, f.next.summary)}</> : published.length ? <><span className="num">{fmt.date(latest.from)}</span>{t('adminTaxRulesIdRuleDetail.v')}{latest.v}{t('adminTaxRulesIdRuleDetail.terjadwal')}</> : t('adminTaxRules.tidak-ada') },
               { label: t('settingsCompanyDefaults.dicatat'), value: <span className="num">{cur.recorded.by}, {fmt.dateTime(cur.recorded.at)}</span> },
             ]}
           />

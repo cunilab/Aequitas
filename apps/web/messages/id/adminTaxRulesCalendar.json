@@ -11,5 +11,17 @@
   "tenggat-dipakai": "Tenggat dipakai",
   "tenggat-yang-bergeser": "Tenggat yang bergeser",
   "tidak-ada-libur": "Tidak ada libur.",
-  "versi-v1-berlaku-1-jan-2026-sampai-31-des-": "Versi v1, berlaku 1 Jan 2026 sampai 31 Des 2026. Kalender 2027 terjadwal mulai 1 Jan 2027 (contoh demo)."
+  "versi-v1-berlaku-1-jan-2026-sampai-31-des-": "Versi v1, berlaku 1 Jan 2026 sampai 31 Des 2026. Kalender 2027 terjadwal mulai 1 Jan 2027 (contoh demo).",
+  "ex1": "Setor PPh 23 masa Februari 2026",
+  "ex1note": "Minggu",
+  "ex2": "Lapor SPT Masa PPh 23 masa Februari 2026",
+  "ex2note": "Cuti bersama, lalu akhir pekan, Idul Fitri dan cuti bersama",
+  "ex3": "Unggah faktur Februari 2026",
+  "ex3note": "Tenggat faktur tidak bergeser",
+  "ex4": "Setor dan lapor PPN masa Februari 2026",
+  "ex4note": "Hari kerja biasa",
+  "ex5": "Setor PPh 23 masa April 2026",
+  "ex5note": "Cuti bersama Kenaikan, lalu akhir pekan",
+  "ex6": "Setor PPh 23 masa Desember 2026",
+  "ex6note": "Tahun 2027: memakai kalender 2027 yang terjadwal"
 }

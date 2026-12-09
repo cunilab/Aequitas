@@ -6,7 +6,8 @@ import { Plus } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { SubscriptionPill } from '@/components/account-views';
 import { LinkButton, PageHeader, Segmented } from '@/components/kit';
-import { SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
+import { SUBSCRIPTIONS, type Subscription } from '@/lib/demo-data';
+import { subscriptionLabel } from '@/i18n/labels';
 import { api, ApiError } from '@/lib/api';
 import { useTranslations } from 'next-intl';
 
@@ -20,7 +21,7 @@ type CompanyRow = {
   owner_email: string | null;
 };
 
-const STATES = Object.keys(SUBSCRIPTION_LABEL) as Subscription[];
+const STATES = SUBSCRIPTIONS;
 
 export default function CustomersPage() {
   const t = useTranslations();
@@ -57,7 +58,7 @@ export default function CustomersPage() {
           onChange={setState}
           options={[
             { id: 'all', label: t('audit.semua'), count: rows.length },
-            ...STATES.map((item) => ({ id: item, label: SUBSCRIPTION_LABEL[item], count: rows.filter((row) => row.status === item).length })),
+            ...STATES.map((item) => ({ id: item, label: subscriptionLabel(t, item), count: rows.filter((row) => row.status === item).length })),
           ]}
         />
       </div>

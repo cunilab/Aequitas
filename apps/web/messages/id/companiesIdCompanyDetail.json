@@ -120,5 +120,8 @@
   "alih-kepemilikan-dimulai-dengan-mfa-menu": "Alih kepemilikan dimulai dengan MFA; menunggu {p0} menerima",
   "anda-menjadi-pemilik-bisnis-dan-admin-p0": "Anda menjadi pemilik bisnis dan Admin. {p0} {p1}. Semua akses dukungan dicabut.",
   "tidak-ada-yang-dipilih": "Tidak ada yang dipilih: {p0}.",
-  "seluruh-area": "seluruh {p0}"
+  "seluruh-area": "seluruh {p0}",
+  "hanya-pemilik": "Hanya pemilik bisnis yang dapat melakukan ini.",
+  "batas-akses": "Baca saja, satu area. NPWP dan nomor rekening disamarkan. Tanpa unduhan, ekspor, lampiran, administrasi pengguna, tagihan atau penulisan.",
+  "hanya-pemilik-akses": "Hanya pemilik bisnis yang dapat memberi, menjawab atau mencabut akses dukungan."
 }

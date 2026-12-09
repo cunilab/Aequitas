@@ -5,7 +5,8 @@ import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDemo } from '@/components/demo-context';
 import { NoDataYet, PageHeader, Pill, Segmented } from '@/components/kit';
-import { actorById, auditEvents, roleLabel, type AuditEvent } from '@/lib/demo-data';
+import { actorById, auditEvents, type AuditEvent } from '@/lib/demo-data';
+import { roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -84,7 +85,7 @@ const ACTION_LABEL: Record<AuditEvent['action'], string> = {
                     <TableCell className="num whitespace-nowrap text-muted-foreground">{fmt.dateTime(e.at)}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {actorName(e)}
-                      <span className="block text-xs text-muted-foreground">{e.role ? roleLabel(e.role) : t('audit.platform')}</span>
+                      <span className="block text-xs text-muted-foreground">{e.role ? roleLabel(t, e.role) : t('audit.platform')}</span>
                     </TableCell>
                     <TableCell>
                       <Pill tone={e.action === 'POSTING' ? 'accent' : e.action === 'DRAFT' ? 'neutral' : 'muted'}>{ACTION_LABEL[e.action]}</Pill>
@@ -94,8 +95,8 @@ const ACTION_LABEL: Record<AuditEvent['action'], string> = {
                     </TableCell>
                     <TableCell className="pr-5 whitespace-normal">
                       {e.target.startsWith('JE-') ? <Link href={`/journal/${e.target}`} className="num font-medium hover:underline">{e.target}</Link> : <span className="font-medium">{e.target}</span>}
-                      <span className="block text-muted-foreground">{e.summary}</span>
-                      {e.reason && <span className="block text-xs text-muted-foreground">{t('audit.alasan')} {e.reason}</span>}
+                      <span className="block text-muted-foreground">{uiText(t, e.summary)}</span>
+                      {e.reason && <span className="block text-xs text-muted-foreground">{t('audit.alasan')} {uiText(t, e.reason)}</span>}
                     </TableCell>
                   </TableRow>
                 ))}

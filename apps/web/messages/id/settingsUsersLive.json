@@ -32,5 +32,8 @@
   "tujuan": "Tujuan",
   "ubah-peran": "Ubah peran",
   "anggota-p0-perubahan-peran-sesi-dan-perm": "Anggota {p0}. Perubahan peran, sesi dan permintaan akun disimpan lewat API.",
-  "peran-p0-diperbarui": "Peran {p0} diperbarui."
+  "peran-p0-diperbarui": "Peran {p0} diperbarui.",
+  "hanya-manajer-atau-pemilik": "Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.",
+  "peran-p0": "Peran {p0}",
+  "permintaan-akun-terkirim": "Permintaan akun terkirim."
 }

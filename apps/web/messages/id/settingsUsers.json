@@ -71,5 +71,12 @@
   "keanggotaan-diaktifkan-kembali-sebagai-p": "Keanggotaan diaktifkan kembali sebagai {p0}; satu kursi terpakai",
   "p0-dinonaktifkan": "{p0} dinonaktifkan.",
   "p0-diaktifkan-kembali": "{p0} diaktifkan kembali.",
-  "sesi-p0-di-perusahaan-ini-dicabut": "Sesi {p0} di perusahaan ini dicabut."
+  "sesi-p0-di-perusahaan-ini-dicabut": "Sesi {p0} di perusahaan ini dicabut.",
+  "pilih-minimal-satu-peran": "Pilih minimal satu peran.",
+  "auditor-hanya-membaca": "Auditor hanya membaca dan tidak bisa digabung dengan peran lain.",
+  "keanggotaan-dinonaktifkan": "Keanggotaan dinonaktifkan; sesi di perusahaan ini dicabut; kursi dibebaskan",
+  "hanya-pemilik-ubah-akun": "Hanya pemilik bisnis yang dapat mengubah akun pemilik.",
+  "hanya-pemilik-cabut-sesi": "Hanya pemilik bisnis yang dapat mencabut sesi.",
+  "hanya-pemilik-peran-manajer": "Hanya pemilik bisnis yang dapat memberi peran Manajer.",
+  "hanya-manajer-melihat": "Hanya Manajer yang dapat melihat dan mengelola pengguna."
 }

@@ -7,5 +7,6 @@
   "target": "Target",
   "tindakan": "Action",
   "tindakan-yang-tercatat-di-platform-audit-p": "Actions recorded in platform_audit. Newest first, up to 200 rows.",
-  "waktu": "Time"
+  "waktu": "Time",
+  "tidak-dapat-dimuat": "The platform audit could not be loaded."
 }

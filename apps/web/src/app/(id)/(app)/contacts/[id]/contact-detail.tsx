@@ -9,7 +9,7 @@ import { InvoiceTable, PaymentTable } from '@/components/doc-views';
 import { EmptyState, Facts, LinkButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { invoices, partyBalance, partyById, payments, simpleHistory } from '@/lib/demo-data';
 import { rp } from '@/lib/format';
-import { KIND_LABEL } from '../labels';
+import { contactKindLabel } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 export function ContactDetail({ id }: { id: string }) {
@@ -28,14 +28,14 @@ export function ContactDetail({ id }: { id: string }) {
       <PageHeader
         back={{ href: '/contacts', label: t('appShell.navContacts') }}
         title={p.name}
-        description={<span className="flex flex-wrap items-center gap-2">{KIND_LABEL[p.kind]} {p.pkp ? <Pill tone="accent">PKP</Pill> : <Pill tone="muted">{t('contactsIdContactDetail.bukan-pkp')}</Pill>}</span>}
+        description={<span className="flex flex-wrap items-center gap-2">{contactKindLabel(t, p.kind)} {p.pkp ? <Pill tone="accent">PKP</Pill> : <Pill tone="muted">{t('contactsIdContactDetail.bukan-pkp')}</Pill>}</span>}
         actions={
           <>
             <HistoryButton
               record={`Kontak ${p.name}`}
               versions={simpleHistory(
                 `contact:${id}`,
-                { Nama: p.name, Jenis: KIND_LABEL[p.kind], NPWP: p.nik ? `NIK ${p.nik}` : p.npwp, PKP: p.pkp ? 'Ya' : 'Tidak', Email: p.email ?? '—', Alamat: p.address },
+                { [t('contactsIdContactDetail.nama')]: p.name, [t('contactsIdContactDetail.jenis')]: contactKindLabel(t, p.kind), NPWP: p.nik ? `NIK ${p.nik}` : p.npwp, PKP: p.pkp ? t('contactsIdContactDetail.ya') : t('contactsIdContactDetail.tidak'), Email: p.email ?? '—', [t('contactsIdContactDetail.alamat')]: p.address },
                 { at: '2026-12-01T09:05', by: 'Siti Rahmawati' },
               )}
               restore={can('draft')}

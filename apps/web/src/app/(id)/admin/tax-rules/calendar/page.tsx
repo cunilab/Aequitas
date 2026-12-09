@@ -11,13 +11,13 @@ import { useTranslations } from 'next-intl';
 
 /** Deadline examples: payment and filing roll to the next working day; faktur upload does not. */
 const EXAMPLES = [
-  { what: 'Setor PPh 23 masa Februari 2026', due: '2026-03-15', rolls: true, note: 'Minggu' },
-  { what: 'Lapor SPT Masa PPh 23 masa Februari 2026', due: '2026-03-20', rolls: true, note: 'Cuti bersama, lalu akhir pekan, Idul Fitri dan cuti bersama' },
-  { what: 'Unggah faktur Februari 2026', due: '2026-03-20', rolls: false, note: 'Tenggat faktur tidak bergeser' },
-  { what: 'Setor dan lapor PPN masa Februari 2026', due: '2026-03-31', rolls: true, note: 'Hari kerja biasa' },
-  { what: 'Setor PPh 23 masa April 2026', due: '2026-05-15', rolls: true, note: 'Cuti bersama Kenaikan, lalu akhir pekan' },
-  { what: 'Setor PPh 23 masa Desember 2026', due: '2027-01-15', rolls: true, note: 'Tahun 2027: memakai kalender 2027 yang terjadwal' },
-];
+  { what: 'adminTaxRulesCalendar.ex1', due: '2026-03-15', rolls: true, note: 'adminTaxRulesCalendar.ex1note' },
+  { what: 'adminTaxRulesCalendar.ex2', due: '2026-03-20', rolls: true, note: 'adminTaxRulesCalendar.ex2note' },
+  { what: 'adminTaxRulesCalendar.ex3', due: '2026-03-20', rolls: false, note: 'adminTaxRulesCalendar.ex3note' },
+  { what: 'adminTaxRulesCalendar.ex4', due: '2026-03-31', rolls: true, note: 'adminTaxRulesCalendar.ex4note' },
+  { what: 'adminTaxRulesCalendar.ex5', due: '2026-05-15', rolls: true, note: 'adminTaxRulesCalendar.ex5note' },
+  { what: 'adminTaxRulesCalendar.ex6', due: '2027-01-15', rolls: true, note: 'adminTaxRulesCalendar.ex6note' },
+] as const;
 
 export default function TaxCalendarPage() {
   const t = useTranslations();
@@ -48,10 +48,10 @@ const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 
                   const used = e.rolls && e.due < '2027-01-01' ? rollDeadline(e.due) : e.due;
                   return (
                     <tr key={e.what} className="border-b last:border-b-0">
-                      <td className="py-2.5 pl-5">{e.what}</td>
+                      <td className="py-2.5 pl-5">{t(e.what)}</td>
                       <td className="num px-3 whitespace-nowrap">{weekday(e.due)}, {fmt.date(e.due)}</td>
                       <td className={cn('num px-3 whitespace-nowrap', used !== e.due && 'font-semibold')}>{weekday(used)}, {fmt.date(used)}</td>
-                      <td className="pr-5 text-muted-foreground">{e.note}</td>
+                      <td className="pr-5 text-muted-foreground">{t(e.note)}</td>
                     </tr>
                   );
                 })}

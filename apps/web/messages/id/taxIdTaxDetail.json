@@ -37,5 +37,6 @@
   "masa-faktur-p0": "Masa faktur {p0}",
   "saat-terutang-p0": "Saat terutang {p0}",
   "dokumen-pajak-p0": "Dokumen pajak {p0}",
-  "batas-kredit-p0": "Batas kredit {p0}"
+  "batas-kredit-p0": "Batas kredit {p0}",
+  "nomor-p0": "Nomor {p0}"
 }

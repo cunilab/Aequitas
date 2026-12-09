@@ -34,5 +34,9 @@
   "posting-setoran": "Posting setoran",
   "usulan-setoran-akan-diposting": "Usulan setoran akan diposting.",
   "p0-30-des": "{p0}, 30 Des",
-  "disusun-dan-diposting-penutup-buku-p0-di": "Disusun dan diposting Penutup Buku. {p0}, diposting {p1}."
+  "disusun-dan-diposting-penutup-buku-p0-di": "Disusun dan diposting Penutup Buku. {p0}, diposting {p1}.",
+  "jurnal-masih-draf": "Jurnal masih draf. PPN-nya belum masuk usulan setoran ini.",
+  "ppn-tetap-terutang": "PPN tetap terutang sejak titik pajak; unggah ke Coretax paling lambat tanggal 20 bulan berikutnya.",
+  "faktur-saat-penyerahan": "Faktur harus dibuat pada saat penyerahan.",
+  "tidak-ikut-usulan": "Tidak ikut usulan setoran sampai pengkreditan disetujui."
 }

@@ -91,5 +91,13 @@
   "kandidat-diajukan-ke-nadia-putri": "The candidate was sent to Nadia Putri.",
   "masa-tunggu-berakhir-p0-wib-gunakan-jalu": "The waiting period ends {p0} WIB. Use the fast path only for an earlier statutory deadline.",
   "terbitkan-v-p0-mulai-berlaku-p1": "Publish v{p0}, effective {p1}?",
-  "jalur-cepat-tenggat-p0-p1": "Fast path: deadline {p0}, {p1}"
+  "jalur-cepat-tenggat-p0-p1": "Fast path: deadline {p0}, {p1}",
+  "isi-instrumen": "Enter the source instrument and article.",
+  "isi-url": "Enter the official source URL (https).",
+  "tulis-catatan": "Write the change note in Indonesian.",
+  "uji-contoh": "Test the examples",
+  "bandingkan-dampak": "Compare the impact",
+  "tinjau-atau-terbitkan": "Review or publish",
+  "versi-diterbitkan": "Version published",
+  "dimuat-ke-pustaka": "Loaded into the library"
 }

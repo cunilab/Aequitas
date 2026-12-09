@@ -7,7 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useDemo } from '@/components/demo-context';
 import { Denied, Field, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
-import { roleLabel, roles, type RoleId } from '@/lib/demo-data';
+import { roles, type RoleId } from '@/lib/demo-data';
+import { roleLabel } from '@/i18n/labels';
 import { api, ApiError, type SessionMember } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { settingsNav } from '../nav';
@@ -61,7 +62,7 @@ export function LiveUsers() {
       <>
         <PageHeader title={t('settingsUsersLive.pengaturan')} description={t('settingsUsersLive.anggota-peran-dan-sesi-perusahaan-ini')} />
         <SubNav items={settingsNav} />
-        <Denied reason="Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.">{t('settingsUsersLive.peran-anda-di-perusahaan-ini-adalah')} {roleLabel(role)}.</Denied>
+        <Denied reason={t('settingsUsersLive.hanya-manajer-atau-pemilik')}>{t('settingsUsersLive.peran-anda-di-perusahaan-ini-adalah')} {roleLabel(t, role)}.</Denied>
       </>
     );
   }
@@ -85,7 +86,7 @@ export function LiveUsers() {
                   <div>
                     <p className="font-medium">{member.name} {owner && <Pill tone="accent">{t('settingsUsersLive.pemilik-bisnis')}</Pill>} {!seated && <Pill tone="warning">{member.status === 'pending' ? t('settingsUsersLive.menunggu-kursi') : t('settingsUsersLive.nonaktif')}</Pill>}</p>
                     <p className="text-xs text-muted-foreground">{member.email}</p>
-                    <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(item as RoleId) : item}</Pill>)}</p>
+                    <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(t, item as RoleId) : item}</Pill>)}</p>
                   </div>
                   <Button
                     variant="outline"
@@ -104,7 +105,7 @@ export function LiveUsers() {
         </Panel>
 
         {edit && companyId && (
-          <Panel title={`Peran ${edit.name}`}>
+          <Panel title={t('settingsUsersLive.peran-p0', { p0: edit.name })}>
             <fieldset className="space-y-2">
               {roles.map((item) => (
                 <label key={item.id} className="flex items-center gap-2 text-sm">
@@ -113,7 +114,7 @@ export function LiveUsers() {
                     checked={editRoles.includes(item.id)}
                     onChange={(event) => setEditRoles(toggle(editRoles, item.id, event.target.checked))}
                   />
-                  {item.label}
+                  {roleLabel(t, item.id)}
                 </label>
               ))}
             </fieldset>
@@ -168,7 +169,7 @@ export function LiveUsers() {
                   body: JSON.stringify({ email, roles: reqRoles, purpose }),
                 })
                   .then(() => {
-                    setNotice('Permintaan akun terkirim.');
+                    setNotice(t('settingsUsersLive.permintaan-akun-terkirim'));
                     setEmail('');
                     setPurpose('');
                   })
@@ -183,7 +184,7 @@ export function LiveUsers() {
                 {roles.map((item) => (
                   <label key={item.id} className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={reqRoles.includes(item.id)} onChange={(event) => setReqRoles(toggle(reqRoles, item.id, event.target.checked))} />
-                    {item.label}
+                    {roleLabel(t, item.id)}
                   </label>
                 ))}
               </fieldset>

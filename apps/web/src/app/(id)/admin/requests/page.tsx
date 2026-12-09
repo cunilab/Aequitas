@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { ConfirmAction } from '@/components/confirm';
 import { fakeAdminSave } from '@/components/admin-shell';
 import { Notice, PageHeader, Pill } from '@/components/kit';
-import { accountRequests, customerById, roleLabel } from '@/lib/demo-data';
+import { accountRequests, customerById } from '@/lib/demo-data';
+import { roleLabel, uiText } from '@/i18n/labels';
 import { dateTime } from '@/lib/format';
 import { useSession } from '@/components/session-context';
 import { api, ApiError } from '@/lib/api';
@@ -95,8 +96,8 @@ function DemoRequests() {
                 <span className="num text-xs text-muted-foreground">{r.id}</span>
               </div>
               <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                <div><dt className="text-xs text-muted-foreground">{t('adminRequests.peran-diminta')}</dt><dd>{r.roles.map(roleLabel).join(', ')}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">{t('adminRequests.tujuan')}</dt><dd>{r.purpose}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('adminRequests.peran-diminta')}</dt><dd>{r.roles.map((id) => roleLabel(t, id)).join(', ')}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">{t('adminRequests.tujuan')}</dt><dd>{uiText(t, r.purpose)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{t('adminRequests.kursi')}</dt><dd className="num">{used} {t('adminRequests.dari')} {c.seats} {t('adminRequests.terpakai')}</dd></div>
               </dl>
               <div className="mt-5 flex flex-wrap items-start gap-2">

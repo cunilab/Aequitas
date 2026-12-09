@@ -13,6 +13,7 @@ import { EmptyState, Field, GuardedButton, PageHeader, Pill } from '@/components
 import { LocalRuleBadge } from '@/components/rule-views';
 import { appendTrail, useStore } from '@/lib/demo-store';
 import { localRule, reconciliationItems } from '@/lib/tax-rules';
+import { uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
 
 export default function ReconciliationPage() {
@@ -30,8 +31,8 @@ const DISPOSITIONS = [
   const [form, setForm] = useState<{ disposition: string | null; evidence: string; reason: string }>({ disposition: null, evidence: '', reason: '' });
   const [tried, setTried] = useState(false);
   const items = company.hasData && state === 'superseded' ? reconciliationItems : [];
-  const problem = !form.disposition ? 'Pilih penyelesaian.' : form.disposition === 'correction' && form.evidence.trim().length < 3 ? 'Sebut dokumen koreksi yang ditautkan.' : form.reason.trim().length < 5 ? t('confirm.tulis-alasan-minimal-5-karakter') : null;
-  const allowed = can('lock').ok ? { ok: true } : { ok: false, reason: 'Hanya Penutup Buku yang menyelesaikan rekonsiliasi masa terposting.' };
+  const problem = !form.disposition ? t('settingsTaxReconciliation.pilih-penyelesaian') : form.disposition === 'correction' && form.evidence.trim().length < 3 ? t('settingsTaxReconciliation.sebut-dokumen') : form.reason.trim().length < 5 ? t('confirm.tulis-alasan-minimal-5-karakter') : null;
+  const allowed = can('lock').ok ? { ok: true } : { ok: false, reason: t('settingsTaxReconciliation.hanya-penutup') };
 
   return (
     <>
@@ -63,7 +64,7 @@ const DISPOSITIONS = [
                 <tr key={i.id} className="border-b align-top last:border-b-0">
                   <td className="py-3 pl-5">
                     <span className="font-medium">{i.what}</span>
-                    <span className="block text-xs text-muted-foreground"><span className="num">{i.id}</span>{t('settingsTaxReconciliation.dari')} <Link href={i.href} className="num text-primary hover:underline">{i.doc}</Link>. {i.note}</span>
+                    <span className="block text-xs text-muted-foreground"><span className="num">{i.id}</span>{t('settingsTaxReconciliation.dari')} <Link href={i.href} className="num text-primary hover:underline">{i.doc}</Link>. {uiText(t, i.note)}</span>
                     <span className="mt-1.5 block"><LocalRuleBadge /></span>
                   </td>
                   <td className="num px-3 py-3">{i.local}<span className="block text-xs text-muted-foreground">{localRule.id}</span></td>

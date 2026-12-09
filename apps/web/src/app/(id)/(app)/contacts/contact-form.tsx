@@ -38,7 +38,7 @@ const KIND_OPTIONS = [
     name: !name.trim() ? t('contactsContactForm.nama-wajib-diisi') : undefined,
     npwp: idType === 'npwp' && digits(npwp).length !== 16 ? t('contactsContactForm.npwp-harus-16-digit-sekarang-p0-digit', { p0: digits(npwp).length }) : undefined,
     nik: idType === 'nik' && digits(nik).length !== 16 ? t('contactsContactForm.nik-harus-16-digit-sekarang-p0-digit', { p0: digits(nik).length }) : undefined,
-    pkp: pkp === 'pkp' && idType === 'nik' ? 'Kontak PKP harus memakai NPWP, bukan NIK.' : undefined,
+    pkp: pkp === 'pkp' && idType === 'nik' ? t('contactsContactForm.pkp-harus-npwp') : undefined,
   };
   const invalid = Object.values(errors).filter(Boolean);
   const show = (k: keyof typeof errors) => tried && errors[k];

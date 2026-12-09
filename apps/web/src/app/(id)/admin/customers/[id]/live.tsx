@@ -7,7 +7,8 @@ import { Facts, Notice, PageHeader, Panel } from '@/components/kit';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api';
-import { SUBSCRIPTION_LABEL, type Subscription } from '@/lib/demo-data';
+import type { Subscription } from '@/lib/demo-data';
+import { subscriptionLabel } from '@/i18n/labels';
 import { dateTime } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -81,7 +82,7 @@ export function CustomerLive({ id }: { id: string }) {
             <Facts
               items={[
                 { label: t('admin.pemilik-bisnis'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
-                { label: t('companiesIdCompanyDetail.status-langganan'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{SUBSCRIPTION_LABEL[detail.status]}{t('adminCustomersIdLive.perubahan-langganan-belum-tersedia')}</span></span> },
+                { label: t('companiesIdCompanyDetail.status-langganan'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{subscriptionLabel(t, detail.status)}{t('adminCustomersIdLive.perubahan-langganan-belum-tersedia')}</span></span> },
                 { label: t('adminCustomersIdLive.tautan-penyiapan'), value: detail.setup ? <span className="num">{t('adminCustomersIdLive.menunggu-berlaku-sampai')} {fmt.dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
               ]}
             />

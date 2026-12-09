@@ -3,7 +3,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { actorById, actors, companies, roleLabel, type Company, type JournalEntry, type RoleId, type Subscription } from '@/lib/demo-data';
+import { actorById, actors, companies, type Company, type JournalEntry, type RoleId, type Subscription } from '@/lib/demo-data';
+import { roleLabel } from '@/i18n/labels';
 import { whoCan, type BookAction } from '@/lib/role-permissions';
 import { appendTrail, setSubscription as storeSubscription, useStore } from '@/lib/demo-store';
 import { rp } from '@/lib/format';
@@ -123,27 +124,27 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   };
 
   const opAllowed: Demo['opAllowed'] = (op) => {
-    if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: 'Langganan ditangguhkan: perubahan anggota, kepemilikan dan akses dukungan dinonaktifkan sampai diaktifkan kembali.' };
-    if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: 'Langganan berakhir: hanya portal ekspor pemilik dan jejak audit yang tersedia.' };
+    if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.langganan-ditangguhkan-anggota') };
+    if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.langganan-berakhir-portal') };
     return { ok: true };
   };
 
   const can: Demo['can'] = (action, entry) => {
-    if (subscription === 'suspended') return { ok: false, reason: 'Langganan ditangguhkan: buku hanya bisa dibaca. Penulisan dan posting diblokir.' };
-    if (subscription === 'ended') return { ok: false, reason: 'Langganan berakhir: tidak ada yang bisa menulis atau memposting.' };
+    if (subscription === 'suspended') return { ok: false, reason: t('demoContext.langganan-ditangguhkan-buku') };
+    if (subscription === 'ended') return { ok: false, reason: t('demoContext.langganan-berakhir-tulis') };
     const acting = live ? apiRoles : [role];
     if (acting.includes('auditor') || (live && acting.length === 0)) {
-      return { ok: false, reason: acting.includes('auditor') ? 'Auditor hanya dapat membaca.' : 'Sesi ini tidak memiliki peran di perusahaan.' };
+      return { ok: false, reason: acting.includes('auditor') ? t('demoContext.auditor-hanya-membaca') : t('demoContext.sesi-tanpa-peran') };
     }
     const allowed = whoCan(action);
     const allowedRole = acting.some((name) => allowed.includes(name));
     if (!allowedRole) {
-      const who = allowed.map(roleLabel).join(' atau ');
+      const who = allowed.map((id) => roleLabel(t, id)).join(t('labels.or'));
       return { ok: false, reason: t('demoContext.hanya-p0-yang-dapat-melakukan-ini', { p0: who }) };
     }
-    if (action === 'post' && periodLocked) return { ok: false, reason: 'Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.' };
+    if (action === 'post' && periodLocked) return { ok: false, reason: t('demoContext.periode-terkunci') };
     if (action === 'post' && entry && entry.draftedBy === actor.id && !selfApproval)
-      return { ok: false, reason: 'Anda menyusun draf ini. Draf harus diposting oleh orang lain (persetujuan sendiri nonaktif).' };
+      return { ok: false, reason: t('demoContext.anda-menyusun-draf') };
     return { ok: true };
   };
 
@@ -152,7 +153,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     if (!d.ok) return d;
     const myRoles = store.members.find((m) => m.actor === actor.id)?.roles ?? [actor.role];
     if (draftedBy !== actor.id) return { ok: false, reason: t('demoContext.hanya-penyusun-draf-ini-p0-yang-dapat-me', { p0: actorById(draftedBy).name }) };
-    if (!myRoles.includes('preparer')) return { ok: false, reason: 'Hanya Penyusun yang dapat membuang draf buatannya.' };
+    if (!myRoles.includes('preparer')) return { ok: false, reason: t('demoContext.hanya-penyusun-membuang') };
     return { ok: true };
   };
 

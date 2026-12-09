@@ -37,5 +37,9 @@
   "tidak-bentrok-dengan-nomor-yang-sudah-t": "Tidak bentrok dengan nomor yang sudah terbit.",
   "bentrok-dengan-nomor": "Bentrok dengan nomor yang sudah terbit: {numbers}. Nomor tidak pernah dipakai ulang.",
   "sertakan-tahun-isi-ya-atau-tidak": "Sertakan tahun: isi Ya atau Tidak.",
-  "versi-baru-p0-terjadwal-mulai-p1": "Versi baru {p0} terjadwal mulai {p1}."
+  "versi-baru-p0-terjadwal-mulai-p1": "Versi baru {p0} terjadwal mulai {p1}.",
+  "basis-bayar": "Dipakai menurut tanggal pembayaran.",
+  "basis-faktur": "Dipakai menurut tanggal faktur; jatuh tempo disalin ke faktur saat terbit.",
+  "basis-nomor": "Dipakai menurut tanggal alokasi nomor; nomor yang sudah terbit tidak pernah diubah.",
+  "ya": "Ya"
 }

@@ -14,5 +14,9 @@
   "tautan-aktivasi-pemilik": "Tautan aktivasi pemilik",
   "tautan-berlaku-4-jam-dan-hanya-sekali-meng": ". Tautan berlaku 4 jam dan hanya sekali. Mengirim tautan baru membatalkan tautan lama.",
   "npwp-harus-16-digit-sekarang-p0-digit": "NPWP harus 16 digit. Sekarang {p0} digit.",
-  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} berstatus Aktif. Akun pemilik menunggu aktivasi."
+  "p0-berstatus-aktif-akun-pemilik-menunggu": "{p0} berstatus Aktif. Akun pemilik menunggu aktivasi.",
+  "isi-nama-perusahaan": "Isi nama perusahaan sesuai akta.",
+  "isi-nama-pemilik": "Isi nama pemilik bisnis.",
+  "email-pemilik": "Masukkan email pemilik yang valid.",
+  "batas-kursi": "Batas kursi minimal 1."
 }

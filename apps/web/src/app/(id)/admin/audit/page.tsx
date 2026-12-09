@@ -34,7 +34,7 @@ export default function PlatformAuditPage() {
         if (!cancel) setRows(body.events ?? []);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : 'Audit platform tidak dapat dimuat.');
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('adminAudit.tidak-dapat-dimuat'));
       });
     return () => {
       cancel = true;

@@ -28,5 +28,6 @@
   "diambil-dari-djp": "Diambil dari DJP",
   "rilis-sebelumnya": "Rilis sebelumnya",
   "pemeriksaan": "Pemeriksaan",
-  "impor-terakhir-p0-terjadwal-mulai-p1": "Impor terakhir: {p0}, terjadwal mulai {p1}"
+  "impor-terakhir-p0-terjadwal-mulai-p1": "Impor terakhir: {p0}, terjadwal mulai {p1}",
+  "tata-letak-dikenal": "Tata letak dikenal, tidak ada duplikat, nol di depan dipertahankan"
 }

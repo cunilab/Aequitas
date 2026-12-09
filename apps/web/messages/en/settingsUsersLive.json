@@ -32,5 +32,8 @@
   "tujuan": "Purpose",
   "ubah-peran": "Edit roles",
   "anggota-p0-perubahan-peran-sesi-dan-perm": "Members of {p0}. Role, session, and account-request changes are saved through the API.",
-  "peran-p0-diperbarui": "The role of {p0} was updated."
+  "peran-p0-diperbarui": "The role of {p0} was updated.",
+  "hanya-manajer-atau-pemilik": "Only a Manager or the business owner can manage users.",
+  "peran-p0": "Roles for {p0}",
+  "permintaan-akun-terkirim": "The account request was sent."
 }
