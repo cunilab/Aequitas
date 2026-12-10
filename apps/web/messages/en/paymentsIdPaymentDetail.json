@@ -28,5 +28,6 @@
   "confirmPostPaymentid": "Post {paymentId}?",
   "kasCashamountTaxtypeWithheldamountSettle": "Kas {cashAmount} and {taxType} {withheldAmount} settle {settledAmount}. After posting, the payment cannot be changed.{selfApprovalNote}",
   "paymentidWillBePosted": "{paymentId} will be posted.",
-  "confirmReversePaymentid": "Reverse {paymentId}?"
+  "confirmReversePaymentid": "Reverse {paymentId}?",
+  "taxTypeWithheld": "{taxType} withheld"
 }

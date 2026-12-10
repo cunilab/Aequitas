@@ -41,7 +41,7 @@ export function CustomerLive({ id }: { id: string }) {
         if (!cancel) setDetail(body);
       })
       .catch((err: unknown) => {
-        if (!cancel) setError(err instanceof ApiError ? err.message : 'Pelanggan tidak dapat dimuat.');
+        if (!cancel) setError(err instanceof ApiError ? err.message : t('adminCustomersIdLive.customerCouldNotBeLoaded'));
       });
     return () => {
       cancel = true;
@@ -53,8 +53,8 @@ export function CustomerLive({ id }: { id: string }) {
     if (!identity) return;
     setNotice(null);
     api(`/api/admin/identities/${identity}/setup-link`, { method: 'POST' })
-      .then(() => setNotice('Tautan penyiapan dikirim.'))
-      .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : 'Tautan belum terkirim.'));
+      .then(() => setNotice(t('adminCustomersIdLive.setupLinkSent')))
+      .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : t('adminCustomersIdLive.setupLinkNotSent')));
   };
 
   if (error) {
@@ -118,10 +118,10 @@ export function CustomerLive({ id }: { id: string }) {
                         onConfirm={() => {
                           void api(`/api/companies/${detail.id}/sessions/${row.id}/revoke`, { method: 'POST' })
                             .then(() => {
-                              setNotice('Sesi di perusahaan ini dicabut.');
+                              setNotice(t('adminCustomersIdLive.sessionRevokedAtThisCompany'));
                               setDetail((current) => current && { ...current, sessions: current.sessions.filter((item) => item.id !== row.id) });
                             })
-                            .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : 'Sesi belum dicabut.'));
+                            .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : t('adminCustomersIdLive.sessionNotRevoked')));
                         }}
                       />
                     </TableCell>

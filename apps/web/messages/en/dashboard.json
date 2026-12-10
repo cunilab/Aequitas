@@ -1,16 +1,16 @@
 {
-  "assets": "Aset",
+  "assets": "Assets",
   "cancel": "Cancel",
   "newJournal": "New journal",
   "thePph23WithholdingSlip": "The PPh 23 withholding slip is not approved yet",
   "dashboard": "Dashboard",
   "onePersonDraftsEntrySomeone": "One person drafts an entry and someone else posts it.",
-  "equity": "Ekuitas",
+  "equity": "Equity",
   "fakturFk20260002Not": "Faktur FK-2026-0002 not yet issued",
   "recentlyPostedJournals": "Recently posted journals",
   "assetMix": "Asset mix",
   "liabilityAndEquityMix": "Liability and equity mix",
-  "liabilities": "Liabilitas",
+  "liabilities": "Liabilities",
   "viewAllJournals": "View all journals",
   "waitingToPost": "Waiting to post",
   "by": "by",
@@ -27,5 +27,11 @@
   "postedEntryImmutableSuffix": ". After posting, an entry cannot be edited or deleted; a correction is only a reversing entry.",
   "payRp48000By15Jan2027": "Pay Rp 48.000 by 15 Jan 2027.",
   "companynameDecember2026Period": "{companyName}, December 2026 period.",
-  "entryidWillPostedGeneralLedger": "{entryId} will be posted to the general ledger."
+  "entryidWillPostedGeneralLedger": "{entryId} will be posted to the general ledger.",
+  "inventory": "Inventory",
+  "accountsPayable": "Accounts payable",
+  "pphPayable": "PPh payable",
+  "paidInCapital": "Paid-in capital",
+  "currentYearProfit": "Current-year profit",
+  "taxPayablePph": "Tax payable (PPh)"
 }

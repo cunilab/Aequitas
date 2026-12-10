@@ -34,11 +34,15 @@ function Radio({ name, checked, onChange, title, children, disabled, badge }: { 
 export default function CompanySetupPage() {
   const t = useTranslations();
 const TEMPLATES = [
-  { id: 'trading', label: t('onboarding.generalTradeAndServices'), count: accounts.length, desc: 'Kas, piutang, persediaan, PPN, utang pajak, pendapatan dan beban usaha.' },
-  { id: 'services', label: t('onboarding.services'), count: accounts.filter((a) => a.code !== '1-1030').length, desc: 'Tanpa akun persediaan.' },
-  { id: 'empty', label: t('onboarding.startEmpty'), count: 0, desc: 'Saya membuat atau mengimpor bagan akun sendiri.' },
+  { id: 'trading', label: t('onboarding.generalTradeAndServices'), count: accounts.length, desc: t('onboarding.tradingTemplate') },
+  { id: 'services', label: t('onboarding.services'), count: accounts.filter((a) => a.code !== '1-1030').length, desc: t('onboarding.servicesTemplate') },
+  { id: 'empty', label: t('onboarding.startEmpty'), count: 0, desc: t('onboarding.emptyTemplate') },
 ];
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', t('appShell.december')].map((m) => ({ value: m, label: m }));
+const MONTHS = [
+  t('onboarding.monthJanuary'), t('onboarding.monthFebruary'), t('onboarding.monthMarch'), t('onboarding.monthApril'),
+  t('onboarding.monthMay'), t('onboarding.monthJune'), t('onboarding.monthJuly'), t('onboarding.monthAugust'),
+  t('onboarding.monthSeptember'), t('onboarding.monthOctober'), t('onboarding.monthNovember'), t('appShell.december'),
+].map((m) => ({ value: m, label: m }));
 const FORMS = [
   { value: 'pt', label: t('settings.limitedLiabilityCompanyPt') },
   { value: 'cv', label: t('settings.limitedPartnershipCv') },
@@ -47,7 +51,7 @@ const FORMS = [
   { value: 'koperasi', label: t('onboarding.cooperative') },
   { value: 'op', label: t('onboarding.individual') },
 ];
-const STEPS = ['Profil', t('onboarding.pkpStatus'), t('companies.framework'), t('onboarding.financialYear'), t('onboarding.chartOfAccounts'), t('onboarding.openingBalances')];
+const STEPS = [t('onboarding.stepProfile'), t('onboarding.pkpStatus'), t('companies.framework'), t('onboarding.financialYear'), t('onboarding.chartOfAccounts'), t('onboarding.openingBalances')];
 
   const router = useRouter();
   const [step, setStep] = useState(0);
@@ -57,7 +61,7 @@ const STEPS = ['Profil', t('onboarding.pkpStatus'), t('companies.framework'), t(
   const [pkpPeriod, setPkpPeriod] = useState('2026-12');
   const [sppkp, setSppkp] = useState('');
   const [eligible, setEligible] = useState(false);
-  const [fyStart, setFyStart] = useState<string | null>('Januari');
+  const [fyStart, setFyStart] = useState<string | null>(t('onboarding.monthJanuary'));
   const [startPeriod, setStartPeriod] = useState('2026-12');
   const [template, setTemplate] = useState('trading');
   const [opening, setOpening] = useState<Record<string, { d: number; c: number }>>({ '1-1010': { d: 20_000_000, c: 0 }, '3-1010': { d: 0, c: 20_000_000 } });
@@ -65,10 +69,10 @@ const STEPS = ['Profil', t('onboarding.pkpStatus'), t('companies.framework'), t(
   const debit = Object.values(opening).reduce((s, v) => s + v.d, 0);
   const credit = Object.values(opening).reduce((s, v) => s + v.c, 0);
   const problems: (string | null)[] = [
-    !p.name.trim() ? 'Nama perusahaan wajib diisi.' : digits(p.npwp).length !== 16 ? t('onboarding.npwpMust16DigitsHas', { digitCount: digits(p.npwp).length }) : null,
-    !pkp ? 'Pilih status PKP. Aequitas tidak menebak status ini.' : pkp === 'pkp' && sppkp.trim().length < 5 ? 'Isi nomor SPPKP dari surat pengukuhan.' : null,
-    !eligible ? 'Centang pernyataan bahwa perusahaan memenuhi kriteria SAK EMKM.' : null,
-    !fyStart ? 'Pilih bulan awal tahun buku.' : null,
+    !p.name.trim() ? t('onboarding.companyNameRequired') : digits(p.npwp).length !== 16 ? t('onboarding.npwpMust16DigitsHas', { digitCount: digits(p.npwp).length }) : null,
+    !pkp ? t('onboarding.choosePkpStatus') : pkp === 'pkp' && sppkp.trim().length < 5 ? t('onboarding.enterSppkpNumber') : null,
+    !eligible ? t('onboarding.confirmSakEmkm') : null,
+    !fyStart ? t('onboarding.chooseFiscalMonth') : null,
     null,
     debit !== credit ? t('onboarding.theOpeningBalancesDoNot', { difference: rp(Math.abs(debit - credit)) }) : null,
   ];

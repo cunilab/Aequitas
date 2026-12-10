@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { FileSearch } from 'lucide-react';
-import { EmptyState, NoDataYet, PageHeader, Segmented, SubNav } from '@/components/kit';
+import { EmptyState, NoDataYet, PageHeader, Segmented } from '@/components/kit';
 import { partyById, taxDocuments } from '@/lib/demo-data';
 import { num, period } from '@/lib/format';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
-import { taxNav } from '../nav';
+import { TaxNav } from '../nav';
 import { DjpBadge, ReviewBadge } from '../tracks';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -26,7 +26,7 @@ export default function WithholdingPage() {
       <PageHeader title={t('taxWithholdingSlips.withholdingSlip')} phase={2} description={t('taxWithholdingSlips.withholdingSlipsWeIssueWe')}
         actions={<CalculationBasis title={t('taxWithholdingSlips.withholdingSlipsForDecember2026')} items={[basisOf('pph23', 'PPh 23'), basisOf('pph21-ter', 'PPh 21 (angka dari bukti)'), basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026')]} />}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <NoDataYet>
         <div className="mb-4">
           <Segmented

@@ -38,5 +38,8 @@
   "dueOnTaxpointdate": "Saat terutang {taxPointDate}",
   "taxDocumentDocumentid": "Dokumen pajak {documentId}",
   "creditDeadlineCreditdeadline": "Batas kredit {creditDeadline}",
-  "numberCoretaxnumber": "Nomor {coretaxNumber}"
+  "numberCoretaxnumber": "Nomor {coretaxNumber}",
+  "sellingPrice": "Harga jual",
+  "grossIncome": "Penghasilan bruto",
+  "withholdingBase": "Dasar pemotongan"
 }

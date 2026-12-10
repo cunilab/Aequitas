@@ -135,8 +135,8 @@ const TRACK_LABEL = { review: t('tax.review'), djp: t('tax.coretax'), credit: t(
                 { label: t('tax.taxPoint'), value: <span className="num">{fmt.date(doc.taxPointDate)}</span> },
                 { label: t('taxInputVat.invoiceDate'), value: doc.taxInvoiceDate ? <span className="num">{fmt.date(doc.taxInvoiceDate)}</span> : t('settingsTax.noneYet') },
                 { label: t('taxIdTaxDetail.invoicePeriod'), value: fmt.period(doc.invoicePeriod) },
-                { label: doc.taxType === 'PPN' ? 'Harga jual' : 'Penghasilan bruto', value: <span className="num">{rp(doc.sellingPrice)}</span> },
-                { label: doc.taxType === 'PPN' ? t('salesNew.dpp11Over12') : 'Dasar pemotongan', value: <span className="num">{rp(doc.dpp)}</span> },
+                { label: doc.taxType === 'PPN' ? t('taxIdTaxDetail.sellingPrice') : t('taxIdTaxDetail.grossIncome'), value: <span className="num">{rp(doc.sellingPrice)}</span> },
+                { label: doc.taxType === 'PPN' ? t('salesNew.dpp11Over12') : t('taxIdTaxDetail.withholdingBase'), value: <span className="num">{rp(doc.dpp)}</span> },
                 { label: doc.taxType, value: <span className="num font-semibold">{rp(doc.tax)}</span> },
                 { label: t('invoiceDetail.relatedJournal'), value: <Link href={`/journal/${doc.entryId}`} className="num text-primary hover:underline">{doc.entryId}</Link> },
               ]}

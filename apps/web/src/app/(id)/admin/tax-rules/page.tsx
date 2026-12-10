@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { PageHeader, Segmented, SubNav } from '@/components/kit';
+import { PageHeader, Segmented } from '@/components/kit';
 import { CapabilityLabel, PhaseLabel } from '@/components/rule-views';
 import { date } from '@/lib/format';
 import { currentVersion, ruleFamilies, type RuleFamily } from '@/lib/tax-rules';
-import { taxRulesNav } from './nav';
+import { TaxRulesNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { groupLabel, uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
@@ -25,7 +25,7 @@ export default function TaxRuleLibraryPage() {
         title={t('adminTaxRules.taxRuleLibrary')}
         description={t('adminTaxRules.oneLibraryEveryCompanyEach')}
       />
-      <SubNav items={taxRulesNav} />
+      <TaxRulesNav />
       <div className="mb-4">
         <Segmented
           label={t('adminTaxRules.filterRuleGroups')}

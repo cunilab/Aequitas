@@ -54,5 +54,6 @@
   "invoiceidJournalEntryidWillPosted": "{invoiceId} and journal {entryId} will be posted.",
   "confirmVoidInvoiceid": "Void {invoiceId}?",
   "aReversingDraftEntryidWill": "A reversing draft for {entryId} will be created and a Reviewer must post it. {coretaxNote}",
-  "reversingDraftEntryidWillCreated": "Reversing draft {entryId} will be created."
+  "reversingDraftEntryidWillCreated": "Reversing draft {entryId} will be created.",
+  "deliveryDate": "Delivery date"
 }

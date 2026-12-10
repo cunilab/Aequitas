@@ -76,7 +76,7 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
               <Choice id="party" value={party} onChange={setParty} options={partyOptions} placeholder={t('paymentsPaymentForm.chooseAParty')} />
             </Field>
             <Field label={t('paymentsPaymentForm.date')} htmlFor="date"><Input id="date" type="date" defaultValue="2026-12-31" className="num h-9 bg-card" /></Field>
-            <Field label={t('paymentsPaymentForm.cashAccount')} htmlFor="cash"><Choice id="cash" value="1-1010" onChange={() => {}} options={[{ value: '1-1010', label: '1-1010 Kas (BCA Giro)' }]} /></Field>
+            <Field label={t('paymentsPaymentForm.cashAccount')} htmlFor="cash"><Choice id="cash" value="1-1010" onChange={() => {}} options={[{ value: '1-1010', label: t('paymentsPaymentForm.cashAccountOption') }]} /></Field>
             <Field label={inbound ? t('paymentsPaymentForm.cashReceivedRp') : t('paymentsPaymentForm.cashPaidRp')} htmlFor="amount">
               <Input id="amount" inputMode="numeric" value={cash ? num(cash) : ''} onChange={(e) => setCash(parse(e.target.value))} className="num h-9 bg-card text-right" />
             </Field>

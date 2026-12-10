@@ -5,12 +5,12 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
-import { Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { simpleHistory } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
 import { date } from '@/lib/format';
 import { CompanyDefaults } from './company-defaults';
-import { settingsNav } from './nav';
+import { SettingsNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -44,7 +44,7 @@ export default function SettingsPage() {
           />
         }
       />
-      <SubNav items={settingsNav} />
+      <SettingsNav />
       {!allowed.ok && (
         <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
           {t('settings.youAreViewingSettingsAs')} {roleLabel(t, role)}{t('settings.adminOnlySuffix')} </p>

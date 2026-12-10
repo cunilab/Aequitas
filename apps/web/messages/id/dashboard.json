@@ -27,5 +27,11 @@
   "postedEntryImmutableSuffix": ". Setelah diposting, entri tidak bisa diubah atau dihapus; koreksi hanya lewat entri pembalik.",
   "payRp48000By15Jan2027": "Setor Rp 48.000 paling lambat 15 Jan 2027.",
   "companynameDecember2026Period": "{companyName}, periode Desember 2026.",
-  "entryidWillPostedGeneralLedger": "{entryId} akan diposting ke buku besar."
+  "entryidWillPostedGeneralLedger": "{entryId} akan diposting ke buku besar.",
+  "inventory": "Persediaan",
+  "accountsPayable": "Utang usaha",
+  "pphPayable": "Utang PPh",
+  "paidInCapital": "Modal disetor",
+  "currentYearProfit": "Laba tahun berjalan",
+  "taxPayablePph": "Utang pajak (PPh)"
 }

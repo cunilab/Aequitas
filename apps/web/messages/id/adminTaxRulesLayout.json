@@ -1,3 +1,6 @@
 {
-  "sampleDataTaxRuleChanges": "Data contoh. Perubahan aturan pajak belum disimpan."
+  "sampleDataTaxRuleChanges": "Data contoh. Perubahan aturan pajak belum disimpan.",
+  "tabLibrary": "Pustaka aturan pajak",
+  "tabImports": "Impor referensi DJP",
+  "tabCalendar": "Kalender pajak"
 }

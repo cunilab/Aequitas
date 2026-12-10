@@ -11,5 +11,14 @@
   "difference": "Difference",
   "date": "Date",
   "bankDescription": "Bank description",
-  "reconciliationWorksheetAccountname31Dec": "Reconciliation worksheet for {accountName}, 31 Dec 2026. This worksheet does not create a journal."
+  "reconciliationWorksheetAccountname31Dec": "Reconciliation worksheet for {accountName}, 31 Dec 2026. This worksheet does not create a journal.",
+  "tabReconciliation": "Reconciliation",
+  "tabUploadCsv": "Upload CSV",
+  "tabManual": "Record manually",
+  "statementBalance": "Balance per the bank statement",
+  "lessInTransit": "Less payments in transit (PPN deposit)",
+  "adjustedBank": "Adjusted bank balance",
+  "ledgerCash": "Cash balance in the general ledger",
+  "bookAdjustment": "Book adjustment",
+  "adjustedBook": "Adjusted book balance"
 }

@@ -6,13 +6,16 @@
   "amount": "Amount",
   "reports": "Reports",
   "party": "Party",
-  "accountsReceivable": "Piutang usaha",
+  "accountsReceivable": "Accounts receivable",
   "matchesTheAccountBalance": "Matches the account balance",
   "remainingRp": "Remaining (Rp)",
   "ageAt31Dec": "Age at 31 Dec",
-  "accountsPayable": "Utang usaha",
+  "accountsPayable": "Accounts payable",
   "notYetDue": "Not yet due",
   "days1To30": "1–30 days",
   "days31To60": "31–60 days",
-  "moreThan60Days": "More than 60 days"
+  "moreThan60Days": "More than 60 days",
+  "exportName": "open documents",
+  "receivableAccount": "1-1020 Accounts receivable",
+  "payableAccount": "2-1010 Accounts payable"
 }

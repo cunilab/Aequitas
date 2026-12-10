@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
-import { EmptyState, GuardedButton, NoDataYet, PageHeader, Panel, Segmented, SubNav } from '@/components/kit';
+import { EmptyState, GuardedButton, NoDataYet, PageHeader, Panel, Segmented } from '@/components/kit';
 import { partyById, taxDocuments, type CreditTrack } from '@/lib/demo-data';
 import { date, num, period } from '@/lib/format';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
-import { taxNav } from '../nav';
+import { TaxNav } from '../nav';
 import { CreditBadge, DjpBadge } from '../tracks';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -33,7 +33,7 @@ export default function InputVatQueuePage() {
       <PageHeader title={t('taxInputVat.inputVatQueue')} phase={2} description={t('taxInputVat.ppnFakturDjpHasNot')}
         actions={<CalculationBasis title={t('taxInputVat.inputVatQueue')} items={[basisOf('input-vat-credit', 'Batas pengkreditan', t('taxIdTaxDetail.invoicePeriod')), basisOf('vat-ordinary', 'DPP dan PPN masukan', 'Titik pajak penjual')]} />}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <NoDataYet>
         <div className="mb-4">
           <Segmented

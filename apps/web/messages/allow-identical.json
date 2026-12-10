@@ -9,15 +9,13 @@
   "landing.mock.company",
   "landing.mock.receivables",
   "landing.mock.profit",
-  "dashboard.assets",
-  "dashboard.equity",
-  "dashboard.liabilities",
   "purchasesNew.inventoryAccount",
   "purchasesNew.accountsPayable",
   "salesNew.accountsReceivable",
-  "reportsOpenDocuments.accountsReceivable",
-  "reportsOpenDocuments.accountsPayable",
   "reportsNotes.inventoryBasisNote",
   "reportsNotes.cashBalanceNote",
-  "reportsNotes.receivableNote"
+  "reportsNotes.receivableNote",
+  "onboarding.monthApril",
+  "onboarding.monthSeptember",
+  "onboarding.monthNovember"
 ]

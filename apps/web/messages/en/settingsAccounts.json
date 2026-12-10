@@ -16,5 +16,9 @@
   "action": "Action",
   "theNewAccountFormWill": "The new account form will open.",
   "notUseUseServiceExpense": "Not in use; use Service expense",
-  "accountcodeWillBeAction": "{accountCode} will be {action}."
+  "accountcodeWillBeAction": "{accountCode} will be {action}.",
+  "expenses": "Expenses",
+  "archiveAccount": "Archive account",
+  "archivedAction": "archived",
+  "activatedAgainAction": "activated again"
 }

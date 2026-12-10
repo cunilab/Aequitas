@@ -1,5 +1,13 @@
 {
   "statementOfFinancialPosition": "Laporan posisi keuangan",
   "at31December2026": "Per 31 Desember 2026",
-  "retainedEarningsZeroBecauseThere": "Saldo laba nol karena belum ada tahun buku sebelumnya. Laba tahun berjalan dihitung dari pendapatan dan beban, bukan dari jurnal penutup. SAK EMKM tidak mewajibkan laporan arus kas."
+  "retainedEarningsZeroBecauseThere": "Saldo laba nol karena belum ada tahun buku sebelumnya. Laba tahun berjalan dihitung dari pendapatan dan beban, bukan dari jurnal penutup. SAK EMKM tidak mewajibkan laporan arus kas.",
+  "totalAssets": "Jumlah aset",
+  "pph23Payable": "Utang PPh 23",
+  "totalLiabilities": "Jumlah liabilitas",
+  "paidInCapital": "Modal disetor",
+  "retainedEarnings": "Saldo laba",
+  "currentYearProfit": "Laba tahun berjalan",
+  "totalEquity": "Jumlah ekuitas",
+  "totalLiabilitiesAndEquity": "Jumlah liabilitas dan ekuitas"
 }

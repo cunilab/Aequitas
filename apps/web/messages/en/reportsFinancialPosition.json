@@ -1,5 +1,13 @@
 {
   "statementOfFinancialPosition": "Statement of financial position",
   "at31December2026": "At 31 December 2026",
-  "retainedEarningsZeroBecauseThere": "Retained earnings are zero because there is no earlier financial year. Current-year profit is calculated from income and expenses, not from a closing journal. SAK EMKM does not require a cash flow statement."
+  "retainedEarningsZeroBecauseThere": "Retained earnings are zero because there is no earlier financial year. Current-year profit is calculated from income and expenses, not from a closing journal. SAK EMKM does not require a cash flow statement.",
+  "totalAssets": "Total assets",
+  "pph23Payable": "PPh 23 payable",
+  "totalLiabilities": "Total liabilities",
+  "paidInCapital": "Paid-in capital",
+  "retainedEarnings": "Retained earnings",
+  "currentYearProfit": "Current-year profit",
+  "totalEquity": "Total equity",
+  "totalLiabilitiesAndEquity": "Total liabilities and equity"
 }

@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { NoDataYet, PageHeader } from '@/components/kit';
 import { ExportButtons } from '@/app/(id)/(app)/reports/report-frame';
 import { trialBalance } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
-import { ledgerNav } from '../nav';
+import { LedgerNav } from '../nav';
 import { useTranslations } from 'next-intl';
 
 const tb = trialBalance();
@@ -17,8 +17,8 @@ export default function TrialBalancePage() {
 
   return (
     <>
-      <PageHeader title={t('ledgerTrialBalance.generalLedger')} actions={<ExportButtons what="neraca saldo" />} description={t('ledgerTrialBalance.trialBalance31Dec2026')} />
-      <SubNav items={ledgerNav} />
+      <PageHeader title={t('ledgerTrialBalance.generalLedger')} actions={<ExportButtons what={t('ledgerTrialBalance.exportName')} />} description={t('ledgerTrialBalance.trialBalance31Dec2026')} />
+      <LedgerNav />
       <NoDataYet>
         <div className="rounded-lg border bg-card">
           <Table>

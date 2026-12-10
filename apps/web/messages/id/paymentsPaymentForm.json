@@ -52,5 +52,6 @@
   "andUtangPph23Taxamount": "dan Utang PPh 23 {taxAmount}",
   "debitKasCashamountWithholdingpartCredit": "debit Kas {cashAmount}{withholdingPart}, kredit Piutang usaha {allocatedAmount}",
   "debitUtangUsahaAllocatedamountCredit": "debit Utang usaha {allocatedAmount}, kredit Kas {cashAmount}{withholdingPart}",
-  "balancedJournalJournalpreview": "Seimbang. Jurnal: {journalPreview}."
+  "balancedJournalJournalpreview": "Seimbang. Jurnal: {journalPreview}.",
+  "cashAccountOption": "1-1010 Kas (BCA Giro)"
 }

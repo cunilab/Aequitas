@@ -14,5 +14,8 @@
   "notYetDue": "Belum jatuh tempo",
   "days1To30": "1–30 hari",
   "days31To60": "31–60 hari",
-  "moreThan60Days": "Lebih dari 60 hari"
+  "moreThan60Days": "Lebih dari 60 hari",
+  "exportName": "daftar dokumen belum lunas",
+  "receivableAccount": "1-1020 Piutang usaha",
+  "payableAccount": "2-1010 Utang usaha"
 }

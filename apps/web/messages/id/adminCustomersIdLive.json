@@ -17,5 +17,10 @@
   "place": "Tempat",
   "thereAreNoOpenSessions": "Tidak ada sesi terbuka.",
   "action": "Tindakan",
-  "setupLink": "Tautan penyiapan"
+  "setupLink": "Tautan penyiapan",
+  "setupLinkSent": "Tautan penyiapan dikirim.",
+  "setupLinkNotSent": "Tautan belum terkirim.",
+  "sessionRevokedAtThisCompany": "Sesi di perusahaan ini dicabut.",
+  "sessionNotRevoked": "Sesi belum dicabut.",
+  "customerCouldNotBeLoaded": "Pelanggan tidak dapat dimuat."
 }

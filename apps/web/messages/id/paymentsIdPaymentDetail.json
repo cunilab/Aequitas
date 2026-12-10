@@ -28,5 +28,6 @@
   "confirmPostPaymentid": "Posting {paymentId}?",
   "kasCashamountTaxtypeWithheldamountSettle": "Kas {cashAmount} dan {taxType} {withheldAmount} melunasi {settledAmount}. Setelah diposting, pembayaran tidak bisa diubah.{selfApprovalNote}",
   "paymentidWillBePosted": "{paymentId} akan diposting.",
-  "confirmReversePaymentid": "Balik {paymentId}?"
+  "confirmReversePaymentid": "Balik {paymentId}?",
+  "taxTypeWithheld": "{taxType} dipotong"
 }

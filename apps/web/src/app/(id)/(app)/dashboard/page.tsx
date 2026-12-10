@@ -42,15 +42,15 @@ function Bar({ parts, label }: { parts: { label: string; value: number }[]; labe
 function Equation() {
   const t = useTranslations();
 const claimParts = [
-  { label: t('purchasesNew.accountsPayable'), value: balanceOf('2-1010'), kind: 'l' },
-  { label: 'Utang PPh', value: balanceOf('2-1030') + balanceOf('2-1040'), kind: 'l' },
-  { label: 'Modal disetor', value: s.paidIn, kind: 'e' },
-  { label: 'Laba tahun berjalan', value: s.profit, kind: 'e' },
+  { label: t('dashboard.accountsPayable'), value: balanceOf('2-1010'), kind: 'l' },
+  { label: t('dashboard.pphPayable'), value: balanceOf('2-1030') + balanceOf('2-1040'), kind: 'l' },
+  { label: t('dashboard.paidInCapital'), value: s.paidIn, kind: 'e' },
+  { label: t('dashboard.currentYearProfit'), value: s.profit, kind: 'e' },
 ];
 const assetParts = [
   { label: t('paymentsPaymentForm.kas'), value: balanceOf('1-1010') },
   { label: t('reportsOpenDocuments.accountsReceivable'), value: balanceOf('1-1020') },
-  { label: t('purchasesNew.inventoryAccount'), value: balanceOf('1-1030') },
+  { label: t('dashboard.inventory'), value: balanceOf('1-1030') },
 ];
 
   return (
@@ -98,8 +98,8 @@ export default function DashboardPage() {
   const figures = [
     { label: t('paymentsPaymentForm.kas'), code: '1-1010', value: balanceOf('1-1010'), href: '/ledger?account=1-1010' },
     { label: t('reportsOpenDocuments.accountsReceivable'), code: '1-1020', value: balanceOf('1-1020'), href: '/ledger?account=1-1020' },
-    { label: 'Laba tahun berjalan', value: s.profit, href: '/reports/income-statement' },
-    { label: 'Utang pajak (PPh)', value: balanceOf('2-1030') + balanceOf('2-1040'), href: '/tax' },
+    { label: t('dashboard.currentYearProfit'), value: s.profit, href: '/reports/income-statement' },
+    { label: t('dashboard.taxPayablePph'), value: balanceOf('2-1030') + balanceOf('2-1040'), href: '/tax' },
   ];
 
   return (

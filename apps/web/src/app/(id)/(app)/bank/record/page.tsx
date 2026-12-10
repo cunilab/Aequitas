@@ -2,8 +2,8 @@
 
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
-import { Field, GuardedButton, PageHeader, Panel, SubNav } from '@/components/kit';
-import { bankNav } from '../nav';
+import { Field, GuardedButton, PageHeader, Panel } from '@/components/kit';
+import { BankNav } from '../nav';
 import { useState } from 'react';
 import { Choice } from '@/components/choice';
 import { useTranslations } from 'next-intl';
@@ -16,7 +16,7 @@ export default function ManualBankLinePage() {
   return (
     <>
       <PageHeader title={t('bankRecord.bank')} description={t('bankRecord.enterStatementLinesOneOne')} />
-      <SubNav items={bankNav} />
+      <BankNav />
       <Panel title={t('bankRecord.statementLine')} className="max-w-2xl">
         <form
           className="grid gap-5 sm:grid-cols-2"

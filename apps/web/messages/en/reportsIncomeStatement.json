@@ -1,5 +1,10 @@
 {
   "incomeStatement": "Income statement",
   "period1To31December2026": "1 to 31 December 2026",
-  "theComparativeColumnPreviousSpan": "The comparative column is the previous span of the same length (November 2026) and is zero because December 2026 is the first month of the books. Corporate income tax is not calculated in this statement."
+  "theComparativeColumnPreviousSpan": "The comparative column is the previous span of the same length (November 2026) and is zero because December 2026 is the first month of the books. Corporate income tax is not calculated in this statement.",
+  "operatingRevenue": "Operating revenue",
+  "expenses": "Expenses",
+  "serviceExpense": "Service expense",
+  "totalExpenses": "Total expenses",
+  "currentYearProfit": "Current-year profit"
 }

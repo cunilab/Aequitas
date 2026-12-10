@@ -17,5 +17,10 @@
   "place": "Place",
   "thereAreNoOpenSessions": "There are no open sessions.",
   "action": "Action",
-  "setupLink": "Setup link"
+  "setupLink": "Setup link",
+  "setupLinkSent": "The setup link was sent.",
+  "setupLinkNotSent": "The setup link was not sent.",
+  "sessionRevokedAtThisCompany": "The session at this company was revoked.",
+  "sessionNotRevoked": "The session was not revoked.",
+  "customerCouldNotBeLoaded": "The customer could not be loaded."
 }

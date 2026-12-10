@@ -30,6 +30,7 @@
   "reviewTheTrialBalance": "Review the trial balance",
   "prototypeNothingIsSaved": "Prototype: nothing is saved",
   "thePeriodLockedDemoSession": "The period is locked for this demo session. Try posting a draft.",
+  "periodReopenedDemo": "The period is open again for this demo session.",
   "draftcountDraftsNotPostedYet": "{draftCount} drafts are not posted yet. Drafts are left out of the statements; post them or leave them for the next month.",
   "theDifferenceRp0After": "The difference is Rp 0 after the PPN remittance in transit.",
   "vatRemittancePostedSummary": "JE-2026-1206 was posted on 30 Dec 2026: Rp 396.000 was paid.",

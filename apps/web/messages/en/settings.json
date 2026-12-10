@@ -29,5 +29,9 @@
   "limitedLiabilityCompanyPt": "Limited liability company (PT)",
   "limitedPartnershipCv": "Limited partnership (CV)",
   "rupiahIdrIndonesian": "Rupiah (IDR), Indonesian",
-  "perTheSppkpSppkpnumber": "Per the SPPKP {sppkpNumber}"
+  "perTheSppkpSppkpnumber": "Per the SPPKP {sppkpNumber}",
+  "tabCompany": "Company",
+  "tabAccounts": "Chart of accounts",
+  "tabUsers": "Users & roles",
+  "tabTax": "Tax & PKP"
 }

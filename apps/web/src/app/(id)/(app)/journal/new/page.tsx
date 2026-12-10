@@ -46,7 +46,7 @@ function ManualForm() {
   const debit = lines.reduce((s, l) => s + l.debit, 0);
   const credit = lines.reduce((s, l) => s + l.credit, 0);
   const problem =
-    lines.some((l) => !l.account) ? 'Pilih akun untuk setiap baris.'
+    lines.some((l) => !l.account) ? t('journalNew.chooseAccountEveryLine')
     : lines.some((l) => (l.debit > 0) === (l.credit > 0)) ? t('journalNew.eachLineMustDebitCredit')
     : debit !== credit ? t('journalNew.debitsCreditsDoNotBalance', { difference: rp(Math.abs(debit - credit)) })
     : null;

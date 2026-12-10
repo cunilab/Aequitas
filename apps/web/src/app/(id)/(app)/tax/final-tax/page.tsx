@@ -2,9 +2,9 @@
 
 import { Info } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
-import { EmptyState, GuardedButton, Notice, PageHeader, Panel, SubNav } from '@/components/kit';
+import { EmptyState, GuardedButton, Notice, PageHeader, Panel } from '@/components/kit';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
-import { taxNav } from '../nav';
+import { TaxNav } from '../nav';
 import { useTranslations } from 'next-intl';
 
 export default function FinalTaxPage() {
@@ -16,7 +16,7 @@ export default function FinalTaxPage() {
       <PageHeader title={t('taxFinalTax.finalPph05Percent')} phase={3} description={t('taxFinalTax.eligibility05PercentFinal')}
         actions={<CalculationBasis title={t('taxFinalTax.finalPph05IsNotCalculated')} items={[basisOf('final-umkm', 'PPh final UMKM')]} />}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <div className="space-y-6">
         <Notice tone="info" icon={Info}>
           {company.name} {t('taxFinalTax.hasNoEligibilityRecordSo')} </Notice>

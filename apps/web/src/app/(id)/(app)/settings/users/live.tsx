@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useDemo } from '@/components/demo-context';
-import { Denied, Field, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { Denied, Field, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { roles, type RoleId } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
 import { api, ApiError, type SessionMember } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
-import { settingsNav } from '../nav';
+import { SettingsNav } from '../nav';
 import { useTranslations } from 'next-intl';
 
 const BOOK: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
@@ -61,7 +61,7 @@ export function LiveUsers() {
     return (
       <>
         <PageHeader title={t('settingsUsersLive.settings')} description={t('settingsUsersLive.membersRolesSessionsCompany')} />
-        <SubNav items={settingsNav} />
+        <SettingsNav />
         <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleLabel(t, role)}.</Denied>
       </>
     );
@@ -72,7 +72,7 @@ export function LiveUsers() {
   return (
     <>
       <PageHeader title={t('settingsUsersLive.settings')} description={t('settingsUsersLive.membersCompanynameRoleSessionAccount', { companyName: company.name })} />
-      <SubNav items={settingsNav} />
+      <SettingsNav />
       <div className="space-y-6">
         {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
         {notice && <Notice>{notice}</Notice>}
@@ -208,7 +208,7 @@ export function LiveUsers() {
                     onClick={() => {
                       void api(`/api/companies/${companyId}/sessions/${item.id}/revoke`, { method: 'POST' })
                         .then(async () => {
-                          setNotice('Sesi di perusahaan ini dicabut.');
+                          setNotice(t('settingsUsersLive.sessionRevokedAtThisCompany'));
                           setSessions((list) => list.filter((row) => row.id !== item.id));
                           await refreshSession();
                         })
@@ -235,7 +235,7 @@ export function LiveUsers() {
                     method: 'POST',
                     body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: false }),
                   }))
-                  .then(() => setNotice('Alih kepemilikan menunggu penerus.'))
+                  .then(() => setNotice(t('settingsUsersLive.ownershipTransferWaiting')))
                   .catch((err: unknown) => setError(message(err)));
               }}
             >
@@ -261,7 +261,7 @@ export function LiveUsers() {
                 event.preventDefault();
                 void api(`/api/companies/${companyId}/transfer/accept`, { method: 'POST', body: JSON.stringify({ password: acceptPassword }) })
                   .then(async () => {
-                    setNotice('Kepemilikan diterima.');
+                    setNotice(t('settingsUsersLive.ownershipAccepted'));
                     await refreshSession();
                   })
                   .catch((err: unknown) => setError(message(err)));
