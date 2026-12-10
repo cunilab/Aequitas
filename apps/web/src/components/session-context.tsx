@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, otherDevicePending, type Session } from '@/lib/api';
-import { parseLocale } from '@/i18n/locale-shared';
+import { localeCookiePush } from '@/i18n/locale-sync';
 
 export type SessionState =
   | { status: 'loading' }
@@ -43,15 +43,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const locale = useLocale();
   const router = useRouter();
+  const seenLocale = useRef<string | null>(null);
   useEffect(() => {
     if (state.status !== 'live') return;
-    const wanted = parseLocale(state.session.identity.locale);
-    if (!wanted || wanted === locale) return;
+    const decision = localeCookiePush(seenLocale.current, state.session.identity.locale, locale);
+    seenLocale.current = decision.seen;
+    if (!decision.push) return;
     let cancel = false;
     void fetch('/locale', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ locale: wanted }),
+      body: JSON.stringify({ locale: decision.push }),
     }).then((response) => {
       if (!cancel && response.ok) router.refresh();
     });

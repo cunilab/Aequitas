@@ -9,6 +9,7 @@ import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { companies } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
+import type { RoleId } from '@/lib/demo-data';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { api, ApiError } from '@/lib/api';
 import { deviceParts } from '@/lib/device-label';
@@ -22,6 +23,8 @@ function signInDevice(userAgent: string, onOs: (browser: string, os: string) => 
   if (parts.browser && parts.os) return onOs(parts.browser, parts.os);
   return parts.browser || parts.os;
 }
+
+const ROLES = ['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor'] as const;
 
 function signInPlace(place: string) {
   const trimmed = place.trim();
@@ -188,6 +191,7 @@ function LiveProfile() {
 
   const { session, logout, refreshSession } = useDemo();
   const [signIns, setSignIns] = useState<{ id: string; at: string; user_agent: string; approximate_place: string }[]>([]);
+  const [signInsReady, setSignInsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let cancel = false;
@@ -197,6 +201,9 @@ function LiveProfile() {
       })
       .catch((err: unknown) => {
         if (!cancel) setError(err instanceof ApiError ? err.message : t('errors.fallback'));
+      })
+      .finally(() => {
+        if (!cancel) setSignInsReady(true);
       });
     return () => {
       cancel = true;
@@ -206,7 +213,7 @@ function LiveProfile() {
   return (
     <>
       <PageHeader title={t('profile.accountProfile')} description={t('profile.thisSessionYourSignHistory')} />
-      <div className="grid max-w-4xl gap-6">
+      <div className="grid max-w-4xl grid-cols-1 gap-6">
         <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
           <LocaleSwitch className="text-sm" />
         </Panel>
@@ -242,7 +249,7 @@ function LiveProfile() {
                 </li>
               );
             })}
-            {!signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('profile.noSignInsYet')}</li>}
+            {signInsReady && !signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('profile.noSignInsYet')}</li>}
           </ul>
         </Panel>
         <Panel title={t('profile.memberships')} flush>
@@ -250,7 +257,7 @@ function LiveProfile() {
             {(session?.companies ?? []).map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
                 <span className="font-medium">{item.name}</span>
-                <span className="flex flex-wrap gap-1.5">{item.roles.map((role) => <Pill key={role}>{role}</Pill>)}</span>
+                <span className="flex flex-wrap gap-1.5">{item.roles.map((role) => <Pill key={role}>{(ROLES as readonly string[]).includes(role) ? roleLabel(t, role as RoleId) : role}</Pill>)}</span>
               </li>
             ))}
           </ul>

@@ -28,13 +28,18 @@ export function LocaleSwitch({ className = '' }: { className?: string }) {
   const locale = useLocale();
   const t = useTranslations('common');
   const router = useRouter();
-  const { state } = useSession();
+  const { state, adopt } = useSession();
   const [pending, setPending] = useState(false);
   const choose = (next: Locale) => {
     if (next === locale || pending) return;
     setPending(true);
     void persistLocale(next, state.status === 'live')
-      .then(() => router.refresh())
+      .then(() => {
+        if (state.status === 'live') {
+          adopt({ ...state.session, identity: { ...state.session.identity, locale: next } });
+        }
+        router.refresh();
+      })
       .finally(() => setPending(false));
   };
   return (
