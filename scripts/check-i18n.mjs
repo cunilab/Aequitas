@@ -115,6 +115,7 @@ for (const file of docs) {
 }
 
 const { deviceParts } = await import(pathToFileURL(path.join(root, 'apps/web/src/lib/device-label.ts')).href);
+const { localeCookiePush } = await import(pathToFileURL(path.join(root, 'apps/web/src/i18n/locale-sync.ts')).href);
 const chromeMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const edgeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
 const safariIphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -126,6 +127,9 @@ try {
   assert.deepEqual(deviceParts(firefoxLinux), { browser: 'Firefox', os: 'Linux' });
   assert.equal(deviceParts('unknown'), null);
   assert.equal(deviceParts(''), null);
+  assert.deepEqual(localeCookiePush('id', 'id', 'en'), { seen: 'id', push: null });
+  assert.deepEqual(localeCookiePush(null, 'en', 'id'), { seen: 'en', push: 'en' });
+  assert.deepEqual(localeCookiePush(null, 'id', 'id'), { seen: 'id', push: null });
 } catch (error) {
   fail(`device label: ${error instanceof Error ? error.message : error}`);
 }
