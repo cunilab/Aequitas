@@ -4,10 +4,10 @@ import Link from 'next/link';
 import { FileSpreadsheet, Upload } from 'lucide-react';
 import { fakeAdminSave } from '@/components/admin-shell';
 import { Button } from '@/components/ui/button';
-import { Facts, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { Facts, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { date, dateTime } from '@/lib/format';
 import { djpImport as d, importHistory } from '@/lib/tax-rules';
-import { taxRulesNav } from '../nav';
+import { TaxRulesNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';
@@ -22,7 +22,7 @@ export default function DjpImportPage() {
         title={t('adminTaxRulesImports.importADjpReference')}
         description={t('adminTaxRulesImports.officialDjpFilesTransactionCodes')}
       />
-      <SubNav items={taxRulesNav} />
+      <TaxRulesNav />
       <div className="space-y-6">
         <Panel
           title={t('adminTaxRulesImports.latestImportTablenameScheduledEffectivedate', { tableName: d.table, effectiveDate: fmt.date(d.from) })}

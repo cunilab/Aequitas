@@ -35,5 +35,8 @@
   "theRoleMembernameUpdated": "The role of {memberName} was updated.",
   "onlyManagerBusinessOwnerCan": "Only a Manager or the business owner can manage users.",
   "rolesForMembername": "Roles for {memberName}",
-  "theAccountRequestWasSent": "The account request was sent."
+  "theAccountRequestWasSent": "The account request was sent.",
+  "sessionRevokedAtThisCompany": "The session at this company was revoked.",
+  "ownershipTransferWaiting": "The ownership transfer is waiting for the successor.",
+  "ownershipAccepted": "Ownership accepted."
 }

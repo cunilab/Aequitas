@@ -5,12 +5,12 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
-import { NoDataYet, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { entryById, entries, partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
 import { date, dateTime, num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
-import { taxNav } from '../nav';
+import { TaxNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -64,7 +64,7 @@ const checks = [
       <PageHeader title={t('taxVat.ppnSummaryForThePeriod')} phase={2} description={t('taxVat.workingPapersDecember2026Ppn')}
         actions={<CalculationBasis title={t('taxVat.ppnSummaryForDecember2026')} items={[basisOf('vat-ordinary', 'DPP dan PPN', 'Titik pajak, masa Desember 2026'), basisOf('vat-rounding', 'Pembulatan'), basisOf('deposit-filing', 'Tenggat setor dan lapor PPN', 'Akhir masa Desember 2026')]} />}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <NoDataYet>
         <div className="space-y-6">
           <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-4">

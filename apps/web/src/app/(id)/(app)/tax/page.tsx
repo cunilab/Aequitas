@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { AlertTriangle, FileSearch } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { EmptyState, NoDataYet, PageHeader, Panel, SubNav } from '@/components/kit';
-import { taxNav } from './nav';
+import { EmptyState, NoDataYet, PageHeader, Panel } from '@/components/kit';
+import { TaxNav } from './nav';
 import { partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
 import { date, num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -39,7 +39,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
         phase={2}
         description={t('tax.taxDocumentsDecember2026Each')}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <NoDataYet>
         <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Panel title={t('tax.ppnForDecember2026')}>

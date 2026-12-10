@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { NoDataYet, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { balanceOf, bankStatement } from '@/lib/demo-data';
 import { date, num, rp } from '@/lib/format';
-import { bankNav } from './nav';
+import { BankNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -19,12 +19,12 @@ export default function BankPage() {
   const fmt = useFormat();
 
   const rows: [string, number, 'item' | 'total'][] = [
-    ['Saldo menurut rekening koran', bankStatement.closingBalance, 'item'],
-    ['Dikurangi pembayaran dalam perjalanan (setoran PPN)', outstanding, 'item'],
-    ['Saldo bank disesuaikan', adjustedBank, 'total'],
-    ['Saldo Kas di buku besar', book, 'item'],
-    ['Penyesuaian buku', 0, 'item'],
-    ['Saldo buku disesuaikan', book, 'total'],
+    [t('bank.statementBalance'), bankStatement.closingBalance, 'item'],
+    [t('bank.lessInTransit'), outstanding, 'item'],
+    [t('bank.adjustedBank'), adjustedBank, 'total'],
+    [t('bank.ledgerCash'), book, 'item'],
+    [t('bank.bookAdjustment'), 0, 'item'],
+    [t('bank.adjustedBook'), book, 'total'],
   ];
   return (
     <>
@@ -32,7 +32,7 @@ export default function BankPage() {
         title={t('bank.bank')}
         description={t('bank.reconciliationWorksheetAccountname31Dec', { accountName: bankStatement.account })}
       />
-      <SubNav items={bankNav} />
+      <BankNav />
       <NoDataYet>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <Panel title={t('bank.reconciliation')} flush>

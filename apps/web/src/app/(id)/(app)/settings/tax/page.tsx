@@ -7,14 +7,14 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Choice } from '@/components/choice';
 import { useDemo } from '@/components/demo-context';
-import { Facts, Field, GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { Facts, Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { actorById, DEMO_NOW, pkpHistory } from '@/lib/demo-data';
 import { localStateLabel, roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
 import { currentVersion, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
 import { PhaseLabel } from '@/components/rule-views';
 import { date, dateTime, period as formatPeriod } from '@/lib/format';
-import { settingsNav } from '../nav';
+import { SettingsNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -38,7 +38,7 @@ export default function TaxSettingsPage() {
   return (
     <>
       <PageHeader title={t('settingsTax.settings')} description={t('settingsTax.pkpStatusTaxRulesTake')} />
-      <SubNav items={settingsNav} />
+      <SettingsNav />
       {!allowed.ok && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t('settingsTax.youAreViewingAs')} {roleLabel(t, role)}{t('settingsTax.adminOnlyPkpSuffix')}</p>}
       <div className="space-y-6">
         <Panel title={t('settingsTax.pkpStatusHistory')} description={t('settingsTax.filledRegistrationLetterSppkpThere')} action={<GuardedButton variant="outline" className="h-8" allowed={allowed} onClick={() => { setTried(false); setRef(''); setOpen(true); }}>{t('settingsTax.recordAStatusChange')}</GuardedButton>} flush>

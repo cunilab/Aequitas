@@ -23,12 +23,12 @@ import { SeatCount } from '@/components/account-views';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
-import { Denied, Field, GuardedButton, Notice, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { Denied, Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { actorById, loginRequests, roles, simpleHistory, type Member, type RoleId } from '@/lib/demo-data';
 import { loginRequestLabel, roleCan, roleLabel, uiText } from '@/i18n/labels';
 import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
-import { settingsNav } from '../nav';
+import { SettingsNav } from '../nav';
 import { LiveUsers } from './live';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -122,7 +122,7 @@ export default function UsersPage() {
   return (
     <>
       <PageHeader title={t('settingsUsers.settings')} description={t('settingsUsers.membersRolesApprovalRuleCompany')} />
-      <SubNav items={settingsNav} />
+      <SettingsNav />
       {role !== 'manager' ? (
         <Denied reason={t('settingsUsers.onlyManagerCanSeeManage')}>{t('settingsUsers.switchDemoRoleManagerTry')}</Denied>
       ) : (

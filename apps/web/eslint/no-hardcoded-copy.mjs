@@ -1,6 +1,6 @@
 /** User-visible template literals and toast/confirm string arguments must go through t(). */
 
-const TOAST_CALLEES = new Set(['toast', 'fakeSave', 'fakeAdminSave', 'setError']);
+const TOAST_CALLEES = new Set(['toast', 'fakeSave', 'fakeAdminSave', 'setError', 'setNotice']);
 const CONFIRM_PROPS = new Set(['title', 'description', 'confirmLabel', 'message', 'placeholder', 'aria-label']);
 
 function calleeName(node) {
@@ -35,6 +35,12 @@ function looksLikeCopy(text) {
   return true;
 }
 
+function labelWord(text) {
+  const value = text.replace(/\s+/g, ' ').trim();
+  if (/^[A-Za-z][\w]*(\.[A-Za-z][\w]*)+$/.test(value)) return false;
+  return looksLikeCopy(value) || /[a-zà-ÿ]{4,}/.test(value);
+}
+
 function isClassName(node) {
   let current = node.parent;
   while (current) {
@@ -46,12 +52,20 @@ function isClassName(node) {
   return false;
 }
 
+function isLabelProperty(node) {
+  let current = node.parent;
+  while (current && current.type === 'ConditionalExpression') current = current.parent;
+  if (!current || current.type !== 'Property') return false;
+  const name = current.key?.name ?? current.key?.value;
+  return name === 'label';
+}
+
 function isToastOrConfirmArg(node) {
   const parent = node.parent;
   if (!parent) return false;
   if (parent.type === 'CallExpression' && TOAST_CALLEES.has(calleeName(parent.callee))) return true;
   if (parent.type === 'Property' && parent.value === node && CONFIRM_PROPS.has(String(parent.key.name ?? parent.key.value ?? ''))) return true;
-  if (parent.type === 'JSXExpressionContainer') return isToastOrConfirmArg(parent);
+  if (parent.type === 'JSXExpressionContainer' || parent.type === 'ConditionalExpression') return isToastOrConfirmArg(parent);
   if (parent.type === 'JSXAttribute' && CONFIRM_PROPS.has(parent.name?.name)) return true;
   return false;
 }
@@ -67,8 +81,10 @@ const rule = {
     function report(node) {
       if (insideT(node) || isClassName(node)) return;
       const text = staticText(node);
-      if (!looksLikeCopy(text)) return;
-      if (node.type === 'TemplateLiteral' || isToastOrConfirmArg(node)) {
+      const label = isLabelProperty(node) && labelWord(text);
+      if (!looksLikeCopy(text) && !label) return;
+      const visible = node.type === 'TemplateLiteral' || isToastOrConfirmArg(node) || label;
+      if (visible) {
         context.report({ node, messageId: 'copy', data: { text: text.replace(/\s+/g, ' ').trim().slice(0, 120) } });
       }
     }

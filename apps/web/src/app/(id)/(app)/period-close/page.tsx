@@ -74,7 +74,7 @@ export default function PeriodClosePage() {
                   setPeriodLocked(!periodLocked);
                   setReason('');
                   setTried(false);
-                  toast(t('periodClose.prototypeNothingIsSaved'), { description: periodLocked ? 'Periode dibuka kembali untuk sesi demo ini.' : t('periodClose.thePeriodLockedDemoSession') });
+                  toast(t('periodClose.prototypeNothingIsSaved'), { description: periodLocked ? t('periodClose.periodReopenedDemo') : t('periodClose.thePeriodLockedDemoSession') });
                 }}
               >
                 {periodLocked && (

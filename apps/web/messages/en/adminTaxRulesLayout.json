@@ -1,3 +1,6 @@
 {
-  "sampleDataTaxRuleChanges": "Sample data. Tax-rule changes are not saved yet."
+  "sampleDataTaxRuleChanges": "Sample data. Tax-rule changes are not saved yet.",
+  "tabLibrary": "Tax rule library",
+  "tabImports": "DJP reference imports",
+  "tabCalendar": "Tax calendar"
 }

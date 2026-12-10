@@ -202,7 +202,7 @@ function LiveProfile() {
           <p className="text-sm text-muted-foreground">{me?.email}</p>
         </Panel>
         <Panel title={t('profile.session')} description={t('profile.anAccountCanSignedOnly')}>
-          <p className="mb-3 text-sm">{t('profile.thisDeviceIsSignedIn')}{session?.company ? ` di ${session.company.name}` : ''}.</p>
+          <p className="mb-3 text-sm">{session?.company ? t('profile.thisDeviceSignedInAt', { companyName: session.company.name }) : t('profile.thisDeviceIsSignedIn')}</p>
           <Button
             variant="outline"
             className="h-9"

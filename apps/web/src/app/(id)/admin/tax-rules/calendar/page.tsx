@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { PageHeader, Panel, Pill } from '@/components/kit';
 import { date } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { HOLIDAYS_2026, rollDeadline, weekday } from '@/lib/tax-rules';
-import { taxRulesNav } from '../nav';
+import { TaxRulesNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -30,7 +30,7 @@ const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 
         title={t('adminTaxRulesCalendar.taxCalendar')}
         description={t('adminTaxRulesCalendar.publicHolidaysCollectiveLeave2026')}
       />
-      <SubNav items={taxRulesNav} />
+      <TaxRulesNav />
       <div className="space-y-6">
         <Panel title={t('adminTaxRulesCalendar.deadlinesThatMove')} description={t('adminTaxRulesCalendar.onlyPaymentFilingMoveNext')} flush>
           <div className="relative overflow-x-auto">

@@ -49,5 +49,6 @@
   "debitOnLineLinenumber": "Debit on line {lineNumber}",
   "creditOnLineLinenumber": "Credit on line {lineNumber}",
   "removeLineLinenumberNotSaved": "Remove line {lineNumber} (not saved yet)",
-  "balancedDebitDebittotalEqualsCredit": "Balanced: debit {debitTotal} = credit {creditTotal}."
+  "balancedDebitDebittotalEqualsCredit": "Balanced: debit {debitTotal} = credit {creditTotal}.",
+  "chooseAccountEveryLine": "Choose an account on every line."
 }

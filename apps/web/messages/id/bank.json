@@ -11,5 +11,14 @@
   "difference": "Selisih",
   "date": "Tanggal",
   "bankDescription": "Uraian bank",
-  "reconciliationWorksheetAccountname31Dec": "Kertas kerja rekonsiliasi {accountName}, 31 Des 2026. Kertas kerja ini tidak membuat jurnal."
+  "reconciliationWorksheetAccountname31Dec": "Kertas kerja rekonsiliasi {accountName}, 31 Des 2026. Kertas kerja ini tidak membuat jurnal.",
+  "tabReconciliation": "Rekonsiliasi",
+  "tabUploadCsv": "Unggah CSV",
+  "tabManual": "Catat manual",
+  "statementBalance": "Saldo menurut rekening koran",
+  "lessInTransit": "Dikurangi pembayaran dalam perjalanan (setoran PPN)",
+  "adjustedBank": "Saldo bank disesuaikan",
+  "ledgerCash": "Saldo Kas di buku besar",
+  "bookAdjustment": "Penyesuaian buku",
+  "adjustedBook": "Saldo buku disesuaikan"
 }

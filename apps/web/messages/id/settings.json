@@ -29,5 +29,9 @@
   "limitedLiabilityCompanyPt": "Perseroan terbatas (PT)",
   "limitedPartnershipCv": "Persekutuan komanditer (CV)",
   "rupiahIdrIndonesian": "Rupiah (IDR), Bahasa Indonesia",
-  "perTheSppkpSppkpnumber": "Sesuai SPPKP {sppkpNumber}"
+  "perTheSppkpSppkpnumber": "Sesuai SPPKP {sppkpNumber}",
+  "tabCompany": "Perusahaan",
+  "tabAccounts": "Bagan akun",
+  "tabUsers": "Pengguna & peran",
+  "tabTax": "Pajak & PKP"
 }

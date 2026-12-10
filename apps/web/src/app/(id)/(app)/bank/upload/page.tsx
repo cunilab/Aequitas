@@ -6,10 +6,10 @@ import { AlertCircle, FileUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDemo } from '@/components/demo-context';
-import { GuardedButton, PageHeader, Panel, Pill, SubNav } from '@/components/kit';
+import { GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { csvPreview } from '@/lib/demo-data';
 import { num } from '@/lib/format';
-import { bankNav } from '../nav';
+import { BankNav } from '../nav';
 import { useTranslations } from 'next-intl';
 
 export default function CsvUploadPage() {
@@ -22,7 +22,7 @@ export default function CsvUploadPage() {
   return (
     <>
       <PageHeader title={t('bankUpload.bank')} description={t('bankUpload.uploadBankStatementCsvLines')} />
-      <SubNav items={bankNav} />
+      <BankNav />
       <div className="space-y-6">
         <Panel title={t('bankUpload.step1ChooseFile')}>
           <label

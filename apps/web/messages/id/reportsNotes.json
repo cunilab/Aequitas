@@ -21,5 +21,6 @@
   "theDecember2026DisclosuresWill": "Pengungkapan periode Desember 2026 akan disimpan.",
   "otherDisclosures": "Pengungkapan lain",
   "cashBalanceNote": "Kas terdiri dari rekening giro BCA. Saldo per 31 Desember 2026 {balance}, sesuai rekonsiliasi bank setelah setoran PPN Rp 396.000 yang masih dalam perjalanan.",
-  "receivableNote": "Piutang kepada PT Cahaya Abadi Teknik {balance}, jatuh tempo 5 Januari 2027. Tidak ada penyisihan piutang tak tertagih."
+  "receivableNote": "Piutang kepada PT Cahaya Abadi Teknik {balance}, jatuh tempo 5 Januari 2027. Tidak ada penyisihan piutang tak tertagih.",
+  "exportName": "catatan atas laporan keuangan"
 }

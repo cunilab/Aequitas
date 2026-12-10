@@ -85,7 +85,7 @@ export function InvoiceDetail({ id }: { id: string }) {
               items={[
                 { label: sale ? t('admin.customers') : t('docViews.supplier'), value: <Link href={`/contacts/${party.id}`} className="text-primary hover:underline">{party.name}</Link> },
                 { label: 'NPWP', value: <span className="num">{party.npwp}</span> },
-                { label: sale ? 'Tanggal penyerahan' : t('purchasesNew.billDate'), value: <span className="num">{fmt.date(inv.date)}</span> },
+                { label: sale ? t('invoiceDetail.deliveryDate') : t('purchasesNew.billDate'), value: <span className="num">{fmt.date(inv.date)}</span> },
                 { label: t('docViews.due'), value: <span className="num">{fmt.date(inv.dueDate)}</span> },
                 ...(inv.reference ? [{ label: t('invoiceDetail.numberFromTheSupplier'), value: <span className="num">{inv.reference}</span> }] : []),
                 { label: t('appShell.navJournal'), value: <Link href={`/journal/${entry.id}`} className="num text-primary hover:underline">{entry.id}</Link> },

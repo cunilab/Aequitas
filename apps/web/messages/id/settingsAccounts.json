@@ -16,5 +16,9 @@
   "action": "Tindakan",
   "theNewAccountFormWill": "Formulir akun baru akan dibuka.",
   "notUseUseServiceExpense": "Tidak dipakai; gunakan Beban jasa",
-  "accountcodeWillBeAction": "{accountCode} akan {action}."
+  "accountcodeWillBeAction": "{accountCode} akan {action}.",
+  "expenses": "Beban",
+  "archiveAccount": "Arsipkan akun",
+  "archivedAction": "diarsipkan",
+  "activatedAgainAction": "diaktifkan kembali"
 }

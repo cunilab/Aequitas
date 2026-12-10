@@ -6,10 +6,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useDemo } from '@/components/demo-context';
 import { ConfirmAction } from '@/components/confirm';
 import { HistoryButton } from '@/components/history';
-import { GuardedButton, PageHeader, Pill, SubNav } from '@/components/kit';
+import { GuardedButton, PageHeader, Pill } from '@/components/kit';
 import { accounts, balanceOf, simpleHistory, type AccountKind } from '@/lib/demo-data';
 import { num } from '@/lib/format';
-import { settingsNav } from '../nav';
+import { SettingsNav } from '../nav';
 import { useTranslations } from 'next-intl';
 
 export default function ChartOfAccountsPage() {
@@ -19,7 +19,7 @@ const KINDS: { id: AccountKind; label: string }[] = [
   { id: 'liability', label: t('dashboard.liabilities') },
   { id: 'equity', label: t('dashboard.equity') },
   { id: 'revenue', label: t('salesNew.revenue') },
-  { id: 'expense', label: 'Beban' },
+  { id: 'expense', label: t('settingsAccounts.expenses') },
 ];
 
   const { can, fakeSave, company } = useDemo();
@@ -30,7 +30,7 @@ const KINDS: { id: AccountKind; label: string }[] = [
         description={t('settingsAccounts.chartAccountsOnlyActiveAccount')}
         actions={<GuardedButton allowed={can('settings')} onClick={() => fakeSave(undefined, t('settingsAccounts.theNewAccountFormWill'))}><Plus /> {t('settingsAccounts.addAnAccount')}</GuardedButton>}
       />
-      <SubNav items={settingsNav} />
+      <SettingsNav />
       <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
@@ -75,9 +75,9 @@ const KINDS: { id: AccountKind; label: string }[] = [
                           label={a.active ? t('settingsAccounts.archive') : t('settingsAccounts.activateAgain')}
                           title={`${a.active ? t('settingsAccounts.archive') : t('settingsAccounts.activateAgain')} ${a.code} ${a.name}?`}
                           description={a.active ? t('settingsAccounts.theAccountCannotChosenNew') : t('settingsAccounts.theAccountCanChosenAgain')}
-                          confirmLabel={a.active ? 'Arsipkan akun' : t('settingsAccounts.activateAgain')}
+                          confirmLabel={a.active ? t('settingsAccounts.archiveAccount') : t('settingsAccounts.activateAgain')}
                           needReason
-                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.accountcodeWillBeAction', { accountCode: a.code, action: a.active ? 'diarsipkan' : 'diaktifkan kembali' }))}
+                          onConfirm={() => fakeSave(undefined, t('settingsAccounts.accountcodeWillBeAction', { accountCode: a.code, action: a.active ? t('settingsAccounts.archivedAction') : t('settingsAccounts.activatedAgainAction') }))}
                         />
                       </div>
                     </TableCell>

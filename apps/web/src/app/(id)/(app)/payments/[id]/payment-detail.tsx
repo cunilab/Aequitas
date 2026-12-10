@@ -61,7 +61,7 @@ export function PaymentDetail({ id }: { id: string }) {
                 { label: t('bank.date'), value: <span className="num">{fmt.date(p.date)}</span> },
                 { label: t('paymentsPaymentForm.cashAccount'), value: `${p.cashAccount} ${accountByCode(p.cashAccount).name}` },
                 { label: t('paymentsPaymentForm.kas'), value: <span className="num">{rp(p.cash)}</span> },
-                { label: p.withholdingType ? `${p.withholdingType} dipotong` : t('paymentsPaymentForm.taxWithheld'), value: <span className="num">{rp(p.withheld)}</span> },
+                { label: p.withholdingType ? t('paymentsIdPaymentDetail.taxTypeWithheld', { taxType: p.withholdingType }) : t('paymentsPaymentForm.taxWithheld'), value: <span className="num">{rp(p.withheld)}</span> },
                 { label: t('paymentsPaymentForm.settled'), value: <span className="num font-semibold">{rp(p.cash + p.withheld)}</span> },
               ]}
             />

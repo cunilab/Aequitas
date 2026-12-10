@@ -11,7 +11,7 @@
   "settledInvoices": "Settled invoices",
   "fillCustomerWithholdsPphGives": "Fill this in when the customer withholds PPh and gives a withholding slip.",
   "due": "Due",
-  "kas": "Kas",
+  "kas": "Cash",
   "cashPaidRp": "Cash paid (Rp)",
   "cashReceivedRp": "Cash received (Rp)",
   "reduceCashPaidAmountWithholding": "Reduce the cash paid by this amount. The withholding slip is issued in Coretax, then its number is recorded in Tax.",
@@ -52,5 +52,6 @@
   "andUtangPph23Taxamount": "and Utang PPh 23 {taxAmount}",
   "debitKasCashamountWithholdingpartCredit": "debit Kas {cashAmount}{withholdingPart}, credit Piutang usaha {allocatedAmount}",
   "debitUtangUsahaAllocatedamountCredit": "debit Utang usaha {allocatedAmount}, credit Kas {cashAmount}{withholdingPart}",
-  "balancedJournalJournalpreview": "Balanced. Journal: {journalPreview}."
+  "balancedJournalJournalpreview": "Balanced. Journal: {journalPreview}.",
+  "cashAccountOption": "1-1010 Cash (BCA Giro)"
 }

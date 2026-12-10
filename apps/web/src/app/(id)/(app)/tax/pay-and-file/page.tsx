@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
-import { Field, GuardedButton, NoDataYet, PageHeader, Pill, SubNav } from '@/components/kit';
+import { Field, GuardedButton, NoDataYet, PageHeader, Pill } from '@/components/kit';
 import { date, num } from '@/lib/format';
 import { basisOf, CalculationBasis, localBasis } from '@/components/rule-views';
 import { useStore } from '@/lib/demo-store';
 import { localRuleUsed } from '@/lib/tax-rules';
-import { taxNav } from '../nav';
+import { TaxNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -35,7 +35,7 @@ const rows = [
       <PageHeader title={t('taxPayAndFile.payAndFile')} phase={2} description={t('taxPayAndFile.paymentFilingStatusTaxType')}
         actions={<CalculationBasis title={t('taxPayAndFile.december2026Deadline')} items={[basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026'), basisOf('holidays', 'Hari libur', 'Tahun tenggat'), ...(company.hasData && localRuleUsed(localState) ? [localBasis(localState, t)] : [])]} />}
       />
-      <SubNav items={taxNav} />
+      <TaxNav />
       <NoDataYet>
         <div className="relative overflow-x-auto rounded-lg border bg-card">
           <table className="w-full min-w-[900px] text-sm">

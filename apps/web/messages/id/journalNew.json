@@ -49,5 +49,6 @@
   "debitOnLineLinenumber": "Debit baris {lineNumber}",
   "creditOnLineLinenumber": "Kredit baris {lineNumber}",
   "removeLineLinenumberNotSaved": "Buang baris {lineNumber} (belum disimpan)",
-  "balancedDebitDebittotalEqualsCredit": "Seimbang: debit {debitTotal} = kredit {creditTotal}."
+  "balancedDebitDebittotalEqualsCredit": "Seimbang: debit {debitTotal} = kredit {creditTotal}.",
+  "chooseAccountEveryLine": "Pilih akun untuk setiap baris."
 }

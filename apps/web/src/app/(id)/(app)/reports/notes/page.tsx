@@ -25,7 +25,7 @@ const INITIAL = [
 
   return (
     <>
-      <PageHeader title={t('reportsNotes.reports')} description={t('reportsNotes.notesFinancialStatementsBasisPreparation')} actions={<><Framework /><ExportButtons what="catatan atas laporan keuangan" /></>} />
+      <PageHeader title={t('reportsNotes.reports')} description={t('reportsNotes.notesFinancialStatementsBasisPreparation')} actions={<><Framework /><ExportButtons what={t('reportsNotes.exportName')} /></>} />
       <SubNav items={[
         { href: '/reports/financial-position', label: t('reportsReportFrame.financialPosition') },
         { href: '/reports/income-statement', label: t('reportsReportFrame.incomeStatement') },

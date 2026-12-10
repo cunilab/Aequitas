@@ -8,11 +8,11 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Choice } from '@/components/choice';
 import { EntrySheet } from '@/components/entry-views';
-import { EmptyState, NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { EmptyState, NoDataYet, PageHeader } from '@/components/kit';
 import { ExportButtons } from '@/app/(id)/(app)/reports/report-frame';
 import { accounts, ledgerLines, partyById, type JournalEntry } from '@/lib/demo-data';
 import { date, num } from '@/lib/format';
-import { ledgerNav } from './nav';
+import { LedgerNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -116,8 +116,8 @@ export default function LedgerPage() {
 
   return (
     <>
-      <PageHeader title={t('ledger.generalLedger')} actions={<ExportButtons what="buku besar" />} description={t('ledger.linesPostedEntriesDateOrder')} />
-      <SubNav items={ledgerNav} />
+      <PageHeader title={t('ledger.generalLedger')} actions={<ExportButtons what={t('ledger.exportName')} />} description={t('ledger.linesPostedEntriesDateOrder')} />
+      <LedgerNav />
       <NoDataYet>
         <Suspense>
           <Ledger />

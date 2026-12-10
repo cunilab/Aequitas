@@ -35,5 +35,8 @@
   "theRoleMembernameUpdated": "Peran {memberName} diperbarui.",
   "onlyManagerBusinessOwnerCan": "Hanya Manajer atau pemilik bisnis yang dapat mengelola pengguna.",
   "rolesForMembername": "Peran {memberName}",
-  "theAccountRequestWasSent": "Permintaan akun terkirim."
+  "theAccountRequestWasSent": "Permintaan akun terkirim.",
+  "sessionRevokedAtThisCompany": "Sesi di perusahaan ini dicabut.",
+  "ownershipTransferWaiting": "Alih kepemilikan menunggu penerus.",
+  "ownershipAccepted": "Kepemilikan diterima."
 }

@@ -1,6 +1,7 @@
 {
   "account": "Akun",
   "generalLedger": "Buku Besar",
+  "exportName": "neraca saldo",
   "debit": "Debit",
   "debitRp": "Debit (Rp)",
   "amount": "Jumlah",

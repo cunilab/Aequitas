@@ -68,7 +68,7 @@ export default function OpenDocumentsPage() {
 
   return (
     <>
-      <PageHeader title={t('reportsOpenDocuments.reports')} description={t('reportsOpenDocuments.unsettledInvoicesBillsReportDate')} actions={<><Framework /><ExportButtons what="daftar dokumen belum lunas" /></>} />
+      <PageHeader title={t('reportsOpenDocuments.reports')} description={t('reportsOpenDocuments.unsettledInvoicesBillsReportDate')} actions={<><Framework /><ExportButtons what={t('reportsOpenDocuments.exportName')} /></>} />
       <SubNav items={[
         { href: '/reports/financial-position', label: t('reportsReportFrame.financialPosition') },
         { href: '/reports/income-statement', label: t('reportsReportFrame.incomeStatement') },
@@ -77,8 +77,8 @@ export default function OpenDocumentsPage() {
       ]} />
       <NoDataYet>
         <div className="space-y-6">
-          <Section title={t('reportsOpenDocuments.accountsReceivable')} kind="sales" ledger={balanceOf('1-1020')} account="1-1020 Piutang usaha" />
-          <Section title={t('reportsOpenDocuments.accountsPayable')} kind="purchases" ledger={balanceOf('2-1010')} account="2-1010 Utang usaha" />
+          <Section title={t('reportsOpenDocuments.accountsReceivable')} kind="sales" ledger={balanceOf('1-1020')} account={t('reportsOpenDocuments.receivableAccount')} />
+          <Section title={t('reportsOpenDocuments.accountsPayable')} kind="purchases" ledger={balanceOf('2-1010')} account={t('reportsOpenDocuments.payableAccount')} />
         </div>
       </NoDataYet>
     </>

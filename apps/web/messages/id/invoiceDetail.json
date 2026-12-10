@@ -54,5 +54,6 @@
   "invoiceidJournalEntryidWillPosted": "{invoiceId} dan jurnal {entryId} akan diposting.",
   "confirmVoidInvoiceid": "Batalkan {invoiceId}?",
   "aReversingDraftEntryidWill": "Draf entri pembalik untuk {entryId} akan dibuat dan harus diposting Peninjau. {coretaxNote}",
-  "reversingDraftEntryidWillCreated": "Draf pembalik {entryId} akan dibuat."
+  "reversingDraftEntryidWillCreated": "Draf pembalik {entryId} akan dibuat.",
+  "deliveryDate": "Tanggal penyerahan"
 }

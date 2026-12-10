@@ -30,6 +30,7 @@
   "reviewTheTrialBalance": "Periksa neraca saldo",
   "prototypeNothingIsSaved": "Prototipe: data tidak disimpan",
   "thePeriodLockedDemoSession": "Periode dikunci untuk sesi demo ini. Coba posting draf.",
+  "periodReopenedDemo": "Periode dibuka kembali untuk sesi demo ini.",
   "draftcountDraftsNotPostedYet": "{draftCount} draf belum diposting. Draf tidak masuk laporan; posting atau biarkan untuk bulan berikutnya.",
   "theDifferenceRp0After": "Selisih Rp 0 setelah setoran PPN dalam perjalanan.",
   "vatRemittancePostedSummary": "JE-2026-1206 diposting 30 Des 2026: Rp 396.000 dibayar.",

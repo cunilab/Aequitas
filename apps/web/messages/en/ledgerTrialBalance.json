@@ -1,6 +1,7 @@
 {
   "account": "Account",
   "generalLedger": "General ledger",
+  "exportName": "trial balance",
   "debit": "Debit",
   "debitRp": "Debit (Rp)",
   "amount": "Amount",
