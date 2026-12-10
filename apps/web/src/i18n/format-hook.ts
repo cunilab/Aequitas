@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale } from 'next-intl';
-import { date, dateTime, num, period, rp, type UiLocale } from '@/lib/format';
+import { date, dateTime, num, period, rp, signInAt, type UiLocale } from '@/lib/format';
 
 export function useFormat() {
   const locale: UiLocale = useLocale() === 'en' ? 'en' : 'id';
@@ -11,6 +11,7 @@ export function useFormat() {
     rp,
     date: (iso: string) => date(iso, locale),
     dateTime: (iso: string) => dateTime(iso, locale),
+    signInAt: (iso: string) => signInAt(iso, locale),
     period: (ym: string) => period(ym, locale),
   };
 }

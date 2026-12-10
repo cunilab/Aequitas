@@ -38,6 +38,19 @@ export function date(iso: string, locale: UiLocale = 'id') {
 export const dateTime = (iso: string, locale: UiLocale = 'id') =>
   `${date(iso, locale)}, ${iso.slice(11, 16).replace(':', '.')}`;
 
+/** ISO instant in the viewer's local zone, date and clock in the UI locale. */
+export function signInAt(iso: string, locale: UiLocale = 'id') {
+  const value = new Date(iso);
+  if (Number.isNaN(value.getTime())) return iso;
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale], {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(value);
+}
+
 /** "2026-12" -> "Desember 2026" or "December 2026". */
 export function period(ym: string, locale: UiLocale = 'id') {
   const [y, m] = ym.split('-').map(Number);

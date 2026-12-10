@@ -1,7 +1,8 @@
+import assert from 'node:assert/strict';
 import { execSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const messages = path.join(root, 'apps/web/messages');
@@ -111,6 +112,22 @@ for (const file of docs) {
     const other = file.replace(/\.mdx$/, '.id.mdx');
     if (!pair.has(other)) fail(`English guide changed without its Indonesian pair: ${file}`);
   }
+}
+
+const { deviceParts } = await import(pathToFileURL(path.join(root, 'apps/web/src/lib/device-label.ts')).href);
+const chromeMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const edgeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
+const safariIphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const firefoxLinux = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
+try {
+  assert.deepEqual(deviceParts(chromeMac), { browser: 'Chrome', os: 'macOS' });
+  assert.deepEqual(deviceParts(edgeWin), { browser: 'Edge', os: 'Windows' });
+  assert.deepEqual(deviceParts(safariIphone), { browser: 'Safari', os: 'iOS' });
+  assert.deepEqual(deviceParts(firefoxLinux), { browser: 'Firefox', os: 'Linux' });
+  assert.equal(deviceParts('unknown'), null);
+  assert.equal(deviceParts(''), null);
+} catch (error) {
+  fail(`device label: ${error instanceof Error ? error.message : error}`);
 }
 
 if (failures.length) {
