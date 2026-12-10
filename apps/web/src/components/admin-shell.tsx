@@ -25,7 +25,7 @@ export const fakeAdminSave = (message: string) => toast(prototypeSaved, { descri
 /** Operator area shell: a dark top bar, kept visibly apart from the customer app's light sidebar. */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
-  prototypeSaved = t('adminShell.prototipe-data-tidak-disimpan');
+  prototypeSaved = t('adminShell.prototypeNothingIsSaved');
 
   const pathname = usePathname();
   const router = useRouter();
@@ -43,7 +43,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
-        {t('adminShell.lewati-ke-konten')} </a>
+        {t('adminShell.skipToContent')} </a>
       <header className="sticky top-0 z-30 bg-foreground text-background">
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-3 px-4 sm:px-8">
           <Link href="/admin" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
@@ -51,8 +51,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
               <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
             </svg>
-            {t('adminShell.aequitas')} </Link>
-          <span className="rounded-sm border border-background/40 px-1.5 py-px text-xs font-semibold">{t('adminShell.operator')}</span>
+            {t('adminShell.brandName')} </Link>
+          <span className="rounded-sm border border-background/40 px-1.5 py-px text-xs font-semibold">{t('adminShell.operatorBadge')}</span>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="hidden text-background/75 sm:inline">{name}</span>
             <button
@@ -65,10 +65,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 });
               }}
             >
-              <LogOut className="size-4" aria-hidden /> {t('adminShell.keluar')} </button>
+              <LogOut className="size-4" aria-hidden /> {t('adminShell.signOut')} </button>
           </div>
         </div>
-        <nav aria-label={t('adminShell.navigasi-operator')} className="mx-auto flex w-full max-w-[1200px] gap-1 overflow-x-auto px-2 sm:px-6">
+        <nav aria-label={t('adminShell.operatorNavigation')} className="mx-auto flex w-full max-w-[1200px] gap-1 overflow-x-auto px-2 sm:px-6">
           {NAV.map((n) => {
             const active = n.match(pathname);
             return (
@@ -86,7 +86,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </header>
       <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
       <footer className="mx-auto w-full max-w-[1200px] px-4 pb-6 text-xs text-muted-foreground sm:px-8">
-        {t('adminShell.area-operator-hanya-data-layanan-isi-buku-')} </footer>
+        {t('adminShell.operatorAreaServiceDataOnly')} </footer>
     </div>
   );
 }

@@ -25,7 +25,7 @@ function diff(before: Record<string, string> | undefined, after: Record<string, 
 function ChangeList({ changes }: { changes: Change[] }) {
   const t = useTranslations();
 
-  if (!changes.length) return <p className="text-xs text-muted-foreground">{t('history.tidak-ada-perubahan-isi')}</p>;
+  if (!changes.length) return <p className="text-xs text-muted-foreground">{t('history.theContentsDidNotChange')}</p>;
   return (
     <dl className="space-y-1.5 text-sm">
       {changes.map((c) => (
@@ -59,36 +59,36 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
   const asOfVersion = asOf ? [...versions].sort((a, b) => a.at.localeCompare(b.at) || a.v - b.v).filter((v) => v.at <= asOf).pop() : undefined;
   const targetVersion = versions.find((v) => String(v.v) === target)!;
   const restoreChanges = diff(latest.values, targetVersion.values);
-  const restoreAllowed = !restore.ok ? restore : versions.length < 2 ? { ok: false, reason: t('history.belum-ada-versi-lama-untuk-dipulihkan') } : restore;
+  const restoreAllowed = !restore.ok ? restore : versions.length < 2 ? { ok: false, reason: t('history.thereNoEarlierVersionRestore') } : restore;
 
   return (
     <>
       <Button variant="outline" className="h-9 px-3.5" onClick={() => setOpen(true)}>
-        <History aria-hidden /> {t('history.riwayat')} </Button>
+        <History aria-hidden /> {t('history.history')} </Button>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl">
           <SheetHeader className="border-b px-5 py-4">
-            <SheetTitle>{t('history.riwayat')}</SheetTitle>
+            <SheetTitle>{t('history.history')}</SheetTitle>
             <SheetDescription>
-              {record}{t('history.versi-yang-disimpan-mengikuti-kebijakan-re')} </SheetDescription>
+              {record}{t('history.savedVersionsRetentionSuffix')} </SheetDescription>
           </SheetHeader>
 
           <section aria-labelledby="as-of-title" className="border-b px-5 py-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h3 id="as-of-title" className="text-sm font-semibold">{t('history.lihat-per-tanggal-dan-jam')}</h3>
-                <p className="text-xs text-muted-foreground">{t('history.isi-catatan-menurut-versi-terakhir-yang-te')}</p>
+                <h3 id="as-of-title" className="text-sm font-semibold">{t('history.viewDateTime')}</h3>
+                <p className="text-xs text-muted-foreground">{t('history.showNoteLastVersionSaved')}</p>
               </div>
-              <label className="sr-only" htmlFor="as-of-date">{t('history.tanggal-dan-jam-wib')}</label>
+              <label className="sr-only" htmlFor="as-of-date">{t('history.dateAndTimeWib')}</label>
               <Input id="as-of-date" type="datetime-local" step={60} value={asOf} onChange={(e) => setAsOf(e.target.value.slice(0, 16))} aria-describedby="as-of-result" className="num block h-9 w-56 bg-card" />
             </div>
             <div id="as-of-result" className="mt-3 rounded-md border bg-background p-3">
               {!asOf ? (
-                <p className="text-sm text-muted-foreground">{t('history.pilih-tanggal-dan-jam-untuk-melihat-isi-ca')}</p>
+                <p className="text-sm text-muted-foreground">{t('history.chooseDateTimeSeeNote')}</p>
               ) : asOfVersion ? (
                 <>
                   <p className="mb-2 text-xs text-muted-foreground">
-                    {t('history.per')} {fmt.dateTime(asOf)} {t('history.wib')} <span className="font-medium text-foreground">{t('history.v')}{asOfVersion.v}</span>{t('history.disimpan')} {fmt.dateTime(asOfVersion.at)}
+                    {t('history.at')} {fmt.dateTime(asOf)} {t('history.wibColon')} <span className="font-medium text-foreground">{t('history.versionPrefix')}{asOfVersion.v}</span>{t('history.savedSuffix')} {fmt.dateTime(asOfVersion.at)}
                   </p>
                   <dl className="space-y-1 text-sm">
                     {Object.entries(asOfVersion.values).map(([k, v]) => (
@@ -100,26 +100,26 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
                   </dl>
                 </>
               ) : (
-                <p className="text-sm text-muted-foreground">{t('history.catatan-belum-dibuat-pada')} {fmt.dateTime(asOf)} {t('history.wib-versi-pertama-disimpan')} {fmt.dateTime(versions[0].at)}.</p>
+                <p className="text-sm text-muted-foreground">{t('history.theNoteNotCreated')} {fmt.dateTime(asOf)} {t('history.wibFirstVersionSaved')} {fmt.dateTime(versions[0].at)}.</p>
               )}
             </div>
           </section>
 
           <section aria-labelledby="timeline-title" className="border-b px-5 py-4">
-            <h3 id="timeline-title" className="mb-3 text-sm font-semibold">{t('history.versi')}</h3>
+            <h3 id="timeline-title" className="mb-3 text-sm font-semibold">{t('history.version')}</h3>
             <ol className="space-y-4">
               {[...versions].reverse().map((v, i, list) => (
                 <li key={v.v} className="relative border-l pl-4">
                   <span className="absolute top-1.5 -left-[4.5px] size-2 rounded-full bg-primary" aria-hidden />
                   <div className="flex flex-wrap items-center gap-2">
-                    <Pill tone={i === 0 ? 'accent' : 'neutral'}>{t('history.v')}{v.v}</Pill>
+                    <Pill tone={i === 0 ? 'accent' : 'neutral'}>{t('history.versionPrefix')}{v.v}</Pill>
                     <span className="text-sm font-medium">{v.action}</span>
-                    {i === 0 && <span className="text-xs text-muted-foreground">{t('history.versi-saat-ini')}</span>}
+                    {i === 0 && <span className="text-xs text-muted-foreground">{t('history.theCurrentVersion')}</span>}
                   </div>
                   <p className="num mt-0.5 text-xs text-muted-foreground">{v.actor}, {fmt.dateTime(v.at)}</p>
-                  {v.reason && <p className="mt-1 text-xs">{t('history.alasan')} {v.reason}</p>}
+                  {v.reason && <p className="mt-1 text-xs">{t('history.reason')} {v.reason}</p>}
                   <div className="mt-2">
-                    {i === list.length - 1 ? <p className="text-xs text-muted-foreground">{t('history.versi-pertama')} {Object.keys(v.values).length} {t('history.isian')}</p> : <ChangeList changes={diff(list[i + 1].values, v.values)} />}
+                    {i === list.length - 1 ? <p className="text-xs text-muted-foreground">{t('history.theFirstVersion')} {Object.keys(v.values).length} {t('history.fields')}</p> : <ChangeList changes={diff(list[i + 1].values, v.values)} />}
                   </div>
                 </li>
               ))}
@@ -127,12 +127,12 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
           </section>
 
           <section aria-labelledby="restore-title" className="px-5 py-4">
-            <h3 id="restore-title" className="text-sm font-semibold">{t('history.pulihkan-sebagai-versi-baru')}</h3>
-            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">{t('history.isi-versi-lama-disalin-menjadi-v')}{latest.v + 1}{t('history.versi-yang-ada-tidak-berubah')}</p>
+            <h3 id="restore-title" className="text-sm font-semibold">{t('history.restoreAsANewVersion')}</h3>
+            <p className="mt-0.5 mb-3 text-xs text-muted-foreground">{t('history.thePreviousValuesCopiedV')}{latest.v + 1}{t('history.existingVersionsUnchangedSuffix')}</p>
             <div className="flex flex-wrap items-start gap-3">
               {versions.length > 1 && restore.ok && (
                 <Choice
-                  aria-label={t('history.versi-yang-dipulihkan')}
+                  aria-label={t('history.restoredVersion')}
                   value={target}
                   onChange={setTarget}
                   options={versions.slice(0, -1).map((v) => ({ value: String(v.v), label: `v${v.v}, ${fmt.date(v.at)}` }))}
@@ -142,15 +142,15 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
               <ConfirmAction
                 variant="outline"
                 allowed={restoreAllowed}
-                label={<><RotateCcw /> {t('history.pulihkan')}</>}
-                title={t('history.pulihkan-v-p0-sebagai-v-p1', { p0: target, p1: latest.v + 1 })}
-                description={t('history.perubahan-di-bawah-ini-akan-disimpan-sebag')}
-                confirmLabel={t('history.pulihkan-sebagai-versi-baru')}
+                label={<><RotateCcw /> {t('history.restore')}</>}
+                title={t('history.confirmRestoreVSourceversionVNextversion', { sourceVersion: target, nextVersion: latest.v + 1 })}
+                description={t('history.theChangesBelowSavedNew')}
+                confirmLabel={t('history.restoreAsANewVersion')}
                 needReason
-                onConfirm={() => { setOpen(false); onRestore(t('history.v-p0-akan-dipulihkan-sebagai-v-p1', { p0: target, p1: latest.v + 1 })); }}
+                onConfirm={() => { setOpen(false); onRestore(t('history.vSourceversionWillRestoredV', { sourceVersion: target, nextVersion: latest.v + 1 })); }}
               >
                 <div className="rounded-md border bg-card p-3">
-                  <p className="mb-2 text-xs text-muted-foreground">{t('history.v')}{latest.v} {t('history.saat-ini-v')}{latest.v + 1}</p>
+                  <p className="mb-2 text-xs text-muted-foreground">{t('history.versionPrefix')}{latest.v} {t('history.currentToV')}{latest.v + 1}</p>
                   <ChangeList changes={restoreChanges} />
                 </div>
               </ConfirmAction>

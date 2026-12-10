@@ -12,10 +12,10 @@ export default function PurchasesPage() {
   return (
     <>
       <PageHeader
-        title={t('purchases.pembelian')}
+        title={t('purchases.purchases')}
         phase={2}
-        description={t('purchases.tagihan-dari-pemasok-ppn-masukan-masuk-ant')}
-        actions={can('draft').ok ? <LinkButton href="/purchases/new">{t('purchases.catat-tagihan')}</LinkButton> : undefined}
+        description={t('purchases.aBillSupplierInputPpn')}
+        actions={can('draft').ok ? <LinkButton href="/purchases/new">{t('purchases.recordABill')}</LinkButton> : undefined}
       />
       <NoDataYet>
         <DocList kind="purchases" />

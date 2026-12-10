@@ -1,5 +1,5 @@
 {
-  "laporan-laba-rugi": "Income statement",
-  "periode-1-sampai-31-desember-2026": "1 to 31 December 2026",
-  "catatan": "The comparative column is the previous span of the same length (November 2026) and is zero because December 2026 is the first month of the books. Corporate income tax is not calculated in this statement."
+  "incomeStatement": "Income statement",
+  "period1To31December2026": "1 to 31 December 2026",
+  "theComparativeColumnPreviousSpan": "The comparative column is the previous span of the same length (November 2026) and is zero because December 2026 is the first month of the books. Corporate income tax is not calculated in this statement."
 }

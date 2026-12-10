@@ -1,5 +1,5 @@
 {
-  "buat-faktur": "Buat faktur",
-  "penjualan": "Penjualan",
-  "faktur-penjualan-masa-desember-2026-post": "Faktur penjualan masa Desember 2026. Posting faktur mengakui pendapatan; pembayaran nanti hanya mengurangi piutang. {p0} faktur."
+  "newInvoice": "Buat faktur",
+  "sales": "Penjualan",
+  "salesInvoicesDecember2026Posting": "Faktur penjualan masa Desember 2026. Posting faktur mengakui pendapatan; pembayaran nanti hanya mengurangi piutang. {invoiceCount} faktur."
 }

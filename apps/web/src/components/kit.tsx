@@ -15,7 +15,7 @@ export function PhaseBadge({ phase, label }: { phase: 2 | 3; label?: string }) {
 
   return (
     <Pill tone="muted" className="border-dashed align-middle">
-      {label ?? t('kit.fase-phase', { phase })}
+      {label ?? t('kit.phasePhase', { phase })}
     </Pill>
   );
 }
@@ -77,7 +77,7 @@ export function Pill({ tone = 'neutral', children, className }: { tone?: Tone; c
 export function EntryStatus({ status }: { status: 'draft' | 'posted' }) {
   const t = useTranslations();
 
-  return status === 'posted' ? <Pill tone="accent">{t('kit.diposting')}</Pill> : <Pill tone="warning">{t('kit.draf')}</Pill>;
+  return status === 'posted' ? <Pill tone="accent">{t('kit.posted')}</Pill> : <Pill tone="warning">{t('kit.draft')}</Pill>;
 }
 
 export function EmptyState({ icon: Icon = Inbox, title, children, action }: { icon?: ComponentType<{ className?: string }>; title: string; children?: ReactNode; action?: ReactNode }) {
@@ -102,13 +102,13 @@ export function NoDataYet({ children }: { children: ReactNode }) {
   return (
     <div className="rounded-lg border bg-card">
       <EmptyState
-        title={t('kit.p0-belum-punya-transaksi', { p0: company.name })}
+        title={t('kit.companynameHasNoTransactionsYet', { companyName: company.name })}
         action={
           <Link href="/journal/new" className={buttonVariants()}>
-            {t('kit.buat-jurnal-pertama')} </Link>
+            {t('kit.createTheFirstJournal')} </Link>
         }
       >
-        {t('kit.laporan-buku-besar-dan-pajak-akan-terisi-s')} </EmptyState>
+        {t('kit.reportsGeneralLedgerTaxFill')} </EmptyState>
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
 
   const pathname = usePathname();
   return (
-    <nav aria-label={t('kit.sub-halaman')} className="mb-6 flex gap-1 overflow-x-auto border-b">
+    <nav aria-label={t('kit.section')} className="mb-6 flex gap-1 overflow-x-auto border-b">
       {items.map((i) => {
         const active = pathname === i.href;
         return (
@@ -192,7 +192,7 @@ export function Denied({ reason, children }: { reason: string; children?: ReactN
 
   return (
     <div className="rounded-lg border bg-card">
-      <EmptyState icon={ShieldAlert} title={t('kit.anda-tidak-punya-akses-ke-halaman-ini')}>
+      <EmptyState icon={ShieldAlert} title={t('kit.youDoNotHaveAccess')}>
         {reason} {children}
       </EmptyState>
     </div>
@@ -221,11 +221,11 @@ export function Segmented<T extends string>({ label, value, onChange, options }:
 
 const DOC_TONE = { draft: 'warning', posted: 'neutral', partial: 'neutral', paid: 'accent', voided: 'muted' } as const;
 const DOC_KEY = {
-  draft: 'kit.draf',
-  posted: 'kit.diposting',
-  partial: 'docList.dibayar-sebagian',
-  paid: 'docList.lunas',
-  voided: 'taxVat.dibatalkan',
+  draft: 'kit.draft',
+  posted: 'kit.posted',
+  partial: 'docList.partlyPaid',
+  paid: 'docList.paid',
+  voided: 'taxVat.voided',
 } as const;
 
 export function DocStatusPill({ status }: { status: keyof typeof DOC_TONE }) {

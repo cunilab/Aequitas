@@ -23,36 +23,36 @@ export default function WithholdingPage() {
   const rows = slips.filter((d) => filter === 'all' || d.kind === filter);
   return (
     <>
-      <PageHeader title={t('taxWithholdingSlips.bukti-potong')} phase={2} description={t('taxWithholdingSlips.bukti-potong-yang-kita-buat-kita-memotong-')}
-        actions={<CalculationBasis title={t('taxWithholdingSlips.bukti-potong-masa-desember-2026')} items={[basisOf('pph23', 'PPh 23'), basisOf('pph21-ter', 'PPh 21 (angka dari bukti)'), basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026')]} />}
+      <PageHeader title={t('taxWithholdingSlips.withholdingSlip')} phase={2} description={t('taxWithholdingSlips.withholdingSlipsWeIssueWe')}
+        actions={<CalculationBasis title={t('taxWithholdingSlips.withholdingSlipsForDecember2026')} items={[basisOf('pph23', 'PPh 23'), basisOf('pph21-ter', 'PPh 21 (angka dari bukti)'), basisOf('deposit-filing', 'Tenggat setor dan lapor', 'Akhir masa Desember 2026')]} />}
       />
       <SubNav items={taxNav} />
       <NoDataYet>
         <div className="mb-4">
           <Segmented
-            label={t('taxWithholdingSlips.saring-bukti-potong')}
+            label={t('taxWithholdingSlips.filterWithholdingSlips')}
             value={filter}
             onChange={setFilter}
             options={[
-              { id: 'all', label: t('audit.semua'), count: slips.length },
-              { id: 'withholding_slip_issued', label: t('taxWithholdingSlips.kita-memotong-2'), count: slips.filter((d) => d.kind === 'withholding_slip_issued').length },
-              { id: 'withholding_slip_received', label: t('taxWithholdingSlips.dipotong-pihak-lain'), count: slips.filter((d) => d.kind === 'withholding_slip_received').length },
+              { id: 'all', label: t('audit.all'), count: slips.length },
+              { id: 'withholding_slip_issued', label: t('taxWithholdingSlips.weWithholdLabel'), count: slips.filter((d) => d.kind === 'withholding_slip_issued').length },
+              { id: 'withholding_slip_received', label: t('taxWithholdingSlips.withheldByTheOtherParty'), count: slips.filter((d) => d.kind === 'withholding_slip_received').length },
             ]}
           />
         </div>
         <div className="rounded-lg border bg-card">
-          {rows.length === 0 ? <EmptyState icon={FileSearch} title={t('taxWithholdingSlips.tidak-ada-bukti-potong')} /> : (
+          {rows.length === 0 ? <EmptyState icon={FileSearch} title={t('taxWithholdingSlips.thereAreNoWithholdingSlips')} /> : (
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[820px] text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs text-muted-foreground">
-                    <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxWithholdingSlips.dokumen')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.pihak')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.masa')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.nomor-coretax')}</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxWithholdingSlips.dasar-rp')}</th>
-                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxWithholdingSlips.pph-rp')}</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.tinjauan')}</th>
+                    <th scope="col" className="py-2.5 pl-5 font-medium">{t('taxWithholdingSlips.document')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.party')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.period')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.coretaxNumber')}</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxWithholdingSlips.basisRp')}</th>
+                    <th scope="col" className="px-3 py-2.5 text-right font-medium">{t('taxWithholdingSlips.pphRp')}</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">{t('taxWithholdingSlips.review')}</th>
                     <th scope="col" className="py-2.5 pr-5 font-medium">{t('taxWithholdingSlips.coretax')}</th>
                   </tr>
                 </thead>
@@ -61,7 +61,7 @@ export default function WithholdingPage() {
                     <tr key={d.id} className="relative border-b last:border-b-0">
                       <td className="py-2.5 pl-5">
                         <Link href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
-                        <span className="block text-xs text-muted-foreground">{d.taxType}, {d.kind === 'withholding_slip_issued' ? t('taxWithholdingSlips.kita-memotong') : 'diterima'}</span>
+                        <span className="block text-xs text-muted-foreground">{d.taxType}, {d.kind === 'withholding_slip_issued' ? t('taxWithholdingSlips.weWithhold') : 'diterima'}</span>
                       </td>
                       <td className="max-w-[24ch] truncate px-3">{partyById(d.partyId)?.name}</td>
                       <td className="px-3">{fmt.period(d.invoicePeriod)}</td>
@@ -78,7 +78,7 @@ export default function WithholdingPage() {
           )}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
-          {t('taxWithholdingSlips.pph-23-hanya-dipotong-bila-aturannya-dimua')} <Link href="/settings/tax" className="text-primary hover:underline">{t('taxWithholdingSlips.pajak-pkp')}</Link>{t('taxWithholdingSlips.pph-21-diambil-dari-angka-e-bupot-tidak-di')} </p>
+          {t('taxWithholdingSlips.pph23WithheldOnlyRule')} <Link href="/settings/tax" className="text-primary hover:underline">{t('taxWithholdingSlips.taxPkp')}</Link>{t('taxWithholdingSlips.pph21FromEBupotSuffix')} </p>
       </NoDataYet>
     </>
   );

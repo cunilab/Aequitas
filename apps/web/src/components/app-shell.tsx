@@ -90,7 +90,7 @@ function Brand() {
         <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
       </svg>
-      {t('appShell.aequitas')} </Link>
+      {t('appShell.brandName')} </Link>
   );
 }
 
@@ -99,7 +99,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
   const pathname = usePathname();
   return (
-    <nav aria-label={t('appShell.navigasi-utama')} className="space-y-4">
+    <nav aria-label={t('appShell.mainNavigation')} className="space-y-4">
       {NAV.map((group, gi) => (
       <div key={gi}>
       {'label' in group && group.label && <h2 className="mb-1 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground/80 uppercase">{t(group.label)}</h2>}
@@ -138,18 +138,18 @@ function CompanySwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex w-full items-center gap-2.5 rounded-md border bg-card px-2.5 py-2 text-left text-sm hover:bg-muted"
-        aria-label={t('appShell.perusahaan-aktif-p0-ganti-perusahaan', { p0: company.name })}
+        aria-label={t('appShell.activeCompanyCompanynameSwitchCompany', { companyName: company.name })}
       >
         <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{company.name}</span>
-          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : t('appShell.non-pkp')}, {company.framework}</span>}
+          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : t('appShell.nonPkp')}, {company.framework}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-64">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{t('appShell.ganti-perusahaan')}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.switchCompany')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={activeCompanyId} onValueChange={(v) => setCompanyId(String(v))}>
             {switchCompanies.map((c) => (
               <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
@@ -160,7 +160,7 @@ function CompanySwitcher() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/companies" />}>
-          <Building2 /> {t('appShell.kelola-perusahaan')} </DropdownMenuItem>
+          <Building2 /> {t('appShell.manageCompanies')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -173,7 +173,7 @@ function NotificationBell() {
   const unread = notices.filter((n) => !n.read);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={t('appShell.notifikasi-p0-belum-dibaca', { p0: unread.length })}>
+      <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={t('appShell.notificationsUnreadcountUnread', { unreadCount: unread.length })}>
         <Bell className="size-5 text-muted-foreground" aria-hidden />
         {unread.length > 0 && (
           <span className="num absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground" aria-hidden>
@@ -183,7 +183,7 @@ function NotificationBell() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{t('appShell.notifikasi')}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.notifications')}</DropdownMenuLabel>
           {notices.slice(0, 4).map((n) => (
             <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
               <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
@@ -196,7 +196,7 @@ function NotificationBell() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem render={<Link href="/notifications" />} className="justify-center text-primary">
-          {t('appShell.lihat-semua-notifikasi')} </DropdownMenuItem>
+          {t('appShell.viewAllNotifications')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -213,12 +213,12 @@ function UserMenu() {
     ? liveRoles.length
       ? liveRoles.map((id) => roleLabel(t, id)).join(', ')
       : session?.identity.kind === 'operator'
-        ? t('adminShell.operator')
+        ? t('adminShell.operatorBadge')
         : ''
     : roleLabel(t, role);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={t('appShell.akun-p0-p1', { p0: actorName, p1: roleText ? t('appShell.roletext', { roleText }) : '' })}>
+      <DropdownMenuTrigger className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted" aria-label={t('appShell.accountActornameRolesuffix', { actorName: actorName, roleSuffix: roleText ? t('appShell.roleSuffix', { roleText }) : '' })}>
         <span className="grid size-8 place-items-center rounded-full bg-secondary text-xs font-semibold">{initials}</span>
         {roleText && <span className="hidden text-sm sm:inline">{roleText}</span>}
       </DropdownMenuTrigger>
@@ -228,12 +228,12 @@ function UserMenu() {
             {actorName}
             {roleText && <span className="block text-xs font-normal text-muted-foreground">{roleText}</span>}
           </DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> {t('appShell.profil-akun')}</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> {t('appShell.perusahaan')}</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> {t('appShell.bantuan')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> {t('appShell.accountProfile')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> {t('appShell.company')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> {t('appShell.help')}</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void logout()}><LogOut /> {t('appShell.keluar')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => void logout()}><LogOut /> {t('appShell.signOut')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -248,7 +248,7 @@ function RoleSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex items-center gap-2 rounded-md border border-dashed border-warning/50 bg-warning-soft px-2.5 py-1.5 text-sm text-foreground hover:border-warning"
-        aria-label={t('appShell.kontrol-demo-peran-aktif-label-ganti-peran', { label })}
+        aria-label={t('appShell.demoControlActiveRoleLabel', { label })}
       >
         <span className="rounded-sm bg-warning px-1.5 py-px text-[11px] font-semibold text-white">{t('appShell.demo')}</span>
         <UserRound className="hidden size-4 text-muted-foreground sm:block" aria-hidden />
@@ -260,7 +260,7 @@ function RoleSwitcher() {
       <DropdownMenuContent align="end" className="max-h-[80vh] w-80 overflow-y-auto">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="leading-snug">
-            {t('appShell.kontrol-demo-di-aplikasi-sungguhan-peran-b')} </DropdownMenuLabel>
+            {t('appShell.demoControlRealAppRole')} </DropdownMenuLabel>
           <DropdownMenuRadioGroup value={role} onValueChange={(v) => setRole(v as RoleId)}>
             {roles.map((r) => (
               <DropdownMenuRadioItem key={r.id} value={r.id} closeOnClick className="items-start py-1.5">
@@ -276,17 +276,17 @@ function RoleSwitcher() {
           <>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuLabel>{t('appShell.manajer-yang-aktif')}</DropdownMenuLabel>
+              <DropdownMenuLabel>{t('appShell.activeManagers')}</DropdownMenuLabel>
               <DropdownMenuRadioGroup value={ownerView ? 'owner' : 'other'} onValueChange={(v) => setOwnerView(v === 'owner')}>
-                <DropdownMenuRadioItem value="owner" closeOnClick>{t('appShell.andi-pratama-pemilik-bisnis')}</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="other" closeOnClick>{t('appShell.maya-kusuma-manajer-lain')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="owner" closeOnClick>{t('appShell.andiPratamaBusinessOwner')}</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="other" closeOnClick>{t('appShell.mayaKusumaAnotherManager')}</DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
             </DropdownMenuGroup>
           </>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>{t('appShell.status-langganan-perusahaan-ini')}</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('appShell.subscriptionStatusOfThisCompany')}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={subscription} onValueChange={(v) => setSubscription(v as Subscription)}>
             {SUBSCRIPTIONS.map((s) => (
               <DropdownMenuRadioItem key={s} value={s} closeOnClick>{subscriptionLabel(t, s)}</DropdownMenuRadioItem>
@@ -296,9 +296,9 @@ function RoleSwitcher() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem render={<Link href="/login?reason=other-device" />}>
-            <LogOut /> {t('appShell.keluar-karena-masuk-di-perangkat-lain')} </DropdownMenuItem>
+            <LogOut /> {t('appShell.signOutBecauseSignAnother')} </DropdownMenuItem>
           <DropdownMenuItem render={<Link href="/admin" />}>
-            <UserRound /> {t('appShell.buka-area-operator')} </DropdownMenuItem>
+            <UserRound /> {t('appShell.openTheOperatorArea')} </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -314,12 +314,12 @@ function PeriodIndicator() {
     <Link
       href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-      aria-label={t('appShell.periode-aktif-p0-p1', { p0: fmt.period(company.activePeriod), p1: periodLocked ? t('appShell.terkunci-2') : t('appShell.terbuka-2') })}
+      aria-label={t('appShell.activePeriodPeriodStatus', { period: fmt.period(company.activePeriod), status: periodLocked ? t('appShell.periodLockedLower') : t('appShell.periodOpenLower') })}
     >
       {periodLocked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
-      <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(company.activePeriod).replace(t('appShell.desember'), t('appShell.des'))}</span>
+      <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(company.activePeriod).replace(t('appShell.december'), t('appShell.decemberShort'))}</span>
       <span className="hidden font-medium whitespace-nowrap sm:inline">{fmt.period(company.activePeriod)}</span>
-      <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? t('appShell.terkunci') : t('appShell.terbuka')}</span>
+      <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? t('appShell.periodLocked') : t('appShell.periodOpen')}</span>
     </Link>
   );
 }
@@ -333,7 +333,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <CompanySwitcher />
       <NavLinks onNavigate={onNavigate} />
       <p className="mt-auto px-2 text-xs leading-relaxed text-muted-foreground">
-        {t('appShell.buku-masih-memakai-data-contoh-akun-mengik')} </p>
+        {t('appShell.theBooksStillUseSample')} </p>
     </div>
   );
 }
@@ -355,7 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">
-        {t('appShell.lewati-ke-konten')} </a>
+        {t('appShell.skipToContent')} </a>
       <aside className="hidden w-60 shrink-0 border-r bg-sidebar lg:block">
         <div className="sticky top-0 h-screen">
           <Sidebar />
@@ -373,7 +373,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             type="button"
             className="rounded-md p-2 hover:bg-muted lg:hidden"
             onClick={() => setOpen(true)}
-            aria-label={t('appShell.buka-menu')}
+            aria-label={t('appShell.openMenu')}
           >
             <Menu className="size-5" aria-hidden />
           </button>

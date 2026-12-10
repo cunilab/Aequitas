@@ -29,43 +29,43 @@ function TwoStep() {
   const required = role === 'manager';
   return (
     <Panel
-      title={t('profile.autentikasi-dua-langkah')}
-      description={t('profile.kode-dari-aplikasi-autentikator-setiap-kal')}
-      action={stage === 'on' ? <Pill tone="accent"><ShieldCheck className="size-3" aria-hidden /> {t('profile.aktif')}</Pill> : <Pill tone={required ? 'warning' : 'muted'}>{required ? t('profile.wajib-belum-dipasang') : t('profile.belum-dipasang')}</Pill>}
+      title={t('profile.twoStepAuthentication')}
+      description={t('profile.aCodeAuthenticatorAppEvery')}
+      action={stage === 'on' ? <Pill tone="accent"><ShieldCheck className="size-3" aria-hidden /> {t('profile.on')}</Pill> : <Pill tone={required ? 'warning' : 'muted'}>{required ? t('profile.requiredNotSetUp') : t('profile.notSetUp')}</Pill>}
     >
       {stage === 'off' && (
         <div className="space-y-4">
-          {required && <Notice>{t('profile.autentikasi-dua-langkah-wajib-untuk-manaje')}{isOwner ? t('profile.dan-pemilik-bisnis') : ''}{t('profile.pasang-sekarang-agar-akses-anda-tidak-diba')}</Notice>}
-          <Button className="h-9" onClick={() => setStage('setup')}>{t('profile.pasang-autentikasi-dua-langkah')}</Button>
+          {required && <Notice>{t('profile.twoStepAuthenticationRequiredManagers')}{isOwner ? t('profile.andBusinessOwner') : ''}{t('profile.setupNowSuffix')}</Notice>}
+          <Button className="h-9" onClick={() => setStage('setup')}>{t('profile.setUpTwoStepAuthentication')}</Button>
         </div>
       )}
       {stage === 'setup' && (
         <ol className="grid gap-6 text-sm md:grid-cols-[auto_minmax(0,1fr)]">
           <li className="space-y-2">
-            <p className="font-medium">{t('profile.1-pindai-kode-ini-dengan-aplikasi-autentik')}</p>
-            <div className="grid size-44 grid-cols-[repeat(21,1fr)] gap-0 rounded-md border bg-white p-2" role="img" aria-label={t('profile.kode-qr-untuk-aplikasi-autentikator-contoh')}>
+            <p className="font-medium">{t('profile.step1ScanAuthenticator')}</p>
+            <div className="grid size-44 grid-cols-[repeat(21,1fr)] gap-0 rounded-md border bg-white p-2" role="img" aria-label={t('profile.qrCodeAuthenticatorAppSample')}>
               {QR.map((b, i) => <span key={i} className={b ? 'bg-foreground' : ''} />)}
             </div>
-            <p className="text-xs text-muted-foreground">{t('profile.tidak-bisa-memindai-ketik-kunci')} <span className="num font-medium text-foreground">{t('profile.jbsw-y3dp-ehpk-3pxp')}</span></p>
+            <p className="text-xs text-muted-foreground">{t('profile.cannotScanTypeTheKey')} <span className="num font-medium text-foreground">{t('profile.totpSecretExample')}</span></p>
           </li>
           <li className="space-y-3">
-            <p className="font-medium">{t('profile.2-masukkan-kode-6-digit-dari-aplikasi')}</p>
-            <Field label={t('profile.kode-autentikator')} htmlFor="mfa-code">
+            <p className="font-medium">{t('profile.step2Enter6DigitCode')}</p>
+            <Field label={t('profile.authenticatorCode')} htmlFor="mfa-code">
               <Input id="mfa-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} aria-invalid={tried && code.length !== 6 ? true : undefined} className="num block h-9 w-40 bg-card tracking-[0.3em]" />
             </Field>
-            {tried && code.length !== 6 && <p className="text-xs text-destructive">{t('profile.masukkan-6-digit-dari-aplikasi-autentikato')}</p>}
-            <p className="text-xs text-muted-foreground">{t('profile.setelah-aktif-anda-mendapat-10-kode-pemuli')}</p>
+            {tried && code.length !== 6 && <p className="text-xs text-destructive">{t('profile.enter6DigitsAuthenticatorApp')}</p>}
+            <p className="text-xs text-muted-foreground">{t('profile.afterYouReceive10One')}</p>
             <div className="flex gap-2">
-              <Button className="h-9" onClick={() => { setTried(true); if (code.length === 6) { setStage('on'); fakeSave(undefined, t('profile.autentikasi-dua-langkah-akan-diaktifkan')); } }}>{t('profile.aktifkan')}</Button>
-              <Button variant="ghost" className="h-9" onClick={() => setStage('off')}>{t('profile.batal')}</Button>
+              <Button className="h-9" onClick={() => { setTried(true); if (code.length === 6) { setStage('on'); fakeSave(undefined, t('profile.twoStepAuthenticationWillTurned')); } }}>{t('profile.turnOn')}</Button>
+              <Button variant="ghost" className="h-9" onClick={() => setStage('off')}>{t('profile.cancel')}</Button>
             </div>
           </li>
         </ol>
       )}
       {stage === 'on' && (
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-          <p className="text-muted-foreground">{t('profile.aktif-dengan-aplikasi-autentikator-10-kode')}</p>
-          <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('profile.kode-pemulihan-baru-akan-dibuat-kode-lama'))}>{t('profile.buat-ulang-kode-pemulihan')}</Button>
+          <p className="text-muted-foreground">{t('profile.onAuthenticatorApp10Recovery')}</p>
+          <Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('profile.newRecoveryCodesWillCreated'))}>{t('profile.createNewRecoveryCodes')}</Button>
         </div>
       )}
     </Panel>
@@ -84,46 +84,46 @@ function DemoProfile() {
   const signIns = store.signIns[actorId] ?? [];
   const [pw, setPw] = useState({ old: '', next: '', again: '' });
   const [tried, setTried] = useState(false);
-  const pwProblem = !pw.old ? t('profile.isi-kata-sandi-lama') : pw.next.length < 12 ? t('profile.kata-sandi-baru-minimal-12-karakter') : pw.next !== pw.again ? t('profile.konfirmasi-kata-sandi-tidak-sama') : null;
+  const pwProblem = !pw.old ? t('profile.enterYourCurrentPassword') : pw.next.length < 12 ? t('profile.theNewPasswordMustLeast') : pw.next !== pw.again ? t('profile.thePasswordConfirmationDoesNot') : null;
   return (
     <>
-      <PageHeader title={t('profile.profil-akun')} description={t('profile.data-akun-anda-berlaku-di-semua-perusahaan')} />
-      <Panel title={t('profile.bahasa')} description={t('profile.bahasa-berlaku-untuk-akun-anda-di-semua-perus')}>
+      <PageHeader title={t('profile.accountProfile')} description={t('profile.yourAccountDetailsApplyEvery')} />
+      <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
         <LocaleSwitch className="text-sm" />
       </Panel>
       <div className="grid max-w-4xl grid-cols-1 gap-6">
         <TwoStep />
-        <Panel title={t('profile.sesi')} description={t('profile.akun-hanya-bisa-masuk-di-satu-perangkat-ma')} flush>
+        <Panel title={t('profile.session')} description={t('profile.anAccountCanSignedOnly')} flush>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
             <div className="flex items-start gap-3">
               <MonitorSmartphone className="mt-0.5 size-5 text-muted-foreground" aria-hidden />
               <div className="text-sm">
                 {session ? (
                   <>
-                    <p className="flex items-center gap-2 font-medium">{session.device}, {session.place} <Pill tone="accent">{t('profile.perangkat-ini')}</Pill></p>
-                    <p className="num text-xs text-muted-foreground">{t('profile.masuk')} {fmt.dateTime(session.since)}</p>
+                    <p className="flex items-center gap-2 font-medium">{session.device}, {session.place} <Pill tone="accent">{t('profile.thisDevice')}</Pill></p>
+                    <p className="num text-xs text-muted-foreground">{t('profile.signedIn')} {fmt.dateTime(session.since)}</p>
                   </>
                 ) : (
-                  <p className="text-muted-foreground">{t('profile.tidak-ada-sesi-aktif-untuk-akun-ini')}</p>
+                  <p className="text-muted-foreground">{t('profile.thisAccountHasNoActive')}</p>
                 )}
               </div>
             </div>
             <ConfirmAction
               variant="outline"
-              allowed={!session ? { ok: false, reason: t('settingsUsers.tidak-ada-sesi-aktif') } : opAllowed('revoke-session')}
-              label={t('profile.cabut')}
-              title={t('profile.cabut-sesi-ini')}
-              description={t('profile.anda-keluar-dari-perangkat-ini-di-semua-pe')}
-              confirmLabel={t('settingsUsers.cabut-sesi')}
+              allowed={!session ? { ok: false, reason: t('settingsUsers.thereIsNoActiveSession') } : opAllowed('revoke-session')}
+              label={t('profile.revoke')}
+              title={t('profile.confirmRevokeThisSession')}
+              description={t('profile.youWillSignedOutDevice')}
+              confirmLabel={t('settingsUsers.revokeSession')}
               onConfirm={() => {
                 update((x) => ({ sessions: { ...x.sessions, [actorId]: undefined }, members: x.members.map((m) => (m.actor === actorId ? { ...m, session: undefined } : m)) }));
-                appendTrail(company.id, { actor: actorId, action: 'MEMBERSHIP', target: actorName, summary: t('profile.sesi-di-p0-dicabut-oleh-pemiliknya', { p0: session!.device }) });
-                fakeSave('/login', t('profile.sesi-dicabut'));
+                appendTrail(company.id, { actor: actorId, action: 'MEMBERSHIP', target: actorName, summary: t('profile.theSessionDevicenameRevokedOwner', { deviceName: session!.device }) });
+                fakeSave('/login', t('profile.sessionRevoked'));
               }}
             />
           </div>
           <div className="px-5 py-4">
-            <h3 className="mb-2 text-sm font-medium">{t('profile.riwayat-masuk-terakhir')}</h3>
+            <h3 className="mb-2 text-sm font-medium">{t('profile.recentSignIns')}</h3>
             <ul className="divide-y text-sm">
               {signIns.map((x, i) => (
                 <li key={`${x.at}-${i}`} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 py-2">
@@ -134,14 +134,14 @@ function DemoProfile() {
             </ul>
           </div>
         </Panel>
-        <Panel title={t('profile.data-diri')}>
-          <form className="grid gap-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); fakeSave(undefined, t('profile.profil-akan-disimpan')); }}>
-            <Field label={t('profile.nama-lengkap')} htmlFor="name"><Input id="name" defaultValue={actorName} className="h-9 bg-card" /></Field>
-            <Field label={t('profile.email')} htmlFor="email" hint={t('profile.email-dipakai-untuk-masuk-mengubahnya-meme')}><Input id="email" type="email" defaultValue={me.email} className="h-9 bg-card" /></Field>
-            <div className="sm:col-span-2"><GuardedButton type="submit" allowed={{ ok: true }}>{t('profile.simpan-profil')}</GuardedButton></div>
+        <Panel title={t('profile.yourDetails')}>
+          <form className="grid gap-5 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); fakeSave(undefined, t('profile.theProfileWillBeSaved')); }}>
+            <Field label={t('profile.fullName')} htmlFor="name"><Input id="name" defaultValue={actorName} className="h-9 bg-card" /></Field>
+            <Field label={t('profile.email')} htmlFor="email" hint={t('profile.thisEmailUsedSignChanging')}><Input id="email" type="email" defaultValue={me.email} className="h-9 bg-card" /></Field>
+            <div className="sm:col-span-2"><GuardedButton type="submit" allowed={{ ok: true }}>{t('profile.saveProfile')}</GuardedButton></div>
           </form>
         </Panel>
-        <Panel title={t('profile.keanggotaan')} flush>
+        <Panel title={t('profile.memberships')} flush>
           <ul className="divide-y text-sm">
             {companies.map((c, i) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
@@ -151,17 +151,17 @@ function DemoProfile() {
             ))}
           </ul>
         </Panel>
-        <Panel title={t('profile.ganti-kata-sandi')}>
+        <Panel title={t('profile.changePassword')}>
           <form
             noValidate
             className="grid gap-5 sm:grid-cols-3"
-            onSubmit={(e) => { e.preventDefault(); setTried(true); if (!pwProblem) fakeSave(undefined, t('profile.kata-sandi-akan-diganti')); }}
+            onSubmit={(e) => { e.preventDefault(); setTried(true); if (!pwProblem) fakeSave(undefined, t('profile.thePasswordWillBeChanged')); }}
           >
-            <Field label={t('profile.kata-sandi-lama')} htmlFor="current-password"><Input id="current-password" type="password" value={pw.old} onChange={(e) => setPw({ ...pw, old: e.target.value })} className="h-9 bg-card" /></Field>
-            <Field label={t('profile.kata-sandi-baru')} htmlFor="new-password" hint={t('profile.minimal-12-karakter')}><Input id="new-password" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className="h-9 bg-card" /></Field>
-            <Field label={t('profile.ulangi-kata-sandi-baru')} htmlFor="confirm-password"><Input id="confirm-password" type="password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} className="h-9 bg-card" /></Field>
+            <Field label={t('profile.currentPassword')} htmlFor="current-password"><Input id="current-password" type="password" value={pw.old} onChange={(e) => setPw({ ...pw, old: e.target.value })} className="h-9 bg-card" /></Field>
+            <Field label={t('profile.newPassword')} htmlFor="new-password" hint={t('profile.atLeast12Characters')}><Input id="new-password" type="password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} className="h-9 bg-card" /></Field>
+            <Field label={t('profile.repeatTheNewPassword')} htmlFor="confirm-password"><Input id="confirm-password" type="password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} className="h-9 bg-card" /></Field>
             {tried && pwProblem && <p className="flex items-center gap-2 text-sm text-destructive sm:col-span-3"><AlertCircle className="size-4" aria-hidden />{pwProblem}</p>}
-            <div className="sm:col-span-3"><GuardedButton type="submit" allowed={{ ok: true }}>{t('profile.ganti-kata-sandi')}</GuardedButton></div>
+            <div className="sm:col-span-3"><GuardedButton type="submit" allowed={{ ok: true }}>{t('profile.changePassword')}</GuardedButton></div>
           </form>
         </Panel>
       </div>
@@ -191,18 +191,18 @@ function LiveProfile() {
   const me = session?.identity;
   return (
     <>
-      <PageHeader title={t('profile.profil-akun')} description={t('profile.sesi-ini-dan-riwayat-masuk-akun-anda')} />
-      <Panel title={t('profile.bahasa')} description={t('profile.bahasa-berlaku-untuk-akun-anda-di-semua-perus')}>
+      <PageHeader title={t('profile.accountProfile')} description={t('profile.thisSessionYourSignHistory')} />
+      <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
         <LocaleSwitch className="text-sm" />
       </Panel>
       <div className="grid max-w-4xl gap-6">
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Panel title={t('profile.data-diri')}>
+        <Panel title={t('profile.yourDetails')}>
           <p className="text-sm font-medium">{me?.name}</p>
           <p className="text-sm text-muted-foreground">{me?.email}</p>
         </Panel>
-        <Panel title={t('profile.sesi')} description={t('profile.akun-hanya-bisa-masuk-di-satu-perangkat-ma')}>
-          <p className="mb-3 text-sm">{t('profile.perangkat-ini-sedang-masuk')}{session?.company ? ` di ${session.company.name}` : ''}.</p>
+        <Panel title={t('profile.session')} description={t('profile.anAccountCanSignedOnly')}>
+          <p className="mb-3 text-sm">{t('profile.thisDeviceIsSignedIn')}{session?.company ? ` di ${session.company.name}` : ''}.</p>
           <Button
             variant="outline"
             className="h-9"
@@ -210,20 +210,20 @@ function LiveProfile() {
               void logout().then(() => refreshSession());
             }}
           >
-            {t('profile.keluar')} </Button>
+            {t('profile.signOut')} </Button>
         </Panel>
-        <Panel title={t('profile.riwayat-masuk-terakhir')} flush>
+        <Panel title={t('profile.recentSignIns')} flush>
           <ul className="divide-y text-sm">
             {signIns.map((item) => (
               <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
-                <span>{item.user_agent || t('profile.perangkat')}, {item.approximate_place || 'unknown'}</span>
+                <span>{item.user_agent || t('profile.device')}, {item.approximate_place || 'unknown'}</span>
                 <span className="num text-xs text-muted-foreground">{item.at}</span>
               </li>
             ))}
-            {!signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('profile.belum-ada-riwayat-masuk')}</li>}
+            {!signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('profile.noSignInsYet')}</li>}
           </ul>
         </Panel>
-        <Panel title={t('profile.keanggotaan')} flush>
+        <Panel title={t('profile.memberships')} flush>
           <ul className="divide-y text-sm">
             {(session?.companies ?? []).map((item) => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">

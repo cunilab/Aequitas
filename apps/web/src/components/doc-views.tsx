@@ -26,13 +26,13 @@ export function InvoiceTable({ rows, showParty = true }: { rows: Invoice[]; show
       <Table className="min-w-[760px]">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-28 pl-5">{t('docViews.tanggal')}</TableHead>
-            <TableHead className="w-40">{t('docViews.nomor')}</TableHead>
-            {showParty && <TableHead>{rows[0]?.kind === 'purchases' ? t('docViews.pemasok') : t('docViews.pelanggan')}</TableHead>}
-            <TableHead className="w-28">{t('docViews.jatuh-tempo')}</TableHead>
+            <TableHead className="w-28 pl-5">{t('docViews.date')}</TableHead>
+            <TableHead className="w-40">{t('docViews.number')}</TableHead>
+            {showParty && <TableHead>{rows[0]?.kind === 'purchases' ? t('docViews.supplier') : t('docViews.customer')}</TableHead>}
+            <TableHead className="w-28">{t('docViews.due')}</TableHead>
             <TableHead className="w-36">{t('docViews.status')}</TableHead>
-            <TableHead className="text-right">{t('docViews.total-rp')}</TableHead>
-            <TableHead className="pr-5 text-right">{t('docViews.sisa-rp')}</TableHead>
+            <TableHead className="text-right">{t('docViews.totalRp')}</TableHead>
+            <TableHead className="pr-5 text-right">{t('docViews.remainingRp')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -74,14 +74,14 @@ export function PaymentTable({ rows, showParty = true }: { rows: Payment[]; show
       <Table className="min-w-[760px]">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-28 pl-5">{t('docViews.tanggal')}</TableHead>
-            <TableHead className="w-40">{t('docViews.nomor')}</TableHead>
-            {showParty && <TableHead>{t('docViews.pihak')}</TableHead>}
-            <TableHead>{t('docViews.arah')}</TableHead>
+            <TableHead className="w-28 pl-5">{t('docViews.date')}</TableHead>
+            <TableHead className="w-40">{t('docViews.number')}</TableHead>
+            {showParty && <TableHead>{t('docViews.party')}</TableHead>}
+            <TableHead>{t('docViews.direction')}</TableHead>
             <TableHead className="w-28">{t('docViews.status')}</TableHead>
-            <TableHead className="text-right">{t('docViews.kas-rp')}</TableHead>
-            <TableHead className="text-right">{t('docViews.dipotong-rp')}</TableHead>
-            <TableHead className="pr-5 text-right">{t('docViews.dilunasi-rp')}</TableHead>
+            <TableHead className="text-right">{t('docViews.cashRp')}</TableHead>
+            <TableHead className="text-right">{t('docViews.withheldRp')}</TableHead>
+            <TableHead className="pr-5 text-right">{t('docViews.settledRp')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -93,8 +93,8 @@ export function PaymentTable({ rows, showParty = true }: { rows: Payment[]; show
                 <span className="block text-xs text-muted-foreground">{p.allocations.map((a) => a.invoiceId).join(', ')}</span>
               </TableCell>
               {showParty && <TableCell className="max-w-[28ch] truncate">{partyById(p.partyId)?.name}</TableCell>}
-              <TableCell className="text-muted-foreground">{p.direction === 'in' ? t('docViews.diterima') : t('docViews.dibayar')}</TableCell>
-              <TableCell>{p.status === 'posted' ? <Pill tone="accent">{t('docViews.diposting')}</Pill> : <Pill tone="warning">{t('docViews.draf')}</Pill>}</TableCell>
+              <TableCell className="text-muted-foreground">{p.direction === 'in' ? t('docViews.received') : t('docViews.paid')}</TableCell>
+              <TableCell>{p.status === 'posted' ? <Pill tone="accent">{t('docViews.posted')}</Pill> : <Pill tone="warning">{t('docViews.draft')}</Pill>}</TableCell>
               <TableCell className="num text-right">{num(p.cash)}</TableCell>
               <TableCell className="num text-right">{p.withheld ? num(p.withheld) : '—'}</TableCell>
               <TableCell className="num pr-5 text-right font-medium">{num(p.cash + p.withheld)}</TableCell>

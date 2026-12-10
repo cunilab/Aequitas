@@ -1,12 +1,12 @@
 {
-  "alasan": "Reason:",
-  "audit-platform": "Platform audit",
-  "belum-ada-catatan": "There are no records yet.",
-  "pelaku": "Actor",
-  "pelanggan": "Customer",
+  "reason": "Reason:",
+  "platformAudit": "Platform audit",
+  "thereAreNoRecordsYet": "There are no records yet.",
+  "actor": "Actor",
+  "customer": "Customer",
   "target": "Target",
-  "tindakan": "Action",
-  "tindakan-yang-tercatat-di-platform-audit-p": "Actions recorded in platform_audit. Newest first, up to 200 rows.",
-  "waktu": "Time",
-  "tidak-dapat-dimuat": "The platform audit could not be loaded."
+  "action": "Action",
+  "actionsRecordedPlatformAuditNewest": "Actions recorded in platform_audit. Newest first, up to 200 rows.",
+  "time": "Time",
+  "thePlatformAuditCouldNot": "The platform audit could not be loaded."
 }

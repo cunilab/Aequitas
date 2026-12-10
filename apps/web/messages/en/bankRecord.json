@@ -1,13 +1,13 @@
 {
-  "arah": "Direction",
+  "direction": "Direction",
   "bank": "Bank",
-  "baris-rekening-koran": "Statement line",
-  "catat-baris-rekening-koran-satu-per-satu-m": "Enter statement lines one by one, for example when the bank does not provide a CSV.",
-  "jumlah-rp": "Amount (Rp)",
-  "tambah-ke-kertas-kerja": "Add to the worksheet",
-  "tanggal": "Date",
-  "uraian-bank": "Bank description",
-  "baris-akan-masuk-kertas-kerja-rekonsiliasi": "The lines will enter the reconciliation worksheet without creating a journal.",
-  "uang-masuk": "Money in",
-  "uang-keluar": "Money out"
+  "statementLine": "Statement line",
+  "enterStatementLinesOneOne": "Enter statement lines one by one, for example when the bank does not provide a CSV.",
+  "amountRp": "Amount (Rp)",
+  "addToTheWorksheet": "Add to the worksheet",
+  "date": "Date",
+  "bankDescription": "Bank description",
+  "theLinesWillEnterReconciliation": "The lines will enter the reconciliation worksheet without creating a journal.",
+  "moneyIn": "Money in",
+  "moneyOut": "Money out"
 }

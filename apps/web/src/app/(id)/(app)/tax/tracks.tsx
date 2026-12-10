@@ -18,7 +18,7 @@ const DJP_TONE = {
 export async function ReviewBadge({ doc }: { doc: TaxDocument }) {
   const t = await getTranslations();
 
-  return doc.tracks.review === 'reviewed' ? <Pill tone="accent">{t('taxTracks.ditinjau')}</Pill> : <Pill tone="neutral">{t('taxTracks.disiapkan')}</Pill>;
+  return doc.tracks.review === 'reviewed' ? <Pill tone="accent">{t('taxTracks.reviewed')}</Pill> : <Pill tone="neutral">{t('taxTracks.prepared')}</Pill>;
 }
 
 export function DjpBadge({ doc }: { doc: TaxDocument }) {
@@ -29,16 +29,16 @@ export function DjpBadge({ doc }: { doc: TaxDocument }) {
 export async function CreditBadge({ doc }: { doc: TaxDocument }) {
   const t = await getTranslations();
 
-  if (doc.kind !== 'input_tax_invoice') return <span className="text-xs text-muted-foreground">{t('taxTracks.tidak-berlaku')}</span>;
+  if (doc.kind !== 'input_tax_invoice') return <span className="text-xs text-muted-foreground">{t('taxTracks.notApplicable')}</span>;
   const c = doc.tracks.credit;
-  if (c === 'creditable') return <Pill tone="accent">{t('taxTracks.dapat-dikreditkan')}</Pill>;
-  if (c === 'non_creditable') return <Pill tone="muted">{t('taxTracks.tidak-dapat-dikreditkan')}</Pill>;
-  return <Pill tone="warning">{t('taxTracks.menunggu')}</Pill>;
+  if (c === 'creditable') return <Pill tone="accent">{t('taxTracks.creditable')}</Pill>;
+  if (c === 'non_creditable') return <Pill tone="muted">{t('taxTracks.notCreditable')}</Pill>;
+  return <Pill tone="warning">{t('taxTracks.waiting')}</Pill>;
 }
 
 export async function ReportBadge({ doc }: { doc: TaxDocument }) {
   const t = await getTranslations();
   const locale = (await getLocale()) === 'en' ? 'en' as const : 'id' as const;
 
-  return doc.tracks.reportedPeriod ? <Pill tone="accent">{t('taxTracks.dilaporkan')} {period(doc.tracks.reportedPeriod, locale).replace(t('taxTracks.desember'), t('taxTracks.des'))}</Pill> : <Pill tone="muted">{t('taxTracks.belum-dilaporkan')}</Pill>;
+  return doc.tracks.reportedPeriod ? <Pill tone="accent">{t('taxTracks.reported')} {period(doc.tracks.reportedPeriod, locale).replace(t('taxTracks.december'), t('taxTracks.dec'))}</Pill> : <Pill tone="muted">{t('taxTracks.notReportedYet')}</Pill>;
 }

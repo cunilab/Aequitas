@@ -1,11 +1,11 @@
 {
-  "buat-kata-sandi-baru": "Create a new password",
-  "buka-tautan-dari-email-pemulihan-tautan-be": "Open the link from the recovery email. The link lasts 4 hours and works once.",
-  "kata-sandi-baru": "New password",
-  "kata-sandi-lama-tidak-dipakai-lagi-sesi-ya": "The old password no longer works. Open sessions end as well.",
-  "minimal-12-karakter": "At least 12 characters.",
-  "minta-tautan-baru": "Request a new link",
-  "simpan-kata-sandi": "Save password",
-  "tautan-tidak-valid": "The link is not valid",
-  "ulangi-kata-sandi-baru": "Repeat the new password"
+  "createANewPassword": "Create a new password",
+  "openLinkRecoveryEmailLink": "Open the link from the recovery email. The link lasts 4 hours and works once.",
+  "newPassword": "New password",
+  "theOldPasswordNoLonger": "The old password no longer works. Open sessions end as well.",
+  "atLeast12Characters": "At least 12 characters.",
+  "requestANewLink": "Request a new link",
+  "savePassword": "Save password",
+  "theLinkIsNotValid": "The link is not valid",
+  "repeatTheNewPassword": "Repeat the new password"
 }

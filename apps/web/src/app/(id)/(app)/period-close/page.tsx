@@ -20,28 +20,28 @@ export default function PeriodClosePage() {
   const allowed = can('lock');
 
   const steps = [
-    { done: drafts.length === 0, title: t('periodClose.tinjau-draf-yang-tersisa'), body: t('periodClose.p0-draf-belum-diposting-draf-tidak-masuk', { p0: drafts.length }), href: '/journal', warn: true },
-    { done: true, title: t('periodClose.cocokkan-rekening-bank'), body: t('periodClose.selisih-nol'), href: '/bank' },
-    { done: true, title: t('periodClose.setor-ppn-masa-desember'), body: t('periodClose.setoran-diposting'), href: '/journal/JE-2026-1206' },
-    { done: false, title: t('periodClose.selesaikan-pengecualian-pajak'), body: t('periodClose.faktur-belum-terbit'), href: '/tax/FK-2026-0002', warn: true },
-    { done: true, title: t('periodClose.periksa-neraca-saldo'), body: t('periodClose.debit-sama-kredit'), href: '/ledger/trial-balance' },
+    { done: drafts.length === 0, title: t('periodClose.reviewTheRemainingDrafts'), body: t('periodClose.draftcountDraftsNotPostedYet', { draftCount: drafts.length }), href: '/journal', warn: true },
+    { done: true, title: t('periodClose.matchTheBankAccount'), body: t('periodClose.theDifferenceRp0After'), href: '/bank' },
+    { done: true, title: t('periodClose.payDecemberPpn'), body: t('periodClose.vatRemittancePostedSummary'), href: '/journal/JE-2026-1206' },
+    { done: false, title: t('periodClose.resolveTheTaxException'), body: t('periodClose.fakturFk20260002Not'), href: '/tax/FK-2026-0002', warn: true },
+    { done: true, title: t('periodClose.reviewTheTrialBalance'), body: t('periodClose.debitEqualsCreditTotal'), href: '/ledger/trial-balance' },
   ];
 
   return (
     <>
-      <PageHeader title={t('periodClose.tutup-buku')} description={t('periodClose.mengunci-periode-menolak-posting-baru-ke-b')} />
+      <PageHeader title={t('periodClose.closeBooks')} description={t('periodClose.lockingPeriodRejectsNewPostings')} />
       <NoDataYet>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-          <Panel title={t('periodClose.daftar-periksa-desember-2026')} flush>
+          <Panel title={t('periodClose.december2026Checklist')} flush>
             <ol className="divide-y">
               {steps.map((s, i) => (
                 <li key={s.title} className="flex gap-3.5 px-5 py-4">
                   {s.done ? (
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-label={t('periodClose.selesai')} />
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" aria-label={t('periodClose.done')} />
                   ) : s.warn ? (
-                    <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-label={t('periodClose.perlu-tindakan')} />
+                    <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning" aria-label={t('periodClose.needsAction')} />
                   ) : (
-                    <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label={t('periodClose.belum')} />
+                    <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label={t('periodClose.notYet')} />
                   )}
                   <div className="min-w-0 text-sm">
                     <Link href={s.href} className="font-medium hover:underline">
@@ -56,14 +56,14 @@ export default function PeriodClosePage() {
           </Panel>
 
           <div className="space-y-6">
-            <Panel title={t('periodClose.status-periode')}>
+            <Panel title={t('periodClose.periodStatus')}>
               <div className="flex items-center gap-3">
                 {periodLocked ? <Lock className="size-5 text-muted-foreground" aria-hidden /> : <LockOpen className="size-5 text-primary" aria-hidden />}
                 <div>
-                  <div className="font-medium">{t('periodClose.desember-2026')}</div>
-                  <div className="text-sm text-muted-foreground">{periodLocked ? t('periodClose.terkunci-posting-ke-bulan-ini-ditolak') : t('periodClose.terbuka-untuk-posting')}</div>
+                  <div className="font-medium">{t('periodClose.december2026')}</div>
+                  <div className="text-sm text-muted-foreground">{periodLocked ? t('periodClose.lockedPostingMonthRejected') : t('periodClose.openForPosting')}</div>
                 </div>
-                <span className="ml-auto">{periodLocked ? <Pill tone="neutral">{t('periodClose.terkunci')}</Pill> : <Pill tone="accent">{t('periodClose.terbuka')}</Pill>}</span>
+                <span className="ml-auto">{periodLocked ? <Pill tone="neutral">{t('periodClose.locked')}</Pill> : <Pill tone="accent">{t('periodClose.open')}</Pill>}</span>
               </div>
               <form
                 className="mt-5 space-y-4 border-t pt-5"
@@ -74,11 +74,11 @@ export default function PeriodClosePage() {
                   setPeriodLocked(!periodLocked);
                   setReason('');
                   setTried(false);
-                  toast(t('periodClose.prototipe-data-tidak-disimpan'), { description: periodLocked ? 'Periode dibuka kembali untuk sesi demo ini.' : t('periodClose.periode-dikunci-untuk-sesi-demo-ini-coba-p') });
+                  toast(t('periodClose.prototypeNothingIsSaved'), { description: periodLocked ? 'Periode dibuka kembali untuk sesi demo ini.' : t('periodClose.thePeriodLockedDemoSession') });
                 }}
               >
                 {periodLocked && (
-                  <Field label={t('periodClose.alasan-membuka-kembali')} htmlFor="reason" hint={t('periodClose.wajib-alasan-dicatat-di-jejak-audit')}>
+                  <Field label={t('periodClose.reasonForReopening')} htmlFor="reason" hint={t('periodClose.requiredReasonRecordedAuditTrail')}>
                     <Input
                       id="reason"
                       value={reason}
@@ -87,31 +87,31 @@ export default function PeriodClosePage() {
                       aria-describedby={tried && !reason.trim() ? 'error-reason' : undefined}
                       className="h-9 bg-card"
                     />
-                    {tried && !reason.trim() && <p id="error-reason" className="text-xs text-destructive">{t('periodClose.tulis-alasan-sebelum-membuka-periode')}</p>}
+                    {tried && !reason.trim() && <p id="error-reason" className="text-xs text-destructive">{t('periodClose.writeReasonBeforeReopeningPeriod')}</p>}
                   </Field>
                 )}
                 {periodLocked ? (
-                  <GuardedButton type="submit" variant="outline" allowed={allowed}>{t('periodClose.buka-kembali-desember-2026')}</GuardedButton>
+                  <GuardedButton type="submit" variant="outline" allowed={allowed}>{t('periodClose.reopenDecember2026')}</GuardedButton>
                 ) : (
                   <ConfirmAction
                     allowed={allowed}
-                    label={t('periodClose.kunci-desember-2026')}
-                    title={t('periodClose.kunci-periode-desember-2026')}
-                    description={t('periodClose.posting-baru-bertanggal-desember-akan-dito')}
-                    confirmLabel={t('audit.kunci-periode')}
+                    label={t('periodClose.lockDecember2026')}
+                    title={t('periodClose.confirmLockDecember2026')}
+                    description={t('periodClose.aNewPostingDatedDecember')}
+                    confirmLabel={t('audit.lockPeriod')}
                     onConfirm={() => {
                       setPeriodLocked(true);
-                      toast(t('periodClose.prototipe-data-tidak-disimpan'), { description: t('periodClose.periode-dikunci-untuk-sesi-demo-ini-coba-p') });
+                      toast(t('periodClose.prototypeNothingIsSaved'), { description: t('periodClose.thePeriodLockedDemoSession') });
                     }}
                   />
                 )}
               </form>
             </Panel>
 
-            <Panel title={t('periodClose.periode-lain')} flush>
+            <Panel title={t('periodClose.anotherPeriod')} flush>
               <ul className="divide-y text-sm">
-                <li className="flex items-center justify-between px-5 py-3"><span>{t('periodClose.januari-2027')}</span><span className="text-muted-foreground">{t('periodClose.belum-dimulai')}</span></li>
-                <li className="flex items-center justify-between px-5 py-3"><span>{t('periodClose.november-2026')}</span><span className="text-muted-foreground">{t('periodClose.sebelum-pembukuan-dimulai')}</span></li>
+                <li className="flex items-center justify-between px-5 py-3"><span>{t('periodClose.january2027')}</span><span className="text-muted-foreground">{t('periodClose.notStarted')}</span></li>
+                <li className="flex items-center justify-between px-5 py-3"><span>{t('periodClose.november2026')}</span><span className="text-muted-foreground">{t('periodClose.beforeTheBooksStart')}</span></li>
               </ul>
             </Panel>
           </div>

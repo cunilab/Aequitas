@@ -1,15 +1,15 @@
 {
-  "belum-ada-catatan-kelayakan": "There is no eligibility record yet",
-  "berakhir": "Ended",
-  "bila-nanti-tersedia-setiap-catatan-menyimp": "When it is available, each record stores the effective period, the regime, the gross-turnover limit and the evidence, then it is written to the audit trail.",
-  "bukti": "Evidence",
-  "catatan-kelayakan": "Eligibility record",
-  "kelayakan-pph-final-0-5-pp-55-2022-sebagai": "Eligibility for the 0.5% final PPh (PP 55/2022 as amended by PP 20/2026) is recorded per company with an effective date and evidence. There is no global switch.",
-  "mulai": "Start",
-  "peredaran-bruto": "Gross turnover",
-  "pph-final-0-5": "Final PPh 0.5%",
-  "pph-final-0-5-tidak-dihitung-tanpa-catatan": "Final PPh 0.5% is not calculated without an eligibility record",
-  "rezim": "Regime",
-  "tambah-catatan": "Add a note",
-  "tidak-punya-catatan-kelayakan-jadi-aequita": "has no eligibility record, so Aequitas does not calculate the 0.5% final PPh. The PP 20/2026 articles by legal form are not loaded yet; this feature follows in phase 3."
+  "thereNoEligibilityRecordYet": "There is no eligibility record yet",
+  "ended": "Ended",
+  "whenAvailableEachRecordStores": "When it is available, each record stores the effective period, the regime, the gross-turnover limit and the evidence, then it is written to the audit trail.",
+  "evidence": "Evidence",
+  "eligibilityRecord": "Eligibility record",
+  "eligibility05PercentFinal": "Eligibility for the 0.5% final PPh (PP 55/2022 as amended by PP 20/2026) is recorded per company with an effective date and evidence. There is no global switch.",
+  "start": "Start",
+  "grossTurnover": "Gross turnover",
+  "finalPph05Percent": "Final PPh 0.5%",
+  "finalPph05IsNotCalculated": "Final PPh 0.5% is not calculated without an eligibility record",
+  "regime": "Regime",
+  "addANote": "Add a note",
+  "hasNoEligibilityRecordSo": "has no eligibility record, so Aequitas does not calculate the 0.5% final PPh. The PP 20/2026 articles by legal form are not loaded yet; this feature follows in phase 3."
 }

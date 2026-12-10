@@ -1,10 +1,10 @@
 {
-  "belum-dibaca": "Unread",
-  "notifikasi": "Notifications",
-  "notifikasi-muncul-saat-ada-draf-yang-menun": "A notification appears when a draft is waiting for you, a tax deadline is near, or a setting changes.",
-  "saring-notifikasi": "Filter notifications",
-  "tandai-semua-dibaca": "Mark all read",
-  "tidak-ada-notifikasi": "There are no notifications",
-  "tugas-yang-menunggu-anda-tenggat-pajak-per": "Work waiting for you, tax deadlines, support-access requests, account-request status and this company's subscription.",
-  "semua-notifikasi-akan-ditandai-sudah-dibac": "All notifications will be marked as read."
+  "unread": "Unread",
+  "notifications": "Notifications",
+  "aNotificationAppearsDraftWaiting": "A notification appears when a draft is waiting for you, a tax deadline is near, or a setting changes.",
+  "filterNotifications": "Filter notifications",
+  "markAllRead": "Mark all read",
+  "thereAreNoNotifications": "There are no notifications",
+  "workWaitingYouTaxDeadlines": "Work waiting for you, tax deadlines, support-access requests, account-request status and this company's subscription.",
+  "allNotificationsWillMarkedRead": "All notifications will be marked as read."
 }

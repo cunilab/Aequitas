@@ -43,8 +43,8 @@ const CONTACT = {
 } as const;
 
 const TAX_KIND = {
-  output_tax_invoice: 'taxVat.faktur-keluaran',
-  input_tax_invoice: 'taxVat.faktur-masukan',
+  output_tax_invoice: 'taxVat.outputFaktur',
+  input_tax_invoice: 'taxVat.inputFaktur',
   withholding_slip_issued: 'labels.slipIssued',
   withholding_slip_received: 'labels.slipReceived',
 } as const;

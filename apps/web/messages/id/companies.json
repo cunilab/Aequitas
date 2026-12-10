@@ -1,14 +1,14 @@
 {
-  "beralih-ke-perusahaan-ini": "Beralih ke perusahaan ini",
-  "buka-dasbor": "Buka dasbor",
-  "detail-perusahaan": "Detail perusahaan",
-  "kerangka": "Kerangka",
-  "langganan": "Langganan",
-  "non-pkp": "Non-PKP",
-  "pemilik-bisnis": "Pemilik bisnis",
-  "periode-aktif": "Periode aktif",
-  "perusahaan": "Perusahaan",
-  "perusahaan-yang-bisa-anda-buka-setiap-peru": "Perusahaan yang bisa Anda buka. Setiap perusahaan punya buku, anggota, peran dan langganan sendiri. Perusahaan baru dibuat oleh tim Aequitas untuk pelanggan berlangganan.",
-  "sedang-dibuka": "Sedang dibuka",
-  "status-pajak": "Status pajak"
+  "switchToThisCompany": "Beralih ke perusahaan ini",
+  "openTheDashboard": "Buka dasbor",
+  "companyDetails": "Detail perusahaan",
+  "framework": "Kerangka",
+  "subscription": "Langganan",
+  "nonPkp": "Non-PKP",
+  "businessOwner": "Pemilik bisnis",
+  "activePeriod": "Periode aktif",
+  "company": "Perusahaan",
+  "companiesYouCanOpenEach": "Perusahaan yang bisa Anda buka. Setiap perusahaan punya buku, anggota, peran dan langganan sendiri. Perusahaan baru dibuat oleh tim Aequitas untuk pelanggan berlangganan.",
+  "openNow": "Sedang dibuka",
+  "taxStatus": "Status pajak"
 }

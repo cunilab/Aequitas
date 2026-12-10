@@ -29,16 +29,16 @@ export default function NotificationsPage() {
   return (
     <>
       <PageHeader
-        title={t('notifications.notifikasi')}
-        description={t('notifications.tugas-yang-menunggu-anda-tenggat-pajak-per')}
-        actions={<Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('notifications.semua-notifikasi-akan-ditandai-sudah-dibac'))}>{t('notifications.tandai-semua-dibaca')}</Button>}
+        title={t('notifications.notifications')}
+        description={t('notifications.workWaitingYouTaxDeadlines')}
+        actions={<Button variant="outline" className="h-9" onClick={() => fakeSave(undefined, t('notifications.allNotificationsWillMarkedRead'))}>{t('notifications.markAllRead')}</Button>}
       />
       <div className="mb-4">
-        <Segmented label={t('notifications.saring-notifikasi')} value={filter} onChange={setFilter} options={[{ id: 'all', label: t('audit.semua'), count: list.length }, { id: 'unread', label: t('notifications.belum-dibaca'), count: list.filter((n) => !n.read).length }]} />
+        <Segmented label={t('notifications.filterNotifications')} value={filter} onChange={setFilter} options={[{ id: 'all', label: t('audit.all'), count: list.length }, { id: 'unread', label: t('notifications.unread'), count: list.filter((n) => !n.read).length }]} />
       </div>
       <div className="rounded-lg border bg-card">
         {rows.length === 0 ? (
-          <EmptyState icon={BellOff} title={t('notifications.tidak-ada-notifikasi')}>{t('notifications.notifikasi-muncul-saat-ada-draf-yang-menun')}</EmptyState>
+          <EmptyState icon={BellOff} title={t('notifications.thereAreNoNotifications')}>{t('notifications.aNotificationAppearsDraftWaiting')}</EmptyState>
         ) : (
           <ul className="divide-y">
             {rows.map((n) => {
@@ -56,7 +56,7 @@ export default function NotificationsPage() {
                     )}
                   </div>
                   <div className="num shrink-0 text-xs text-muted-foreground">{fmt.dateTime(n.at)}</div>
-                  {!n.read && <span className="sr-only">{t('notifications.belum-dibaca')}</span>}
+                  {!n.read && <span className="sr-only">{t('notifications.unread')}</span>}
                 </li>
               );
             })}

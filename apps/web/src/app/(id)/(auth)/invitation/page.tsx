@@ -32,10 +32,10 @@ function Details({ invite, company }: { invite: Invite; company: string }) {
   return (
     <div className="mt-6 rounded-lg border bg-card p-5 text-sm">
       <dl className="grid grid-cols-[110px_1fr] gap-y-2.5">
-        <dt className="text-muted-foreground">{t('invitation.perusahaan')}</dt><dd>{company}</dd>
-        <dt className="text-muted-foreground">{t('invitation.untuk')}</dt><dd className="break-all">{invite.name}, {invite.email}</dd>
-        <dt className="text-muted-foreground">{t('invitation.peran')}</dt><dd className="flex flex-wrap gap-1.5">{invite.roles.map((r) => <Pill key={r}>{roleLabel(t, r)}</Pill>)}</dd>
-        <dt className="text-muted-foreground">{t('invitation.berlaku-sampai')}</dt><dd className="num">{fmt.dateTime(invite.expiresAt)}</dd>
+        <dt className="text-muted-foreground">{t('invitation.company')}</dt><dd>{company}</dd>
+        <dt className="text-muted-foreground">{t('invitation.for')}</dt><dd className="break-all">{invite.name}, {invite.email}</dd>
+        <dt className="text-muted-foreground">{t('invitation.role')}</dt><dd className="flex flex-wrap gap-1.5">{invite.roles.map((r) => <Pill key={r}>{roleLabel(t, r)}</Pill>)}</dd>
+        <dt className="text-muted-foreground">{t('invitation.effectiveUntil')}</dt><dd className="num">{fmt.dateTime(invite.expiresAt)}</dd>
       </dl>
     </div>
   );
@@ -43,7 +43,7 @@ function Details({ invite, company }: { invite: Invite; company: string }) {
 
 function ToLogin() {
   const t = useTranslations();
-  return <Link href="/login" className="mt-6 inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted">{t('invitation.ke-halaman-masuk')}</Link>;
+  return <Link href="/login" className="mt-6 inline-flex h-10 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted">{t('invitation.backToSignIn')}</Link>;
 }
 
 /** Operator-issued activation link (D-25): only a matching, valid, single-use token, accepted explicitly by its recipient. */
@@ -61,8 +61,8 @@ function Invitation() {
 
   if (!invite)
     return (
-      <Shell title={t('invitation.tautan-aktivasi-tidak-valid')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-ini-tidak-dikenal-atau-tidak-lengka')}</p>
+      <Shell title={t('invitation.theActivationLinkNotValid')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.thisLinkUnknownIncompleteOpen')}</p>
         <ToLogin />
       </Shell>
     );
@@ -71,42 +71,42 @@ function Invitation() {
   const state = s.sub[invite.company];
   if (invite.status === 'used')
     return (
-      <Shell title={t('invitation.tautan-aktivasi-sudah-dipakai')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-untuk')} {invite.email} {t('invitation.di')} {c.name} {t('invitation.sudah-dipakai-dan-tidak-berlaku-lagi-masuk')}</p>
+      <Shell title={t('invitation.theActivationLinkHasAlready')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.linkFor')} {invite.email} {t('invitation.inConnector')} {c.name} {t('invitation.hasUsedNoLongerValid')}</p>
         <ToLogin />
       </Shell>
     );
   if (invite.status === 'expired')
     return (
-      <Shell title={t('invitation.tautan-aktivasi-kedaluwarsa')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-untuk')} {invite.email} {t('invitation.berlaku-sampai-2')} {fmt.date(invite.expiresAt)}{t('invitation.minta-pemilik-bisnis')} {c.name} {t('invitation.meminta-tautan-baru-ke-tim-aequitas-tautan')}</p>
+      <Shell title={t('invitation.theActivationLinkHasExpired')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.linkFor')} {invite.email} {t('invitation.effectiveUntilLower')} {fmt.date(invite.expiresAt)}{t('invitation.askBusinessOwnerSuffix')} {c.name} {t('invitation.askAequitasTeamNewLink')}</p>
         <ToLogin />
       </Shell>
     );
   if (state === 'suspended' || state === 'ended')
     return (
-      <Shell title={t('invitation.undangan-belum-bisa-diterima')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.langganan')} {c.name} {t('invitation.sedang')} {subscriptionLabel(t, state).toLowerCase()}{t('invitation.keanggotaan-baru-tidak-bisa-diterima-sampa')}</p>
+      <Shell title={t('invitation.theInvitationCannotAcceptedYet')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.subscription')} {c.name} {t('invitation.is')} {subscriptionLabel(t, state).toLowerCase()}{t('invitation.subscriptionInactiveSuffix')}</p>
         <Details invite={invite} company={c.name} />
         <ToLogin />
       </Shell>
     );
   if (!seatFree(s, invite.company))
     return (
-      <Shell eyebrow={t('invitation.undangan-ke-p0', { p0: c.name })} title={t('invitation.kursi-penuh')}>
+      <Shell eyebrow={t('invitation.invitationToCompanyname', { companyName: c.name })} title={t('invitation.noSeatsLeft')}>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          {t('invitation.semua')} {s.seats[invite.company]} {t('invitation.kursi')} {c.name} {t('invitation.terpakai')}{seatsUsed(s, invite.company)} {t('invitation.akun-aktif-undangan-ini-belum-bisa-diterim')} {fmt.date(invite.expiresAt)}{t('invitation.buka-lagi-setelah-pemilik-bisnis-menonakti')} </p>
+          {t('invitation.all')} {s.seats[invite.company]} {t('invitation.seats')} {c.name} {t('invitation.inUse')}{seatsUsed(s, invite.company)} {t('invitation.activeAccountsInvitationCannotAccepted')} {fmt.date(invite.expiresAt)}{t('invitation.retryAfterSeatFreedSuffix')} </p>
         <Details invite={invite} company={c.name} />
         <ToLogin />
       </Shell>
     );
 
-  const eyebrow = t('invitation.tautan-aktivasi-dari-tim-aequitas-atas-p', { p0: c.owner.name });
+  const eyebrow = t('invitation.activationLinkAequitasTeamRequest', { ownerName: c.owner.name });
 
   if (s.signedIn === invite.email)
     return (
-      <Shell eyebrow={eyebrow} title={t('invitation.terima-undangan')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.anda-masuk-sebagai')} <span className="font-medium text-foreground">{invite.email}</span>{t('invitation.terima-keanggotaan')} {c.name}{t('invitation.email-saja-tidak-cukup-keanggotaan-aktif-h')}</p>
+      <Shell eyebrow={eyebrow} title={t('invitation.acceptInvitation')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.youAreSignedInAs')} <span className="font-medium text-foreground">{invite.email}</span>{t('invitation.acceptMembershipSuffix')} {c.name}{t('invitation.emailAloneNotEnoughSuffix')}</p>
         <Details invite={invite} company={c.name} />
         <div className="mt-6 flex flex-wrap gap-3">
           <Button
@@ -114,34 +114,34 @@ function Invitation() {
             onClick={() => {
               if (!seatFree(s, invite.company)) return;
               acceptInvite(invite.token);
-              toast(t('periodClose.prototipe-data-tidak-disimpan'), { description: t('invitation.undangan-diterima-anda-anggota-p0', { p0: c.name }) });
+              toast(t('periodClose.prototypeNothingIsSaved'), { description: t('invitation.invitationAcceptedYouMemberCompanyname', { companyName: c.name }) });
               router.push('/dashboard');
             }}
           >
-            {t('invitation.terima-undangan')} </Button>
-          <Button variant="ghost" className="h-10" onClick={() => update(() => ({ signedIn: null }))}>{t('invitation.keluar')}</Button>
+            {t('invitation.acceptInvitation')} </Button>
+          <Button variant="ghost" className="h-10" onClick={() => update(() => ({ signedIn: null }))}>{t('invitation.signOut')}</Button>
         </div>
       </Shell>
     );
 
   return (
-    <Shell eyebrow={eyebrow} title={t('invitation.aktifkan-akun')}>
-      <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.anda-diberi-akses-ke')} {c.name}{t('invitation.tautan-ini-hanya-bisa-dipakai-sekali-oleh')} {invite.email}{t('invitation.bila-anda-sudah-punya-akun-aequitas-dengan')}</p>
+    <Shell eyebrow={eyebrow} title={t('invitation.activateAccount')}>
+      <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.youWereGivenAccessTo')} {c.name}{t('invitation.singleUseByPrefix')} {invite.email}{t('invitation.existingAccountHintSuffix')}</p>
       {s.signedIn && (
         <p role="alert" className="mt-4 rounded-md border border-warning/30 bg-warning-soft px-3 py-2.5 text-sm text-warning">
-          {t('invitation.anda-masuk-sebagai')} {s.signedIn}{t('invitation.bukan')} {invite.email}{t('invitation.undangan-hanya-bisa-diterima-oleh-penerima')}{' '}
-          <button type="button" className="font-medium underline underline-offset-2" onClick={() => update(() => ({ signedIn: null }))}>{t('invitation.keluar')}</button>
+          {t('invitation.youAreSignedInAs')} {s.signedIn}{t('invitation.notConnector')} {invite.email}{t('invitation.recipientOnlySuffix')}{' '}
+          <button type="button" className="font-medium underline underline-offset-2" onClick={() => update(() => ({ signedIn: null }))}>{t('invitation.signOut')}</button>
         </p>
       )}
       <Details invite={invite} company={c.name} />
       <form noValidate className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); setTried(true); if (!bad) update(() => ({ signedIn: invite.email })); }}>
-        <Field label={t('invitation.buat-kata-sandi')} htmlFor="password" hint={!tried ? t('invitation.minimal-12-karakter') : undefined}>
+        <Field label={t('invitation.createAPassword')} htmlFor="password" hint={!tried ? t('invitation.atLeast12Characters') : undefined}>
           <Input id="password" type="password" value={pw} onChange={(e) => setPw(e.target.value)} aria-invalid={tried && bad ? true : undefined} aria-describedby={tried && bad ? 'password-error' : undefined} className="h-10" />
-          {tried && bad && <p id="password-error" className="text-xs text-destructive">{t('invitation.kata-sandi-minimal-12-karakter-sekarang')} {pw.length}.</p>}
+          {tried && bad && <p id="password-error" className="text-xs text-destructive">{t('invitation.passwordMin12Prefix')} {pw.length}.</p>}
         </Field>
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" className="h-10">{t('invitation.aktifkan-akun')}</Button>
-          <Button type="button" variant="ghost" className="h-10" onClick={() => router.push(`/login?invite=${invite.token}`)}>{t('invitation.sudah-punya-akun-masuk')}</Button>
+          <Button type="submit" className="h-10">{t('invitation.activateAccount')}</Button>
+          <Button type="button" variant="ghost" className="h-10" onClick={() => router.push(`/login?invite=${invite.token}`)}>{t('invitation.alreadyHaveAccountSign')}</Button>
         </div>
       </form>
     </Shell>
@@ -182,23 +182,23 @@ function ApiAccept({ token }: { token: string }) {
   }, [token]);
   if (!ready) {
     return (
-      <Shell title={t('invitation.memuat-undangan')}>
-        <p className="mt-2 text-sm text-muted-foreground">{t('invitation.memeriksa-tautan-aktivasi')}</p>
+      <Shell title={t('invitation.loadingTheInvitation')}>
+        <p className="mt-2 text-sm text-muted-foreground">{t('invitation.checkingTheActivationLink')}</p>
       </Shell>
     );
   }
   if (preview === 'offline') return <Invitation />;
   if (preview === 'missing' || preview === null || !token) {
     return (
-      <Shell title={t('invitation.tautan-aktivasi-tidak-valid')}>
-        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-ini-tidak-dikenal-sudah-diganti-ata')}</p>
+      <Shell title={t('invitation.theActivationLinkNotValid')}>
+        <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.thisLinkUnknownHasReplaced')}</p>
         <ToLogin />
       </Shell>
     );
   }
   return (
-    <Shell eyebrow={t('invitation.undangan-ke-p0', { p0: preview.company_name })} title={t('invitation.aktifkan-akun')}>
-      <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.tautan-ini-untuk')} {preview.email}{t('invitation.buat-kata-sandi-untuk-menerima-undangan-ta')}</p>
+    <Shell eyebrow={t('invitation.invitationToCompanyname', { companyName: preview.company_name })} title={t('invitation.activateAccount')}>
+      <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.thisLinkIsFor')} {preview.email}{t('invitation.createPasswordToAcceptSuffix')}</p>
       <form
         noValidate
         className="mt-6 space-y-4"
@@ -214,10 +214,10 @@ function ApiAccept({ token }: { token: string }) {
         }}
       >
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Field label={t('invitation.buat-kata-sandi')} htmlFor="password" hint={t('invitation.minimal-12-karakter')}>
+        <Field label={t('invitation.createAPassword')} htmlFor="password" hint={t('invitation.atLeast12Characters')}>
           <Input id="password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="h-10" />
         </Field>
-        <Button type="submit" className="h-10" disabled={pending}>{t('invitation.aktifkan-akun')}</Button>
+        <Button type="submit" className="h-10" disabled={pending}>{t('invitation.activateAccount')}</Button>
       </form>
     </Shell>
   );

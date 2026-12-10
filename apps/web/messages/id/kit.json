@@ -1,10 +1,10 @@
 {
-  "anda-tidak-punya-akses-ke-halaman-ini": "Anda tidak punya akses ke halaman ini",
-  "buat-jurnal-pertama": "Buat jurnal pertama",
-  "diposting": "Diposting",
-  "draf": "Draf",
-  "fase-phase": "Fase {phase}",
-  "laporan-buku-besar-dan-pajak-akan-terisi-s": "Laporan, buku besar dan pajak akan terisi setelah jurnal pertama diposting. Mulai dengan setoran modal atau saldo awal.",
-  "sub-halaman": "Sub-halaman",
-  "p0-belum-punya-transaksi": "{p0} belum punya transaksi"
+  "youDoNotHaveAccess": "Anda tidak punya akses ke halaman ini",
+  "createTheFirstJournal": "Buat jurnal pertama",
+  "posted": "Diposting",
+  "draft": "Draf",
+  "phasePhase": "Fase {phase}",
+  "reportsGeneralLedgerTaxFill": "Laporan, buku besar dan pajak akan terisi setelah jurnal pertama diposting. Mulai dengan setoran modal atau saldo awal.",
+  "section": "Sub-halaman",
+  "companynameHasNoTransactionsYet": "{companyName} belum punya transaksi"
 }

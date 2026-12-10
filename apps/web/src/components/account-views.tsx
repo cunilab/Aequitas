@@ -50,8 +50,8 @@ export function SeatCount({ used, limit, className }: { used: number; limit: num
   return (
     <div className={cn('min-w-48', className)}>
       <p className="text-sm">
-        {t('accountViews.kursi')} <span className="num font-medium">{used}</span> {t('accountViews.dari')} <span className="num font-medium">{limit}</span> {t('accountViews.terpakai')} </p>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={t('accountViews.used-dari-limit-kursi-terpakai', { used, limit })}>
+        {t('accountViews.seats')} <span className="num font-medium">{used}</span> {t('accountViews.seatsOfPrefix')} <span className="num font-medium">{limit}</span> {t('accountViews.inUse')} </p>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted" role="img" aria-label={t('accountViews.usedLimitSeatsUse', { used, limit })}>
         <div className={cn('h-full rounded-full', used >= limit ? 'bg-warning' : 'bg-primary')} style={{ width: `${Math.min(100, (used / limit) * 100)}%` }} />
       </div>
     </div>
@@ -70,20 +70,20 @@ export function StatusBanners() {
       <GrantAnnouncer status={grant.status} />
       {cancelAt && (
         <Notice icon={CalendarClock}>
-          <span className="font-medium">{t('accountViews.pembatalan-langganan-terjadwal-berlaku')} <span className="num">{fmt.date(cancelAt)}</span>.</span> {t('accountViews.sampai-tanggal-itu-pekerjaan-berjalan-norm')} </Notice>
+          <span className="font-medium">{t('accountViews.scheduledSubscriptionCancellationEffective')} <span className="num">{fmt.date(cancelAt)}</span>.</span> {t('accountViews.untilDateWorkContinuesUsual')} </Notice>
       )}
       {subscription === 'past_due' && (
         <Notice icon={CalendarClock}>
-          <span className="font-medium">{t('accountViews.langganan-lewat-jatuh-tempo-sejak-28-des-2')}</span> {t('accountViews.pekerjaan-berjalan-normal-selama-masa-teng')} <span className="num">{t('accountViews.4-jan-2027')}</span>{t('accountViews.setelah-itu-perusahaan-ditangguhkan-dan-bu')} </Notice>
+          <span className="font-medium">{t('accountViews.theSubscriptionHasPastDue')}</span> {t('accountViews.workContinuesUsualDuringGrace')} <span className="num">{t('accountViews.graceEndDate')}</span>{t('accountViews.suspendedAfterGracePeriod')} </Notice>
       )}
       {subscription === 'suspended' && (
         <Notice tone="danger" icon={ShieldOff}>
-          <span className="font-medium">{t('accountViews.langganan-ditangguhkan')}</span> {t('accountViews.buku-hanya-bisa-dibaca-penulisan-dan-posti')} </Notice>
+          <span className="font-medium">{t('accountViews.theSubscriptionIsSuspended')}</span> {t('accountViews.theBooksReadOnlyWriting')} </Notice>
       )}
       {grant.status === 'active' && (
         <Notice tone="info" icon={Eye}>
-          <span className="font-medium">{t('accountViews.akses-dukungan-aktif')}</span> {operatorName(grant.operator)} {t('accountViews.tim-aequitas-dapat-membaca')} {grantScope(t, grant)} {t('accountViews.sampai')} <span className="num">{until && fmt.dateTime(until)}</span> {t('accountViews.sisa')} <span className="num">{clock}</span>{t('accountViews.setiap-tampilan-dicatat-di-jejak-audit')}{' '}
-          <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">{t('accountViews.kelola-akses')}</Link>
+          <span className="font-medium">{t('accountViews.supportAccessIsActive')}</span> {operatorName(grant.operator)} {t('accountViews.teamCanReadConnector')} {grantScope(t, grant)} {t('accountViews.untilConnector')} <span className="num">{until && fmt.dateTime(until)}</span> {t('accountViews.remainingPrefix')} <span className="num">{clock}</span>{t('accountViews.viewAuditSuffix')}{' '}
+          <Link href={`/companies/${company.id}`} className="font-medium underline underline-offset-2">{t('accountViews.manageAccess')}</Link>
         </Notice>
       )}
     </div>
@@ -103,9 +103,9 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
   if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
   if (subscription === 'suspended' && !isOwner && role !== 'auditor')
-    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? t('accountViews.hubungi-pemilik-bisnis-jika-anda-memerluka') : t('accountViews.pilih-perusahaan-lain-di-halaman-perusahaa')}</Denied>;
+    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? t('accountViews.contactBusinessOwnerIfYou') : t('accountViews.chooseAnotherCompanyCompaniesPage')}</Denied>;
   if (subscription === 'ended') {
-    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? t('accountViews.hanya-pemilik-bisnis-yang-dapat-membuka-po') : t('accountViews.ganti-peran-demo-ke-admin-pemilik-bisnis-u')}</Denied>;
+    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? t('accountViews.onlyBusinessOwnerCanOpen') : t('accountViews.switchDemoRoleAdminBusiness')}</Denied>;
     if (pathname !== '/audit') return <ExportPortal />;
   }
   return <>{children}</>;
@@ -118,31 +118,31 @@ function ExportPortal() {
   return (
     <>
       <PageHeader
-        title={t('accountViews.portal-ekspor')}
-        description={t('accountViews.langganan-p0-sudah-berakhir-selama-masa', { p0: company.name })}
+        title={t('accountViews.exportPortal')}
+        description={t('accountViews.theSubscriptionCompanynameHasEnded', { companyName: company.name })}
       />
       <div className="grid max-w-4xl gap-6 md:grid-cols-2">
-        <Panel title={t('accountViews.ekspor-lengkap')} description={t('accountViews.satu-titik-waktu-untuk-seluruh-buku-perusa')}>
+        <Panel title={t('accountViews.fullExport')} description={t('accountViews.onePointTimeWholeCompanys')}>
           <ul className="mb-5 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>{t('accountViews.laporan-dan-csv-yang-bisa-dibaca')}</li>
-            <li>{t('accountViews.catatan-berversi-yang-bisa-dibaca-mesin-de')}</li>
-            <li>{t('accountViews.tanda-terima-audit-dan-dokumen-asli')}</li>
-            <li>{t('accountViews.deskripsi-skema-dan-manifest-checksum')}</li>
+            <li>{t('accountViews.readableReportsAndCsv')}</li>
+            <li>{t('accountViews.machineReadableVersionedRecordsReference')}</li>
+            <li>{t('accountViews.auditReceiptsAndOriginalDocuments')}</li>
+            <li>{t('accountViews.schemaDescriptionAndChecksumManifest')}</li>
           </ul>
           <ConfirmAction
             allowed={{ ok: true }}
-            label={<><FileDown /> {t('accountViews.buat-ekspor-lengkap')}</>}
-            title={t('accountViews.buat-ekspor-lengkap-2')}
-            description={t('accountViews.pembuatan-dan-pengunduhan-dicatat-di-jejak')}
-            confirmLabel={t('companiesIdCompanyDetail.buat-ekspor')}
+            label={<><FileDown /> {t('accountViews.createFullExport')}</>}
+            title={t('accountViews.confirmCreateFullExport')}
+            description={t('accountViews.creatingDownloadingRecordedAuditTrail')}
+            confirmLabel={t('companiesIdCompanyDetail.createExport')}
             stepUp
-            onConfirm={() => fakeSave(undefined, t('accountViews.ekspor-lengkap-akan-dibuat-tautan-unduh-be'))}
+            onConfirm={() => fakeSave(undefined, t('accountViews.aFullExportWillCreated'))}
           />
         </Panel>
-        <Panel title={t('accountViews.jejak-audit')} description={t('accountViews.semua-catatan-audit-perusahaan-tetap-bisa-')}>
-          <p className="mb-5 text-sm text-muted-foreground">{t('accountViews.termasuk-tindakan-tim-aequitas-yang-memeng')}</p>
+        <Panel title={t('accountViews.auditTrail')} description={t('accountViews.everyAuditRecordCompanyCan')}>
+          <p className="mb-5 text-sm text-muted-foreground">{t('accountViews.includingAequitasTeamActionsAffect')}</p>
           <Link href="/audit" className="inline-flex h-9 items-center gap-2 rounded-md border px-3.5 text-sm font-medium hover:bg-muted">
-            <Archive className="size-4" aria-hidden /> {t('accountViews.buka-jejak-audit')} </Link>
+            <Archive className="size-4" aria-hidden /> {t('accountViews.openTheAuditTrail')} </Link>
         </Panel>
       </div>
     </>

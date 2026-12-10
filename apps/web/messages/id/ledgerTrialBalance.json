@@ -1,12 +1,12 @@
 {
-  "akun": "Akun",
-  "buku-besar": "Buku Besar",
+  "account": "Akun",
+  "generalLedger": "Buku Besar",
   "debit": "Debit",
-  "debit-rp": "Debit (Rp)",
-  "jumlah": "Jumlah",
-  "kode": "Kode",
-  "kredit-rp": "Kredit (Rp)",
-  "neraca-saldo-per-31-des-2026-dari-entri-ya": "Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan.",
-  "ppn-keluaran-dan-ppn-masukan-sudah-disetor": ". PPN keluaran dan PPN masukan sudah disetor sehingga bersaldo nol.",
-  "sama-dengan-kredit": "sama dengan kredit"
+  "debitRp": "Debit (Rp)",
+  "amount": "Jumlah",
+  "code": "Kode",
+  "creditRp": "Kredit (Rp)",
+  "trialBalance31Dec2026": "Neraca saldo per 31 Des 2026 dari entri yang sudah diposting. Akun bersaldo nol tidak ditampilkan.",
+  "vatClearedSuffix": ". PPN keluaran dan PPN masukan sudah disetor sehingga bersaldo nol.",
+  "equalsCredits": "sama dengan kredit"
 }

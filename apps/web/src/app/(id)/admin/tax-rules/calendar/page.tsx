@@ -21,26 +21,26 @@ const EXAMPLES = [
 
 export default function TaxCalendarPage() {
   const t = useTranslations();
-const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', t('appShell.desember')];
+const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', t('appShell.december')];
   const fmt = useFormat();
 
   return (
     <>
       <PageHeader
-        title={t('adminTaxRulesCalendar.kalender-pajak')}
-        description={t('adminTaxRulesCalendar.libur-nasional-dan-cuti-bersama-2026-menur')}
+        title={t('adminTaxRulesCalendar.taxCalendar')}
+        description={t('adminTaxRulesCalendar.publicHolidaysCollectiveLeave2026')}
       />
       <SubNav items={taxRulesNav} />
       <div className="space-y-6">
-        <Panel title={t('adminTaxRulesCalendar.tenggat-yang-bergeser')} description={t('adminTaxRulesCalendar.hanya-setor-dan-lapor-yang-bergeser-ke-har')} flush>
+        <Panel title={t('adminTaxRulesCalendar.deadlinesThatMove')} description={t('adminTaxRulesCalendar.onlyPaymentFilingMoveNext')} flush>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[760px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th scope="col" className="py-2.5 pl-5 font-medium">{t('adminTaxRulesCalendar.kewajiban')}</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">{t('adminTaxRulesCalendar.tenggat-aturan')}</th>
-                  <th scope="col" className="px-3 py-2.5 font-medium">{t('adminTaxRulesCalendar.tenggat-dipakai')}</th>
-                  <th scope="col" className="py-2.5 pr-5 font-medium">{t('adminTaxRulesCalendar.alasan')}</th>
+                  <th scope="col" className="py-2.5 pl-5 font-medium">{t('adminTaxRulesCalendar.obligation')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">{t('adminTaxRulesCalendar.ruleDeadline')}</th>
+                  <th scope="col" className="px-3 py-2.5 font-medium">{t('adminTaxRulesCalendar.deadlineUsed')}</th>
+                  <th scope="col" className="py-2.5 pr-5 font-medium">{t('adminTaxRulesCalendar.reason')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -60,7 +60,7 @@ const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 
           </div>
         </Panel>
 
-        <Panel title={t('adminTaxRulesCalendar.kalender-2026')} description={t('adminTaxRulesCalendar.versi-v1-berlaku-1-jan-2026-sampai-31-des-')} action={<Link href="/admin/tax-rules/holidays" className="text-sm text-primary hover:underline">{t('adminTaxRulesCalendar.riwayat-versi-di-pustaka')}</Link>}>
+        <Panel title={t('adminTaxRulesCalendar.calendar2026')} description={t('adminTaxRulesCalendar.versionV1Effective1Jan')} action={<Link href="/admin/tax-rules/holidays" className="text-sm text-primary hover:underline">{t('adminTaxRulesCalendar.versionHistoryInTheLibrary')}</Link>}>
           <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             {MONTHS.map((m, i) => {
               const days = HOLIDAYS_2026.filter((h) => Number(h.date.slice(5, 7)) === i + 1);
@@ -73,12 +73,12 @@ const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 
                         <li key={h.date} className="flex items-baseline gap-2">
                           <span className="num w-14 shrink-0 text-muted-foreground">{weekday(h.date).slice(0, 3)} {Number(h.date.slice(8))}</span>
                           <span className="min-w-0 flex-1">{h.name}</span>
-                          {h.kind === 'cuti' && <Pill tone="muted">{t('adminTaxRulesCalendar.cuti-bersama')}</Pill>}
+                          {h.kind === 'cuti' && <Pill tone="muted">{t('adminTaxRulesCalendar.collectiveLeave')}</Pill>}
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesCalendar.tidak-ada-libur')}</p>
+                    <p className="text-sm text-muted-foreground">{t('adminTaxRulesCalendar.thereAreNoHolidays')}</p>
                   )}
                 </section>
               );

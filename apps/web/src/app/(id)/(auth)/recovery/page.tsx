@@ -21,23 +21,23 @@ function RecoveryForm() {
   if (!token) {
     return (
       <div className="w-full max-w-sm">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('recovery.tautan-tidak-valid')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t('recovery.buka-tautan-dari-email-pemulihan-tautan-be')}</p>
-        <Link href="/forgot-password" className="mt-6 inline-block text-sm text-primary hover:underline">{t('recovery.minta-tautan-baru')}</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('recovery.theLinkIsNotValid')}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{t('recovery.openLinkRecoveryEmailLink')}</p>
+        <Link href="/forgot-password" className="mt-6 inline-block text-sm text-primary hover:underline">{t('recovery.requestANewLink')}</Link>
       </div>
     );
   }
   return (
     <div className="w-full max-w-sm">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('recovery.buat-kata-sandi-baru')}</h1>
-      <p className="mt-1.5 text-sm text-muted-foreground">{t('recovery.kata-sandi-lama-tidak-dipakai-lagi-sesi-ya')}</p>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('recovery.createANewPassword')}</h1>
+      <p className="mt-1.5 text-sm text-muted-foreground">{t('recovery.theOldPasswordNoLonger')}</p>
       <form
         noValidate
         className="mt-8 space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (pw.length < 12) return setError(t('errors.password_length'));
-          if (pw !== again) return setError(t('profile.konfirmasi-kata-sandi-tidak-sama'));
+          if (pw !== again) return setError(t('profile.thePasswordConfirmationDoesNot'));
           setPending(true);
           setError(null);
           void api('/api/recovery/password/confirm', { method: 'POST', body: JSON.stringify({ token, password: pw }) })
@@ -47,13 +47,13 @@ function RecoveryForm() {
         }}
       >
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Field label={t('recovery.kata-sandi-baru')} htmlFor="password" hint={t('recovery.minimal-12-karakter')}>
+        <Field label={t('recovery.newPassword')} htmlFor="password" hint={t('recovery.atLeast12Characters')}>
           <Input id="password" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="h-10" />
         </Field>
-        <Field label={t('recovery.ulangi-kata-sandi-baru')} htmlFor="password-again">
+        <Field label={t('recovery.repeatTheNewPassword')} htmlFor="password-again">
           <Input id="password-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} className="h-10" />
         </Field>
-        <Button type="submit" className="h-10 w-full" disabled={pending}>{t('recovery.simpan-kata-sandi')}</Button>
+        <Button type="submit" className="h-10 w-full" disabled={pending}>{t('recovery.savePassword')}</Button>
       </form>
     </div>
   );

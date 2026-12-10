@@ -15,9 +15,9 @@ export default function SalesPage() {
   return (
     <>
       <PageHeader
-        title={t('sales.penjualan')}
-        description={t('sales.faktur-penjualan-masa-desember-2026-post', { p0: sales.length })}
-        actions={can('draft').ok ? <LinkButton href="/sales/new">{t('sales.buat-faktur')}</LinkButton> : undefined}
+        title={t('sales.sales')}
+        description={t('sales.salesInvoicesDecember2026Posting', { invoiceCount: sales.length })}
+        actions={can('draft').ok ? <LinkButton href="/sales/new">{t('sales.newInvoice')}</LinkButton> : undefined}
       />
       <NoDataYet>
         <DocList kind="sales" />

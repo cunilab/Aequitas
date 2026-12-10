@@ -1,12 +1,12 @@
 {
-  "belum-dilaporkan": "Belum dilaporkan",
-  "dapat-dikreditkan": "Dapat dikreditkan",
-  "des": "Des",
-  "desember": "Desember",
-  "dilaporkan": "Dilaporkan",
-  "disiapkan": "Disiapkan",
-  "ditinjau": "Ditinjau",
-  "menunggu": "Menunggu",
-  "tidak-berlaku": "Tidak berlaku",
-  "tidak-dapat-dikreditkan": "Tidak dapat dikreditkan"
+  "notReportedYet": "Belum dilaporkan",
+  "creditable": "Dapat dikreditkan",
+  "dec": "Des",
+  "december": "Desember",
+  "reported": "Dilaporkan",
+  "prepared": "Disiapkan",
+  "reviewed": "Ditinjau",
+  "waiting": "Menunggu",
+  "notApplicable": "Tidak berlaku",
+  "notCreditable": "Tidak dapat dikreditkan"
 }

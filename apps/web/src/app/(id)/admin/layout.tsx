@@ -5,7 +5,7 @@ import { AdminShell } from '@/components/admin-shell';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('admin');
-  return { title: t('operator-title') };
+  return { title: t('operatorTitle') };
 }
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
