@@ -10,11 +10,24 @@ import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/compone
 import { companies } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
-import { dateTime } from '@/lib/format';
 import { api, ApiError } from '@/lib/api';
+import { deviceParts } from '@/lib/device-label';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
+
+function signInDevice(userAgent: string, onOs: (browser: string, os: string) => string, unknown: string) {
+  const parts = deviceParts(userAgent);
+  if (!parts) return unknown;
+  if (parts.browser && parts.os) return onOs(parts.browser, parts.os);
+  return parts.browser || parts.os;
+}
+
+function signInPlace(place: string) {
+  const trimmed = place.trim();
+  if (!trimmed || trimmed === 'unknown') return '';
+  return trimmed;
+}
 
 // Decorative stand-in for the enrolment QR code (prototype only).
 const QR = Array.from({ length: 21 * 21 }, (_, i) => ((i * 7919) % 13 < 6 ? 1 : 0));
@@ -88,10 +101,10 @@ function DemoProfile() {
   return (
     <>
       <PageHeader title={t('profile.accountProfile')} description={t('profile.yourAccountDetailsApplyEvery')} />
-      <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
-        <LocaleSwitch className="text-sm" />
-      </Panel>
       <div className="grid max-w-4xl grid-cols-1 gap-6">
+        <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
+          <LocaleSwitch className="text-sm" />
+        </Panel>
         <TwoStep />
         <Panel title={t('profile.session')} description={t('profile.anAccountCanSignedOnly')} flush>
           <div className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4">
@@ -171,6 +184,7 @@ function DemoProfile() {
 
 function LiveProfile() {
   const t = useTranslations();
+  const fmt = useFormat();
 
   const { session, logout, refreshSession } = useDemo();
   const [signIns, setSignIns] = useState<{ id: string; at: string; user_agent: string; approximate_place: string }[]>([]);
@@ -192,10 +206,10 @@ function LiveProfile() {
   return (
     <>
       <PageHeader title={t('profile.accountProfile')} description={t('profile.thisSessionYourSignHistory')} />
-      <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
-        <LocaleSwitch className="text-sm" />
-      </Panel>
       <div className="grid max-w-4xl gap-6">
+        <Panel title={t('profile.language')} description={t('profile.theDisplayLanguageYourAccount')}>
+          <LocaleSwitch className="text-sm" />
+        </Panel>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Panel title={t('profile.yourDetails')}>
           <p className="text-sm font-medium">{me?.name}</p>
@@ -214,12 +228,20 @@ function LiveProfile() {
         </Panel>
         <Panel title={t('profile.recentSignIns')} flush>
           <ul className="divide-y text-sm">
-            {signIns.map((item) => (
-              <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
-                <span>{item.user_agent || t('profile.device')}, {item.approximate_place || 'unknown'}</span>
-                <span className="num text-xs text-muted-foreground">{item.at}</span>
-              </li>
-            ))}
+            {signIns.map((item) => {
+              const place = signInPlace(item.approximate_place);
+              const device = signInDevice(
+                item.user_agent,
+                (browser, os) => t('profile.browserOnOs', { browser, os }),
+                t('profile.unknownDevice'),
+              );
+              return (
+                <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
+                  <span>{place ? `${device}, ${place}` : device}</span>
+                  <span className="num text-xs text-muted-foreground">{fmt.signInAt(item.at)}</span>
+                </li>
+              );
+            })}
             {!signIns.length && <li className="px-5 py-6 text-sm text-muted-foreground">{t('profile.noSignInsYet')}</li>}
           </ul>
         </Panel>
