@@ -41,6 +41,9 @@ jobs:
       - name: API integration tests
         run: pnpm test:api
 
+      - name: Web paging hook check
+        run: pnpm test:web
+
       - name: Localization checks
         run: |
           git fetch origin main

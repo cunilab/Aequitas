@@ -45,6 +45,10 @@ type PagedSlot<T> = { key: string; items: T[]; next: unknown; error?: string; mo
  * A cursor-paged list. The first page loads on its own. `more` appends the next page. The result is
  * keyed by company and search, so a company switch or a new search reads "loading" and never shows
  * the old rows. A failed page is reported as an error, never replaced by sample data.
+ *
+ * Every request carries a generation that moves on reload, company change and search change. A
+ * response or an error from an older generation is ignored, so a late "Load more" can never be
+ * appended to a fresh list or move its cursor past rows that were not loaded.
  */
 export function usePaged<T>(
   companyId: string | undefined,
@@ -54,38 +58,38 @@ export function usePaged<T>(
   const [slot, setSlot] = useState<PagedSlot<T> | null>(null);
   const [tick, setTick] = useState(0);
   const key = `${companyId}\n${search}`;
-  const latest = useRef(key);
-  latest.current = key;
+  const generation = useRef(0);
   useEffect(() => {
     if (!companyId) return;
-    let stale = false;
+    generation.current += 1;
+    const mine = generation.current;
     fetchPage(companyId, null, search).then(
       (page) => {
-        if (!stale) setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
+        if (generation.current === mine) setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
       },
       (error: unknown) => {
-        if (!stale) setSlot({ key, items: [], next: null, error: errorText(error), busy: false });
+        if (generation.current === mine) setSlot({ key, items: [], next: null, error: errorText(error), busy: false });
       },
     );
     return () => {
-      stale = true;
+      generation.current += 1;
     };
     // `fetchPage` is a new function on every render; the company, the search and the reload counter decide.
   }, [companyId, search, tick]);
   const current = slot && slot.key === key ? slot : null;
   const more = () => {
     if (!companyId || !current || current.next === null || current.busy) return;
-    const at = key;
+    const mine = generation.current;
     setSlot({ ...current, busy: true, moreError: undefined });
     fetchPage(companyId, current.next, search).then(
-      (page) =>
-        setSlot((now) =>
-          now && now.key === at && latest.current === at
-            ? { ...now, items: [...now.items, ...page.items], next: page.next ?? null, busy: false }
-            : now,
-        ),
-      (error: unknown) =>
-        setSlot((now) => (now && now.key === at ? { ...now, busy: false, moreError: errorText(error) } : now)),
+      (page) => {
+        if (generation.current !== mine) return;
+        setSlot((now) => (now && now.key === key ? { ...now, items: [...now.items, ...page.items], next: page.next ?? null, busy: false } : now));
+      },
+      (error: unknown) => {
+        if (generation.current !== mine) return;
+        setSlot((now) => (now && now.key === key ? { ...now, busy: false, moreError: errorText(error) } : now));
+      },
     );
   };
   const status: 'loading' | 'error' | 'ready' = current === null ? 'loading' : current.error !== undefined ? 'error' : 'ready';
@@ -93,7 +97,11 @@ export function usePaged<T>(
     status,
     data: current ?? undefined,
     error: current?.error,
-    reload: () => setTick((value) => value + 1),
+    reload: () => {
+      // A pending page is stale from this moment, not from the next render.
+      generation.current += 1;
+      setTick((value) => value + 1);
+    },
     more,
   };
 }
