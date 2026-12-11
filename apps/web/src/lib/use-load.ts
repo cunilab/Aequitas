@@ -46,8 +46,8 @@ type PagedSlot<T> = { key: string; items: T[]; next: unknown; error?: string; mo
  * keyed by company and search, so a company switch or a new search reads "loading" and never shows
  * the old rows. A failed page is reported as an error, never replaced by sample data.
  *
- * Every request carries a generation that moves on reload, company change and search change. A
- * response or an error from an older generation is ignored, so a late "Load more" can never be
+ * Every request carries a generation that moves on reload, company change, search change and when a
+ * first page lands. A response or an error from an older generation is ignored, so a late "Load more" can never be
  * appended to a fresh list or move its cursor past rows that were not loaded.
  */
 export function usePaged<T>(
@@ -65,10 +65,15 @@ export function usePaged<T>(
     const mine = generation.current;
     fetchPage(companyId, null, search).then(
       (page) => {
-        if (generation.current === mine) setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
+        if (generation.current !== mine) return;
+        // A Load more started before this page landed asked for the old list's next page: it is stale now.
+        generation.current += 1;
+        setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
       },
       (error: unknown) => {
-        if (generation.current === mine) setSlot({ key, items: [], next: null, error: errorText(error), busy: false });
+        if (generation.current !== mine) return;
+        generation.current += 1;
+        setSlot({ key, items: [], next: null, error: errorText(error), busy: false });
       },
     );
     return () => {

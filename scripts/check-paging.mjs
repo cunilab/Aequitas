@@ -93,6 +93,23 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   assert.equal(rows(view), '[[1,2],2,false]');
 }
 
+// 3b. Load more clicked while the reloaded first page is still in flight (the old list stays visible).
+{
+  const h = harness();
+  let view = h.render();
+  view = await h.ok(0, [1, 2], 2);
+  view.more(); view = h.render();
+  view = await h.ok(1, [3, 4], 4);
+  assert.equal(rows(view), '[[1,2,3,4],4,false]');
+  view.reload(); view = h.render(); // request 2: the reloaded first page
+  assert.equal(view.data.busy, false, 'the old rows stay on screen until the new first page lands');
+  view.more(); view = h.render(); // request 3: asks for the page after the OLD cursor
+  view = await h.ok(2, [1, 2], 2); // the reloaded first page lands first
+  assert.equal(rows(view), '[[1,2],2,false]');
+  view = await h.ok(3, [5, 6], 6); // the Load more lands last
+  assert.equal(rows(view), '[[1,2],2,false]', 'a Load more started before the first page landed must be dropped');
+}
+
 // 4. Search changes away and back while Load more is pending.
 {
   const h = harness();
