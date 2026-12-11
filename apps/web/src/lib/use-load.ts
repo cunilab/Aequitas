@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { apiErrorText } from './api-errors';
 
@@ -37,4 +37,63 @@ export function useLoad<T>(companyId: string | undefined, load: (company: string
   const current = slot && slot.company === companyId ? slot : null;
   const status: 'loading' | 'error' | 'ready' = current === null ? 'loading' : current.error !== undefined ? 'error' : 'ready';
   return { status, data: current?.data, error: current?.error, reload: () => setTick((value) => value + 1) };
+}
+
+type PagedSlot<T> = { key: string; items: T[]; next: unknown; error?: string; moreError?: string; busy: boolean };
+
+/**
+ * A cursor-paged list. The first page loads on its own. `more` appends the next page. The result is
+ * keyed by company and search, so a company switch or a new search reads "loading" and never shows
+ * the old rows. A failed page is reported as an error, never replaced by sample data.
+ */
+export function usePaged<T>(
+  companyId: string | undefined,
+  search: string,
+  fetchPage: (company: string, next: unknown, search: string) => Promise<{ items: T[]; next: unknown }>,
+) {
+  const [slot, setSlot] = useState<PagedSlot<T> | null>(null);
+  const [tick, setTick] = useState(0);
+  const key = `${companyId}\n${search}`;
+  const latest = useRef(key);
+  latest.current = key;
+  useEffect(() => {
+    if (!companyId) return;
+    let stale = false;
+    fetchPage(companyId, null, search).then(
+      (page) => {
+        if (!stale) setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
+      },
+      (error: unknown) => {
+        if (!stale) setSlot({ key, items: [], next: null, error: errorText(error), busy: false });
+      },
+    );
+    return () => {
+      stale = true;
+    };
+    // `fetchPage` is a new function on every render; the company, the search and the reload counter decide.
+  }, [companyId, search, tick]);
+  const current = slot && slot.key === key ? slot : null;
+  const more = () => {
+    if (!companyId || !current || current.next === null || current.busy) return;
+    const at = key;
+    setSlot({ ...current, busy: true, moreError: undefined });
+    fetchPage(companyId, current.next, search).then(
+      (page) =>
+        setSlot((now) =>
+          now && now.key === at && latest.current === at
+            ? { ...now, items: [...now.items, ...page.items], next: page.next ?? null, busy: false }
+            : now,
+        ),
+      (error: unknown) =>
+        setSlot((now) => (now && now.key === at ? { ...now, busy: false, moreError: errorText(error) } : now)),
+    );
+  };
+  const status: 'loading' | 'error' | 'ready' = current === null ? 'loading' : current.error !== undefined ? 'error' : 'ready';
+  return {
+    status,
+    data: current ?? undefined,
+    error: current?.error,
+    reload: () => setTick((value) => value + 1),
+    more,
+  };
 }

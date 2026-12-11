@@ -2,7 +2,6 @@
   "loading": "Memuat…",
   "retry": "Coba lagi",
   "loadFailed": "Data belum bisa dimuat.",
-  "truncated": "Hanya 1.000 baris pertama yang ditampilkan.",
   "history": "Riwayat",
   "historyTitle": "Riwayat perubahan",
   "historyEmpty": "Belum ada riwayat.",
@@ -44,5 +43,6 @@
   "kindOther": "Lainnya",
   "controlNone": "Biasa",
   "controlAr": "Kontrol piutang",
-  "controlAp": "Kontrol utang"
+  "controlAp": "Kontrol utang",
+  "loadMore": "Muat lebih banyak"
 }

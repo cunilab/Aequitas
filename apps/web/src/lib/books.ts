@@ -39,11 +39,10 @@ export type HistoryItem = {
   reason: string | null;
 };
 
-type Page<T> = { items: T[]; next: unknown };
+export type Page<T> = { items: T[]; next: unknown };
 type Item<T> = { item: T };
 
-const PAGE = 100;
-const MAX_PAGES = 10;
+const PAGE = 50;
 
 function root(companyId: string) {
   return `/api/companies/${encodeURIComponent(companyId)}`;
@@ -53,22 +52,14 @@ function post<T>(path: string, body: unknown) {
   return api<Item<T>>(path, { method: 'POST', body: JSON.stringify(body) }).then((result) => result.item);
 }
 
-/** Every page, up to 1000 rows. `truncated` says the company has more than that. */
-async function everything<T>(path: string, cursor: (next: unknown) => string): Promise<{ items: T[]; truncated: boolean }> {
-  const items: T[] = [];
-  let next: unknown = null;
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const query = next === null ? '' : `&${cursor(next)}`;
-    const result = await api<Page<T>>(`${path}?limit=${PAGE}${query}`);
-    items.push(...result.items);
-    next = result.next;
-    if (next === null || next === undefined) return { items, truncated: false };
-  }
-  return { items, truncated: true };
+/** One page. `cursor` is the `next` of the previous page (null for the first) and `extra` any filter. */
+function listPage<T>(path: string, extra: string, cursor: string | null) {
+  return api<Page<T>>(`${path}?limit=${PAGE}${extra}${cursor ? `&${cursor}` : ''}`);
 }
 
 export const books = {
-  accounts: (company: string) => everything<Account>(`${root(company)}/accounts`, (next) => `after=${encodeURIComponent(String(next))}`),
+  accounts: (company: string, next: unknown) =>
+    listPage<Account>(`${root(company)}/accounts`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
   createAccount: (company: string, body: { code: string; name: string; kind: AccountKind; control?: 'none' | 'ar' | 'ap'; parent_id?: string }) =>
     post<Account>(`${root(company)}/accounts`, body),
   editAccount: (company: string, id: string, body: { code: string; name: string; expected_version: number; reason?: string }) =>
@@ -76,11 +67,14 @@ export const books = {
   setAccountStatus: (company: string, id: string, action: 'archive' | 'reactivate', body: { expected_version: number; reason: string }) =>
     post<Account>(`${root(company)}/accounts/${encodeURIComponent(id)}/${action}`, body),
 
-  contacts: (company: string) =>
-    everything<Contact>(`${root(company)}/contacts`, (next) => {
-      const cursor = next as { name: string; id: string };
-      return `after_name=${encodeURIComponent(cursor.name)}&after_id=${encodeURIComponent(cursor.id)}`;
-    }),
+  contacts: (company: string, next: unknown, search: string) => {
+    const cursor = next as { name: string; id: string } | null;
+    return listPage<Contact>(
+      `${root(company)}/contacts`,
+      search ? `&q=${encodeURIComponent(search)}` : '',
+      cursor ? `after_name=${encodeURIComponent(cursor.name)}&after_id=${encodeURIComponent(cursor.id)}` : null,
+    );
+  },
   contact: (company: string, id: string) => api<Item<Contact>>(`${root(company)}/contacts/${encodeURIComponent(id)}`).then((result) => result.item),
   createContact: (company: string, body: { name: string; kind: ContactKind; address: string; email: string }) =>
     post<Contact>(`${root(company)}/contacts`, body),
@@ -89,7 +83,8 @@ export const books = {
   setContactStatus: (company: string, id: string, action: 'archive' | 'reactivate', body: { expected_version: number; reason: string }) =>
     post<Contact>(`${root(company)}/contacts/${encodeURIComponent(id)}/${action}`, body),
 
-  periods: (company: string) => everything<Period>(`${root(company)}/periods`, (next) => `after=${encodeURIComponent(String(next))}`),
+  periods: (company: string, next: unknown) =>
+    listPage<Period>(`${root(company)}/periods`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
   createPeriod: (company: string, body: { year: number; month: number }) => post<Period>(`${root(company)}/periods`, body),
   setPeriodLock: (company: string, id: string, action: 'lock' | 'reopen', body: { expected_version: number; reason: string }) =>
     post<Period>(`${root(company)}/periods/${encodeURIComponent(id)}/${action}`, body),

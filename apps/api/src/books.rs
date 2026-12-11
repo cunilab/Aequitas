@@ -533,7 +533,20 @@ impl Ctx<'_> {
         let after = after
             .as_ref()
             .map(|(name, id)| (name.as_str(), id.as_str()));
-        let rows = read(self.db, &contacts::list(self.company_id, after, limit)).await?;
+        let search = match ledger::text(
+            &query(req, "q").unwrap_or_default(),
+            0,
+            120,
+            "invalid_request",
+        ) {
+            Ok(search) => search,
+            Err(rule) => return invalid(rule),
+        };
+        let rows = read(
+            self.db,
+            &contacts::list(self.company_id, after, &search, limit),
+        )
+        .await?;
         let (items, more) = page(rows, limit);
         let next = if more {
             items

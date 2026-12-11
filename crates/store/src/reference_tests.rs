@@ -831,18 +831,34 @@ fn contacts_are_created_edited_archived_and_listed_by_name() {
     assert_eq!(make("c2", "Budi"), 1);
     assert_eq!(make("c1", "Ani"), 1);
     assert_eq!(make("c3", "Ani"), 1, "names may repeat");
-    let rows = query(&connection, &contacts::list("co-a", None, 10));
+    let rows = query(&connection, &contacts::list("co-a", None, "", 10));
     assert_eq!(
         rows.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(),
         ["c1", "c3", "c2"]
     );
     let after = query(
         &connection,
-        &contacts::list("co-a", Some(("Ani", "c1")), 10),
+        &contacts::list("co-a", Some(("Ani", "c1")), "", 10),
     );
     assert_eq!(
         after.iter().map(|r| r[0].as_str()).collect::<Vec<_>>(),
         ["c3", "c2"]
+    );
+    // Search matches name or email anywhere, ignores case, treats % and _ as plain text, and pages.
+    let ids_of = |search: &str, after: Option<(&str, &str)>, limit: usize| {
+        query(&connection, &contacts::list("co-a", after, search, limit))
+            .iter()
+            .map(|r| r[0].clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ids_of("bud", None, 10), ["c2"]);
+    assert_eq!(ids_of("A@B.CO", None, 10), ["c1", "c3", "c2"]);
+    assert!(ids_of("%", None, 10).is_empty());
+    assert!(ids_of("_", None, 10).is_empty());
+    assert_eq!(
+        ids_of("a@b", Some(("Ani", "c1")), 1),
+        ["c3", "c2"],
+        "limit + 1 for the next cursor"
     );
     let ids = contacts::Ids {
         id: "c1",
@@ -1038,4 +1054,34 @@ fn solo_override_changes_only_by_audited_toggle() {
             .execute("UPDATE ledger_counters SET last_seq = -1", [])
             .is_err()
     );
+}
+
+#[test]
+fn a_multiline_address_is_stored_with_lf_line_breaks() {
+    let connection = open();
+    company(&connection, "co-a", "active");
+    let preparer = member(&connection, "co-a", "preparer");
+    let roles = role_names_with(Permission::DraftCreate);
+    let fields = validate("Citra", "other", Some("Jl. Mawar 1\r\nJakarta"), None).unwrap();
+    let ids = contacts::Ids {
+        id: "c9",
+        audit_id: "audit-c9",
+    };
+    assert_eq!(
+        run(
+            &connection,
+            &contacts::insert(&actor(&preparer, &roles), &ids, &fields)
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(
+        text(&connection, "SELECT address FROM contacts WHERE id = 'c9'"),
+        "Jl. Mawar 1\nJakarta"
+    );
+    let snapshot = text(
+        &connection,
+        "SELECT snapshot_json FROM contact_versions WHERE id = 'c9'",
+    );
+    assert!(snapshot.contains("Jakarta"), "{snapshot}");
 }

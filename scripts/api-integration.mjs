@@ -563,12 +563,64 @@ try {
   check('a removed role cannot write', removed.status === 403, String(removed.status));
   await sql(`UPDATE membership_roles SET status = 'active' WHERE company_id = '${LA.company}' AND membership_id = '${staff.manager.member}'`);
 
+  // Multiline addresses, paged lists beyond one page, and server-side contact search
+  const multiline = await call('POST', `${A}/contacts`, { cookie: staff.preparer.cookie, body: { name: 'Alamat Banyak Baris', kind: 'other', address: 'Jl. Mawar 1\r\nJakarta' } });
+  const multilineEdit = await call('POST', `${A}/contacts/${multiline.json?.item?.id}`, { cookie: staff.preparer.cookie, body: { name: 'Alamat Banyak Baris', kind: 'other', address: 'Baris satu\nBaris dua\nBaris tiga', expected_version: 1 } });
+  const tabAddress = await call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: 'Tab', kind: 'other', address: 'a\tb' } });
+  const crAddress = await call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: 'CR', kind: 'other', address: 'a\rb' } });
+  const newlineName = await call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: 'A\nB', kind: 'other' } });
+  check('a multiline address saves with LF line breaks, other control characters are refused',
+    multiline.status === 201 && multiline.json.item.address === 'Jl. Mawar 1\nJakarta' && multilineEdit.status === 200 && multilineEdit.json.item.address === 'Baris satu\nBaris dua\nBaris tiga'
+      && tabAddress.status === 400 && tabAddress.json?.error === 'invalid_address' && crAddress.status === 400 && newlineName.status === 400,
+    JSON.stringify([multiline.status, multilineEdit.status, tabAddress.status, crAddress.status, newlineName.status]));
+  await sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 130) INSERT INTO contacts (company_id, id, name_id, kind) SELECT '${LA.company}', printf('bulk-%04d', i), printf('Zeta %04d', i), 'other' FROM n`);
+  const seen = [];
+  let cursor = '';
+  let pages = 0;
+  do {
+    const page = await call('GET', `${A}/contacts?limit=100${cursor}`, { cookie: staff.auditor.cookie });
+    if (page.status !== 200) break;
+    seen.push(...page.json.items.map((row) => row.name));
+    cursor = page.json.next ? `&after_name=${encodeURIComponent(page.json.next.name)}&after_id=${encodeURIComponent(page.json.next.id)}` : '';
+    pages += 1;
+  } while (cursor && pages < 10);
+  const zetas = seen.filter((name) => name.startsWith('Zeta '));
+  check('following the cursor reaches every contact past the first page', pages >= 2 && zetas.length === 130 && zetas.at(-1) === 'Zeta 0130', `${pages} pages, ${zetas.length} zetas, last ${zetas.at(-1)}`);
+  const found = await call('GET', `${A}/contacts?q=${encodeURIComponent('ZETA 0130')}`, { cookie: staff.auditor.cookie });
+  await call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: 'Cari Surel', kind: 'other', email: 'cari@surel.test' } });
+  const foundEmail = await call('GET', `${A}/contacts?q=${encodeURIComponent('SUREL.TEST')}`, { cookie: staff.auditor.cookie });
+  const percent = await call('GET', `${A}/contacts?q=%25`, { cookie: staff.auditor.cookie });
+  const underscore = await call('GET', `${A}/contacts?q=_`, { cookie: staff.auditor.cookie });
+  const foundPaged = await call('GET', `${A}/contacts?q=zeta&limit=100`, { cookie: staff.auditor.cookie });
+  const foundRest = await call('GET', `${A}/contacts?q=zeta&limit=100&after_name=${encodeURIComponent(foundPaged.json?.next?.name)}&after_id=${encodeURIComponent(foundPaged.json?.next?.id)}`, { cookie: staff.auditor.cookie });
+  const longQuery = await call('GET', `${A}/contacts?q=${'x'.repeat(121)}`, { cookie: staff.auditor.cookie });
+  const otherCompanySearch = await call('GET', `${B}/contacts?q=zeta`, { cookie: LB.cookie });
+  check('contact search is server-side: name, email, case, literal wildcards, paging, length, company',
+    found.json?.items?.length === 1 && found.json.items[0].name === 'Zeta 0130' && foundEmail.json?.items?.length === 1 && foundEmail.json.items[0].email === 'cari@surel.test'
+      && percent.json?.items?.length === 0 && underscore.json?.items?.length === 0
+      && foundPaged.json?.items?.length === 100 && foundRest.json?.items?.length === 30 && foundRest.json.next === null
+      && longQuery.status === 400 && otherCompanySearch.json?.items?.length === 0,
+    JSON.stringify([found.json?.items?.length, percent.json?.items?.length, underscore.json?.items?.length, foundPaged.json?.items?.length, foundRest.json?.items?.length, longQuery.status, otherCompanySearch.json?.items?.length]));
+
   // Subscription boundary
   const writeProbe = (n) => call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: `Langganan ${n}`, kind: 'other' } });
   const statusOf = async (status) => { await sql(`UPDATE companies SET status = '${status}' WHERE id = '${LA.company}'`); };
   await statusOf('suspended');
   const susRead = await call('GET', `${A}/accounts`, { cookie: LA.cookie });
   const susWrite = await writeProbe('suspended');
+  const susMatrix = [];
+  for (const [role, who] of Object.entries(staff)) {
+    if (who.email) who.cookie = await login(who.email); // an earlier check signed this member in again
+    const reads = await Promise.all(['accounts', 'contacts', 'periods'].map((name) => call('GET', `${A}/${name}`, { cookie: who.cookie })));
+    const writes = await Promise.all([
+      call('POST', `${A}/accounts`, { cookie: who.cookie, body: { code: '9-9999', name: 'Ditangguhkan', kind: 'expense' } }),
+      call('POST', `${A}/contacts`, { cookie: who.cookie, body: { name: 'Ditangguhkan', kind: 'other' } }),
+      call('POST', `${A}/periods`, { cookie: who.cookie, body: { year: 2040, month: 1 } }),
+    ]);
+    susMatrix.push([role, reads.map((r) => r.status).join('/'), writes.map((r) => r.status).join('/')]);
+  }
+  check('suspended: all six roles read the chart, contacts and periods and none writes',
+    susMatrix.length === 6 && susMatrix.every(([, reads, writes]) => reads === '200/200/200' && writes === '403/403/403'), JSON.stringify(susMatrix));
   await statusOf('ended');
   const endRead = await call('GET', `${A}/accounts`, { cookie: LA.cookie });
   const endWrite = await writeProbe('ended');

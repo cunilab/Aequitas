@@ -1,7 +1,7 @@
 //! Pure domain rules for contacts (customers, suppliers and others).
 //! Tax and bank fields are not stored yet: they wait for the encryption policy.
 
-use crate::ledger::{Invalid, text};
+use crate::ledger::{Invalid, multiline, text};
 
 pub const KINDS: [&str; 4] = ["customer", "supplier", "both", "other"];
 
@@ -46,7 +46,7 @@ pub fn validate(
     Ok(ContactFields {
         name: text(name, 1, 120, "invalid_name")?,
         kind,
-        address: text(address.unwrap_or(""), 0, 300, "invalid_address")?,
+        address: multiline(address.unwrap_or(""), 0, 300, "invalid_address")?,
         email: email(email_text.unwrap_or(""))?,
     })
 }
@@ -88,5 +88,33 @@ mod tests {
             );
         }
         assert!(validate("A", "both", None, Some("keuangan@maju.co.id")).is_ok());
+    }
+
+    #[test]
+    fn an_address_keeps_line_breaks_and_normalizes_crlf() {
+        let fields = validate("A", "other", Some("Jl. Mawar 1\nJakarta"), None).unwrap();
+        assert_eq!(fields.address, "Jl. Mawar 1\nJakarta");
+        let fields = validate("A", "other", Some("Jl. Mawar 1\r\nJakarta\r\n"), None).unwrap();
+        assert_eq!(fields.address, "Jl. Mawar 1\nJakarta");
+    }
+
+    #[test]
+    fn an_address_still_refuses_other_control_characters() {
+        for bad in ["a\rb", "a\tb", "a\u{0}b", "a\u{7f}b", "a\u{85}b"] {
+            assert_eq!(
+                validate("A", "other", Some(bad), None),
+                Err(Invalid("invalid_address")),
+                "{bad:?}"
+            );
+        }
+        // Line breaks are not allowed in a name or an email.
+        assert_eq!(
+            validate("A\nB", "other", None, None),
+            Err(Invalid("invalid_name"))
+        );
+        assert_eq!(
+            validate("A", "other", Some(&"x\n".repeat(151)), None),
+            Err(Invalid("invalid_address"))
+        );
     }
 }

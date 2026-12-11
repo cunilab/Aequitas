@@ -13,12 +13,23 @@ pub static ENTITY: Entity = Entity {
 const COLUMNS: &str = "id, name_id AS name, kind, address, email, status, row_version";
 
 /// Contacts by name, then id. `after` is the (name, id) of the last row of the previous page.
-pub fn list(company_id: &str, after: Option<(&str, &str)>, limit: usize) -> Stmt {
+/// `search` matches the name or the email anywhere in the text, ignoring ASCII case. Empty means all.
+pub fn list(company_id: &str, after: Option<(&str, &str)>, search: &str, limit: usize) -> Stmt {
     let (name, id) = after.unwrap_or(("", ""));
+    let pattern = if search.is_empty() {
+        String::new()
+    } else {
+        let escaped = search
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_");
+        format!("%{escaped}%")
+    };
     stmt(
         format!(
             "SELECT {COLUMNS} FROM contacts
              WHERE company_id = ?1 AND (name_id > ?2 OR (name_id = ?2 AND id > ?3))
+               AND (?5 = '' OR name_id LIKE ?5 ESCAPE '\\' OR email LIKE ?5 ESCAPE '\\')
              ORDER BY name_id, id LIMIT ?4"
         ),
         vec![
@@ -26,6 +37,7 @@ pub fn list(company_id: &str, after: Option<(&str, &str)>, limit: usize) -> Stmt
             name.into(),
             id.into(),
             Param::Int(limit as i64 + 1),
+            pattern.into(),
         ],
     )
 }

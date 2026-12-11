@@ -7,11 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { ConfirmAction } from '@/components/confirm';
-import { LiveHistory, LoadGate, useSave } from '@/components/books-kit';
+import { LiveHistory, LoadGate, LoadMore, useSave } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { books, historyPath, type Period } from '@/lib/books';
-import { useLoad } from '@/lib/use-load';
+import { usePaged } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
 
 export function LivePeriods({ companyId }: { companyId: string }) {
@@ -19,7 +19,7 @@ export function LivePeriods({ companyId }: { companyId: string }) {
   const fmt = useFormat();
   const { can } = useDemo();
   const allowed = can('lock');
-  const load = useLoad(companyId, books.periods);
+  const load = usePaged(companyId, '', books.periods);
   const save = useSave(load.reload);
   const [adding, setAdding] = useState(false);
   const [month, setMonth] = useState('');
@@ -76,9 +76,8 @@ export function LivePeriods({ companyId }: { companyId: string }) {
       />
       <Notice tone="info" className="mb-6">{t('booksPeriods.postingLater')}</Notice>
       <LoadGate load={load}>
-        {({ items, truncated }) => (
+        {({ items, next, busy, moreError }) => (
           <>
-            {truncated && <Notice tone="info" className="mb-4">{t('books.truncated')}</Notice>}
             <Panel title={t('periodClose.periodStatus')} flush>
               {items.length === 0 ? (
                 <EmptyState title={t('booksPeriods.empty')}>{t('booksPeriods.emptyHint')}</EmptyState>
@@ -86,6 +85,7 @@ export function LivePeriods({ companyId }: { companyId: string }) {
                 <ul className="divide-y">{items.map(row)}</ul>
               )}
             </Panel>
+            <LoadMore next={next} busy={busy} error={moreError} onMore={load.more} />
           </>
         )}
       </LoadGate>

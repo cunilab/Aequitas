@@ -2,7 +2,6 @@
   "loading": "Loading…",
   "retry": "Try again",
   "loadFailed": "The data could not be loaded.",
-  "truncated": "Only the first 1,000 rows are shown.",
   "history": "History",
   "historyTitle": "Change history",
   "historyEmpty": "No history yet.",
@@ -44,5 +43,6 @@
   "kindOther": "Other",
   "controlNone": "Regular",
   "controlAr": "Receivables control",
-  "controlAp": "Payables control"
+  "controlAp": "Payables control",
+  "loadMore": "Load more"
 }

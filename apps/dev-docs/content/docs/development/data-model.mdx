@@ -245,8 +245,8 @@ All routes are under `/api/companies/:company_id/`. The company in the URL must 
 | `GET accounts`, `accounts/:id`, `accounts/:id/history` | any member with books access | Reads work while the company is suspended, not after it ended. List is paged (default 50, max 100). |
 | `POST accounts`, `accounts/:id` | owner, manager | Create takes code, name, kind, optional parent and control. Edit takes code and name plus `expected_version`. |
 | `POST accounts/:id/archive`, `/reactivate` | owner, manager | Needs `expected_version` and a `reason`. |
-| `GET contacts`, `contacts/:id`, `contacts/:id/history` | any member with books access | Paged by name. |
-| `POST contacts`, `contacts/:id` | owner, manager, preparer | Name, kind, address, email. |
+| `GET contacts`, `contacts/:id`, `contacts/:id/history` | any member with books access | Paged by name. `?q=` matches the name or the email anywhere, ignoring ASCII case (up to 120 characters), and keeps the same cursor. |
+| `POST contacts`, `contacts/:id` | owner, manager, preparer | Name, kind, address, email. The address may have line breaks: CRLF is stored as LF and every other control character is refused. |
 | `POST contacts/:id/archive`, `/reactivate` | owner, manager, preparer | Needs `expected_version` and a `reason`. |
 | `GET periods`, `periods/:id/history` | any member with books access | `:id` is `YYYY-MM`. |
 | `POST periods` | owner, manager, closer | `{ year, month }`, 2000 to 2100. |

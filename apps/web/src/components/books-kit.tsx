@@ -10,31 +10,49 @@ import { ApiError } from '@/lib/api';
 import { loadHistory, type HistoryItem } from '@/lib/books';
 import { errorText } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
-import { useDemo } from './demo-context';
+import { demoSwitcher } from '@/lib/demo-flag';
 import { EmptyState } from './kit';
+import { useSession } from './session-context';
 
 type Loaded<T> = { status: 'loading' | 'error' | 'ready'; data?: T; error?: string; reload: () => void };
 
+function Loading() {
+  const t = useTranslations();
+  return (
+    <div role="status" className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
+      {t('books.loading')}
+    </div>
+  );
+}
+
+function Failed({ error, retry }: { error?: string; retry: () => void }) {
+  const t = useTranslations();
+  return (
+    <div role="alert" className="rounded-lg border bg-card">
+      <EmptyState icon={AlertCircle} title={t('books.loadFailed')} action={<Button variant="outline" onClick={retry}>{t('books.retry')}</Button>}>
+        {error}
+      </EmptyState>
+    </div>
+  );
+}
+
 /** Loading, error with retry, or the loaded data. A failed load never shows sample rows. */
 export function LoadGate<T>({ load, children }: { load: Loaded<T>; children: (data: T) => ReactNode }) {
-  const t = useTranslations();
-  if (load.status === 'loading') {
-    return (
-      <div role="status" className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
-        {t('books.loading')}
-      </div>
-    );
-  }
-  if (load.status === 'error') {
-    return (
-      <div role="alert" className="rounded-lg border bg-card">
-        <EmptyState icon={AlertCircle} title={t('books.loadFailed')} action={<Button variant="outline" onClick={load.reload}>{t('books.retry')}</Button>}>
-          {load.error}
-        </EmptyState>
-      </div>
-    );
-  }
+  if (load.status === 'loading') return <Loading />;
+  if (load.status === 'error') return <Failed error={load.error} retry={load.reload} />;
   return <>{children(load.data as T)}</>;
+}
+
+/** The next page of a list, when there is one. A failed page keeps the rows already shown. */
+export function LoadMore({ next, busy, error, onMore }: { next: unknown; busy: boolean; error?: string; onMore: () => void }) {
+  const t = useTranslations();
+  if (next === null || next === undefined) return null;
+  return (
+    <div className="mt-4 flex flex-col items-center gap-2">
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button variant="outline" disabled={busy} onClick={onMore}>{busy ? t('books.loading') : t('books.loadMore')}</Button>
+    </div>
+  );
 }
 
 const ACTION = {
@@ -179,12 +197,19 @@ export function useSave(reload: () => void) {
 }
 
 /**
- * Live session: the live screen for the active company, rebuilt from scratch when the company
- * changes. No session (the local demo): the old demo screen.
+ * The live screen for the active company, rebuilt from scratch when the company changes.
+ * The demo screen shows only in explicit demo mode (a dev build started with the demo switcher).
+ * While the session resolves, when it is signed out, or when it failed, the screen reads loading or
+ * failed and never runs a demo lookup or shows sample records.
  */
 export function LiveOrDemo({ demo, live }: { demo: ReactNode; live: (companyId: string) => ReactNode }) {
-  const { live: isLive, session } = useDemo();
-  if (!isLive) return <>{demo}</>;
-  const companyId = session?.company?.id;
-  return companyId ? <Fragment key={companyId}>{live(companyId)}</Fragment> : null;
+  const { state, refresh } = useSession();
+  if (state.status === 'live') {
+    const companyId = state.session.company?.id;
+    return companyId ? <Fragment key={companyId}>{live(companyId)}</Fragment> : null;
+  }
+  if (state.status === 'offline') {
+    return demoSwitcher ? <>{demo}</> : <Failed retry={() => void refresh()} />;
+  }
+  return <Loading />;
 }

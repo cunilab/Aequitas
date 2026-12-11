@@ -9,11 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Choice } from '@/components/choice';
 import { ConfirmAction } from '@/components/confirm';
-import { LiveHistory, LoadGate, VALUE, useSave } from '@/components/books-kit';
+import { LiveHistory, LoadGate, LoadMore, VALUE, useSave } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
-import { EmptyState, Field, GuardedButton, Notice, PageHeader, Pill } from '@/components/kit';
+import { EmptyState, Field, GuardedButton, PageHeader, Pill } from '@/components/kit';
 import { books, historyPath, type Account, type AccountKind } from '@/lib/books';
-import { useLoad } from '@/lib/use-load';
+import { usePaged } from '@/lib/use-load';
 import { SettingsNav } from '../nav';
 
 const KINDS: AccountKind[] = ['asset', 'liability', 'equity', 'revenue', 'expense'];
@@ -25,7 +25,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
   const t = useTranslations();
   const { can } = useDemo();
   const allowed = can('settings');
-  const load = useLoad(companyId, books.accounts);
+  const load = usePaged(companyId, '', books.accounts);
   const save = useSave(load.reload);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -60,9 +60,8 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
       />
       <SettingsNav />
       <LoadGate load={load}>
-        {({ items, truncated }) => (
+        {({ items, next, busy, moreError }) => (
           <>
-            {truncated && <Notice tone="info" className="mb-4">{t('books.truncated')}</Notice>}
             <div className="rounded-lg border bg-card">
               {items.length === 0 ? (
                 <EmptyState title={t('booksAccounts.empty')}>{t('booksAccounts.emptyHint')}</EmptyState>
@@ -127,6 +126,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                 </Table>
               )}
             </div>
+            <LoadMore next={next} busy={busy} error={moreError} onMore={load.more} />
             <Dialog open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
               <DialogContent>
                 <DialogHeader>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Search, SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -12,11 +12,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Choice } from '@/components/choice';
 import { ConfirmAction } from '@/components/confirm';
-import { LiveHistory, LoadGate, VALUE, useSave } from '@/components/books-kit';
+import { LiveHistory, LoadGate, LoadMore, VALUE, useSave } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, Facts, Field, GuardedButton, LinkButton, Notice, PageHeader, Panel, Pill, Segmented } from '@/components/kit';
 import { books, historyPath, type Contact, type ContactKind } from '@/lib/books';
-import { errorText, useLoad } from '@/lib/use-load';
+import { errorText, useLoad, usePaged } from '@/lib/use-load';
 
 const KINDS: ContactKind[] = ['customer', 'supplier', 'both', 'other'];
 type Filter = 'all' | ContactKind;
@@ -25,11 +25,16 @@ type Visible = 'active' | 'archived';
 export function LiveContacts({ companyId }: { companyId: string }) {
   const t = useTranslations();
   const { can } = useDemo();
-  const load = useLoad(companyId, books.contacts);
   const [filter, setFilter] = useState<Filter>('all');
   const [visible, setVisible] = useState<Visible>('active');
   const [q, setQ] = useState('');
-  const query = q.trim().toLowerCase();
+  // The search runs on the server, so it covers every page. It waits for a pause in typing.
+  const [search, setSearch] = useState('');
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(q.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [q]);
+  const load = usePaged(companyId, search, books.contacts);
 
   return (
     <>
@@ -38,41 +43,36 @@ export function LiveContacts({ companyId }: { companyId: string }) {
         description={t('booksContacts.intro')}
         actions={can('draft').ok ? <LinkButton href="/contacts/new">{t('contacts.addAContact')}</LinkButton> : undefined}
       />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Segmented
+          label={t('contacts.filterByContactType')}
+          value={filter}
+          onChange={setFilter}
+          options={[{ id: 'all', label: t('audit.all') }, ...KINDS.map((kind) => ({ id: kind, label: t(VALUE[kind]) }))]}
+        />
+        <Segmented
+          label={t('settingsAccounts.status')}
+          value={visible}
+          onChange={setVisible}
+          options={[
+            { id: 'active', label: t('settingsAccounts.active') },
+            { id: 'archived', label: t('settingsAccounts.archived') },
+          ]}
+        />
+        <div className="relative w-full sm:w-72">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+          <label htmlFor="search-contacts" className="sr-only">{t('contacts.searchContacts')}</label>
+          <Input id="search-contacts" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('booksContacts.search')} className="h-9 bg-card pl-8" />
+        </div>
+      </div>
       <LoadGate load={load}>
-        {({ items, truncated }) => {
-          const rows = items.filter(
-            (contact) =>
-              contact.status === visible &&
-              (filter === 'all' || contact.kind === filter) &&
-              (!query || contact.name.toLowerCase().includes(query) || contact.email.toLowerCase().includes(query)),
-          );
+        {({ items, next, busy, moreError }) => {
+          const rows = items.filter((contact) => contact.status === visible && (filter === 'all' || contact.kind === filter));
+          const filtered = search !== '' || filter !== 'all' || visible !== 'active';
           return (
             <>
-              {truncated && <Notice tone="info" className="mb-4">{t('books.truncated')}</Notice>}
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <Segmented
-                  label={t('contacts.filterByContactType')}
-                  value={filter}
-                  onChange={setFilter}
-                  options={[{ id: 'all', label: t('audit.all') }, ...KINDS.map((kind) => ({ id: kind, label: t(VALUE[kind]) }))]}
-                />
-                <Segmented
-                  label={t('settingsAccounts.status')}
-                  value={visible}
-                  onChange={setVisible}
-                  options={[
-                    { id: 'active', label: t('settingsAccounts.active'), count: items.filter((c) => c.status === 'active').length },
-                    { id: 'archived', label: t('settingsAccounts.archived'), count: items.filter((c) => c.status === 'archived').length },
-                  ]}
-                />
-                <div className="relative w-full sm:w-72">
-                  <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                  <label htmlFor="search-contacts" className="sr-only">{t('contacts.searchContacts')}</label>
-                  <Input id="search-contacts" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('booksContacts.search')} className="h-9 bg-card pl-8" />
-                </div>
-              </div>
               <div className="rounded-lg border bg-card">
-                {items.length === 0 ? (
+                {items.length === 0 && !filtered ? (
                   <EmptyState title={t('booksContacts.empty')} action={can('draft').ok ? <LinkButton href="/contacts/new">{t('contacts.addAContact')}</LinkButton> : undefined}>
                     {t('booksContacts.emptyHint')}
                   </EmptyState>
@@ -94,7 +94,7 @@ export function LiveContacts({ companyId }: { companyId: string }) {
                           <TableRow key={contact.id} className="relative">
                             <TableCell className="pl-5">
                               <Link href={`/contacts/${contact.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{contact.name}</Link>
-                              <span className="block max-w-[38ch] truncate text-xs text-muted-foreground">{contact.address}</span>
+                              <span className="block max-w-[38ch] truncate text-xs text-muted-foreground">{contact.address.split('\n')[0]}</span>
                             </TableCell>
                             <TableCell className="text-muted-foreground">{t(VALUE[contact.kind])}</TableCell>
                             <TableCell>{contact.email || '—'}</TableCell>
@@ -108,6 +108,7 @@ export function LiveContacts({ companyId }: { companyId: string }) {
                   </div>
                 )}
               </div>
+              <LoadMore next={next} busy={busy} error={moreError} onMore={load.more} />
             </>
           );
         }}
@@ -130,7 +131,7 @@ function ContactFormBody({ companyId, contact }: { companyId: string; contact?: 
 
   const submit = async () => {
     setTried(true);
-    if (!name.trim()) return;
+    if (!name.trim() || !can('draft').ok) return;
     setBusy(true);
     setProblem(null);
     const fields = { name, kind: (kind ?? 'other') as ContactKind, address, email };
@@ -229,7 +230,7 @@ export function LiveContactDetail({ companyId, id }: { companyId: string; id: st
               items={[
                 { label: t('contactsContactForm.contactType'), value: t(VALUE[contact.kind]) },
                 { label: t('booksContacts.email'), value: contact.email || '—' },
-                { label: t('booksContacts.address'), value: contact.address || '—' },
+                { label: t('booksContacts.address'), value: <span className="whitespace-pre-line">{contact.address || '—'}</span> },
               ]}
             />
           </Panel>

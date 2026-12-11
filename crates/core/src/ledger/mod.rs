@@ -14,9 +14,34 @@ pub const PAGE_MAX: usize = 100;
 
 /// Trimmed text of `min..=max` characters with no control characters.
 pub fn text(value: &str, min: usize, max: usize, code: &'static str) -> Result<String, Invalid> {
+    clean(value, min, max, code, false)
+}
+
+/// Like `text` for an address: CRLF becomes LF and LF stays. Any other control character is refused.
+pub fn multiline(
+    value: &str,
+    min: usize,
+    max: usize,
+    code: &'static str,
+) -> Result<String, Invalid> {
+    clean(&value.replace("\r\n", "\n"), min, max, code, true)
+}
+
+fn clean(
+    value: &str,
+    min: usize,
+    max: usize,
+    code: &'static str,
+    newline: bool,
+) -> Result<String, Invalid> {
     let value = value.trim();
     let length = value.chars().count();
-    if length < min || length > max || value.chars().any(char::is_control) {
+    if length < min
+        || length > max
+        || value
+            .chars()
+            .any(|c| c.is_control() && !(newline && c == '\n'))
+    {
         return Err(Invalid(code));
     }
     Ok(value.to_string())
