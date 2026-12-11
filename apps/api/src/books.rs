@@ -1,0 +1,758 @@
+//! Chart of accounts, contacts, monthly periods and ledger settings under `/api/companies/:company`.
+//!
+//! Each request authenticates once (session, role, subscription), runs at most one guarded write
+//! batch (`aequitas_store::batch`) and reads the record back. The company always comes from the
+//! session: the URL company is only a hint and a body that names a company is rejected.
+
+use crate::http::{actor_roles, all, error, field, load_actor, new_id, now_iso, subscription_open};
+use aequitas_core::access::{CompanyAction, Permission, has_permission, role_names_with};
+use aequitas_core::routes::{BooksRoute, Resource, Verb};
+use aequitas_core::{accounts as account_rules, closing, contacts as contact_rules, ledger};
+use aequitas_store::batch::{self, Actor, Param, Stmt};
+use aequitas_store::{accounts, closing as periods, contacts, ledger as settings};
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use wasm_bindgen::JsValue;
+use worker::{D1Database, Env, Request, Response, Result};
+
+struct Session {
+    session_id: String,
+    membership_id: String,
+    identity_id: String,
+}
+
+enum Denied {
+    SignedOut(&'static str),
+    NotFound,
+    Forbidden,
+}
+
+fn denied(reason: Denied) -> Result<Response> {
+    match reason {
+        Denied::SignedOut(code) => error(401, code),
+        Denied::NotFound => error(404, "not_found"),
+        Denied::Forbidden => error(403, "forbidden"),
+    }
+}
+
+/// The signed-in member of this company, allowed `permission` under the subscription.
+/// 3 D1 reads (session, roles) + 2 (company status, past-due event) = 4 calls in all.
+async fn authorize(
+    req: &Request,
+    db: &D1Database,
+    company_id: &str,
+    permission: Permission,
+    action: CompanyAction,
+) -> Result<std::result::Result<Session, Denied>> {
+    let Some(actor) = load_actor(req, db).await? else {
+        return Ok(Err(Denied::SignedOut("signed_out")));
+    };
+    match field(&actor, "status").as_deref() {
+        Some("active") => {}
+        Some("replaced") => return Ok(Err(Denied::SignedOut("other_device"))),
+        _ => return Ok(Err(Denied::SignedOut("signed_out"))),
+    }
+    // Operators and support contexts hold no membership here, so they are "not found" too.
+    if field(&actor, "company_id").as_deref() != Some(company_id)
+        || field(&actor, "kind").as_deref() != Some("customer")
+    {
+        return Ok(Err(Denied::NotFound));
+    }
+    let membership_id = field(&actor, "membership_id").unwrap_or_default();
+    let roles = actor_roles(db, company_id, &membership_id).await?;
+    if !has_permission(&roles, permission) || !subscription_open(db, company_id, action).await? {
+        return Ok(Err(Denied::Forbidden));
+    }
+    Ok(Ok(Session {
+        session_id: field(&actor, "session_id").unwrap_or_default(),
+        membership_id,
+        identity_id: field(&actor, "identity_id").unwrap_or_default(),
+    }))
+}
+
+fn js(param: &Param) -> JsValue {
+    match param {
+        Param::Text(text) => JsValue::from_str(text),
+        Param::Int(number) => JsValue::from_f64(*number as f64),
+        Param::Null => JsValue::NULL,
+    }
+}
+
+fn prepare(db: &D1Database, stmt: &Stmt) -> Result<worker::D1PreparedStatement> {
+    let binds: Vec<JsValue> = stmt.params.iter().map(js).collect();
+    db.prepare(&stmt.sql).bind(&binds)
+}
+
+async fn read(db: &D1Database, stmt: &Stmt) -> Result<Vec<Value>> {
+    let binds: Vec<JsValue> = stmt.params.iter().map(js).collect();
+    all(db, &stmt.sql, &binds).await
+}
+
+enum Outcome {
+    Written,
+    NothingWritten,
+    Duplicate(&'static str),
+}
+
+/// Run the guarded batch. `NothingWritten` means the first statement changed no row.
+async fn commit(db: &D1Database, statements: Vec<Stmt>) -> Result<Outcome> {
+    let prepared = statements
+        .iter()
+        .map(|stmt| prepare(db, stmt))
+        .collect::<Result<Vec<_>>>()?;
+    match db.batch(prepared).await {
+        Ok(results) => {
+            let changed = results
+                .first()
+                .and_then(|result| result.meta().ok().flatten())
+                .and_then(|meta| meta.changes)
+                .unwrap_or(0);
+            Ok(if changed == 1 {
+                Outcome::Written
+            } else {
+                Outcome::NothingWritten
+            })
+        }
+        Err(failure) => {
+            let text = failure.to_string();
+            if text.contains("accounts.company_id, accounts.code") {
+                Ok(Outcome::Duplicate("code_taken"))
+            } else if text.contains("periods.company_id, periods.period_year") {
+                Ok(Outcome::Duplicate("period_exists"))
+            } else {
+                Err(failure)
+            }
+        }
+    }
+}
+
+/// Parsed with serde_json so `deny_unknown_fields` holds: a body that names a company, or a field
+/// that cannot change, is refused.
+async fn body<T: DeserializeOwned>(req: &mut Request) -> Option<T> {
+    serde_json::from_str(&req.text().await.ok()?).ok()
+}
+
+fn query(req: &Request, name: &str) -> Option<String> {
+    req.url()
+        .ok()?
+        .query_pairs()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value.into_owned())
+}
+
+fn invalid(rule: ledger::Invalid) -> Result<Response> {
+    error(400, rule.0)
+}
+
+fn item(row: Option<Value>) -> Result<Response> {
+    match row {
+        Some(row) => Response::from_json(&json!({ "item": row })),
+        None => error(404, "not_found"),
+    }
+}
+
+/// `limit + 1` rows were read: the extra row only says there is another page.
+fn page(mut rows: Vec<Value>, limit: usize) -> (Vec<Value>, bool) {
+    let more = rows.len() > limit;
+    rows.truncate(limit);
+    (rows, more)
+}
+
+fn text_of(row: &Value, name: &str) -> String {
+    field(row, name).unwrap_or_default()
+}
+
+pub async fn handle(
+    req: &mut Request,
+    env: &Env,
+    company_id: &str,
+    route: BooksRoute,
+) -> Result<Response> {
+    let db = env.d1("DB")?;
+    let permission = ledger::route_permission(&route);
+    let reading = matches!(route.verb, Verb::List | Verb::Get | Verb::History);
+    let action = if reading {
+        CompanyAction::BooksRead
+    } else {
+        CompanyAction::Write
+    };
+    let session = match authorize(req, &db, company_id, permission, action).await? {
+        Ok(session) => session,
+        Err(reason) => return denied(reason),
+    };
+    let ctx = Ctx {
+        db: &db,
+        company_id,
+        role_names: role_names_with(permission),
+        now: now_iso(),
+        session,
+    };
+    let id = route.id.clone().unwrap_or_default();
+    match (route.resource, route.verb) {
+        (Resource::Account, Verb::List) => ctx.list_accounts(req).await,
+        (Resource::Account, Verb::Get) => {
+            item(read(&db, &accounts::get(company_id, &id)).await?.pop())
+        }
+        (Resource::Account, Verb::History) => {
+            ctx.history(
+                req,
+                accounts::history_page(company_id, &id, before(req), limit(req)),
+                limit(req),
+            )
+            .await
+        }
+        (Resource::Account, Verb::Create) => ctx.create_account(req).await,
+        (Resource::Account, Verb::Update) => ctx.edit_account(req, &id).await,
+        (Resource::Account, Verb::Archive) => ctx.archive_account(req, &id, true).await,
+        (Resource::Account, Verb::Reactivate) => ctx.archive_account(req, &id, false).await,
+        (Resource::Contact, Verb::List) => ctx.list_contacts(req).await,
+        (Resource::Contact, Verb::Get) => {
+            item(read(&db, &contacts::get(company_id, &id)).await?.pop())
+        }
+        (Resource::Contact, Verb::History) => {
+            ctx.history(
+                req,
+                contacts::history_page(company_id, &id, before(req), limit(req)),
+                limit(req),
+            )
+            .await
+        }
+        (Resource::Contact, Verb::Create) => ctx.create_contact(req).await,
+        (Resource::Contact, Verb::Update) => ctx.edit_contact(req, &id).await,
+        (Resource::Contact, Verb::Archive) => ctx.archive_contact(req, &id, true).await,
+        (Resource::Contact, Verb::Reactivate) => ctx.archive_contact(req, &id, false).await,
+        (Resource::Period, Verb::List) => ctx.list_periods(req).await,
+        (Resource::Period, Verb::History) => match closing::parse_period(&id) {
+            Ok((year, month)) => {
+                ctx.history(
+                    req,
+                    periods::history_page(company_id, year, month, before(req), limit(req)),
+                    limit(req),
+                )
+                .await
+            }
+            Err(rule) => invalid(rule),
+        },
+        (Resource::Period, Verb::Create) => ctx.create_period(req).await,
+        (Resource::Period, Verb::Lock) => ctx.lock_period(req, &id, true).await,
+        (Resource::Period, Verb::Reopen) => ctx.lock_period(req, &id, false).await,
+        (Resource::Settings, Verb::Get) => ctx.get_settings().await,
+        (Resource::Settings, Verb::History) => {
+            ctx.history(
+                req,
+                settings::history_page(company_id, before(req), limit(req)),
+                limit(req),
+            )
+            .await
+        }
+        (Resource::Settings, Verb::Update) => ctx.set_solo(req).await,
+        _ => error(404, "not_found"),
+    }
+}
+
+fn limit(req: &Request) -> usize {
+    ledger::page_limit(query(req, "limit").as_deref())
+}
+
+fn before(req: &Request) -> Option<i64> {
+    query(req, "before").and_then(|value| value.parse().ok())
+}
+
+struct Ctx<'a> {
+    db: &'a D1Database,
+    company_id: &'a str,
+    role_names: Vec<&'static str>,
+    now: String,
+    session: Session,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewAccountBody {
+    code: String,
+    name: String,
+    kind: String,
+    control: Option<String>,
+    parent_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EditAccountBody {
+    code: String,
+    name: String,
+    expected_version: i64,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StatusBody {
+    expected_version: i64,
+    reason: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewContactBody {
+    name: String,
+    kind: String,
+    address: Option<String>,
+    email: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EditContactBody {
+    name: String,
+    kind: String,
+    address: Option<String>,
+    email: Option<String>,
+    expected_version: i64,
+    reason: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewPeriodBody {
+    year: i64,
+    month: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SoloBody {
+    solo_override: bool,
+    expected_version: i64,
+    reason: String,
+}
+
+fn optional_reason(value: Option<&str>) -> std::result::Result<Option<String>, ledger::Invalid> {
+    match value.map(str::trim) {
+        None | Some("") => Ok(None),
+        Some(reason) => ledger::reason(reason).map(Some),
+    }
+}
+
+impl Ctx<'_> {
+    fn actor(&self) -> Actor<'_> {
+        Actor {
+            company_id: self.company_id,
+            session_id: &self.session.session_id,
+            membership_id: &self.session.membership_id,
+            identity_id: &self.session.identity_id,
+            now: &self.now,
+            roles: &self.role_names,
+        }
+    }
+
+    /// After a batch that wrote nothing: say why. The guard says whether the permission, session or
+    /// subscription was lost (403); otherwise the record is missing (404) or its version moved (409).
+    async fn why_nothing(&self, lookup: Stmt) -> Result<Response> {
+        let guard = read(self.db, &batch::guard_check(&self.actor())).await?;
+        if guard
+            .first()
+            .and_then(|row| row.get("ok"))
+            .and_then(Value::as_i64)
+            != Some(1)
+        {
+            return error(403, "forbidden");
+        }
+        if read(self.db, &lookup).await?.is_empty() {
+            return error(404, "not_found");
+        }
+        error(409, "conflict")
+    }
+
+    async fn saved(&self, outcome: Outcome, lookup: Stmt, status: u16) -> Result<Response> {
+        match outcome {
+            Outcome::Written => {
+                let row = read(self.db, &lookup).await?.pop();
+                Ok(item(row)?.with_status(status))
+            }
+            Outcome::Duplicate(code) => error(409, code),
+            Outcome::NothingWritten => self.why_nothing(lookup).await,
+        }
+    }
+
+    async fn history(&self, req: &Request, stmt: Stmt, limit: usize) -> Result<Response> {
+        let (rows, more) = page(read(self.db, &stmt).await?, limit);
+        // Every record has a first revision, so an empty first page means the record is not here.
+        if rows.is_empty() && before(req).is_none() {
+            return error(404, "not_found");
+        }
+        let next = if more {
+            rows.last().and_then(|row| row.get("version").cloned())
+        } else {
+            None
+        };
+        let items: Vec<Value> = rows
+            .into_iter()
+            .map(|mut row| {
+                let snapshot = field(&row, "snapshot")
+                    .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
+                row["snapshot"] = snapshot.unwrap_or(Value::Null);
+                row
+            })
+            .collect();
+        Response::from_json(&json!({ "items": items, "next_before": next }))
+    }
+
+    async fn list_accounts(&self, req: &Request) -> Result<Response> {
+        let limit = limit(req);
+        let after = query(req, "after");
+        let rows = read(
+            self.db,
+            &accounts::list(self.company_id, after.as_deref(), limit),
+        )
+        .await?;
+        let (items, more) = page(rows, limit);
+        let next = if more {
+            items.last().map(|row| text_of(row, "code"))
+        } else {
+            None
+        };
+        Response::from_json(&json!({ "items": items, "next": next }))
+    }
+
+    async fn create_account(&self, req: &mut Request) -> Result<Response> {
+        let Some(input) = body::<NewAccountBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let parent = match input.parent_id.as_deref() {
+            None => None,
+            Some(parent_id) => {
+                let Some(row) = read(self.db, &accounts::get(self.company_id, parent_id))
+                    .await?
+                    .pop()
+                else {
+                    return error(404, "not_found");
+                };
+                let kind = account_rules::Kind::parse(&text_of(&row, "kind"));
+                kind.map(|kind| account_rules::ParentInfo {
+                    kind,
+                    active: text_of(&row, "status") == "active",
+                })
+            }
+        };
+        if input.parent_id.is_some() && parent.is_none() {
+            return error(404, "not_found");
+        }
+        let new = match account_rules::new_account(
+            &input.code,
+            &input.name,
+            &input.kind,
+            input.control.as_deref(),
+            parent,
+        ) {
+            Ok(new) => new,
+            Err(rule) => return invalid(rule),
+        };
+        let id = new_id().await?;
+        let ids = accounts::Ids {
+            id: &id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(
+            self.db,
+            accounts::insert(&self.actor(), &ids, &new, input.parent_id.as_deref()),
+        )
+        .await?;
+        self.saved(outcome, accounts::get(self.company_id, &id), 201)
+            .await
+    }
+
+    async fn edit_account(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let Some(input) = body::<EditAccountBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let (code, name, reason) = match (
+            account_rules::code(&input.code),
+            account_rules::name(&input.name),
+            optional_reason(input.reason.as_deref()),
+        ) {
+            (Ok(code), Ok(name), Ok(reason)) => (code, name, reason),
+            (Err(rule), _, _) | (_, Err(rule), _) | (_, _, Err(rule)) => return invalid(rule),
+        };
+        let ids = accounts::Ids {
+            id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(
+            self.db,
+            accounts::edit(
+                &self.actor(),
+                &ids,
+                &code,
+                &name,
+                input.expected_version,
+                reason.as_deref(),
+            ),
+        )
+        .await?;
+        self.saved(outcome, accounts::get(self.company_id, id), 200)
+            .await
+    }
+
+    async fn archive_account(
+        &self,
+        req: &mut Request,
+        id: &str,
+        archive: bool,
+    ) -> Result<Response> {
+        let Some(input) = body::<StatusBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let ids = accounts::Ids {
+            id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(
+            self.db,
+            accounts::set_archived(
+                &self.actor(),
+                &ids,
+                archive,
+                input.expected_version,
+                &reason,
+            ),
+        )
+        .await?;
+        self.saved(outcome, accounts::get(self.company_id, id), 200)
+            .await
+    }
+
+    async fn list_contacts(&self, req: &Request) -> Result<Response> {
+        let limit = limit(req);
+        let after = query(req, "after_name").zip(query(req, "after_id"));
+        let after = after
+            .as_ref()
+            .map(|(name, id)| (name.as_str(), id.as_str()));
+        let rows = read(self.db, &contacts::list(self.company_id, after, limit)).await?;
+        let (items, more) = page(rows, limit);
+        let next = if more {
+            items
+                .last()
+                .map(|row| json!({ "name": text_of(row, "name"), "id": text_of(row, "id") }))
+        } else {
+            None
+        };
+        Response::from_json(&json!({ "items": items, "next": next }))
+    }
+
+    async fn create_contact(&self, req: &mut Request) -> Result<Response> {
+        let Some(input) = body::<NewContactBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let fields = match contact_rules::validate(
+            &input.name,
+            &input.kind,
+            input.address.as_deref(),
+            input.email.as_deref(),
+        ) {
+            Ok(fields) => fields,
+            Err(rule) => return invalid(rule),
+        };
+        let id = new_id().await?;
+        let ids = contacts::Ids {
+            id: &id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(self.db, contacts::insert(&self.actor(), &ids, &fields)).await?;
+        self.saved(outcome, contacts::get(self.company_id, &id), 201)
+            .await
+    }
+
+    async fn edit_contact(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let Some(input) = body::<EditContactBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let fields = match contact_rules::validate(
+            &input.name,
+            &input.kind,
+            input.address.as_deref(),
+            input.email.as_deref(),
+        ) {
+            Ok(fields) => fields,
+            Err(rule) => return invalid(rule),
+        };
+        let reason = match optional_reason(input.reason.as_deref()) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let ids = contacts::Ids {
+            id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(
+            self.db,
+            contacts::edit(
+                &self.actor(),
+                &ids,
+                &fields,
+                input.expected_version,
+                reason.as_deref(),
+            ),
+        )
+        .await?;
+        self.saved(outcome, contacts::get(self.company_id, id), 200)
+            .await
+    }
+
+    async fn archive_contact(
+        &self,
+        req: &mut Request,
+        id: &str,
+        archive: bool,
+    ) -> Result<Response> {
+        let Some(input) = body::<StatusBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let ids = contacts::Ids {
+            id,
+            audit_id: &new_id().await?,
+        };
+        let outcome = commit(
+            self.db,
+            contacts::set_archived(
+                &self.actor(),
+                &ids,
+                archive,
+                input.expected_version,
+                &reason,
+            ),
+        )
+        .await?;
+        self.saved(outcome, contacts::get(self.company_id, id), 200)
+            .await
+    }
+
+    async fn list_periods(&self, req: &Request) -> Result<Response> {
+        let limit = limit(req);
+        let after = match query(req, "after") {
+            None => None,
+            Some(raw) => match closing::parse_period(&raw) {
+                Ok(found) => Some(found),
+                Err(rule) => return invalid(rule),
+            },
+        };
+        let rows = read(self.db, &periods::list(self.company_id, after, limit)).await?;
+        let (items, more) = page(rows, limit);
+        let next = if more {
+            items.last().map(|row| text_of(row, "id"))
+        } else {
+            None
+        };
+        Response::from_json(&json!({ "items": items, "next": next }))
+    }
+
+    async fn create_period(&self, req: &mut Request) -> Result<Response> {
+        let Some(input) = body::<NewPeriodBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let Ok(year) = i32::try_from(input.year) else {
+            return error(400, "invalid_period");
+        };
+        let (year, month) = match closing::period(year, input.month) {
+            Ok(found) => found,
+            Err(rule) => return invalid(rule),
+        };
+        let period_id = closing::period_id(year, month);
+        let ids = periods::Ids {
+            audit_id: &new_id().await?,
+            period_id: &period_id,
+        };
+        let outcome = commit(self.db, periods::insert(&self.actor(), &ids, year, month)).await?;
+        self.saved(outcome, periods::get(self.company_id, year, month), 201)
+            .await
+    }
+
+    async fn lock_period(&self, req: &mut Request, id: &str, lock: bool) -> Result<Response> {
+        let (year, month) = match closing::parse_period(id) {
+            Ok(found) => found,
+            Err(rule) => return invalid(rule),
+        };
+        let Some(input) = body::<StatusBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let ids = periods::Ids {
+            audit_id: &new_id().await?,
+            period_id: id,
+        };
+        let outcome = commit(
+            self.db,
+            periods::set_locked(
+                &self.actor(),
+                &ids,
+                year,
+                month,
+                lock,
+                input.expected_version,
+                &reason,
+            ),
+        )
+        .await?;
+        self.saved(outcome, periods::get(self.company_id, year, month), 200)
+            .await
+    }
+
+    async fn get_settings(&self) -> Result<Response> {
+        item(
+            read(self.db, &settings::get(self.company_id))
+                .await?
+                .pop()
+                .map(flag),
+        )
+    }
+
+    async fn set_solo(&self, req: &mut Request) -> Result<Response> {
+        let Some(input) = body::<SoloBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let audit_id = new_id().await?;
+        let outcome = commit(
+            self.db,
+            settings::set_solo(
+                &self.actor(),
+                &audit_id,
+                input.solo_override,
+                input.expected_version,
+                &reason,
+            ),
+        )
+        .await?;
+        match outcome {
+            Outcome::Written => item(
+                read(self.db, &settings::get(self.company_id))
+                    .await?
+                    .pop()
+                    .map(flag),
+            ),
+            Outcome::Duplicate(code) => error(409, code),
+            Outcome::NothingWritten => self.why_nothing(settings::get(self.company_id)).await,
+        }
+    }
+}
+
+/// `solo_override` is stored as 0 or 1. The API sends a boolean.
+fn flag(mut row: Value) -> Value {
+    row["solo_override"] = json!(row.get("solo_override").and_then(Value::as_i64) == Some(1));
+    row
+}

@@ -5,6 +5,7 @@ use worker::{Context, Env, Request, Response, Result, event};
 pub mod access;
 pub mod accounts;
 pub mod audit;
+mod books;
 pub mod closing;
 mod http;
 pub mod journal;

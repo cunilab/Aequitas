@@ -54,7 +54,41 @@ pub enum ApiRoute {
         company_id: String,
         membership_id: String,
     },
+    Books {
+        company_id: String,
+        route: BooksRoute,
+    },
     NotFound,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Resource {
+    Account,
+    Contact,
+    Period,
+    Settings,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Verb {
+    List,
+    Create,
+    Get,
+    Update,
+    Archive,
+    Reactivate,
+    Lock,
+    Reopen,
+    History,
+}
+
+/// A chart, contact, period or ledger-settings route under `/api/companies/:company`.
+/// `id` is the record id, or `YYYY-MM` for a period. Settings has no id.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BooksRoute {
+    pub resource: Resource,
+    pub id: Option<String>,
+    pub verb: Verb,
 }
 
 pub fn match_route(method: &str, path: &str) -> ApiRoute {
@@ -79,6 +113,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("GET", path) if path.starts_with("/api/admin/companies/") => admin_company(path),
         ("POST", path) if path.starts_with("/api/admin/requests/") => decide_request(path),
         ("GET" | "POST", path) => company_member(path)
+            .or_else(|| books(method, path))
             .or_else(|| company_session(method, path))
             .or_else(|| {
                 if method == "POST" {
@@ -160,6 +195,53 @@ fn company_session(method: &str, path: &str) -> Option<ApiRoute> {
         }
         _ => None,
     }
+}
+
+fn books(method: &str, path: &str) -> Option<ApiRoute> {
+    let rest = path.strip_prefix("/api/companies/")?;
+    let mut parts = rest.split('/');
+    let company_id = parts.next().filter(|part| !part.is_empty())?;
+    let resource = match parts.next()? {
+        "accounts" => Resource::Account,
+        "contacts" => Resource::Contact,
+        "periods" => Resource::Period,
+        "ledger-settings" => Resource::Settings,
+        _ => return None,
+    };
+    let rest: Vec<&str> = parts.collect();
+    let get = method == "GET";
+    let (id, verb) = match (resource, rest.as_slice()) {
+        (Resource::Settings, []) => (None, if get { Verb::Get } else { Verb::Update }),
+        (Resource::Settings, ["history"]) if get => (None, Verb::History),
+        (Resource::Account | Resource::Contact | Resource::Period, []) => {
+            (None, if get { Verb::List } else { Verb::Create })
+        }
+        (Resource::Account | Resource::Contact, [id]) if !id.is_empty() => {
+            (Some(*id), if get { Verb::Get } else { Verb::Update })
+        }
+        (Resource::Account | Resource::Contact | Resource::Period, [id, "history"])
+            if get && !id.is_empty() =>
+        {
+            (Some(*id), Verb::History)
+        }
+        (Resource::Account | Resource::Contact, [id, "archive"]) if !get && !id.is_empty() => {
+            (Some(*id), Verb::Archive)
+        }
+        (Resource::Account | Resource::Contact, [id, "reactivate"]) if !get && !id.is_empty() => {
+            (Some(*id), Verb::Reactivate)
+        }
+        (Resource::Period, [id, "lock"]) if !get && !id.is_empty() => (Some(*id), Verb::Lock),
+        (Resource::Period, [id, "reopen"]) if !get && !id.is_empty() => (Some(*id), Verb::Reopen),
+        _ => return None,
+    };
+    Some(ApiRoute::Books {
+        company_id: company_id.to_string(),
+        route: BooksRoute {
+            resource,
+            id: id.map(str::to_string),
+            verb,
+        },
+    })
 }
 
 fn company_member(path: &str) -> Option<ApiRoute> {
@@ -278,6 +360,151 @@ mod tests {
         );
         assert_eq!(
             match_route("POST", "/api/companies/co-1/sessions/ctx-1"),
+            ApiRoute::NotFound
+        );
+    }
+
+    fn books_route(method: &str, path: &str) -> Option<(Resource, Option<String>, Verb)> {
+        match match_route(method, path) {
+            ApiRoute::Books { route, .. } => Some((route.resource, route.id, route.verb)),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn books_routes_carry_resource_id_and_verb() {
+        let id = |value: &str| Some(value.to_string());
+        let base = "/api/companies/co-1";
+        let cases = [
+            ("GET", "accounts", Resource::Account, None, Verb::List),
+            ("POST", "accounts", Resource::Account, None, Verb::Create),
+            ("GET", "accounts/a1", Resource::Account, id("a1"), Verb::Get),
+            (
+                "POST",
+                "accounts/a1",
+                Resource::Account,
+                id("a1"),
+                Verb::Update,
+            ),
+            (
+                "POST",
+                "accounts/a1/archive",
+                Resource::Account,
+                id("a1"),
+                Verb::Archive,
+            ),
+            (
+                "POST",
+                "accounts/a1/reactivate",
+                Resource::Account,
+                id("a1"),
+                Verb::Reactivate,
+            ),
+            (
+                "GET",
+                "accounts/a1/history",
+                Resource::Account,
+                id("a1"),
+                Verb::History,
+            ),
+            ("GET", "contacts", Resource::Contact, None, Verb::List),
+            (
+                "POST",
+                "contacts/c1/archive",
+                Resource::Contact,
+                id("c1"),
+                Verb::Archive,
+            ),
+            ("GET", "periods", Resource::Period, None, Verb::List),
+            ("POST", "periods", Resource::Period, None, Verb::Create),
+            (
+                "POST",
+                "periods/2026-12/lock",
+                Resource::Period,
+                id("2026-12"),
+                Verb::Lock,
+            ),
+            (
+                "POST",
+                "periods/2026-12/reopen",
+                Resource::Period,
+                id("2026-12"),
+                Verb::Reopen,
+            ),
+            (
+                "GET",
+                "periods/2026-12/history",
+                Resource::Period,
+                id("2026-12"),
+                Verb::History,
+            ),
+            (
+                "GET",
+                "ledger-settings",
+                Resource::Settings,
+                None,
+                Verb::Get,
+            ),
+            (
+                "POST",
+                "ledger-settings",
+                Resource::Settings,
+                None,
+                Verb::Update,
+            ),
+            (
+                "GET",
+                "ledger-settings/history",
+                Resource::Settings,
+                None,
+                Verb::History,
+            ),
+        ];
+        for (method, tail, resource, record, verb) in cases {
+            assert_eq!(
+                books_route(method, &format!("{base}/{tail}")),
+                Some((resource, record, verb)),
+                "{method} {tail}"
+            );
+        }
+        assert_eq!(
+            match_route("GET", "/api/companies/co-1/accounts"),
+            ApiRoute::Books {
+                company_id: "co-1".to_string(),
+                route: BooksRoute {
+                    resource: Resource::Account,
+                    id: None,
+                    verb: Verb::List
+                },
+            }
+        );
+    }
+
+    #[test]
+    fn books_routes_reject_wrong_method_and_shape() {
+        let base = "/api/companies/co-1";
+        for (method, tail) in [
+            ("GET", "accounts/a1/archive"),
+            ("POST", "accounts/a1/history"),
+            ("POST", "accounts/a1/lock"),
+            ("GET", "periods/2026-12"),
+            ("POST", "periods/2026-12"),
+            ("POST", "periods/2026-12/archive"),
+            ("POST", "ledger-settings/history"),
+            ("GET", "ledger-settings/x"),
+            ("GET", "accounts/a1/extra/more"),
+            ("GET", "accounts/"),
+            ("DELETE", "accounts"),
+            ("GET", "journals"),
+        ] {
+            assert_eq!(
+                books_route(method, &format!("{base}/{tail}")),
+                None,
+                "{method} {tail}"
+            );
+        }
+        assert_eq!(
+            match_route("GET", "/api/companies//accounts"),
             ApiRoute::NotFound
         );
     }
