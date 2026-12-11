@@ -10,7 +10,8 @@ pub static ENTITY: Entity = Entity {
     snapshot: "json_object('name', name_id, 'kind', kind, 'address', address, 'email', email, 'status', status)",
 };
 
-const COLUMNS: &str = "id, name_id AS name, kind, address, email, status, row_version";
+const COLUMNS: &str =
+    "id, name_id AS name, kind, address, email, status, CAST(row_version AS TEXT) AS row_version";
 
 /// Contacts by name, then id. `after` is the (name, id) of the last row of the previous page.
 /// `search` matches the name or the email anywhere in the text, ignoring ASCII case. Empty means all.

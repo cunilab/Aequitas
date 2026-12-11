@@ -13,8 +13,10 @@ import { date, num } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveJournalList } from './live';
 
-export default function JournalListPage() {
+function DemoJournal() {
   const t = useTranslations();
 const FILTERS = [
   { id: 'all', label: t('audit.all') },
@@ -121,4 +123,8 @@ const SOURCE: Record<string, string> = {
       </NoDataYet>
     </>
   );
+}
+
+export default function JournalListPage() {
+  return <LiveOrDemo demo={<DemoJournal />} live={(companyId) => <LiveJournalList companyId={companyId} />} />;
 }

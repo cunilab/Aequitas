@@ -44,5 +44,17 @@
   "controlNone": "Regular",
   "controlAr": "Receivables control",
   "controlAp": "Payables control",
-  "loadMore": "Load more"
+  "loadMore": "Load more",
+  "actionSave": "Draft saved",
+  "actionPost": "Posted",
+  "actionDiscard": "Draft discarded",
+  "fieldEntryDate": "Date",
+  "fieldMemo": "Memo",
+  "fieldNumber": "Number",
+  "fieldSelfPosted": "Self-approved",
+  "fieldLines": "Lines",
+  "valueDraft": "Draft",
+  "valuePosted": "Posted",
+  "valueDiscarded": "Discarded",
+  "historyLines": "{count} lines, total debit {total}"
 }

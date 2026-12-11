@@ -9,6 +9,7 @@ mod books;
 pub mod closing;
 mod http;
 pub mod journal;
+mod journals;
 pub mod ledger;
 pub mod reporting;
 pub mod tax;

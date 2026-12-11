@@ -5,6 +5,21 @@ description: Record a manual entry, hand it to a reviewer, and correct it throug
 
 Use **Jurnal umum** (General journal) for entries such as bank fees and corrections. Start invoices, bills and their settlements in **Penjualan** (Sales), **Pembelian** (Purchases), and **Pembayaran** (Payments) so the journal stays linked to the document and its party. For payroll, use the separate **Gaji (PPh 21)** (Payroll) tab where available.
 
+## Journals in your own company [#live]
+
+In a company you reach by signing in, **Jurnal** (Journal) saves real journals. The walkthrough below uses the demo screens and sample entries. Your company works like this:
+
+- **Draft first, with no number.** A new journal starts as **Draf** (Draft). A draft has no number, is not in the ledger, and can sit in any month, including a locked one. Only the person who prepared it can **Ubah draf** (Edit draft) or **Buang draf** (Discard draft). Discarding asks for a reason, and a discarded draft stays on record but can never be posted.
+- **Someone else posts it.** Posting is a check by a second person. The **Peninjau** (Reviewer), the **Manajer** and the owner can post, but never a draft they prepared themselves. If you prepared the draft, the button explains why it is off.
+- **Single-person mode.** The owner or **Manajer** can turn on single-person mode in **Pengaturan** (Settings) with a written reason. A person who can both draft and post may then post their own draft. The journal is marked **Disetujui sendiri** (Self-approved) on the list, on the journal and in its history.
+- **The number comes at posting.** A posted journal takes the company's next number, written like J-000001. Numbers run in order for the life of the company: they do not restart each year, and a post that fails never uses one. Posting is all-or-nothing, so you never get a half-posted journal.
+- **A locked month refuses the post.** If the date is in a month closed in **Tutup Buku** (Close Books), the post is refused and the draft stays as it was. Reopen the month, or change the date of the draft to an open month, then post again.
+- **Double clicks are safe.** Pressing **Posting** twice, or retrying after the connection dropped, posts the draft once and gives one number.
+- **Posted means final.** A posted journal and its lines can never be changed or deleted. To correct it, choose **Buat entri pembalik** (Create reversing entry). That makes a new draft with debits and credits swapped and a link to the original. You can change only its date and memo. When the reversal is posted it gets its own number, and the original keeps its number. A journal can have one posted reversal, and a reversal cannot be reversed.
+- **Accounts.** A journal line uses an active account that has no sub-accounts. Receivable (1-1020) and payable (2-1010) control accounts are filled only by invoices, bills and payments, so a manual journal cannot use them. An account that a posted journal already uses keeps its code and cannot get sub-accounts. A draft saved before an account was renamed or archived must be saved again before it can be posted.
+- **Amounts.** Whole rupiah, digits only. A fraction, a comma, an exponent or a sign is refused. A journal has at most 100 lines.
+- **History.** **Riwayat** (History) on a journal lists every save, the post and the discard with who did it and when, and keeps the full content of each version.
+
 ## Before you start [#before-you-start]
 
 Confirm the active company and find evidence for the date, amount, and accounts. The worked example uses PT Nusantara Solusi Persada and 31 December 2026. A **Penyusun** (Preparer) makes or discards their own draft. A different person with **Peninjau** (Reviewer) posts it. When the company has one finance worker, an **Manajer** can enable the audited self-approval setting with a reason. The user then needs both roles, and each self-approved post is marked in the audit trail. The demo role switch represents different users.

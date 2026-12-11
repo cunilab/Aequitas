@@ -256,3 +256,93 @@ All routes are under `/api/companies/:company_id/`. The company in the URL must 
 | `POST ledger-settings` | owner, manager | `solo_override`, `expected_version` and a `reason`. |
 
 Writes also need an open subscription (`Write` action). D1 round trips per request are listed in the pull request: reads use about five, writes six or seven, and the failure path adds one or two.
+
+## Manual journals and posting
+
+`0004_journals.sql` adds the journals, the posting guards and the freezes that must exist before the first journal is posted. Money, the ledger sequence and every row version are `INTEGER` columns in D1 and decimal text everywhere outside it: the Worker binds a number above 2^53 as text with `CAST(? AS INTEGER)` and every read selects `CAST(x AS TEXT)`. The API never returns a JS number for them, and the web app parses amounts as digits only into a `BigInt`. Whole rupiah, scale 0, at most 9223372036854775807.
+
+```mermaid
+erDiagram
+  companies ||--o{ journal_entries : company_id
+  journal_entries ||--|{ journal_lines : "company_id, journal_entry_id"
+  journal_entries ||--o{ journal_versions : "company_id, entry_id"
+  journal_entries ||--o| post_receipts : "company_id, entry_id"
+  journal_entries ||--o| journal_entries : "reversal_of_entry_id"
+  accounts ||--o{ journal_lines : "company_id, account_id"
+  contacts ||--o{ journal_lines : "company_id, contact_id"
+  journal_entries {
+    string company_id PK
+    string id PK
+    string status "draft, posted, discarded"
+    string entry_date
+    int ledger_seq "null until posted"
+    string source_type "manual or reversal"
+    string reversal_of_entry_id
+    string drafted_by
+    string posted_by
+    int self_posted
+    int row_version
+  }
+  journal_lines {
+    string company_id PK
+    string journal_entry_id PK
+    int line_no PK
+    string account_id FK
+    int debit_idr
+    int credit_idr
+    string account_code_snapshot
+  }
+  post_receipts {
+    string company_id PK
+    string idempotency_key PK
+    string entry_id
+    int expected_version
+    string payload_hash
+    int ledger_seq
+  }
+```
+
+Source: `crates/store/migrations/0004_journals.sql`
+
+- **Header and lines.** A draft has no number. `ledger_seq` is unique per company and set only by the post. `journal_lines` is `STRICT`, has exactly one positive side per line, and carries snapshots of the account code and name and of the contact name taken when the line was saved. A reversal keeps the names of the journal it reverses.
+- **Immutability.** Once an entry is `posted` or `discarded`, triggers abort any update or delete of the header and its lines. Lines can change only while the parent is a draft, and cannot move to another entry. `journal_versions`, `post_receipts` and `ledger_counters` rows cannot be updated or deleted, and `INSERT OR REPLACE` is blocked too. `ledger_counters.last_seq` can only rise by exactly one.
+- **Promotion triggers repeat the posting guards.** A draft becomes `posted` only if it has at least two lines, balances, is in a month that is not locked, was drafted by someone else (or the company is in solo mode), takes exactly the next counter value, and every line still references an active, non-group account at the version the line was saved against. Any other writer, including a console `UPDATE`, hits the same checks.
+- **Reversal.** A reversal is a draft with `source_type = 'reversal'` and `reversal_of_entry_id`. It is created with the lines of the original, debits and credits swapped. Its trigger requires the original to be a posted non-reversal and the lines to be the exact swap. At most one draft or posted reversal exists per original (partial unique index). Posting the reversal takes its own number and does not touch the original.
+- **Account freezes.** An account used by a posted line keeps its `code`, and no child can be added under it (a used leaf stays a leaf). `kind`, `control_subledger` and `parent_id` were already fixed in 0003.
+- **Missing period row.** A month with no `periods` row is open. Only a `locked` row blocks a post. This differs from the fail-closed join in the plan, because a company may post into a month nobody has opened yet.
+- **Manual control accounts.** A manual journal cannot use a receivable or payable control account. They wait for the document workflows. The trigger and the draft-time check both refuse.
+
+### Guarded post
+
+A post is one D1 `batch()`. Statements, in order: an insert into `posting_assertions(command_id, guard, ok)` for each guard, where a `BEFORE INSERT` trigger per guard raises `guard:<name>` when `ok` is not 1; then the writes.
+
+1. `auth`: session, session context, membership, company status, subscription entitlement, and the actor's roles hold the post permission.
+2. `draft`: the entry is a draft of this company at the `expected_version`.
+3. `period`: the month is not locked.
+4. `maker`: the actor did not draft it, or solo mode is on at the settings version the Worker read, and the actor also holds a drafting role.
+5. `balance`: at least two lines and debits equal credits.
+6. `references`: every line's account and contact are active and at the version recorded on the line.
+7. The counter `UPDATE` (`last_seq` below the i64 maximum), then the entry `UPDATE` to `posted` with `ledger_seq` read back from the counter, the `post_receipts` row, the `journal_versions` row (with the number written as text), the `customer_audit` row, and the cleanup of the guard rows. Each write is followed by a `changes() = 1` assertion.
+8. A last `SELECT` returns the entry.
+
+If any statement fails, the whole batch rolls back, the counter included, so a refused post never uses a number. The Worker maps the guard name to a status.
+
+Idempotency: the request carries a key of 16 to 64 characters from `[A-Za-z0-9_-]`. The receipt stores the entry, the version and a SHA-256 of a canonical text built from the saved entry on the server (never from the request body). The same key with the same entry, version and hash returns the first result and does not post again. Any difference is `409 idempotency_conflict`. A repeated key that lost a race is read back the same way.
+
+### Journal routes
+
+Same rules as the reference routes: the company in the URL must be the session's, bodies refuse unknown fields, foreign and missing ids are `404`, and every write needs an open subscription. A body over 128 KiB is `413 body_too_large`. A journal has at most 100 lines.
+
+| Route | Who | Notes |
+| --- | --- | --- |
+| `GET journals`, `journals/:id`, `journals/:id/history` | any member with books access | List takes `status` (`posted` default, `draft`, `discarded`) and the cursor `after_date` and `after_id`. Items carry `number`, `ledger_seq` and `row_version` as text. Reads work while the company is suspended. |
+| `POST journals` | owner, manager, preparer | `entry_date`, `memo`, `lines` of `account_id`, `debit`, `credit` (text, digits only), optional `contact_id` and line `memo`. Creates a draft. |
+| `POST journals/:id/save` | the author of the draft | Same fields plus `expected_version`. A reversal draft sends no `lines`. |
+| `POST journals/:id/discard` | the author of the draft | `expected_version` and a `reason`. |
+| `POST journals/:id/post` | owner, manager, reviewer | `expected_version` and `idempotency_key`. Returns the posted entry. |
+| `POST journals/:id/reverse` | owner, manager, preparer | `entry_date`. Creates the reversal draft of a posted journal. |
+
+Error codes: `forbidden` and `not_author` (403), `maker_checker` (403, you drafted it), `conflict` (409, stale version or changed status), `already_reversed` (409), `idempotency_conflict` (409), `account_in_use` (409, the freeze triggers on the account routes), `period_locked`, `unbalanced`, `reference_changed`, `cannot_reverse`, `cannot_reverse_reversal`, `control_account`, `account_inactive`, `account_is_group`, `contact_inactive`, `reversal_lines_fixed` and the content codes `invalid_amount`, `amount_overflow`, `line_one_side`, `too_many_lines`, `invalid_date`, `invalid_memo`, `invalid_key` (422), `invalid_request` (400), `body_too_large` (413).
+
+D1 round trips per request, counted in the handlers: the session check costs 4, so a list is 5, a journal with its lines 6, history 5, create 6, save 7, discard 7, reverse 7 and post 9 (10 when the post is refused and the Worker reads the receipt to tell a retry from a real failure; 8 when it replays). All are within the 15 call budget. Worker CPU per post was not measured.
+

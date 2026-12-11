@@ -9,6 +9,8 @@
 //! statement 1 changed: 0 means nothing was written. A failing statement rolls the batch back.
 //! The same SQL runs in the unit tests (rusqlite) and in the Worker (D1).
 
+/// A bound value. `Int` is a full `i64`: the Worker sends it to D1 as a number only when a JS number
+/// holds it exactly, otherwise as decimal text that SQL turns back with `CAST(? AS INTEGER)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Param {
     Text(String),
@@ -88,7 +90,7 @@ pub struct Write<'a> {
 /// SQL that is true while the session, membership, company subscription and role still allow the write.
 /// Binds ?1 company, ?2 session, ?3 membership, ?4 now, ?5 identity. A past-due company with no
 /// recorded past-due event is refused (fails closed), unlike the older read-side helper.
-fn guard(roles: &[&str]) -> String {
+pub fn guard(roles: &[&str]) -> String {
     let list = roles
         .iter()
         .map(|role| format!("'{role}'"))
@@ -284,10 +286,10 @@ pub fn history(
     let at = 2 + key.len();
     stmt(
         format!(
-            "SELECT v.version AS version, v.action AS action, v.snapshot_json AS snapshot,
+            "SELECT CAST(v.version AS TEXT) AS version, v.action AS action, v.snapshot_json AS snapshot,
                     v.actor_id AS actor_id, i.name AS actor_name, v.at AS at, v.reason AS reason
              FROM {versions} v LEFT JOIN identities i ON i.id = v.actor_id
-             WHERE v.company_id = ?1{keys} AND v.version < ?{at}
+             WHERE v.company_id = ?1{keys} AND (?{at} IS NULL OR v.version < CAST(?{at} AS INTEGER))
              ORDER BY v.version DESC LIMIT ?{limit_at}",
             versions = entity.versions,
             limit_at = at + 1,
@@ -296,7 +298,7 @@ pub fn history(
             vec![company_id.into()],
             key,
             vec![
-                Param::Int(before.unwrap_or(2_000_000_000)),
+                before.map_or(Param::Null, Param::Int),
                 Param::Int(limit as i64 + 1),
             ],
         ]
