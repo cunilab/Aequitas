@@ -14,7 +14,7 @@ These notes list where the UI prototype differs from the approved rules; the use
 - role/override state is demo-only when there is no live session
 - self-approval override asks a reason only when enabling (not when disabling)
 - a live session uses the same permission list as `role_permissions`; the demo switcher does too
-- journal posting is not on the API. `check_post` must be called by the journal post endpoint when the ledger lands. Maker-checker stays deferred until then.
+- in a signed-in company, journal posting is on the API and maker-checker is enforced there with `check_post`. The demo company still simulates it.
 - demo fee fixture Rp 50.000 vs guide example Rp 150.000.
 
 ## G2 (daily bookkeeping)
@@ -22,9 +22,10 @@ These notes list where the UI prototype differs from the approved rules; the use
 - account editing: real in a signed-in company (Phase 1 ledger reference). The demo company still simulates it.
 - contacts, period lock and reopen, solo-mode setting: real in a signed-in company. Demo data and the demo company stay simulated.
 - contacts hold no NPWP, NIK, NITKU or bank fields until the encryption policy is decided (D-31 data-classification).
-- period locks are stored and audited, but nothing posts yet, so no lock is enforced on a journal.
+- in a signed-in company, a locked month refuses a post, and drafts stay allowed. The demo company simulates the lock.
+- journals in a signed-in company: create, edit, discard, post, reverse and history are real. The demo journal pages keep sample entries. The demo payroll tab and the contact, party and tax-document fields of a journal line are not on the live form. Manual journals cannot use receivable or payable control accounts. The as-of view and restore of a journal version are not built.
 - role and discard guards
-- reversal drafting blocked during period lock (rule: lock blocks posting only)
+- the demo blocks reversal drafting during a period lock. The rule, which the signed-in company follows, is that a lock blocks posting only.
 - initial input VAT and combined VAT settlement/payment fixtures
 - payroll evidence validation
 - CSV parsing, matching, saves and exports simulated.

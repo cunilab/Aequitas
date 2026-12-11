@@ -100,6 +100,10 @@ Required triggers: reject UPDATE/DELETE of a header whose OLD.status is posted; 
 
 Bind i64 money as validated decimal text and CAST to INTEGER, and read aggregates as text; reject out-of-range input in Rust before SQLite can clamp a cast. Keep the sum-of-debits bound within i64 for SQLite validation. The source index above uses only its own row; SQLite partial indexes cannot contain subqueries. [SQLite partial-index restrictions](https://www.sqlite.org/partialindex.html)
 
+### Implementation status (posting pull request)
+
+P-01 is built for manual journals in `0004_journals.sql` and described in [Manual journals and posting](/dev-docs/development/data-model#manual-journals-and-posting). Differences from the text above: a month with no `periods` row is open (only a locked row blocks); the draft check is the header `row_version`, with no line-level bump triggers; a manual journal cannot use a receivable or payable control account until the document workflows exist; source documents, payments and tax documents are not part of this pull request, so the source-uniqueness and allocation rules are not exercised yet. Every other rule above is enforced both by the Worker and by triggers.
+
 ### Acceptance tests
 
 1. Given a valid draft, when two identical submissions race, then one entry, sequence, source transition and post audit event exist and both successful responses identify that entry; a changed payload with the same key returns 409.

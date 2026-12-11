@@ -12,6 +12,7 @@ pub fn open() -> Connection {
         crate::access::MIGRATION_SQL,
         crate::access::LOCALE_MIGRATION_SQL,
         crate::ledger::MIGRATION_SQL,
+        crate::journal::MIGRATION_SQL,
     ] {
         connection.execute_batch(sql).expect("migration applies");
     }
@@ -101,6 +102,44 @@ pub fn run(connection: &Connection, statements: &[Stmt]) -> rusqlite::Result<usi
     }
     transaction.commit()?;
     Ok(first)
+}
+
+/// Run a batch like D1: one transaction, any failing statement rolls everything back. SELECT
+/// statements return rows, so the rows of the last one come back.
+pub fn batch(connection: &Connection, statements: &[Stmt]) -> rusqlite::Result<Vec<Vec<String>>> {
+    let transaction = connection.unchecked_transaction()?;
+    let mut rows = Vec::new();
+    for statement in statements {
+        if statement.sql.trim_start().starts_with("SELECT") {
+            let mut prepared = transaction.prepare(&statement.sql)?;
+            let columns = prepared.column_count();
+            rows = prepared
+                .query_map(
+                    params_from_iter(statement.params.iter().map(value)),
+                    |row| {
+                        (0..columns)
+                            .map(|i| {
+                                Ok(match row.get::<_, Value>(i)? {
+                                    Value::Null => "NULL".to_string(),
+                                    Value::Integer(n) => n.to_string(),
+                                    Value::Real(n) => n.to_string(),
+                                    Value::Text(s) => s,
+                                    Value::Blob(_) => "blob".to_string(),
+                                })
+                            })
+                            .collect::<rusqlite::Result<Vec<String>>>()
+                    },
+                )?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+        } else {
+            transaction.execute(
+                &statement.sql,
+                params_from_iter(statement.params.iter().map(value)),
+            )?;
+        }
+    }
+    transaction.commit()?;
+    Ok(rows)
 }
 
 pub fn count(connection: &Connection, sql: &str) -> i64 {

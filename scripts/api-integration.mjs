@@ -297,7 +297,6 @@ try {
     body: { successor_membership_id: ownerA.member, reason: 'not allowed', keep_outgoing: false },
   });
   check('manager cannot start a transfer', transfer.status === 404, String(transfer.status));
-  console.log('skipped manager draft post: the API has no journal posting route');
 
   const preparer = id('mem');
   const preparerPerson = id('id');
@@ -395,7 +394,7 @@ try {
   const counter = data(await sql(`SELECT last_seq FROM ledger_counters WHERE company_id = '${LA.company}'`));
   check('ledger counter starts at 0', counter.length === 1 && counter[0].last_seq === 0, JSON.stringify(counter));
   const settings0 = await call('GET', `${A}/ledger-settings`, { cookie: LA.cookie });
-  check('ledger settings start with solo off', settings0.status === 200 && settings0.json?.item?.solo_override === false && settings0.json?.item?.row_version === 1, JSON.stringify(settings0.json));
+  check('ledger settings start with solo off', settings0.status === 200 && settings0.json?.item?.solo_override === false && settings0.json?.item?.row_version === '1', JSON.stringify(settings0.json));
   const periods0 = await call('GET', `${A}/periods`, { cookie: LA.cookie });
   check('current month period is seeded open', periods0.status === 200 && periods0.json?.items?.length === 1 && periods0.json.items[0].status === 'open', JSON.stringify(periods0.json));
   const page1 = await call('GET', `${A}/accounts?limit=4`, { cookie: LA.cookie });
@@ -457,7 +456,7 @@ try {
   const bodyCompany = await call('POST', `${A}/contacts`, { cookie: LA.cookie, body: { name: 'X', kind: 'other', company_id: LB.company } });
   check('a company id in the body is rejected', bodyCompany.status === 400, `${bodyCompany.status} ${JSON.stringify(bodyCompany.json)}`);
   const stillB = await call('GET', `${B}/accounts/${accountB.id}`, { cookie: LB.cookie });
-  check('foreign attempts changed nothing', stillB.json?.item?.name === 'Hanya B' && stillB.json?.item?.row_version === 1 && stillB.json?.item?.status === 'active', JSON.stringify(stillB.json));
+  check('foreign attempts changed nothing', stillB.json?.item?.name === 'Hanya B' && stillB.json?.item?.row_version === '1' && stillB.json?.item?.status === 'active', JSON.stringify(stillB.json));
   const listA = await call('GET', `${A}/accounts?limit=100`, { cookie: LA.cookie });
   const listB = await call('GET', `${B}/accounts?limit=100`, { cookie: LB.cookie });
   const idsA = new Set((listA.json?.items ?? []).map((row) => row.id));
@@ -487,7 +486,7 @@ try {
   const noReason = await call('POST', `${A}/accounts/${parent?.id}/archive`, { cookie: LA.cookie, body: { expected_version: 3, reason: '  ' } });
   const archivedAgain = await call('POST', `${A}/accounts/${parent?.id}/archive`, { cookie: LA.cookie, body: { expected_version: 3, reason: 'lagi' } });
   const reactivated = await call('POST', `${A}/accounts/${parent?.id}/reactivate`, { cookie: LA.cookie, body: { expected_version: 3, reason: 'dipakai lagi' } });
-  check('archive then reactivate with reasons', archived.status === 200 && archived.json?.item?.status === 'archived' && noReason.status === 400 && archivedAgain.status === 409 && reactivated.json?.item?.status === 'active' && reactivated.json?.item?.row_version === 4, JSON.stringify([archived.status, noReason.status, archivedAgain.status, reactivated.json]));
+  check('archive then reactivate with reasons', archived.status === 200 && archived.json?.item?.status === 'archived' && noReason.status === 400 && archivedAgain.status === 409 && reactivated.json?.item?.status === 'active' && reactivated.json?.item?.row_version === '4', JSON.stringify([archived.status, noReason.status, archivedAgain.status, reactivated.json]));
   const archivedParentChild = await call('POST', `${A}/accounts/${parent?.id}/archive`, { cookie: LA.cookie, body: { expected_version: 4, reason: 'tutup' } });
   const orphan = await call('POST', `${A}/accounts`, { cookie: LA.cookie, body: { code: '1-2020', name: 'Anak arsip', kind: 'asset', parent_id: parent?.id } });
   check('an archived parent takes no new child', archivedParentChild.status === 200 && orphan.status === 400 && orphan.json?.error === 'invalid_parent', `${orphan.status} ${JSON.stringify(orphan.json)}`);
@@ -499,7 +498,7 @@ try {
   check('each account write is audited with the actor', audits.length === 5 && audits.every((row) => row.actor_id === LA.person), JSON.stringify(audits));
   const paged = await call('GET', `${A}/accounts/${parent?.id}/history?limit=2`, { cookie: LA.cookie });
   const pagedNext = await call('GET', `${A}/accounts/${parent?.id}/history?limit=2&before=${paged.json?.next_before}`, { cookie: LA.cookie });
-  check('history pages with before', paged.json?.items?.length === 2 && paged.json?.next_before === 4 && pagedNext.json?.items?.[0]?.version === 3, JSON.stringify([paged.json?.next_before, pagedNext.json?.items?.[0]?.version]));
+  check('history pages with before', paged.json?.items?.length === 2 && paged.json?.next_before === '4' && pagedNext.json?.items?.[0]?.version === '3', JSON.stringify([paged.json?.next_before, pagedNext.json?.items?.[0]?.version]));
 
   // Contacts
   const contact = (await call('POST', `${A}/contacts`, { cookie: staff.preparer.cookie, body: { name: 'PT Maju Jaya', kind: 'both', address: 'Jl. Mawar 1', email: 'kas@maju.co.id' } })).json?.item;
@@ -509,7 +508,7 @@ try {
   const staleEdit = await call('POST', `${A}/contacts/${contact?.id}`, { cookie: LA.cookie, body: { name: 'Basi', kind: 'other', expected_version: 1 } });
   const contactArchive = await call('POST', `${A}/contacts/${contact?.id}/archive`, { cookie: staff.preparer.cookie, body: { expected_version: 2, reason: 'dobel' } });
   const closerArchive = await call('POST', `${A}/contacts/${contact?.id}/reactivate`, { cookie: staff.closer.cookie, body: { expected_version: 3, reason: 'uji' } });
-  check('contact edit and archive keep versions', badEmail.status === 400 && edited.json?.item?.row_version === 2 && edited.json.item.address === 'Jl. Mawar 2' && reviewerEdit.status === 403 && staleEdit.status === 409 && contactArchive.json?.item?.status === 'archived' && closerArchive.status === 403, JSON.stringify([badEmail.status, edited.json, reviewerEdit.status, staleEdit.status, contactArchive.json, closerArchive.status]));
+  check('contact edit and archive keep versions', badEmail.status === 400 && edited.json?.item?.row_version === '2' && edited.json.item.address === 'Jl. Mawar 2' && reviewerEdit.status === 403 && staleEdit.status === 409 && contactArchive.json?.item?.status === 'archived' && closerArchive.status === 403, JSON.stringify([badEmail.status, edited.json, reviewerEdit.status, staleEdit.status, contactArchive.json, closerArchive.status]));
   const contactList = await call('GET', `${A}/contacts?limit=2`, { cookie: staff.auditor.cookie });
   const contactNext = await call('GET', `${A}/contacts?limit=2&after_name=${encodeURIComponent(contactList.json?.next?.name)}&after_id=${contactList.json?.next?.id}`, { cookie: staff.auditor.cookie });
   check('contact list pages by name and id', contactList.json?.items?.length === 2 && contactList.json?.next && contactNext.status === 200, JSON.stringify([contactList.json, contactNext.status]));
@@ -531,11 +530,11 @@ try {
   const reopenNoReason = await call('POST', `${A}/periods/2031-02/reopen`, { cookie: staff.closer.cookie, body: { expected_version: 2 } });
   const reopened = await call('POST', `${A}/periods/2031-02/reopen`, { cookie: staff.closer.cookie, body: { expected_version: 2, reason: 'Koreksi faktur' } });
   const relocked = await call('POST', `${A}/periods/2031-02/lock`, { cookie: staff.manager.cookie, body: { expected_version: 3, reason: 'Selesai koreksi' } });
-  check('reopen needs a reason and relock works', reopenNoReason.status === 400 && reopened.json?.item?.status === 'open' && reopened.json.item.row_version === 3 && relocked.json?.item?.status === 'locked', JSON.stringify([reopenNoReason.status, reopened.json, relocked.json]));
+  check('reopen needs a reason and relock works', reopenNoReason.status === 400 && reopened.json?.item?.status === 'open' && reopened.json.item.row_version === '3' && relocked.json?.item?.status === 'locked', JSON.stringify([reopenNoReason.status, reopened.json, relocked.json]));
   const closerAgain = await login(staff.closer.email);
   const afterLogin = await call('GET', `${A}/periods`, { cookie: closerAgain });
   const persisted = (afterLogin.json?.items ?? []).find((row) => row.id === '2031-02');
-  check('locked period survives a new session', persisted?.status === 'locked' && persisted.row_version === 4, JSON.stringify(persisted));
+  check('locked period survives a new session', persisted?.status === 'locked' && persisted.row_version === '4', JSON.stringify(persisted));
   const periodHistory = await call('GET', `${A}/periods/2031-02/history`, { cookie: closerAgain });
   check('period history keeps lock and reopen reasons', (periodHistory.json?.items ?? []).map((r) => `${r.action}:${r.reason ?? ''}`).join('|') === 'lock:Selesai koreksi|reopen:Koreksi faktur|lock:Tutup Februari|create:', JSON.stringify(periodHistory.json?.items?.map((r) => r.action)));
   const periodAudit = data(await sql(`SELECT action, reason FROM customer_audit WHERE company_id = '${LA.company}' AND target = '2031-02' ORDER BY at`));
@@ -548,14 +547,14 @@ try {
   // Ledger settings reasons and history
   const soloNow = (await call('GET', `${A}/ledger-settings`, { cookie: LA.cookie })).json?.item;
   const soloNoReason = await call('POST', `${A}/ledger-settings`, { cookie: LA.cookie, body: { solo_override: !soloNow.solo_override, expected_version: soloNow.row_version, reason: '' } });
-  const soloStale = await call('POST', `${A}/ledger-settings`, { cookie: LA.cookie, body: { solo_override: !soloNow.solo_override, expected_version: soloNow.row_version - 1, reason: 'basi' } });
+  const soloStale = await call('POST', `${A}/ledger-settings`, { cookie: LA.cookie, body: { solo_override: !soloNow.solo_override, expected_version: String(BigInt(soloNow.row_version) - 1n), reason: 'basi' } });
   const soloSame = await call('POST', `${A}/ledger-settings`, { cookie: LA.cookie, body: { solo_override: soloNow.solo_override, expected_version: soloNow.row_version, reason: 'sama' } });
   const soloFlip = await call('POST', `${A}/ledger-settings`, { cookie: LA.cookie, body: { solo_override: !soloNow.solo_override, expected_version: soloNow.row_version, reason: 'Usaha dijalankan satu orang' } });
   check('solo override needs a reason, a fresh version and a real change', soloNoReason.status === 400 && soloStale.status === 409 && soloSame.status === 409 && soloFlip.status === 200 && soloFlip.json?.item?.solo_override === !soloNow.solo_override, JSON.stringify([soloNoReason.status, soloStale.status, soloSame.status, soloFlip.json]));
   const soloHistory = await call('GET', `${A}/ledger-settings/history`, { cookie: staff.auditor.cookie });
   check('settings history records on and off with reasons', soloHistory.status === 200 && soloHistory.json.items[0].reason === 'Usaha dijalankan satu orang' && soloHistory.json.items.some((row) => row.action === 'seed'), JSON.stringify(soloHistory.json?.items?.map((r) => [r.action, r.reason])));
   const bSettings = await call('GET', `${B}/ledger-settings`, { cookie: LB.cookie });
-  check('settings are per company', bSettings.json?.item?.solo_override === false && bSettings.json.item.row_version === 1, JSON.stringify(bSettings.json));
+  check('settings are per company', bSettings.json?.item?.solo_override === false && bSettings.json.item.row_version === '1', JSON.stringify(bSettings.json));
 
   // Role removed after login: the write batch itself refuses
   await sql(`UPDATE membership_roles SET status = 'inactive' WHERE company_id = '${LA.company}' AND membership_id = '${staff.manager.member}'`);
@@ -654,6 +653,271 @@ try {
   const stillNine = await call('GET', `${B}/accounts?limit=100`, { cookie: LB.cookie });
   check('company B chart unchanged after reseed', stillNine.json?.items?.length === 11, String(stillNine.json?.items?.length));
   }
+  // ---- Manual journals: draft, post, reverse (PR2) ----
+  {
+  const JA = await seedOwner(`${id('ja')}@example.test`, 'Journal A', 12);
+  const JB = await seedOwner(`${id('jb')}@example.test`, 'Journal B', 12);
+  const J = `/api/companies/${JA.company}`;
+  const JBP = `/api/companies/${JB.company}`;
+  const crew = {};
+  for (const role of ['preparer', 'reviewer', 'manager', 'closer', 'auditor']) crew[role] = await seedMember(JA.company, role);
+  crew.owner = JA;
+  const reviewer2 = await seedMember(JA.company, 'reviewer');
+  const chart = (await call('GET', `${J}/accounts?limit=100`, { cookie: JA.cookie })).json.items;
+  const acc = Object.fromEntries(Object.entries({ cash: '1-1010', bank: '1-1015', ar: '1-1020', revenue: '4-1010', opex: '5-1010', fees: '5-1030' }).map(([name, code]) => [name, chart.find((row) => row.code === code).id]));
+  const day = '2031-03-15';
+  const key = () => randomBytes(12).toString('hex');
+  const two = (amount, debit = acc.fees, credit = acc.cash) => [
+    { account_id: debit, debit: String(amount), credit: '0' },
+    { account_id: credit, debit: '0', credit: String(amount) },
+  ];
+  const draft = (who, amount = 50000, extra = {}) => call('POST', `${J}/journals`, { cookie: who.cookie, body: { entry_date: day, memo: 'Biaya bank', lines: two(amount), ...extra } });
+  const post = (who, entry, version, idempotency_key = key(), base = J) => call('POST', `${base}/journals/${entry}/post`, { cookie: who.cookie, body: { expected_version: version, idempotency_key } });
+  const count = async (query) => data(await sql(query))[0]?.n;
+  const counterOf = async (company) => data(await sql(`SELECT CAST(last_seq AS TEXT) AS n FROM ledger_counters WHERE company_id = '${company}'`))[0]?.n;
+
+  // Drafts: no number, any month, role matrix, strict money
+  const d1 = await draft(crew.preparer);
+  const item1 = d1.json?.item;
+  check('a preparer saves a draft: status draft, no number, version as text', d1.status === 201 && item1?.status === 'draft' && item1.ledger_seq === null && item1.number === null && typeof item1.row_version === 'string', JSON.stringify(d1.json));
+  check('a draft does not touch the counter', (await counterOf(JA.company)) === '0');
+  const got1 = await call('GET', `${J}/journals/${item1?.id}`, { cookie: crew.auditor.cookie });
+  check('every role reads the draft with author, text amounts and names', got1.status === 200 && got1.json?.item?.drafted_by_name === 'preparer person' && got1.json.item.lines?.length === 2 && got1.json.item.lines[0].debit === '50000' && got1.json.item.lines[1].account_name === 'Kas' && got1.json.item.total === '50000', JSON.stringify(got1.json));
+  const matrixDraft = {};
+  for (const role of ['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor']) {
+    const made = await draft(crew[role]);
+    const reads = await call('GET', `${J}/journals?status=draft`, { cookie: crew[role].cookie });
+    matrixDraft[role] = made.status;
+    check(`${role} reads the journal list`, reads.status === 200, String(reads.status));
+  }
+  check('only owner, manager and preparer draft', JSON.stringify(matrixDraft) === JSON.stringify({ owner: 201, manager: 201, preparer: 201, reviewer: 403, closer: 403, auditor: 403 }), JSON.stringify(matrixDraft));
+  const strict = await Promise.all([
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: 5, credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '1.5', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '1e3', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '-5', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '1.000', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '9223372036854775808', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '5', credit: '5' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '0', credit: '0' }] }),
+    draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '9223372036854775807', credit: '0' }, { account_id: acc.bank, debit: '1', credit: '0' }] }),
+    draft(crew.preparer, 5, { entry_date: '2031-02-30' }),
+    draft(crew.preparer, 5, { entry_date: '2031-2-3' }),
+    draft(crew.preparer, 5, { memo: 'a\nb' }),
+    draft(crew.preparer, 5, { company_id: JB.company }),
+    call('POST', `${J}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: day, lines: Array.from({ length: 101 }, () => ({ account_id: acc.cash, debit: '1', credit: '0' })) } }),
+  ]);
+  const strictCodes = strict.map((r) => `${r.status}:${r.json?.error}`);
+  check('money must be a plain digit string; fractions, exponents, signs, numbers, overflow, bad dates are refused', JSON.stringify(strictCodes) === JSON.stringify([
+    '400:invalid_request', '422:invalid_amount', '422:invalid_amount', '422:invalid_amount', '422:invalid_amount', '422:amount_overflow', '422:line_one_side', '422:line_one_side', '422:amount_overflow',
+    '422:invalid_date', '422:invalid_date', '422:invalid_memo', '400:invalid_request', '422:too_many_lines',
+  ]), JSON.stringify(strictCodes));
+  const huge = await draft(crew.preparer, 5, { lines: [{ account_id: acc.cash, debit: '9223372036854775807', credit: '0' }, { account_id: acc.bank, debit: '0', credit: '9223372036854775807' }] });
+  const hugeGot = await call('GET', `${J}/journals/${huge.json?.item?.id}`, { cookie: crew.auditor.cookie });
+  check('the largest i64 amount survives storage and the answer as exact text', huge.status === 201 && hugeGot.json?.item?.total === '9223372036854775807' && hugeGot.json.item.lines[0].debit === '9223372036854775807', JSON.stringify(hugeGot.json?.item?.total));
+  const big = await call('POST', `${J}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: day, memo: 'x'.repeat(140_000), lines: [] } });
+  check('a body over 128 KiB is refused', big.status === 413, String(big.status));
+
+  // Another company's ids, archived and group accounts, control accounts
+  const accountB = (await call('POST', `${JBP}/accounts`, { cookie: JB.cookie, body: { code: '1-8000', name: 'Hanya B', kind: 'asset' } })).json?.item;
+  const draftB = (await call('POST', `${JBP}/journals`, { cookie: JB.cookie, body: { entry_date: day, lines: two(7000) } })).json?.item;
+  const foreign = await Promise.all([
+    draft(crew.preparer, 5, { lines: [{ account_id: accountB.id, debit: '5', credit: '0' }] }),
+    call('GET', `${J}/journals/${draftB.id}`, { cookie: crew.auditor.cookie }),
+    call('GET', `${J}/journals/${draftB.id}/history`, { cookie: crew.auditor.cookie }),
+    call('POST', `${J}/journals/${draftB.id}/save`, { cookie: crew.preparer.cookie, body: { expected_version: draftB.row_version, entry_date: day, lines: [] } }),
+    call('POST', `${J}/journals/${draftB.id}/discard`, { cookie: crew.preparer.cookie, body: { expected_version: draftB.row_version, reason: 'x' } }),
+    post(crew.reviewer, draftB.id, draftB.row_version),
+    call('POST', `${J}/journals/${draftB.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } }),
+    call('GET', `${JBP}/journals/${draftB.id}`, { cookie: crew.auditor.cookie }),
+    call('GET', `${J}/journals/nope`, { cookie: crew.auditor.cookie }),
+  ]);
+  check('another company\'s journal, account and a missing id all answer the same 404', foreign.every((r) => r.status === 404 && r.json?.error === 'not_found'), foreign.map((r) => r.status).join(','));
+  const stillB = data(await sql(`SELECT status FROM journal_entries WHERE company_id = '${JB.company}' AND id = '${draftB.id}'`));
+  check('foreign attempts left the other company\'s draft alone', stillB[0]?.status === 'draft');
+  await call('POST', `${J}/accounts/${acc.bank}/archive`, { cookie: crew.owner.cookie, body: { expected_version: '1', reason: 'uji' } });
+  const parentAcc = (await call('POST', `${J}/accounts`, { cookie: crew.owner.cookie, body: { code: '1-3000', name: 'Induk', kind: 'asset' } })).json?.item;
+  await call('POST', `${J}/accounts`, { cookie: crew.owner.cookie, body: { code: '1-3010', name: 'Anak', kind: 'asset', parent_id: parentAcc.id } });
+  const refused = await Promise.all([
+    draft(crew.preparer, 5, { lines: two(5, acc.bank, acc.cash) }),
+    draft(crew.preparer, 5, { lines: two(5, parentAcc.id, acc.cash) }),
+    draft(crew.preparer, 5, { lines: two(5, acc.ar, acc.revenue) }),
+  ]);
+  const refusedCodes = refused.map((r) => `${r.status}:${r.json?.error}`).join();
+  check('archived, group and control accounts cannot be on a draft', refusedCodes === '422:account_inactive,422:account_is_group,422:control_account', refusedCodes);
+
+  // Save and discard: only the author; stale versions; history
+  const saveBody = (version, extra = {}) => ({ expected_version: version, entry_date: day, memo: 'Revisi', lines: two(65000), ...extra });
+  const savedByOther = await call('POST', `${J}/journals/${item1.id}/save`, { cookie: crew.manager.cookie, body: saveBody(item1.row_version) });
+  const discardByOther = await call('POST', `${J}/journals/${item1.id}/discard`, { cookie: crew.manager.cookie, body: { expected_version: item1.row_version, reason: 'bukan milik saya' } });
+  const saved = await call('POST', `${J}/journals/${item1.id}/save`, { cookie: crew.preparer.cookie, body: saveBody(item1.row_version) });
+  const staleSave = await call('POST', `${J}/journals/${item1.id}/save`, { cookie: crew.preparer.cookie, body: saveBody(item1.row_version) });
+  check('only the author edits or discards a draft; a stale save is 409', savedByOther.status === 403 && savedByOther.json?.error === 'not_author' && discardByOther.status === 403 && saved.status === 200 && staleSave.status === 409, [savedByOther.status, discardByOther.status, saved.status, staleSave.status].join());
+  const afterSave = await call('GET', `${J}/journals/${item1.id}`, { cookie: crew.auditor.cookie });
+  check('save replaced the lines and moved the version', afterSave.json?.item?.total === '65000' && afterSave.json.item.memo === 'Revisi' && BigInt(afterSave.json.item.row_version) > BigInt(item1.row_version), JSON.stringify(afterSave.json?.item?.total));
+  const hist1 = await call('GET', `${J}/journals/${item1.id}/history`, { cookie: crew.auditor.cookie });
+  check('history keeps a complete snapshot per save', hist1.status === 200 && hist1.json.items.map((r) => r.action).join() === 'save,create' && hist1.json.items[1].snapshot?.lines?.[0]?.debit === '50000' && hist1.json.items[0].snapshot?.lines?.[0]?.debit === '65000' && hist1.json.items[0].actor_name === 'preparer person', JSON.stringify(hist1.json?.items?.map((r) => r.action)));
+  const toDiscard = (await draft(crew.preparer)).json.item;
+  const noReason = await call('POST', `${J}/journals/${toDiscard.id}/discard`, { cookie: crew.preparer.cookie, body: { expected_version: toDiscard.row_version, reason: '' } });
+  const discarded = await call('POST', `${J}/journals/${toDiscard.id}/discard`, { cookie: crew.preparer.cookie, body: { expected_version: toDiscard.row_version, reason: 'Salah input' } });
+  const discardedList = await call('GET', `${J}/journals?status=discarded`, { cookie: crew.auditor.cookie });
+  const savedDiscarded = await call('POST', `${J}/journals/${toDiscard.id}/save`, { cookie: crew.preparer.cookie, body: saveBody(discarded.json?.item?.row_version ?? '1') });
+  const postDiscarded = await post(crew.reviewer, toDiscard.id, discarded.json?.item?.row_version ?? '1');
+  check('discard needs a reason, is terminal and moves to the discarded list', noReason.status === 422 && discarded.status === 200 && discarded.json.item.status === 'discarded' && discardedList.json.items.some((r) => r.id === toDiscard.id) && savedDiscarded.status === 409 && postDiscarded.status === 409, [noReason.status, discarded.status, savedDiscarded.status, postDiscarded.status].join());
+
+  // Posting: maker-checker, numbers, receipts
+  const ownVersion = (await call('GET', `${J}/journals/${item1.id}`, { cookie: crew.auditor.cookie })).json.item.row_version;
+  const prepPost = await post(crew.preparer, item1.id, ownVersion);
+  const staleVersion = await post(crew.reviewer, item1.id, item1.row_version);
+  const badKey = await post(crew.reviewer, item1.id, ownVersion, 'short');
+  check('a preparer cannot post; a stale version is 409; a short key is 422', prepPost.status === 403 && staleVersion.status === 409 && badKey.status === 422 && badKey.json?.error === 'invalid_key', [prepPost.status, staleVersion.status, badKey.status].join());
+  const postKey = key();
+  const [click1, click2] = await Promise.all([post(crew.reviewer, item1.id, ownVersion, postKey), post(crew.reviewer, item1.id, ownVersion, postKey)]);
+  const retry = await post(crew.reviewer, item1.id, ownVersion, postKey);
+  const nums = [click1, click2, retry].map((r) => r.json?.item?.ledger_seq);
+  check('a double click and a retry with one key: one number', [click1, click2, retry].every((r) => r.status === 200) && new Set(nums).size === 1 && nums[0] === '1' && click1.json.item.number === 'J-000001' && click1.json.item.status === 'posted' && click1.json.item.self_posted === false, JSON.stringify([click1.status, click2.status, retry.status, nums]));
+  const afterPost = (await call('GET', `${J}/journals/${item1.id}`, { cookie: crew.auditor.cookie })).json.item;
+  check('the posted journal names its poster and number', afterPost.posted_by_name === 'reviewer person' && afterPost.drafted_by_name === 'preparer person' && afterPost.number === 'J-000001' && afterPost.posted_at, JSON.stringify(afterPost));
+  check('one receipt, one post audit row, one post version', (await count(`SELECT count(*) AS n FROM post_receipts WHERE company_id = '${JA.company}' AND entry_id = '${item1.id}'`)) === 1 && (await count(`SELECT count(*) AS n FROM customer_audit WHERE company_id = '${JA.company}' AND target = '${item1.id}' AND action = 'journal_post'`)) === 1 && (await count(`SELECT count(*) AS n FROM journal_versions WHERE company_id = '${JA.company}' AND entry_id = '${item1.id}' AND action = 'post'`)) === 1);
+  check('the counter is 1', (await counterOf(JA.company)) === '1');
+  const otherDraft = (await draft(crew.preparer)).json.item;
+  const reusedKey = await post(crew.reviewer, otherDraft.id, otherDraft.row_version, postKey);
+  check('the same key for another journal is 409, not a second number', reusedKey.status === 409 && reusedKey.json?.error === 'idempotency_conflict', JSON.stringify(reusedKey.json));
+  const wrongVersionReuse = await post(crew.reviewer, item1.id, String(BigInt(ownVersion) + 1n), postKey);
+  check('the same key with a changed version is 409', wrongVersionReuse.status === 409 && wrongVersionReuse.json?.error === 'idempotency_conflict', JSON.stringify(wrongVersionReuse.json));
+  check('the refused key reuse did not take a number', (await counterOf(JA.company)) === '1');
+  const postedEdit = await call('POST', `${J}/journals/${item1.id}/save`, { cookie: crew.preparer.cookie, body: saveBody(click1.json.item.row_version) });
+  const postedDiscard = await call('POST', `${J}/journals/${item1.id}/discard`, { cookie: crew.preparer.cookie, body: { expected_version: click1.json.item.row_version, reason: 'x' } });
+  check('a posted journal cannot be saved or discarded', postedEdit.status === 409 && postedDiscard.status === 409, `${postedEdit.status},${postedDiscard.status}`);
+  const rawEdit = await sql(`UPDATE journal_entries SET memo = 'diubah' WHERE id = '${item1.id}'`).then(() => 'changed', (e) => (/final/i.test(String(e)) ? 'refused' : String(e)));
+  const rawLine = await sql(`DELETE FROM journal_lines WHERE journal_entry_id = '${item1.id}'`).then(() => 'changed', (e) => (/draft journal/i.test(String(e)) ? 'refused' : String(e)));
+  check('even direct SQL cannot change a posted journal', rawEdit === 'refused' && rawLine === 'refused', `${rawEdit} ${rawLine}`);
+
+  // Maker-checker: self-posting needs solo mode
+  const ownerDraft = (await draft(crew.owner)).json.item;
+  const managerDraft = (await draft(crew.manager)).json.item;
+  const selfBlocked = await Promise.all([post(crew.owner, ownerDraft.id, ownerDraft.row_version), post(crew.manager, managerDraft.id, managerDraft.row_version)]);
+  check('an owner or manager cannot post their own draft by default', selfBlocked.every((r) => r.status === 403 && r.json?.error === 'maker_checker'), selfBlocked.map((r) => `${r.status}:${r.json?.error}`).join());
+  const crossPost = await post(crew.manager, ownerDraft.id, ownerDraft.row_version);
+  check('a manager posts the owner\'s draft', crossPost.status === 200 && crossPost.json.item.self_posted === false && crossPost.json.item.ledger_seq === '2', JSON.stringify(crossPost.json));
+  const settingsNow = (await call('GET', `${J}/ledger-settings`, { cookie: crew.owner.cookie })).json.item;
+  const soloOn = await call('POST', `${J}/ledger-settings`, { cookie: crew.owner.cookie, body: { solo_override: true, expected_version: settingsNow.row_version, reason: 'Usaha dijalankan satu orang' } });
+  const selfAllowed = await post(crew.manager, managerDraft.id, managerDraft.row_version);
+  check('with solo mode on, the author posts their own draft and it is marked self-approved', soloOn.status === 200 && selfAllowed.status === 200 && selfAllowed.json.item.self_posted === true && selfAllowed.json.item.ledger_seq === '3', JSON.stringify(selfAllowed.json));
+  const listed = await call('GET', `${J}/journals?status=posted`, { cookie: crew.auditor.cookie });
+  check('the list shows posted journals with numbers and the self-approved mark', listed.status === 200 && listed.json.items.some((r) => r.number === 'J-000003' && r.self_posted === true) && listed.json.items.some((r) => r.number === 'J-000001' && r.self_posted === false), JSON.stringify(listed.json?.items?.map((r) => [r.number, r.self_posted])));
+  const soloOff = await call('POST', `${J}/ledger-settings`, { cookie: crew.owner.cookie, body: { solo_override: false, expected_version: soloOn.json.item.row_version, reason: 'Tim bertambah' } });
+  check('solo mode off again', soloOff.status === 200 && soloOff.json.item.solo_override === false);
+
+  // Role removed and subscription between draft and post; locked period
+  const toPost = (await draft(crew.preparer)).json.item;
+  await sql(`UPDATE membership_roles SET status = 'inactive' WHERE membership_id = '${reviewer2.member}'`);
+  const removedRole = await post(reviewer2, toPost.id, toPost.row_version);
+  check('a reviewer whose role was removed cannot post', removedRole.status === 403, `${removedRole.status} ${JSON.stringify(removedRole.json)}`);
+  await sql(`UPDATE companies SET status = 'suspended' WHERE id = '${JA.company}'`);
+  const suspendedPost = await post(crew.reviewer, toPost.id, toPost.row_version);
+  const suspendedRead = await call('GET', `${J}/journals/${toPost.id}`, { cookie: crew.auditor.cookie });
+  const suspendedDraft = await draft(crew.preparer);
+  await sql(`UPDATE companies SET status = 'active' WHERE id = '${JA.company}'`);
+  check('a suspended company reads journals but cannot draft or post', suspendedPost.status === 403 && suspendedDraft.status === 403 && suspendedRead.status === 200, `${suspendedPost.status},${suspendedDraft.status},${suspendedRead.status}`);
+  const lockedMonth = await call('POST', `${J}/periods`, { cookie: crew.closer.cookie, body: { year: 2031, month: 4 } });
+  const lockedLock = await call('POST', `${J}/periods/2031-04/lock`, { cookie: crew.closer.cookie, body: { expected_version: lockedMonth.json?.item?.row_version, reason: 'Tutup buku April' } });
+  const aprilDraft = await draft(crew.preparer, 40000, { entry_date: '2031-04-30' });
+  const aprilPost = await post(crew.reviewer, aprilDraft.json?.item?.id, aprilDraft.json?.item?.row_version);
+  check('a locked month still takes drafts but blocks the post', lockedLock.status === 200 && aprilDraft.status === 201 && aprilPost.status === 422 && aprilPost.json?.error === 'period_locked', `${lockedLock.status},${aprilDraft.status},${aprilPost.status} ${JSON.stringify(aprilPost.json)}`);
+  const afterLock = await counterOf(JA.company);
+  const reopened = await call('POST', `${J}/periods/2031-04/reopen`, { cookie: crew.closer.cookie, body: { expected_version: lockedLock.json?.item?.row_version, reason: 'Koreksi' } });
+  const aprilPosted = await post(crew.reviewer, aprilDraft.json?.item?.id, aprilDraft.json?.item?.row_version);
+  check('a refused post took no number; after reopening the same draft posts with the next one', afterLock === '3' && reopened.status === 200 && aprilPosted.status === 200 && aprilPosted.json.item.ledger_seq === '4', `${afterLock} ${aprilPosted.status} ${aprilPosted.json?.item?.ledger_seq}`);
+  const raceDraft = (await draft(crew.preparer, 1000, { entry_date: '2031-04-02' })).json.item;
+  const lockRace = await Promise.all([
+    call('POST', `${J}/periods/2031-04/lock`, { cookie: crew.closer.cookie, body: { expected_version: reopened.json?.item?.row_version, reason: 'Tutup lagi' } }),
+    post(crew.reviewer, raceDraft.id, raceDraft.row_version),
+  ]);
+  const raced = data(await sql(`SELECT status FROM journal_entries WHERE company_id = '${JA.company}' AND id = '${raceDraft.id}'`));
+  check('lock and post race: the post lands before the lock or is refused, never after it', lockRace[0].status === 200 && ((lockRace[1].status === 200 && raced[0]?.status === 'posted') || (lockRace[1].status === 422 && raced[0]?.status === 'draft')), `${lockRace.map((r) => r.status)} ${JSON.stringify(raced)}`);
+
+  // Concurrent posts: consecutive numbers
+  const pair2 = await Promise.all([draft(crew.preparer, 11000), draft(crew.preparer, 12000)]);
+  const racing = await Promise.all([post(crew.reviewer, pair2[0].json.item.id, pair2[0].json.item.row_version), post(crew.manager, pair2[1].json.item.id, pair2[1].json.item.row_version)]);
+  const racingSeqs = racing.map((r) => BigInt(r.json?.item?.ledger_seq ?? 0)).sort((a, b) => (a < b ? -1 : 1));
+  check('two concurrent posts get consecutive numbers', racing.every((r) => r.status === 200) && racingSeqs[1] - racingSeqs[0] === 1n, JSON.stringify(racing.map((r) => [r.status, r.json?.item?.ledger_seq])));
+
+  // Reversal
+  const original = (await call('GET', `${J}/journals/${item1.id}`, { cookie: crew.auditor.cookie })).json.item;
+  const reverseOfDraft = await call('POST', `${J}/journals/${otherDraft.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } });
+  const reviewerReverse = await call('POST', `${J}/journals/${original.id}/reverse`, { cookie: crew.reviewer.cookie, body: { entry_date: day } });
+  const reversed = await call('POST', `${J}/journals/${original.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: '2031-03-20' } });
+  const rev = reversed.json?.item;
+  check('a posted journal reverses into a new draft; a draft and a reviewer cannot', reversed.status === 201 && rev?.status === 'draft' && rev.number === null && reverseOfDraft.status === 409 && reviewerReverse.status === 403, `${reversed.status},${reverseOfDraft.status},${reviewerReverse.status}`);
+  const revGot = (await call('GET', `${J}/journals/${rev.id}`, { cookie: crew.auditor.cookie })).json.item;
+  check('the reversal draft swaps every line and names the original', revGot.source_type === 'reversal' && revGot.reversal_of_entry_id === original.id && revGot.memo === 'Pembalikan J-000001' && revGot.lines.length === 2 && revGot.lines[0].debit === '0' && revGot.lines[0].credit === '65000' && revGot.lines[1].debit === '65000' && revGot.lines[0].account_id === original.lines[0].account_id && revGot.lines[0].account_name === original.lines[0].account_name, JSON.stringify(revGot));
+  const originalUnchanged = (await call('GET', `${J}/journals/${original.id}`, { cookie: crew.auditor.cookie })).json.item;
+  check('reversing leaves the original unchanged and shows the link', originalUnchanged.status === 'posted' && originalUnchanged.row_version === original.row_version && originalUnchanged.ledger_seq === '1' && JSON.stringify(originalUnchanged.lines) === JSON.stringify(original.lines) && originalUnchanged.reversal_id === rev.id && originalUnchanged.reversal_status === 'draft', JSON.stringify([originalUnchanged.row_version, original.row_version, originalUnchanged.reversal_id]));
+  const secondDraft = await call('POST', `${J}/journals/${original.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } });
+  const editReverse = await call('POST', `${J}/journals/${rev.id}/save`, { cookie: crew.preparer.cookie, body: { expected_version: rev.row_version, entry_date: '2031-03-21', memo: 'Koreksi biaya bank' } });
+  const editReverseLines = await call('POST', `${J}/journals/${rev.id}/save`, { cookie: crew.preparer.cookie, body: { expected_version: editReverse.json?.item?.row_version, entry_date: '2031-03-21', lines: two(1) } });
+  check('one reversal draft at a time; its date and memo can change, its lines cannot', secondDraft.status === 409 && secondDraft.json?.error === 'already_reversed' && editReverse.status === 200 && editReverseLines.status === 422 && editReverseLines.json?.error === 'reversal_lines_fixed', `${secondDraft.status},${editReverse.status},${editReverseLines.status}`);
+  const reversePosted = await post(crew.reviewer, rev.id, editReverse.json.item.row_version);
+  const originalAfter = (await call('GET', `${J}/journals/${original.id}`, { cookie: crew.auditor.cookie })).json.item;
+  const seqOfReversal = reversePosted.json?.item?.ledger_seq;
+  check('posting the reversal gives it its own number and keeps the original\'s', reversePosted.status === 200 && BigInt(seqOfReversal) > 1n && originalAfter.ledger_seq === '1' && originalAfter.reversal_status === 'posted' && originalAfter.reversal_number === `J-${String(seqOfReversal).padStart(6, '0')}`, JSON.stringify([reversePosted.status, seqOfReversal, originalAfter.reversal_status]));
+  const thirdTry = await call('POST', `${J}/journals/${original.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } });
+  const reverseReversal = await call('POST', `${J}/journals/${rev.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } });
+  check('a posted original reverses once; a reversal cannot be reversed', thirdTry.status === 409 && reverseReversal.status === 422 && reverseReversal.json?.error === 'cannot_reverse_reversal', `${thirdTry.status},${reverseReversal.status} ${JSON.stringify(reverseReversal.json)}`);
+  // A reversal posts after the account was renamed, with the original names.
+  const renameBase = (await draft(crew.preparer, 9000, { lines: two(9000, acc.opex, acc.cash) })).json.item;
+  const renamePosted = await post(crew.reviewer, renameBase.id, renameBase.row_version);
+  const cashNow = (await call('GET', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie })).json.item;
+  await call('POST', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie, body: { code: cashNow.code, name: 'Kas utama', expected_version: cashNow.row_version, reason: 'ganti nama' } });
+  const renameRev = (await call('POST', `${J}/journals/${renameBase.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: day } })).json.item;
+  const renameRevPost = await post(crew.reviewer, renameRev.id, renameRev.row_version);
+  const renameRevGot = (await call('GET', `${J}/journals/${renameRev.id}`, { cookie: crew.auditor.cookie })).json.item;
+  check('a reversal posts after a rename and keeps the original account name', renamePosted.status === 200 && renameRevPost.status === 200 && renameRevGot.lines.some((l) => l.account_name === 'Kas'), JSON.stringify([renamePosted.status, renameRevPost.status, renameRevGot.lines?.map((l) => l.account_name)]));
+  // An ordinary draft saved before the rename must be saved again.
+  const staleName = (await draft(crew.preparer, 8000)).json.item;
+  const cashAgain = (await call('GET', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie })).json.item;
+  await call('POST', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie, body: { code: cashAgain.code, name: 'Kas induk', expected_version: cashAgain.row_version } });
+  const stalePost = await post(crew.reviewer, staleName.id, staleName.row_version);
+  check('a draft whose account changed after saving is refused until it is saved again', stalePost.status === 422 && stalePost.json?.error === 'reference_changed', JSON.stringify(stalePost.json));
+  const usedCode = await call('POST', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie, body: { code: '1-9990', name: 'Kas induk', expected_version: (await call('GET', `${J}/accounts/${acc.cash}`, { cookie: crew.owner.cookie })).json.item.row_version } });
+  const usedChild = await call('POST', `${J}/accounts`, { cookie: crew.owner.cookie, body: { code: '1-1011', name: 'Kas kecil', kind: 'asset', parent_id: acc.cash } });
+  check('an account with a posted line keeps its code and stays a leaf', usedCode.status === 409 && usedCode.json?.error === 'account_in_use' && usedChild.status === 409 && usedChild.json?.error === 'account_in_use', `${usedCode.status} ${JSON.stringify(usedCode.json)} ${usedChild.status} ${JSON.stringify(usedChild.json)}`);
+
+  // Sequence stays 1..N after failed and successful posts; refused commands wrote nothing
+  const posted = data(await sql(`SELECT CAST(ledger_seq AS TEXT) AS s FROM journal_entries WHERE company_id = '${JA.company}' AND status = 'posted' ORDER BY ledger_seq`)).map((r) => Number(r.s));
+  const finalCounter = await counterOf(JA.company);
+  check('posted numbers are exactly 1..N and equal the counter', posted.length > 5 && posted.every((s, i) => s === i + 1) && String(posted.length) === finalCounter, `${posted.join(',')} vs ${finalCounter}`);
+  const assertionsLeft = await count(`SELECT count(*) AS n FROM posting_assertions`);
+  check('no guard rows are left behind', assertionsLeft === 0, String(assertionsLeft));
+  const receipts = await count(`SELECT count(*) AS n FROM post_receipts WHERE company_id = '${JA.company}'`);
+  check('one receipt per posted journal', receipts === posted.length, `${receipts} vs ${posted.length}`);
+
+  // Operators and signed-out callers; paging
+  const signedOutJournal = await call('GET', `${J}/journals`);
+  const operatorJournal = await call('GET', `${J}/journals`, { cookie: second });
+  check('journals need a customer session', signedOutJournal.status === 401 && operatorJournal.status === 404, `${signedOutJournal.status},${operatorJournal.status}`);
+  const paged = await call('GET', `${J}/journals?status=posted&limit=2`, { cookie: crew.auditor.cookie });
+  const pagedNext = await call('GET', `${J}/journals?status=posted&limit=2&after_date=${paged.json?.next?.date}&after_id=${paged.json?.next?.id}`, { cookie: crew.auditor.cookie });
+  check('the journal list pages by date and id', paged.json?.items?.length === 2 && paged.json.next && pagedNext.json?.items?.length === 2 && !pagedNext.json.items.some((r) => paged.json.items.some((p) => p.id === r.id)), JSON.stringify([paged.json?.next, pagedNext.status]));
+
+  // A sequence past 2^53 stays exact end to end
+  const JC = await seedOwner(`${id('jc')}@example.test`, 'Journal C', 5);
+  const JCP = `/api/companies/${JC.company}`;
+  const stepTrigger = (await readFile(path.join(root, 'crates/store/migrations/0004_journals.sql'), 'utf8')).match(/CREATE TRIGGER ledger_counters_step[\s\S]*?END;/)[0];
+  await sql('DROP TRIGGER ledger_counters_step');
+  await sql(`UPDATE ledger_counters SET last_seq = 9007199254740992 WHERE company_id = '${JC.company}'`);
+  const restored = await wrangler(['d1', 'execute', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir, '--command', stepTrigger.replace(/\s+/g, ' ')]);
+  if (restored.code !== 0) throw new Error(`could not restore the counter trigger: ${restored.err || restored.out}`);
+  const cPrep = await seedMember(JC.company, 'preparer');
+  const cRev = await seedMember(JC.company, 'reviewer');
+  const cDraft = (await call('POST', `${JCP}/journals`, { cookie: cPrep.cookie, body: { entry_date: day, lines: two(12345) } })).json.item;
+  const cPost = await post(cRev, cDraft.id, cDraft.row_version, key(), JCP);
+  check('a number past 2^53 is exact in the answer, the receipt and the label', cPost.status === 200 && cPost.json.item.ledger_seq === '9007199254740993' && cPost.json.item.number === 'J-9007199254740993' && (await counterOf(JC.company)) === '9007199254740993', JSON.stringify(cPost.json));
+  const stepBack = await sql(`UPDATE ledger_counters SET last_seq = 5 WHERE company_id = '${JC.company}'`).then(() => 'changed', () => 'refused');
+  check('the counter trigger is back and refuses a jump', stepBack === 'refused');
+  }
+
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   failures.push('suite');

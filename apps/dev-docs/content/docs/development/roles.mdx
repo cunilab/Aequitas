@@ -78,7 +78,7 @@ Source: `crates/core/src/access.rs`, `crates/store/migrations/0001_access.sql`
 
 ## Maker-checker
 
-`check_post` is the post rule. A creator may post only when `solo_override` is true, and that post is marked `self_posted`.
+`check_post` is the post rule. A creator may post only when `solo_override` is true and the actor also holds the draft permission, and that post is marked `self_posted`. The post batch checks the same rule again in SQL.
 
 ```mermaid
 flowchart TD
@@ -87,7 +87,7 @@ flowchart TD
   has -->|"no"| deny["allowed false"]
   has -->|"yes"| creator{"is_creator?"}
   creator -->|"no"| allow["allowed true"]
-  creator -->|"yes"| solo{"solo_override?"}
+  creator -->|"yes"| solo{"solo_override and DraftCreate?"}
   solo -->|"yes"| marked["allowed true, self_posted"]
   solo -->|"no"| deny2["allowed false"]
 ```

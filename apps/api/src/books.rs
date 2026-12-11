@@ -5,30 +5,35 @@
 //! session: the URL company is only a hint and a body that names a company is rejected.
 
 use crate::http::{actor_roles, all, error, field, load_actor, new_id, now_iso, subscription_open};
-use aequitas_core::access::{CompanyAction, Permission, has_permission, role_names_with};
+use aequitas_core::access::{
+    CompanyAction, CustomerRole, Permission, has_permission, role_names_with,
+};
 use aequitas_core::routes::{BooksRoute, Resource, Verb};
 use aequitas_core::{accounts as account_rules, closing, contacts as contact_rules, ledger};
 use aequitas_store::batch::{self, Actor, Param, Stmt};
-use aequitas_store::{accounts, closing as periods, contacts, ledger as settings};
+use aequitas_store::{
+    accounts, closing as periods, contacts, journal as journals, ledger as settings,
+};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use wasm_bindgen::JsValue;
 use worker::{D1Database, Env, Request, Response, Result};
 
-struct Session {
-    session_id: String,
-    membership_id: String,
-    identity_id: String,
+pub(crate) struct Session {
+    pub(crate) session_id: String,
+    pub(crate) membership_id: String,
+    pub(crate) identity_id: String,
+    pub(crate) roles: Vec<CustomerRole>,
 }
 
-enum Denied {
+pub(crate) enum Denied {
     SignedOut(&'static str),
     NotFound,
     Forbidden,
 }
 
-fn denied(reason: Denied) -> Result<Response> {
+pub(crate) fn denied(reason: Denied) -> Result<Response> {
     match reason {
         Denied::SignedOut(code) => error(401, code),
         Denied::NotFound => error(404, "not_found"),
@@ -68,23 +73,29 @@ async fn authorize(
         session_id: field(&actor, "session_id").unwrap_or_default(),
         membership_id,
         identity_id: field(&actor, "identity_id").unwrap_or_default(),
+        roles,
     }))
 }
 
 fn js(param: &Param) -> JsValue {
     match param {
         Param::Text(text) => JsValue::from_str(text),
-        Param::Int(number) => JsValue::from_f64(*number as f64),
+        // A JS number holds an integer exactly only up to 2^53. Beyond that the value goes as decimal
+        // text and SQL turns it back with CAST(? AS INTEGER): no i64 is ever rounded through a float.
+        Param::Int(number) if number.unsigned_abs() <= (1 << 53) => {
+            JsValue::from_f64(*number as f64)
+        }
+        Param::Int(number) => JsValue::from_str(&number.to_string()),
         Param::Null => JsValue::NULL,
     }
 }
 
-fn prepare(db: &D1Database, stmt: &Stmt) -> Result<worker::D1PreparedStatement> {
+pub(crate) fn prepare(db: &D1Database, stmt: &Stmt) -> Result<worker::D1PreparedStatement> {
     let binds: Vec<JsValue> = stmt.params.iter().map(js).collect();
     db.prepare(&stmt.sql).bind(&binds)
 }
 
-async fn read(db: &D1Database, stmt: &Stmt) -> Result<Vec<Value>> {
+pub(crate) async fn read(db: &D1Database, stmt: &Stmt) -> Result<Vec<Value>> {
     let binds: Vec<JsValue> = stmt.params.iter().map(js).collect();
     all(db, &stmt.sql, &binds).await
 }
@@ -120,6 +131,8 @@ async fn commit(db: &D1Database, statements: Vec<Stmt>) -> Result<Outcome> {
                 Ok(Outcome::Duplicate("code_taken"))
             } else if text.contains("periods.company_id, periods.period_year") {
                 Ok(Outcome::Duplicate("period_exists"))
+            } else if text.contains("used by a posted journal") {
+                Ok(Outcome::Duplicate("account_in_use"))
             } else {
                 Err(failure)
             }
@@ -129,11 +142,11 @@ async fn commit(db: &D1Database, statements: Vec<Stmt>) -> Result<Outcome> {
 
 /// Parsed with serde_json so `deny_unknown_fields` holds: a body that names a company, or a field
 /// that cannot change, is refused.
-async fn body<T: DeserializeOwned>(req: &mut Request) -> Option<T> {
+pub(crate) async fn body<T: DeserializeOwned>(req: &mut Request) -> Option<T> {
     serde_json::from_str(&req.text().await.ok()?).ok()
 }
 
-fn query(req: &Request, name: &str) -> Option<String> {
+pub(crate) fn query(req: &Request, name: &str) -> Option<String> {
     req.url()
         .ok()?
         .query_pairs()
@@ -141,11 +154,35 @@ fn query(req: &Request, name: &str) -> Option<String> {
         .map(|(_, value)| value.into_owned())
 }
 
-fn invalid(rule: ledger::Invalid) -> Result<Response> {
+/// A journal rule that failed on well-formed JSON: 422, not 400.
+pub(crate) fn invalid_unprocessable(rule: ledger::Invalid) -> Result<Response> {
+    error(422, rule.0)
+}
+
+/// Run a batch of guards and writes. `Ok(row)` is the first row the last statement (a SELECT)
+/// returned; `Err(text)` is the database's refusal, which names the guard that failed.
+pub(crate) async fn send(
+    db: &D1Database,
+    statements: Vec<Stmt>,
+) -> Result<std::result::Result<Option<Value>, String>> {
+    let prepared = statements
+        .iter()
+        .map(|stmt| prepare(db, stmt))
+        .collect::<Result<Vec<_>>>()?;
+    match db.batch(prepared).await {
+        Ok(results) => Ok(Ok(match results.last() {
+            Some(last) => last.results::<Value>()?.into_iter().next(),
+            None => None,
+        })),
+        Err(failure) => Ok(Err(failure.to_string())),
+    }
+}
+
+pub(crate) fn invalid(rule: ledger::Invalid) -> Result<Response> {
     error(400, rule.0)
 }
 
-fn item(row: Option<Value>) -> Result<Response> {
+pub(crate) fn item(row: Option<Value>) -> Result<Response> {
     match row {
         Some(row) => Response::from_json(&json!({ "item": row })),
         None => error(404, "not_found"),
@@ -153,13 +190,13 @@ fn item(row: Option<Value>) -> Result<Response> {
 }
 
 /// `limit + 1` rows were read: the extra row only says there is another page.
-fn page(mut rows: Vec<Value>, limit: usize) -> (Vec<Value>, bool) {
+pub(crate) fn page(mut rows: Vec<Value>, limit: usize) -> (Vec<Value>, bool) {
     let more = rows.len() > limit;
     rows.truncate(limit);
     (rows, more)
 }
 
-fn text_of(row: &Value, name: &str) -> String {
+pub(crate) fn text_of(row: &Value, name: &str) -> String {
     field(row, name).unwrap_or_default()
 }
 
@@ -247,24 +284,57 @@ pub async fn handle(
             .await
         }
         (Resource::Settings, Verb::Update) => ctx.set_solo(req).await,
+        (Resource::Journal, Verb::List) => ctx.list_journals(req).await,
+        (Resource::Journal, Verb::Get) => ctx.get_journal(&id).await,
+        (Resource::Journal, Verb::History) => {
+            ctx.history(
+                req,
+                journals::history_page(company_id, &id, before(req), limit(req)),
+                limit(req),
+            )
+            .await
+        }
+        (Resource::Journal, Verb::Create) => ctx.create_journal(req).await,
+        (Resource::Journal, Verb::Save) => ctx.save_journal(req, &id).await,
+        (Resource::Journal, Verb::Discard) => ctx.discard_journal(req, &id).await,
+        (Resource::Journal, Verb::Post) => ctx.post_journal(req, &id).await,
+        (Resource::Journal, Verb::Reverse) => ctx.reverse_journal(req, &id).await,
         _ => error(404, "not_found"),
     }
 }
 
-fn limit(req: &Request) -> usize {
+pub(crate) fn limit(req: &Request) -> usize {
     ledger::page_limit(query(req, "limit").as_deref())
 }
 
-fn before(req: &Request) -> Option<i64> {
+pub(crate) fn before(req: &Request) -> Option<i64> {
     query(req, "before").and_then(|value| value.parse().ok())
 }
 
-struct Ctx<'a> {
-    db: &'a D1Database,
-    company_id: &'a str,
-    role_names: Vec<&'static str>,
-    now: String,
-    session: Session,
+pub(crate) struct Ctx<'a> {
+    pub(crate) db: &'a D1Database,
+    pub(crate) company_id: &'a str,
+    pub(crate) role_names: Vec<&'static str>,
+    pub(crate) now: String,
+    pub(crate) session: Session,
+}
+
+/// A row version as the web sends it: decimal text, or a number for small values. Digits only.
+pub(crate) fn version<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<i64, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Version {
+        Text(String),
+        Number(i64),
+    }
+    match Version::deserialize(deserializer)? {
+        Version::Number(number) => Ok(number),
+        Version::Text(text) => {
+            aequitas_core::journal::amount(&text).map_err(|rule| serde::de::Error::custom(rule.0))
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -282,6 +352,7 @@ struct NewAccountBody {
 struct EditAccountBody {
     code: String,
     name: String,
+    #[serde(deserialize_with = "version")]
     expected_version: i64,
     reason: Option<String>,
 }
@@ -289,6 +360,7 @@ struct EditAccountBody {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct StatusBody {
+    #[serde(deserialize_with = "version")]
     expected_version: i64,
     reason: String,
 }
@@ -309,6 +381,7 @@ struct EditContactBody {
     kind: String,
     address: Option<String>,
     email: Option<String>,
+    #[serde(deserialize_with = "version")]
     expected_version: i64,
     reason: Option<String>,
 }
@@ -324,6 +397,7 @@ struct NewPeriodBody {
 #[serde(deny_unknown_fields)]
 struct SoloBody {
     solo_override: bool,
+    #[serde(deserialize_with = "version")]
     expected_version: i64,
     reason: String,
 }
@@ -336,7 +410,7 @@ fn optional_reason(value: Option<&str>) -> std::result::Result<Option<String>, l
 }
 
 impl Ctx<'_> {
-    fn actor(&self) -> Actor<'_> {
+    pub(crate) fn actor(&self) -> Actor<'_> {
         Actor {
             company_id: self.company_id,
             session_id: &self.session.session_id,
@@ -376,7 +450,12 @@ impl Ctx<'_> {
         }
     }
 
-    async fn history(&self, req: &Request, stmt: Stmt, limit: usize) -> Result<Response> {
+    pub(crate) async fn history(
+        &self,
+        req: &Request,
+        stmt: Stmt,
+        limit: usize,
+    ) -> Result<Response> {
         let (rows, more) = page(read(self.db, &stmt).await?, limit);
         // Every record has a first revision, so an empty first page means the record is not here.
         if rows.is_empty() && before(req).is_none() {

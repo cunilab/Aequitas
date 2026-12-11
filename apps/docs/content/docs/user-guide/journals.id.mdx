@@ -5,6 +5,21 @@ description: Susun jurnal manual, serahkan kepada Peninjau, dan koreksi jurnal y
 
 Gunakan **Jurnal umum** untuk entri seperti biaya bank dan koreksi. Mulai dari **Penjualan**, **Pembelian**, atau **Pembayaran** saat mencatat faktur, tagihan, atau pelunasannya supaya jurnal terhubung ke dokumen dan pihak terkait. Untuk gaji, gunakan tab **Gaji (PPh 21)** jika tersedia.
 
+## Jurnal di perusahaan Anda [#live]
+
+Di perusahaan yang Anda buka lewat proses masuk, **Jurnal** menyimpan jurnal sungguhan. Panduan di bawah memakai layar demo dan entri contoh. Perusahaan Anda bekerja seperti ini:
+
+- **Draf dulu, tanpa nomor.** Jurnal baru dimulai sebagai **Draf**. Draf tidak bernomor, belum masuk buku besar, dan boleh bertanggal di bulan mana pun, termasuk bulan yang terkunci. Hanya orang yang menyusunnya yang bisa **Ubah draf** atau **Buang draf**. Membuang draf meminta alasan. Draf yang dibuang tetap tercatat, tetapi tidak bisa diposting.
+- **Orang lain yang memposting.** Posting adalah pemeriksaan oleh orang kedua. **Peninjau**, **Manajer**, dan pemilik bisnis bisa memposting, tetapi tidak untuk draf yang mereka susun sendiri. Jika Anda penyusun draf, tombolnya mati dan alasannya ditampilkan.
+- **Mode satu orang.** Pemilik atau **Manajer** bisa menyalakan mode satu orang di **Pengaturan** dengan alasan tertulis. Orang yang berhak menyusun sekaligus memposting boleh memposting drafnya sendiri. Jurnalnya ditandai **Disetujui sendiri** di daftar, di jurnal, dan di riwayatnya.
+- **Nomor diberikan saat posting.** Jurnal yang diposting mendapat nomor berikutnya milik perusahaan, ditulis seperti J-000001. Nomor berurutan selama perusahaan berdiri: tidak mulai ulang tiap tahun, dan posting yang gagal tidak memakai nomor. Posting berlaku seluruhnya atau tidak sama sekali, jadi tidak pernah ada jurnal yang setengah terposting.
+- **Bulan terkunci menolak posting.** Jika tanggalnya jatuh di bulan yang dikunci di **Tutup Buku**, posting ditolak dan draf tetap seperti semula. Buka kembali bulannya, atau ubah tanggal draf ke bulan yang terbuka, lalu posting lagi.
+- **Klik dua kali aman.** Menekan **Posting** dua kali, atau mengulang setelah koneksi putus, memposting draf sekali dan memberi satu nomor.
+- **Diposting berarti final.** Jurnal yang diposting dan barisnya tidak bisa diubah atau dihapus. Untuk mengoreksi, pilih **Buat entri pembalik**. Itu membuat draf baru dengan debit dan kredit tertukar serta tautan ke jurnal asli. Hanya tanggal dan keterangannya yang bisa diubah. Saat pembalik diposting, ia mendapat nomor sendiri, dan jurnal asli tetap memakai nomornya. Satu jurnal punya paling banyak satu pembalik yang diposting, dan pembalik tidak bisa dibalik.
+- **Akun.** Baris jurnal memakai akun aktif yang tidak punya akun turunan. Akun kontrol piutang (1-1020) dan utang (2-1010) hanya diisi oleh faktur, tagihan, dan pembayaran, jadi jurnal manual tidak bisa memakainya. Akun yang sudah dipakai jurnal yang diposting tetap berkode sama dan tidak bisa diberi akun turunan. Draf yang disimpan sebelum akunnya diganti nama atau diarsipkan harus disimpan ulang sebelum bisa diposting.
+- **Jumlah.** Rupiah utuh, hanya angka. Pecahan, koma, eksponen, atau tanda ditolak. Satu jurnal maksimal 100 baris.
+- **Riwayat.** **Riwayat** pada jurnal mencantumkan setiap penyimpanan, posting, dan pembuangan beserta pelaku dan waktunya, dengan isi lengkap tiap versi.
+
 ## Sebelum mulai [#before-you-start]
 
 Pastikan perusahaan yang aktif dan siapkan bukti untuk menentukan tanggal, nominal, dan akun. Contoh memakai PT Nusantara Solusi Persada dan tanggal 31 Desember 2026. **Penyusun** membuat atau membuang draf yang ia susun sendiri. Orang lain dengan peran **Peninjau** yang mempostingnya. Jika hanya ada satu petugas keuangan, **Manajer** dapat mengaktifkan persetujuan sendiri dengan alasan yang tercatat. Petugas tersebut perlu memegang kedua peran dan setiap posting dengan persetujuan sendiri ditandai di jejak audit. Pengganti peran di demo mewakili pengguna yang berbeda.

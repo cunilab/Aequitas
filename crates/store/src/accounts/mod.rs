@@ -11,8 +11,7 @@ pub static ENTITY: Entity = Entity {
                  'control_subledger', control_subledger, 'status', status)",
 };
 
-const COLUMNS: &str =
-    "id, code, name_id AS name, kind, parent_id, control_subledger, status, row_version";
+const COLUMNS: &str = "id, code, name_id AS name, kind, parent_id, control_subledger, status, CAST(row_version AS TEXT) AS row_version";
 
 /// Accounts in code order. `after_code` is the last code of the previous page.
 pub fn list(company_id: &str, after_code: Option<&str>, limit: usize) -> Stmt {

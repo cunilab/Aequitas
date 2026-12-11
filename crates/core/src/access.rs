@@ -197,10 +197,12 @@ pub fn check_post(roles: &[CustomerRole], is_creator: bool, solo_override: bool)
             self_posted: false,
         };
     }
+    // Solo mode lets a person with both the draft and the post right post their own draft.
     if is_creator {
+        let solo = solo_override && has_permission(roles, Permission::DraftCreate);
         return PostDecision {
-            allowed: solo_override,
-            self_posted: solo_override,
+            allowed: solo,
+            self_posted: solo,
         };
     }
     PostDecision {
@@ -406,7 +408,8 @@ mod tests {
     fn posting_marks_self_approval() {
         let cases = [
             (CustomerRole::Reviewer, true, false, false, false),
-            (CustomerRole::Reviewer, true, true, true, true),
+            (CustomerRole::Reviewer, true, true, false, false),
+            (CustomerRole::Owner, true, true, true, true),
             (CustomerRole::Reviewer, false, false, true, false),
             (CustomerRole::Manager, true, false, false, false),
             (CustomerRole::Owner, true, false, false, false),

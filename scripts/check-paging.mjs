@@ -1,6 +1,7 @@
 // Runs the real `usePaged` hook logic (apps/web/src/lib/use-load.ts) with a minimal hook scheduler
 // and promise responses that the test resolves by hand. The web app has no test runner, so this
-// is the regression for the "late Load more lands in a fresh list" race.
+// is the regression for the "late Load more lands in a fresh list" race. It also covers the money
+// parsing of the journal form (apps/web/src/lib/money.ts): amounts are exact decimal text, never a JS number.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -160,6 +161,23 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   view = await h.fail(1, 'offline');
   assert.equal(view.data.moreError, 'error:offline');
   assert.equal(rows(view), '[[1,2],2,false]');
+}
+
+// Money: digits only, exact above 2^53, fractions/exponents/signs/separators refused instead of stripped.
+{
+  const moneyFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/money.ts');
+  const money = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(moneyFile, 'utf8')))}`);
+  assert.equal(money.parseAmount(''), 0n);
+  assert.equal(money.parseAmount(' 50000 '), 50000n);
+  assert.equal(money.parseAmount('9223372036854775807'), 9223372036854775807n);
+  for (const bad of ['9223372036854775808', '1.5', '1,5', '1e3', '-5', '+5', '1 000', '1.000', 'Rp 5', '０５']) {
+    assert.equal(money.parseAmount(bad), null, `refused: ${bad}`);
+  }
+  assert.equal(money.rupiah('9007199254740993'), 'Rp 9.007.199.254.740.993');
+  assert.equal(money.rupiah(0n), 'Rp 0');
+  assert.equal(money.sumAmounts(['9007199254740993', '1']), 9007199254740994n);
+  assert.equal(money.journalNumber('1'), 'J-000001');
+  assert.equal(money.journalNumber('9007199254740993'), 'J-9007199254740993');
 }
 
 console.log('paging checks passed');
