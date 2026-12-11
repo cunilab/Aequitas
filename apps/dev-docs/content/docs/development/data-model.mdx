@@ -1,6 +1,6 @@
 ---
 title: Data model
-description: "Tables, keys, and foreign keys in the access migration."
+description: "Tables, keys, and foreign keys in the access and ledger reference migrations."
 ---
 
 The pictures list primary keys, unique columns, and columns that declare `REFERENCES`. Other columns are named in the sentence under each picture. Lines are only the foreign keys in `0001_access.sql`.
@@ -165,3 +165,94 @@ erDiagram
 Source: `crates/store/migrations/0001_access.sql`
 
 Each audit row also stores `action_id`, `at`, `actor_kind`, `actor_id`, `target`, `before_json`, `after_json`, `reason`, and `request_id`. `customer_audit.company_id` is required. `subscription_events` also stores `from_status`, `to_status`, `actor_id`, `reason`, `effective_at`, `recorded_at`, and `evidence_ref`.
+
+## Ledger reference records
+
+`0003_ledger_reference.sql` adds the chart of accounts, contacts, monthly periods and the ledger settings. Every table is keyed by `company_id` first. Child rows reference the parent with a composite `(company_id, id)` key, so a row can never point into another company.
+
+```mermaid
+erDiagram
+  companies ||--o{ accounts : company_id
+  companies ||--o{ contacts : company_id
+  companies ||--o{ periods : company_id
+  companies ||--|| ledger_settings : company_id
+  companies ||--|| ledger_counters : company_id
+  accounts ||--o{ accounts : "company_id, parent_id"
+  accounts ||--o{ account_versions : "company_id, account_id"
+  contacts ||--o{ contact_versions : "company_id, contact_id"
+  periods ||--o{ period_versions : "company_id, year, month"
+  ledger_settings ||--o{ ledger_settings_versions : company_id
+  accounts {
+    string company_id PK
+    string id PK
+    string code
+    string kind
+    string parent_id FK
+    string control_subledger
+    string status
+    int row_version
+  }
+  contacts {
+    string company_id PK
+    string id PK
+    string name
+    string kind
+    string status
+    int row_version
+  }
+  periods {
+    string company_id PK
+    int period_year PK
+    int period_month PK
+    string status
+    int row_version
+  }
+  ledger_settings {
+    string company_id PK
+    int solo_override
+    int fiscal_year_start_month
+    int row_version
+  }
+  ledger_counters {
+    string company_id PK
+    int last_seq
+  }
+```
+
+Source: `crates/store/migrations/0003_ledger_reference.sql`
+
+- **Rules in the database.** `accounts` is unique on `(company_id, code)`. A parent must be an active account of the same kind. `parent_id`, `kind` and `control_subledger` cannot change after creation. Accounts, contacts and periods are never deleted: triggers abort a delete.
+- **Revision history.** Each of the four mutable tables has a `*_versions` table. Rows are written only by the same D1 batch as the change, and update and delete triggers abort with `immutable history`. A version row stores the full snapshot, the actor, the reason and the audit id.
+- **Seed.** The `starter_accounts` view holds the nine starter accounts. The trigger `companies_seed_ledger` runs after every company insert and creates the accounts, a `ledger_counters` row at 0, a `ledger_settings` row (solo mode off) and the current month (Jakarta time). The migration ends with a backfill of the same rows for existing companies. Each insert is `OR IGNORE`, so a repeat run changes nothing.
+- **Reserved for posting.** `ledger_counters.last_seq` and `ledger_settings.solo_override` are stored and audited now. The posting release reads them. Nothing reads them yet.
+
+### Guarded write
+
+Every write is one D1 batch of three statements:
+
+1. The change itself, with a compare on `row_version` and an in-SQL guard that the session, session context, membership, company status and role are still valid. A past-due company needs a past-due event inside seven days, otherwise the guard fails closed.
+2. The `*_versions` row, inserted only `WHERE changes() > 0`.
+3. The `customer_audit` row with the before and after snapshots, inserted only `WHERE changes() > 0`.
+
+The Worker reads the changed-row count of the first statement. Zero means nothing was written, and the Worker then finds out why with one more query: `403` (guard), `404` (not found or another company), otherwise `409 conflict` (stale `row_version`).
+
+### Routes
+
+All routes are under `/api/companies/:company_id/`. The company in the URL must be the session's active company. A different company, an operator session and an unknown id all give the same `404 not_found`. Bodies refuse unknown fields, so a body that names a company is `400`.
+
+| Route | Who | Notes |
+| --- | --- | --- |
+| `GET accounts`, `accounts/:id`, `accounts/:id/history` | any member with books access | Reads work while the company is suspended, not after it ended. List is paged (default 50, max 100). |
+| `POST accounts`, `accounts/:id` | owner, manager | Create takes code, name, kind, optional parent and control. Edit takes code and name plus `expected_version`. |
+| `POST accounts/:id/archive`, `/reactivate` | owner, manager | Needs `expected_version` and a `reason`. |
+| `GET contacts`, `contacts/:id`, `contacts/:id/history` | any member with books access | Paged by name. |
+| `POST contacts`, `contacts/:id` | owner, manager, preparer | Name, kind, address, email. |
+| `POST contacts/:id/archive`, `/reactivate` | owner, manager, preparer | Needs `expected_version` and a `reason`. |
+| `GET periods`, `periods/:id/history` | any member with books access | `:id` is `YYYY-MM`. |
+| `POST periods` | owner, manager, closer | `{ year, month }`, 2000 to 2100. |
+| `POST periods/:id/lock` | owner, manager, closer | Needs `expected_version` and a `reason`. |
+| `POST periods/:id/reopen` | owner, manager, closer | Needs `expected_version` and a `reason`. |
+| `GET ledger-settings`, `ledger-settings/history` | any member with books access | |
+| `POST ledger-settings` | owner, manager | `solo_override`, `expected_version` and a `reason`. |
+
+Writes also need an open subscription (`Write` action). D1 round trips per request are listed in the pull request: reads use about five, writes six or seven, and the failure path adds one or two.

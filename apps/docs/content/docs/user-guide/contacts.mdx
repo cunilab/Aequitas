@@ -5,6 +5,23 @@ description: Record a contact's identity and trace its invoices, bills, payments
 
 Use **Kontak** (Contacts) before you issue a sales invoice, enter a supplier bill, or allocate a payment. One party can buy from you and sell to you. Keep one contact for that party in each company and assign both roles if appropriate.
 
+## Your own company's contacts [#live]
+
+In a company you reach by signing in, **Kontak** saves real contacts. The walkthrough below uses the demo company with its tax numbers and balances. Your contacts hold the fields below for now.
+
+| Field | Rule |
+| --- | --- |
+| Name | Required, up to 120 characters |
+| Type | Customer, supplier, customer and supplier, or other |
+| Address | Optional, up to 300 characters |
+| Email | Optional, one valid address |
+
+NPWP, NIK, NITKU and bank details are not stored yet. They wait for the encryption policy, so they are not asked for. Invoices, payments and balances do not appear on a contact until those features exist.
+
+- **Who can do what.** The **Penyusun** (Preparer), the **Manajer** and the business owner add, edit and archive contacts. The **Peninjau**, the **Penutup Buku** and the **Auditor** read only.
+- **Archive and reactivate.** Both ask for a reason. A contact is never deleted, and an archived contact keeps its history. Use the status filter to see archived contacts.
+- **History.** **Riwayat** on the contact lists every version, who made it and why. Two people changing a contact at the same moment cannot overwrite each other: the second save is refused with a message to reload.
+
 ## Before you start [#before-you-start]
 
 Confirm the active company. In the examples it is PT Nusantara Solusi Persada. A **Penyusun** (Preparer) manages contacts. An **Auditor** can read them. Have the party's registered name, tax ID, and supporting documents at hand. Ask the contact for the business location identifier if it applies to the transaction. Search first to see whether the party already exists.

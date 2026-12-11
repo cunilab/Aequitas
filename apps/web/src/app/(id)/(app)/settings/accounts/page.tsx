@@ -10,9 +10,11 @@ import { GuardedButton, PageHeader, Pill } from '@/components/kit';
 import { accounts, balanceOf, simpleHistory, type AccountKind } from '@/lib/demo-data';
 import { num } from '@/lib/format';
 import { SettingsNav } from '../nav';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveAccounts } from './live';
 import { useTranslations } from 'next-intl';
 
-export default function ChartOfAccountsPage() {
+function DemoAccounts() {
   const t = useTranslations();
 const KINDS: { id: AccountKind; label: string }[] = [
   { id: 'asset', label: t('dashboard.assets') },
@@ -90,4 +92,8 @@ const KINDS: { id: AccountKind; label: string }[] = [
       </div>
     </>
   );
+}
+
+export default function ChartOfAccountsPage() {
+  return <LiveOrDemo demo={<DemoAccounts />} live={(companyId) => <LiveAccounts companyId={companyId} />} />;
 }

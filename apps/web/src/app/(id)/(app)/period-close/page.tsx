@@ -9,9 +9,11 @@ import { useDemo } from '@/components/demo-context';
 import { ConfirmAction } from '@/components/confirm';
 import { Field, GuardedButton, NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { drafts } from '@/lib/demo-data';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LivePeriods } from './live';
 import { useTranslations } from 'next-intl';
 
-export default function PeriodClosePage() {
+function DemoPeriodClose() {
   const t = useTranslations();
 
   const { can, periodLocked, setPeriodLocked } = useDemo();
@@ -119,4 +121,8 @@ export default function PeriodClosePage() {
       </NoDataYet>
     </>
   );
+}
+
+export default function PeriodClosePage() {
+  return <LiveOrDemo demo={<DemoPeriodClose />} live={(companyId) => <LivePeriods companyId={companyId} />} />;
 }

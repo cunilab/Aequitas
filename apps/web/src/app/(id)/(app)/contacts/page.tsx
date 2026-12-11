@@ -11,6 +11,8 @@ import { EmptyState, LinkButton, NoDataYet, PageHeader, Pill, Segmented } from '
 import { parties, partyBalance } from '@/lib/demo-data';
 import { num } from '@/lib/format';
 import { contactKindLabel } from '@/i18n/labels';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveContacts } from './live';
 import { useTranslations } from 'next-intl';
 
 const trading = parties.filter((p) => p.kind !== 'other');
@@ -19,7 +21,7 @@ type Filter = 'all' | 'customer' | 'supplier';
 const isCustomer = (k: string) => k === 'customer' || k === 'both';
 const isVendor = (k: string) => k === 'supplier' || k === 'both';
 
-export default function ContactsPage() {
+function DemoContacts() {
   const t = useTranslations();
 
   const { can } = useDemo();
@@ -99,4 +101,8 @@ export default function ContactsPage() {
       </NoDataYet>
     </>
   );
+}
+
+export default function ContactsPage() {
+  return <LiveOrDemo demo={<DemoContacts />} live={(companyId) => <LiveContacts companyId={companyId} />} />;
 }

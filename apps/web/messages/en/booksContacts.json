@@ -1,0 +1,15 @@
+{
+  "intro": "Customers, suppliers and other parties. Contacts are never deleted: one you no longer use is archived.",
+  "search": "Search name or email",
+  "email": "Email",
+  "address": "Address",
+  "empty": "No contacts yet.",
+  "emptyHint": "Add your first customer or supplier.",
+  "saved": "Contact saved.",
+  "details": "Contact details",
+  "formHint": "Tax numbers and bank details are not stored in this version. They wait for the encryption policy.",
+  "archiveHint": "The contact can no longer be chosen for new documents. Its history stays.",
+  "reactivateHint": "The contact can be chosen for new documents again.",
+  "archiveConfirm": "Archive contact",
+  "invoicesLater": "Invoices, payments and contact balances appear once the document features are available."
+}

@@ -1,0 +1,16 @@
+{
+  "add": "Tambah periode",
+  "addHint": "Pilih bulan yang akan dibuka untuk pembukuan.",
+  "month": "Bulan",
+  "created": "Periode ditambahkan.",
+  "empty": "Belum ada periode.",
+  "emptyHint": "Tambahkan bulan pertama untuk mengelola penguncian.",
+  "lock": "Kunci periode",
+  "locked": "Periode dikunci.",
+  "lockTitle": "Kunci {period}?",
+  "reopen": "Buka kembali",
+  "reopenConfirm": "Buka kembali periode",
+  "reopened": "Periode dibuka kembali.",
+  "reopenTitle": "Buka kembali {period}?",
+  "postingLater": "Penguncian tersimpan dan tercatat di audit. Pemostingan jurnal memakai status ini di rilis berikutnya."
+}

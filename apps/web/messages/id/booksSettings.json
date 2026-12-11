@@ -1,0 +1,16 @@
+{
+  "title": "Pengaturan buku besar",
+  "intro": "Aturan pembukuan perusahaan ini. Setiap perubahan tercatat dengan alasannya.",
+  "solo": "Mode satu orang",
+  "soloOn": "Menyala",
+  "soloOff": "Mati",
+  "fiscalStart": "Awal tahun buku",
+  "soloHint": "Jika menyala, orang yang menyusun draf boleh memostingnya sendiri dan jurnalnya ditandai disetujui sendiri. Nyalakan hanya untuk usaha yang dijalankan satu orang.",
+  "turnOn": "Nyalakan",
+  "turnOff": "Matikan",
+  "turnOnTitle": "Nyalakan mode satu orang?",
+  "turnOffTitle": "Matikan mode satu orang?",
+  "turnOnBody": "Penyusun draf akan boleh memposting jurnalnya sendiri. Alasan Anda dicatat di riwayat dan audit.",
+  "turnOffBody": "Draf hanya bisa diposting oleh orang lain. Alasan Anda dicatat di riwayat dan audit.",
+  "saved": "Pengaturan tersimpan."
+}
