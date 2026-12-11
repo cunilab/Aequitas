@@ -19,7 +19,10 @@ These notes list where the UI prototype differs from the approved rules; the use
 
 ## G2 (daily bookkeeping)
 
-- account editing
+- account editing: real in a signed-in company (Phase 1 ledger reference). The demo company still simulates it.
+- contacts, period lock and reopen, solo-mode setting: real in a signed-in company. Demo data and the demo company stay simulated.
+- contacts hold no NPWP, NIK, NITKU or bank fields until the encryption policy is decided (D-31 data-classification).
+- period locks are stored and audited, but nothing posts yet, so no lock is enforced on a journal.
 - role and discard guards
 - reversal drafting blocked during period lock (rule: lock blocks posting only)
 - initial input VAT and combined VAT settlement/payment fixtures

@@ -10,6 +10,7 @@ import { simpleHistory } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
 import { date } from '@/lib/format';
 import { CompanyDefaults } from './company-defaults';
+import { LedgerSettingsPanel } from './ledger-settings';
 import { SettingsNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -18,7 +19,8 @@ export default function SettingsPage() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { company, can, fakeSave, role } = useDemo();
+  const { company, can, fakeSave, role, live, session } = useDemo();
+  const liveCompanyId = live ? session?.company?.id : undefined;
   const allowed = can('settings');
   const [framework] = useState('emkm');
 
@@ -97,6 +99,12 @@ export default function SettingsPage() {
 
         <GuardedButton type="submit" allowed={allowed}>{t('settings.saveSettings')}</GuardedButton>
       </form>
+
+      {liveCompanyId && (
+        <section className="mt-10">
+          <LedgerSettingsPanel key={liveCompanyId} companyId={liveCompanyId} />
+        </section>
+      )}
 
       <section aria-labelledby="defaults-title" className="mt-10">
         <h2 id="defaults-title" className="text-lg font-semibold tracking-tight">{t('settings.companyDefault')}</h2>

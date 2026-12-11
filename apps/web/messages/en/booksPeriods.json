@@ -1,0 +1,16 @@
+{
+  "add": "Add a period",
+  "addHint": "Choose the month to open for bookkeeping.",
+  "month": "Month",
+  "created": "Period added.",
+  "empty": "No periods yet.",
+  "emptyHint": "Add the first month to manage locking.",
+  "lock": "Lock period",
+  "locked": "Period locked.",
+  "lockTitle": "Lock {period}?",
+  "reopen": "Reopen",
+  "reopenConfirm": "Reopen period",
+  "reopened": "Period reopened.",
+  "reopenTitle": "Reopen {period}?",
+  "postingLater": "Locks are saved and recorded in the audit trail. Journal posting uses this status in the next release."
+}

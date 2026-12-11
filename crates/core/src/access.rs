@@ -70,6 +70,8 @@ pub enum CompanyAction {
     OwnerExport,
     AuditRead,
     SessionRevoke,
+    /// Reading the books: chart, contacts, periods. An ended subscription cannot.
+    BooksRead,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -259,7 +261,10 @@ pub fn subscription_allows(state: SubscriptionState, day: u32, action: CompanyAc
         },
         SubscriptionState::Suspended => matches!(
             action,
-            CompanyAction::OwnerExport | CompanyAction::AuditRead | CompanyAction::SessionRevoke
+            CompanyAction::OwnerExport
+                | CompanyAction::AuditRead
+                | CompanyAction::SessionRevoke
+                | CompanyAction::BooksRead
         ),
         SubscriptionState::Ended => {
             matches!(
@@ -289,6 +294,22 @@ pub fn company_decision(
     } else {
         AccessDecision::Forbidden
     }
+}
+
+/// Names of the roles that hold a permission, for SQL that rechecks it inside a write batch.
+pub fn role_names_with(permission: Permission) -> Vec<&'static str> {
+    const ALL: [(&str, CustomerRole); 6] = [
+        ("owner", CustomerRole::Owner),
+        ("manager", CustomerRole::Manager),
+        ("preparer", CustomerRole::Preparer),
+        ("reviewer", CustomerRole::Reviewer),
+        ("closer", CustomerRole::Closer),
+        ("auditor", CustomerRole::Auditor),
+    ];
+    ALL.iter()
+        .filter(|(_, role)| role_permissions(*role).contains(&permission))
+        .map(|(name, _)| *name)
+        .collect()
 }
 
 pub fn parse_customer_role(name: &str) -> Option<CustomerRole> {
@@ -342,6 +363,43 @@ mod tests {
         for (roles, expect) in cases {
             assert_eq!(roles_compatible(roles), expect, "{roles:?}");
         }
+    }
+
+    #[test]
+    fn books_reads_stop_only_when_the_subscription_ended() {
+        for (state, expect) in [
+            (SubscriptionState::Active, true),
+            (SubscriptionState::PastDue, true),
+            (SubscriptionState::Suspended, true),
+            (SubscriptionState::Ended, false),
+        ] {
+            assert_eq!(
+                subscription_allows(state, 1, CompanyAction::BooksRead),
+                expect,
+                "{state:?}"
+            );
+        }
+        assert!(!subscription_allows(
+            SubscriptionState::Suspended,
+            1,
+            CompanyAction::Write
+        ));
+    }
+
+    #[test]
+    fn role_names_follow_the_permission_table() {
+        assert_eq!(
+            role_names_with(Permission::ChartManage),
+            ["owner", "manager"]
+        );
+        assert_eq!(
+            role_names_with(Permission::DraftCreate),
+            ["owner", "manager", "preparer"]
+        );
+        assert_eq!(
+            role_names_with(Permission::PeriodLock),
+            ["owner", "manager", "closer"]
+        );
     }
 
     #[test]

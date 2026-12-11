@@ -1,0 +1,15 @@
+{
+  "intro": "Pelanggan, pemasok, dan pihak lain. Kontak tidak pernah dihapus: kontak yang tidak dipakai lagi diarsipkan.",
+  "search": "Cari nama atau email",
+  "email": "Email",
+  "address": "Alamat",
+  "empty": "Belum ada kontak.",
+  "emptyHint": "Tambahkan pelanggan atau pemasok pertama Anda.",
+  "saved": "Kontak tersimpan.",
+  "details": "Data kontak",
+  "formHint": "NPWP, NIK, dan data bank belum disimpan di versi ini. Data itu menunggu kebijakan enkripsi.",
+  "archiveHint": "Kontak tidak bisa dipilih untuk dokumen baru. Riwayatnya tetap tersimpan.",
+  "reactivateHint": "Kontak bisa dipilih lagi untuk dokumen baru.",
+  "archiveConfirm": "Arsipkan kontak",
+  "invoicesLater": "Faktur, pembayaran, dan saldo kontak muncul setelah fitur dokumennya tersedia."
+}

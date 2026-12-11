@@ -5,6 +5,33 @@ description: Find the right account, read its status and balance, and understand
 
 Open **Pengaturan** (Settings) → **Bagan akun** (Chart of accounts) when you need a code for a journal, want to understand which accounts feed a report, or need to stop new postings to an obsolete account. Use the same accounts for all customers and suppliers. Their individual balances come from linked documents and payments.
 
+## Your own company's chart [#live]
+
+A company that you reach by signing in keeps a real chart. The screens below describe the demo company. In your company the page saves what you do, and the demo balances are not shown because the ledger is not posted yet.
+
+Every company starts with the same nine accounts. You can rename them, archive them, or add more.
+
+| Code | Name | Type |
+| --- | --- | --- |
+| 1-1010 | Kas | Assets |
+| 1-1015 | Bank | Assets |
+| 1-1020 | Piutang usaha (receivables control) | Assets |
+| 2-1010 | Utang usaha (payables control) | Liabilities |
+| 3-1010 | Modal disetor | Equity |
+| 3-2010 | Saldo laba | Equity |
+| 4-1010 | Pendapatan | Revenue |
+| 5-1010 | Beban usaha | Expenses |
+| 5-1030 | Beban administrasi bank | Expenses |
+
+- **Who can do what.** Everyone with access to the books reads the chart, including the **Auditor**. The business owner and the **Manajer** add, edit, archive and reactivate accounts. Other roles see the chart without the buttons.
+- **Add an account.** Choose **Tambah akun**, enter a code (digits, dots or hyphens, up to 12 characters, unique in the company), a name, the type, and optionally a parent. A parent must be active and of the same type.
+- **Edit.** Only the code and the name change. The type and the parent are fixed once the account exists. If one is wrong, archive the account and add a new one.
+- **Archive and reactivate.** Both ask for a reason. Accounts are never deleted.
+- **Long charts.** The chart loads 50 accounts at a time. Choose **Muat lebih banyak** (Load more) to see the next ones. The parent choice lists the accounts already loaded.
+- **Suspended company.** Every member can still read the chart while the company is suspended. Nobody can change it until the subscription is active again.
+- **History.** **Riwayat** lists every version with who changed it, when and why. Each change is a new version and the earlier ones stay.
+- **Two people at once.** If someone else changed the account while you had it open, your save is refused with a message to reload. Nothing is overwritten.
+
 ## Before you start [#before-you-start]
 
 Check that PT Nusantara Solusi Persada is the active company when following the example. Account codes and balances belong to that company. Members with access to the books can read them, including the read-only **Auditor**. A **Manajer** (Manager) maintains the chart. The role switch in the screenshot is a demo control.

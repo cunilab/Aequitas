@@ -1,0 +1,17 @@
+{
+  "intro": "The company's chart of accounts. Only active accounts can be used in journals. Accounts are never deleted: an account you no longer use is archived and its history stays.",
+  "saved": "Account change saved.",
+  "empty": "No accounts yet.",
+  "emptyHint": "Add the first account to start building the chart.",
+  "edit": "Edit",
+  "newTitle": "New account",
+  "editTitle": "Edit account",
+  "newHint": "Type and parent cannot change once the account exists. If one is wrong, archive the account and create a new one.",
+  "editHint": "Only the code and the name can change. Every change is saved as a new version in the history.",
+  "codeHint": "Digits, dots or hyphens, for example 1-1010.",
+  "kind": "Account type",
+  "parent": "Parent account",
+  "parentHint": "Optional. The parent must be active and of the same type.",
+  "noParent": "No parent",
+  "required": "The code and the name are required."
+}

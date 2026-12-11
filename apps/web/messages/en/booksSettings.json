@@ -1,0 +1,16 @@
+{
+  "title": "Ledger settings",
+  "intro": "This company's bookkeeping rules. Every change is recorded with its reason.",
+  "solo": "Single-person mode",
+  "soloOn": "On",
+  "soloOff": "Off",
+  "fiscalStart": "Financial year starts",
+  "soloHint": "When on, the person who prepared a draft may post it themselves and the journal is marked self-approved. Turn it on only for a business run by one person.",
+  "turnOn": "Turn on",
+  "turnOff": "Turn off",
+  "turnOnTitle": "Turn on single-person mode?",
+  "turnOffTitle": "Turn off single-person mode?",
+  "turnOnBody": "The person who prepares a draft will be able to post it. Your reason is recorded in the history and the audit trail.",
+  "turnOffBody": "Drafts can only be posted by someone else. Your reason is recorded in the history and the audit trail.",
+  "saved": "Settings saved."
+}

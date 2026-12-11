@@ -91,10 +91,13 @@ export function StatusBanners() {
 }
 
 /**
- * Suspended: only owner and Auditor enter. Ended: owner-only export portal (plus the audit trail).
+ * Suspended: only owner and Auditor enter, plus every role on the read-only chart, contacts and periods. Ended: owner-only export portal (plus the audit trail).
  * Open regardless: the company picker, the personal profile, and another company's switch prompt
  * (which shows only the picker's own data); the active company's detail follows its own state.
  */
+/** The read-only books screens that stay open while suspended. Every role with BooksRead may read them. */
+const SUSPENDED_READ_PAGES = ['/settings/accounts', '/contacts', '/period-close'];
+
 export function AccountGate({ children }: { children: ReactNode }) {
   const t = useTranslations();
 
@@ -102,7 +105,8 @@ export function AccountGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
   if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
-  if (subscription === 'suspended' && !isOwner && role !== 'auditor')
+  const booksRead = live && SUSPENDED_READ_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
+  if (subscription === 'suspended' && !isOwner && role !== 'auditor' && !booksRead)
     return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? t('accountViews.contactBusinessOwnerIfYou') : t('accountViews.chooseAnotherCompanyCompaniesPage')}</Denied>;
   if (subscription === 'ended') {
     if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? t('accountViews.onlyBusinessOwnerCanOpen') : t('accountViews.switchDemoRoleAdminBusiness')}</Denied>;

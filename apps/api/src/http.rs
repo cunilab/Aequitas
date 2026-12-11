@@ -56,6 +56,9 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
             company_id,
             membership_id,
         } => company_member(&mut req, &env, &company_id, &membership_id).await,
+        ApiRoute::Books { company_id, route } => {
+            crate::books::handle(&mut req, &env, &company_id, route).await
+        }
         ApiRoute::NotFound => error(404, "not_found"),
     }
 }
@@ -1137,11 +1140,11 @@ async fn resend_key(env: &Env) -> Result<String> {
         .ok_or_else(|| worker::Error::RustError("missing resend key".into()))
 }
 
-async fn all(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result<Vec<Value>> {
+pub(crate) async fn all(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result<Vec<Value>> {
     Ok(db.prepare(sql).bind(binds)?.all().await?.results()?)
 }
 
-async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
+pub(crate) async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
     let Some(hash) = token_hash(req).await? else {
         return Ok(None);
     };
@@ -1968,7 +1971,7 @@ async fn past_due_day(db: &D1Database, company_id: &str) -> Result<u32> {
     ))
 }
 
-async fn subscription_open(
+pub(crate) async fn subscription_open(
     db: &D1Database,
     company_id: &str,
     action: aequitas_core::access::CompanyAction,
@@ -1995,7 +1998,7 @@ fn number(row: &Value, name: &str) -> i64 {
     row.get(name).and_then(Value::as_i64).unwrap_or(0)
 }
 
-async fn actor_roles(
+pub(crate) async fn actor_roles(
     db: &D1Database,
     company_id: &str,
     membership_id: &str,
@@ -2013,7 +2016,7 @@ async fn actor_roles(
         .collect())
 }
 
-async fn first(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result<Option<Value>> {
+pub(crate) async fn first(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result<Option<Value>> {
     db.prepare(sql).bind(binds)?.first(None).await
 }
 
@@ -2032,11 +2035,11 @@ async fn scalar(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result<i64> {
         .unwrap_or(0))
 }
 
-async fn json_body<T: for<'de> Deserialize<'de>>(req: &mut Request) -> Result<T> {
+pub(crate) async fn json_body<T: for<'de> Deserialize<'de>>(req: &mut Request) -> Result<T> {
     req.json().await
 }
 
-fn field(row: &Value, name: &str) -> Option<String> {
+pub(crate) fn field(row: &Value, name: &str) -> Option<String> {
     row.get(name)?.as_str().map(str::to_string)
 }
 
@@ -2122,7 +2125,7 @@ async fn company_members(db: &D1Database, company_id: &str) -> Result<Vec<Value>
     Ok(members)
 }
 
-fn error(status: u16, code: &str) -> Result<Response> {
+pub(crate) fn error(status: u16, code: &str) -> Result<Response> {
     Ok(Response::from_json(&json!({"error": code}))?.with_status(status))
 }
 
@@ -2139,7 +2142,7 @@ async fn load_pepper(env: &Env) -> Result<std::result::Result<[u8; HASH_LEN], Re
     }
 }
 
-fn now_iso() -> String {
+pub(crate) fn now_iso() -> String {
     Date::new_0()
         .to_iso_string()
         .as_string()
@@ -2153,7 +2156,7 @@ fn shift_ms(delta: f64) -> String {
         .unwrap_or_default()
 }
 
-async fn new_id() -> Result<String> {
+pub(crate) async fn new_id() -> Result<String> {
     let mut bytes = access::random_bytes(16).await?;
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;

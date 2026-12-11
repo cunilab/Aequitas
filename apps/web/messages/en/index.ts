@@ -15,6 +15,11 @@ import audit from './audit.json';
 import bank from './bank.json';
 import bankRecord from './bankRecord.json';
 import bankUpload from './bankUpload.json';
+import books from './books.json';
+import booksAccounts from './booksAccounts.json';
+import booksContacts from './booksContacts.json';
+import booksPeriods from './booksPeriods.json';
+import booksSettings from './booksSettings.json';
 import common from './common.json';
 import companies from './companies.json';
 import companiesIdCompanyDetail from './companiesIdCompanyDetail.json';
@@ -81,6 +86,6 @@ import taxWithholdingSlips from './taxWithholdingSlips.json';
 import uiDialog from './uiDialog.json';
 import uiSheet from './uiSheet.json';
 
-const messages = { accountViews, admin, adminAudit, adminCustomersIdLive, adminCustomersNew, adminRequests, adminShell, adminTaxRules, adminTaxRulesCalendar, adminTaxRulesIdRuleDetail, adminTaxRulesImports, adminTaxRulesLayout, appShell, audit, bank, bankRecord, bankUpload, common, companies, companiesIdCompanyDetail, confirm, contacts, contactsContactForm, contactsIdContactDetail, dashboard, demoContext, docList, docViews, entryViews, errors, forgotPassword, help, history, invitation, invoiceDetail, journal, journalIdEntryDetail, journalNew, kit, labels, landing, ledger, ledgerTrialBalance, layout, login, notFound, notifications, onboarding, payments, paymentsIdPaymentDetail, paymentsPaymentForm, periodClose, profile, purchases, purchasesNew, recovery, reportsFinancialPosition, reportsIncomeStatement, reportsNotes, reportsOpenDocuments, reportsReportFrame, ruleViews, sales, salesNew, settings, settingsAccounts, settingsCompanyDefaults, settingsTax, settingsTaxLocalRules, settingsTaxReconciliation, settingsUsers, settingsUsersLive, tax, taxFinalTax, taxIdTaxDetail, taxInputVat, taxPayAndFile, taxTracks, taxVat, taxWithholdingSlips, uiDialog, uiSheet };
+const messages = { accountViews, admin, adminAudit, adminCustomersIdLive, adminCustomersNew, adminRequests, adminShell, adminTaxRules, adminTaxRulesCalendar, adminTaxRulesIdRuleDetail, adminTaxRulesImports, adminTaxRulesLayout, appShell, audit, bank, bankRecord, bankUpload, books, booksAccounts, booksContacts, booksPeriods, booksSettings, common, companies, companiesIdCompanyDetail, confirm, contacts, contactsContactForm, contactsIdContactDetail, dashboard, demoContext, docList, docViews, entryViews, errors, forgotPassword, help, history, invitation, invoiceDetail, journal, journalIdEntryDetail, journalNew, kit, labels, landing, layout, ledger, ledgerTrialBalance, login, notFound, notifications, onboarding, payments, paymentsIdPaymentDetail, paymentsPaymentForm, periodClose, profile, purchases, purchasesNew, recovery, reportsFinancialPosition, reportsIncomeStatement, reportsNotes, reportsOpenDocuments, reportsReportFrame, ruleViews, sales, salesNew, settings, settingsAccounts, settingsCompanyDefaults, settingsTax, settingsTaxLocalRules, settingsTaxReconciliation, settingsUsers, settingsUsersLive, tax, taxFinalTax, taxIdTaxDetail, taxInputVat, taxPayAndFile, taxTracks, taxVat, taxWithholdingSlips, uiDialog, uiSheet };
 
 export default messages;

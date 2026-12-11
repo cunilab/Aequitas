@@ -1,0 +1,17 @@
+{
+  "intro": "Bagan akun perusahaan. Hanya akun aktif yang bisa dipakai di jurnal. Akun tidak pernah dihapus: akun yang tidak dipakai lagi diarsipkan, dan riwayatnya tetap tersimpan.",
+  "saved": "Perubahan akun tersimpan.",
+  "empty": "Belum ada akun.",
+  "emptyHint": "Tambahkan akun pertama untuk mulai menyusun bagan akun.",
+  "edit": "Ubah",
+  "newTitle": "Akun baru",
+  "editTitle": "Ubah akun",
+  "newHint": "Jenis dan induk tidak bisa diubah setelah akun dibuat. Jika salah, arsipkan akun dan buat yang baru.",
+  "editHint": "Hanya kode dan nama yang bisa diubah. Setiap perubahan tersimpan sebagai versi baru di riwayat.",
+  "codeHint": "Angka, titik, atau tanda hubung, misalnya 1-1010.",
+  "kind": "Jenis akun",
+  "parent": "Akun induk",
+  "parentHint": "Opsional. Induk harus aktif dan berjenis sama.",
+  "noParent": "Tanpa induk",
+  "required": "Kode dan nama wajib diisi."
+}
