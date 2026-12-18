@@ -350,6 +350,7 @@ function PeriodIndicator() {
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const t = useTranslations();
+  const { state } = useSession();
 
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto p-3">
@@ -357,7 +358,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       <CompanySwitcher />
       <NavLinks onNavigate={onNavigate} />
       <p className="mt-auto px-2 text-xs leading-relaxed text-muted-foreground">
-        {t('appShell.theBooksStillUseSample')} </p>
+        {t(state.status === 'live' ? 'appShell.theBooksLiveUseSample' : 'appShell.theBooksStillUseSample')} </p>
     </div>
   );
 }

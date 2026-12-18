@@ -562,7 +562,7 @@ impl Command {
                 store::command(company_id, &c.key),
                 store::receipt(company_id, &c.key),
                 store::get(company_id, &c.id),
-                store::lines(company_id, &c.id),
+                store::line_totals(company_id, &c.id),
                 aequitas_store::ledger::get(company_id),
             ],
             Command::Reverse(c) => vec![
@@ -1041,7 +1041,7 @@ impl Ctx<'_> {
         // One snapshot: if a post landed under this key the receipt and the posted journal are both in it,
         // so "not a draft and no receipt" is a real conflict, never a post that landed between two reads.
         let settings = last_row(&mut sets);
-        let (header, lines) = journal_of(&mut sets, 2);
+        let (header, totals) = journal_of(&mut sets, 2);
         if let Some(receipt) = last_row(&mut sets) {
             return Self::replay_post(&receipt, header.as_ref(), id, version);
         }
@@ -1057,17 +1057,17 @@ impl Ctx<'_> {
         {
             return error(409, "conflict");
         }
-        let stored: Vec<rules::Line> = lines
-            .iter()
-            .map(|line| rules::Line {
-                account_id: text_of(line, "account_id"),
-                contact_id: field(line, "contact_id"),
-                debit: rules::amount(&text_of(line, "debit")).unwrap_or(0),
-                credit: rules::amount(&text_of(line, "credit")).unwrap_or(0),
-                memo: text_of(line, "memo"),
-            })
-            .collect();
-        if let Err(rule) = rules::postable(&stored) {
+        let totals = totals.first();
+        let sum = |name: &str| {
+            totals
+                .map(|row| text_of(row, name))
+                .and_then(|text| text.parse::<i128>().ok())
+                .unwrap_or(0)
+        };
+        let count = totals
+            .and_then(|row| row.get("line_count").and_then(Value::as_u64))
+            .unwrap_or(0) as usize;
+        if let Err(rule) = rules::postable_totals(count, sum("debit"), sum("credit")) {
             return invalid_unprocessable(rule);
         }
         let Some(settings) = settings else {

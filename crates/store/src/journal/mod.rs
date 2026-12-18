@@ -914,6 +914,17 @@ pub fn get(company_id: &str, id: &str) -> Stmt {
     )
 }
 
+/// How many lines a journal has and their debit and credit totals, as text: what a post checks before it
+/// writes, without reading every line (the guards of the write batch still check them in SQL).
+pub fn line_totals(company_id: &str, id: &str) -> Stmt {
+    stmt(
+        "SELECT count(*) AS line_count, CAST(COALESCE(sum(debit_idr), 0) AS TEXT) AS debit,
+                CAST(COALESCE(sum(credit_idr), 0) AS TEXT) AS credit
+         FROM journal_lines WHERE company_id = ?1 AND journal_entry_id = ?2",
+        vec![company_id.into(), id.into()],
+    )
+}
+
 /// The lines as saved: names are the ones copied when the line was drafted.
 pub fn lines(company_id: &str, id: &str) -> Stmt {
     stmt(

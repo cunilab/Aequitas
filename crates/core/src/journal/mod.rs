@@ -151,10 +151,24 @@ pub fn totals(lines: &[Line]) -> Result<(i64, i64), Invalid> {
 
 /// What posting needs from the saved lines: at least two, and debits equal credits.
 pub fn postable(lines: &[Line]) -> Result<(), Invalid> {
-    if lines.len() < 2 {
+    let (debit, credit) = if lines.len() < 2 {
+        (0, 0)
+    } else {
+        let (debit, credit) = totals(lines)?;
+        (i128::from(debit), i128::from(credit))
+    };
+    postable_totals(lines.len(), debit, credit)
+}
+
+/// The same rule from the count and the two totals alone, so a post does not need to read every line:
+/// the database sums them. A total past `i64` is a numeric-range error, as in `totals`.
+pub fn postable_totals(count: usize, debit: i128, credit: i128) -> Result<(), Invalid> {
+    if count < 2 {
         return Err(Invalid("too_few_lines"));
     }
-    let (debit, credit) = totals(lines)?;
+    if i64::try_from(debit).is_err() || i64::try_from(credit).is_err() {
+        return Err(Invalid("amount_overflow"));
+    }
     if debit != credit || debit == 0 {
         return Err(Invalid("unbalanced"));
     }
@@ -520,6 +534,15 @@ mod tests {
         assert_eq!(postable(&skewed), Err(Invalid("unbalanced")));
         let one_side = lines(&[input("a", "5", "0"), input("b", "5", "0")]).unwrap();
         assert_eq!(postable(&one_side), Err(Invalid("unbalanced")));
+        // The count-and-totals form says the same about the same lines.
+        assert_eq!(postable_totals(2, 5, 5), Ok(()));
+        assert_eq!(postable_totals(1, 5, 5), Err(Invalid("too_few_lines")));
+        assert_eq!(postable_totals(2, 5, 4), Err(Invalid("unbalanced")));
+        assert_eq!(postable_totals(2, 0, 0), Err(Invalid("unbalanced")));
+        assert_eq!(
+            postable_totals(2, i128::from(i64::MAX) + 1, i128::from(i64::MAX) + 1),
+            Err(Invalid("amount_overflow"))
+        );
     }
 
     #[test]
