@@ -311,6 +311,37 @@ fn a_draft_may_be_unbalanced_short_or_empty() {
 }
 
 #[test]
+fn line_totals_are_the_count_and_sums_a_post_checks_in_the_worker() {
+    let w = world();
+    let totals = |id: &str| crate::testkit::query(&w.db, &crate::journal::line_totals("co1", id));
+    let two = two_lines(&w.db);
+    make_draft(&w, "j-two", "2026-12-11", &two, 2).unwrap();
+    let one = lines_json(&w.db, &[("cash", None, "10", "0")]);
+    make_draft(&w, "j-one", "2026-12-11", &one, 1).unwrap();
+    make_draft(&w, "j-none", "2026-12-11", "[]", 0).unwrap();
+    let two_rows = totals("j-two");
+    assert_eq!(two_rows.len(), 1);
+    assert_eq!(two_rows[0][0], "2");
+    assert_eq!(
+        two_rows[0][1], two_rows[0][2],
+        "a balanced draft has equal totals"
+    );
+    assert_ne!(two_rows[0][1], "0");
+    assert_eq!(
+        totals("j-one"),
+        vec![vec!["1".to_string(), "10".into(), "0".into()]]
+    );
+    assert_eq!(
+        totals("j-none"),
+        vec![vec!["0".to_string(), "0".into(), "0".into()]]
+    );
+    assert_eq!(
+        totals("missing"),
+        vec![vec!["0".to_string(), "0".into(), "0".into()]]
+    );
+}
+
+#[test]
 fn drafting_is_for_drafters_only() {
     let w = world();
     let rows = roles(Permission::DraftCreate);

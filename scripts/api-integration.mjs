@@ -1129,7 +1129,8 @@ try {
   // fails here instead of showing up as error 1102 on the free plan. It is a call-count proxy, not CPU time.
   // The evidence must be complete: every request below must show up with a positive D1 count, none may be
   // missing, late or unexpected. Counts include every span, so the session's last-seen touch (once per 60 s)
-  // is kept out by touching the three sessions just before the store is cleared, not by ignoring spans.
+  // is kept out by setting last_seen_at of the three sessions to now just before the store is cleared (a warm-up
+  // request can land just under the 60 s mark and cross it inside the window), not by ignoring spans.
   {
   const explorer = `${origin}/cdn-cgi/local/explorer/api/local/observability`;
   const trace = async (statement) => {
@@ -1138,7 +1139,7 @@ try {
     return (await response.json()).result.rows;
   };
   const owner = crew.owner;
-  for (const who of [owner, crew.preparer, crew.reviewer]) await call('GET', '/api/session', { cookie: who.cookie });
+  await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id IN ('${owner.person}', '${crew.preparer.person}', '${crew.reviewer.person}')`);
   const cleared = await fetch(`${explorer}/clear`, { method: 'POST' });
   const left = cleared.ok ? (await trace("SELECT count(*) FROM spans"))[0][0] : -1;
   check('the trace store is cleared before the D1 budget is measured', cleared.ok && left === 0, `${cleared.status} spans left: ${left}`);
