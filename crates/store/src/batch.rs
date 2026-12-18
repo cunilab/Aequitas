@@ -9,8 +9,9 @@
 //! statement 1 changed: 0 means nothing was written. A failing statement rolls the batch back.
 //! The same SQL runs in the unit tests (rusqlite) and in the Worker (D1).
 
-/// A bound value. `Int` is a full `i64`: the Worker sends it to D1 as a number only when a JS number
-/// holds it exactly, otherwise as decimal text that SQL turns back with `CAST(? AS INTEGER)`.
+/// A bound value. `Int` is a small `i64` (a count, a year, a limit): the Worker sends it to D1 as a number
+/// when a JS number holds it exactly. Row versions and sequence numbers are never `Int`: they are bound
+/// as decimal `Text` and SQL turns them back with `CAST(? AS INTEGER)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Param {
     Text(String),
@@ -258,13 +259,13 @@ pub fn update(
         head(write.actor),
         set.iter().map(|(_, value)| value.clone()).collect(),
         write.key.clone(),
-        vec![Param::Int(expected_version)],
+        vec![Param::Text(expected_version.to_string())],
     ]
     .concat();
     let change = stmt(
         format!(
             "UPDATE {table} SET {assignments}row_version = row_version + 1
-             WHERE company_id = ?1{keys} AND row_version = ?{version_at}{extra} AND {guard}",
+             WHERE company_id = ?1{keys} AND row_version = CAST(?{version_at} AS INTEGER){extra} AND {guard}",
             table = write.entity.table,
             keys = key_match("", write.entity.key, key_at),
             guard = guard(write.actor.roles),
@@ -298,7 +299,7 @@ pub fn history(
             vec![company_id.into()],
             key,
             vec![
-                before.map_or(Param::Null, Param::Int),
+                before.map_or(Param::Null, |version| Param::Text(version.to_string())),
                 Param::Int(limit as i64 + 1),
             ],
         ]

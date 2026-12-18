@@ -12,6 +12,7 @@ import { useDemo } from '@/components/demo-context';
 import { EmptyState, Facts, LinkButton, Notice, PageHeader, Panel, Pill, Segmented } from '@/components/kit';
 import { useSession } from '@/components/session-context';
 import { books, historyPath, type Journal, type JournalStatus } from '@/lib/books';
+import { attemptKey } from '@/lib/journal-form';
 import { rupiah, sumAmounts } from '@/lib/money';
 import { useLoad, usePaged } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
@@ -114,8 +115,10 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
   const me = state.status === 'live' ? state.session.identity.id : null;
   const load = useLoad(companyId, async (company) => ({ journal: await books.journal(company, id), settings: await books.settings(company) }));
   const save = useSave(load.reload);
-  // One key per saved version: a double click or a retry after a lost answer is the same post, not a second number.
-  const postKey = useRef<{ version: string; key: string } | null>(null);
+  // One key per request body: a double click or a retry after a lost answer is the same write, not a second number.
+  const postKey = useRef<{ body: string; key: string } | null>(null);
+  const discardKey = useRef<{ body: string; key: string } | null>(null);
+  const reverseKey = useRef<{ body: string; key: string } | null>(null);
 
   return (
     <LoadGate load={load}>
@@ -154,6 +157,7 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                   <Facts
                     items={[
                       { label: t('journalIdEntryDetail.entryDate'), value: <span className="num">{fmt.date(journal.entry_date)}</span> },
+                      ...(journal.document_date ? [{ label: t('booksJournal.documentDate'), value: <span className="num">{fmt.date(journal.document_date)}</span> }] : []),
                       { label: t('journal.source'), value: journal.source_type === 'reversal' ? t('audit.reversal') : t('journalNew.generalJournal') },
                       ...(journal.reversal_of_entry_id ? [{ label: t('journalIdEntryDetail.reverseAnEntry'), value: <Link className="text-primary hover:underline" href={`/journal/${journal.reversal_of_entry_id}`}>{t('booksJournal.original')}</Link> }] : []),
                       ...(journal.reversal_id ? [{ label: t('journalIdEntryDetail.reversedBy'), value: <Link className="num text-primary hover:underline" href={`/journal/${journal.reversal_id}`}>{journal.reversal_number ?? t('kit.draft')}</Link> }] : []),
@@ -172,7 +176,7 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                     <TableBody>
                       {lines.map((line) => (
                         <TableRow key={line.line_no}>
-                          <TableCell className="pl-5"><span className="num mr-2 text-muted-foreground">{line.account_code}</span>{line.account_name}</TableCell>
+                          <TableCell className="pl-5"><span className="num mr-2 text-muted-foreground">{line.account_code}</span>{line.account_name}{line.memo && <span className="block text-xs text-muted-foreground">{line.memo}</span>}</TableCell>
                           <TableCell className="num text-right">{line.debit === '0' ? '' : rupiah(line.debit)}</TableCell>
                           <TableCell className="num pr-5 text-right">{line.credit === '0' ? '' : rupiah(line.credit)}</TableCell>
                         </TableRow>
@@ -200,9 +204,9 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                         description={t('booksJournal.postDescription')}
                         confirmLabel={t('dashboard.post')}
                         onConfirm={() => {
-                          if (postKey.current?.version !== journal.row_version) postKey.current = { version: journal.row_version, key: crypto.randomUUID() };
-                          const key = postKey.current.key;
-                          void save(() => books.postJournal(companyId, journal.id, { expected_version: journal.row_version, idempotency_key: key }), t('booksJournal.posted'));
+                          const body = { expected_version: journal.row_version };
+                          const idempotency_key = attemptKey(postKey, body, () => crypto.randomUUID());
+                          void save(() => books.postJournal(companyId, journal.id, { ...body, idempotency_key }), t('booksJournal.posted'));
                         }}
                       />
                       <LinkButton href={`/journal/${journal.id}/edit`} variant="outline" className={editAllowed.ok ? undefined : 'pointer-events-none opacity-50'}>{t('booksJournal.edit')}</LinkButton>
@@ -216,7 +220,9 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                         confirmLabel={t('journalIdEntryDetail.discard.button')}
                         needReason
                         onConfirm={(reason) => {
-                          void save(() => books.discardJournal(companyId, journal.id, { expected_version: journal.row_version, reason }), t('booksJournal.discarded')).then((ok) => {
+                          const body = { expected_version: journal.row_version, reason };
+                          const idempotency_key = attemptKey(discardKey, body, () => crypto.randomUUID());
+                          void save(() => books.discardJournal(companyId, journal.id, { ...body, idempotency_key }), t('booksJournal.discarded')).then((ok) => {
                             if (ok) router.push('/journal');
                           });
                         }}
@@ -234,7 +240,9 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                         confirmLabel={t('journalIdEntryDetail.reverse.confirmLabel')}
                         onConfirm={() => {
                           let created = '';
-                          void save(async () => { created = (await books.reverseJournal(companyId, journal.id, { entry_date: today() })).id; }, t('booksJournal.reverseDraftCreated')).then((ok) => {
+                          const body = { entry_date: today() };
+                          const idempotency_key = attemptKey(reverseKey, body, () => crypto.randomUUID());
+                          void save(async () => { created = (await books.reverseJournal(companyId, journal.id, { ...body, idempotency_key })).id; }, t('booksJournal.reverseDraftCreated')).then((ok) => {
                             if (ok) router.push(`/journal/${created}`);
                           });
                         }}

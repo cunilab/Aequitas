@@ -80,7 +80,20 @@ export type Journal = {
   lines?: JournalLine[];
 };
 
-export type JournalLineInput = { account_id: string; debit: string; credit: string; memo?: string };
+export type JournalLineInput = { account_id: string; contact_id?: string; debit: string; credit: string; memo?: string };
+
+/** What a write answers: the row's identity, state and version. Read the journal for the rest. A retry gets the same answer. */
+export type JournalResult = {
+  id: string;
+  status: JournalStatus;
+  row_version: string;
+  ledger_seq: string | null;
+  posted_at: string | null;
+  self_posted: boolean | null;
+  number: string | null;
+};
+
+type Keyed = { idempotency_key: string };
 
 export type Page<T> = { items: T[]; next: unknown };
 type Item<T> = { item: T };
@@ -142,16 +155,16 @@ export const books = {
     );
   },
   journal: (company: string, id: string) => api<Item<Journal>>(`${root(company)}/journals/${encodeURIComponent(id)}`).then((result) => result.item),
-  createJournal: (company: string, body: { entry_date: string; memo: string; lines: JournalLineInput[] }) =>
-    post<Journal>(`${root(company)}/journals`, body),
-  saveJournal: (company: string, id: string, body: { entry_date: string; memo: string; lines?: JournalLineInput[]; expected_version: string }) =>
-    post<Journal>(`${root(company)}/journals/${encodeURIComponent(id)}/save`, body),
-  discardJournal: (company: string, id: string, body: { expected_version: string; reason: string }) =>
-    post<Journal>(`${root(company)}/journals/${encodeURIComponent(id)}/discard`, body),
-  postJournal: (company: string, id: string, body: { expected_version: string; idempotency_key: string }) =>
-    post<Journal>(`${root(company)}/journals/${encodeURIComponent(id)}/post`, body),
-  reverseJournal: (company: string, id: string, body: { entry_date: string }) =>
-    post<Journal>(`${root(company)}/journals/${encodeURIComponent(id)}/reverse`, body),
+  createJournal: (company: string, body: { entry_date: string; document_date?: string; memo: string; lines: JournalLineInput[] } & Keyed) =>
+    post<JournalResult>(`${root(company)}/journals`, body),
+  saveJournal: (company: string, id: string, body: { entry_date: string; document_date?: string; memo: string; lines?: JournalLineInput[]; expected_version: string } & Keyed) =>
+    post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/save`, body),
+  discardJournal: (company: string, id: string, body: { expected_version: string; reason: string } & Keyed) =>
+    post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/discard`, body),
+  postJournal: (company: string, id: string, body: { expected_version: string } & Keyed) =>
+    post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/post`, body),
+  reverseJournal: (company: string, id: string, body: { entry_date: string } & Keyed) =>
+    post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/reverse`, body),
   /** The whole chart for a picker: pages until the API has no more. */
   allAccounts: async (company: string) => {
     const items: Account[] = [];

@@ -23,6 +23,8 @@ Open the correct company and use an active **Manajer** (Manager) membership. One
 
 Roles combine within a company. A Reviewer can draft if that membership also includes Preparer. A Closer needs Reviewer authority to post an ordinary user-drafted journal. An Admin needs the corresponding bookkeeping role to draft or post. With two people, one can prepare while the other holds Reviewer, Closer, and Admin.
 
+In a company you reach by signing in, journals follow maker and checker by default: the person who prepared a draft cannot post it. A role removed after the draft was saved takes effect at the next post, which is refused. An owner or **Manajer** can turn on single-person mode in **Pengaturan** with a written reason; a person who holds both drafting and posting roles may then post their own draft, and the journal is marked **Disetujui sendiri** (Self-approved). Each change of the setting is kept in its history.
+
 ```mermaid
 flowchart TD
   A["Admin assigns company roles"] --> B["Preparer makes a draft"]

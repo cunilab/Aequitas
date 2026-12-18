@@ -100,6 +100,20 @@ pub(crate) async fn read(db: &D1Database, stmt: &Stmt) -> Result<Vec<Value>> {
     all(db, &stmt.sql, &binds).await
 }
 
+/// Several reads in one D1 call. D1 runs a batch as one transaction, so the results are one snapshot:
+/// a header and its lines (or a receipt and its entry) never come from different moments.
+pub(crate) async fn read_batch(db: &D1Database, statements: Vec<Stmt>) -> Result<Vec<Vec<Value>>> {
+    let prepared = statements
+        .iter()
+        .map(|stmt| prepare(db, stmt))
+        .collect::<Result<Vec<_>>>()?;
+    db.batch(prepared)
+        .await?
+        .into_iter()
+        .map(|result| result.results::<Value>())
+        .collect()
+}
+
 enum Outcome {
     Written,
     NothingWritten,
@@ -234,7 +248,7 @@ pub async fn handle(
         (Resource::Account, Verb::History) => {
             ctx.history(
                 req,
-                accounts::history_page(company_id, &id, before(req), limit(req)),
+                |before, limit| accounts::history_page(company_id, &id, before, limit),
                 limit(req),
             )
             .await
@@ -250,7 +264,7 @@ pub async fn handle(
         (Resource::Contact, Verb::History) => {
             ctx.history(
                 req,
-                contacts::history_page(company_id, &id, before(req), limit(req)),
+                |before, limit| contacts::history_page(company_id, &id, before, limit),
                 limit(req),
             )
             .await
@@ -264,7 +278,7 @@ pub async fn handle(
             Ok((year, month)) => {
                 ctx.history(
                     req,
-                    periods::history_page(company_id, year, month, before(req), limit(req)),
+                    |before, limit| periods::history_page(company_id, year, month, before, limit),
                     limit(req),
                 )
                 .await
@@ -278,7 +292,7 @@ pub async fn handle(
         (Resource::Settings, Verb::History) => {
             ctx.history(
                 req,
-                settings::history_page(company_id, before(req), limit(req)),
+                |before, limit| settings::history_page(company_id, before, limit),
                 limit(req),
             )
             .await
@@ -289,7 +303,7 @@ pub async fn handle(
         (Resource::Journal, Verb::History) => {
             ctx.history(
                 req,
-                journals::history_page(company_id, &id, before(req), limit(req)),
+                |before, limit| journals::history_page(company_id, &id, before, limit),
                 limit(req),
             )
             .await
@@ -308,7 +322,7 @@ pub(crate) fn limit(req: &Request) -> usize {
 }
 
 pub(crate) fn before(req: &Request) -> Option<i64> {
-    query(req, "before").and_then(|value| value.parse().ok())
+    query(req, "before").and_then(|value| aequitas_core::journal::amount(&value).ok())
 }
 
 pub(crate) struct Ctx<'a> {
@@ -319,22 +333,12 @@ pub(crate) struct Ctx<'a> {
     pub(crate) session: Session,
 }
 
-/// A row version as the web sends it: decimal text, or a number for small values. Digits only.
+/// A row version as a JSON string of digits (never a JSON number, which a client may round).
 pub(crate) fn version<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<i64, D::Error> {
-    #[derive(Deserialize)]
-    #[serde(untagged)]
-    enum Version {
-        Text(String),
-        Number(i64),
-    }
-    match Version::deserialize(deserializer)? {
-        Version::Number(number) => Ok(number),
-        Version::Text(text) => {
-            aequitas_core::journal::amount(&text).map_err(|rule| serde::de::Error::custom(rule.0))
-        }
-    }
+    let text = String::deserialize(deserializer)?;
+    aequitas_core::journal::amount(&text).map_err(|rule| serde::de::Error::custom(rule.0))
 }
 
 #[derive(Deserialize)]
@@ -423,7 +427,7 @@ impl Ctx<'_> {
 
     /// After a batch that wrote nothing: say why. The guard says whether the permission, session or
     /// subscription was lost (403); otherwise the record is missing (404) or its version moved (409).
-    async fn why_nothing(&self, lookup: Stmt) -> Result<Response> {
+    async fn why_nothing(&self, lookup: Stmt, taken: &str) -> Result<Response> {
         let guard = read(self.db, &batch::guard_check(&self.actor())).await?;
         if guard
             .first()
@@ -436,7 +440,7 @@ impl Ctx<'_> {
         if read(self.db, &lookup).await?.is_empty() {
             return error(404, "not_found");
         }
-        error(409, "conflict")
+        error(409, taken)
     }
 
     async fn saved(&self, outcome: Outcome, lookup: Stmt, status: u16) -> Result<Response> {
@@ -446,19 +450,27 @@ impl Ctx<'_> {
                 Ok(item(row)?.with_status(status))
             }
             Outcome::Duplicate(code) => error(409, code),
-            Outcome::NothingWritten => self.why_nothing(lookup).await,
+            Outcome::NothingWritten => self.why_nothing(lookup, "conflict").await,
         }
     }
 
+    /// One page of a record's revisions. `page_of(before, limit)` builds the page statement. A page with
+    /// nothing on it means the record is not here, unless a cursor was sent: then the first revision is read
+    /// to tell a record whose history ends from one that does not exist (or is another company's).
     pub(crate) async fn history(
         &self,
         req: &Request,
-        stmt: Stmt,
+        page_of: impl Fn(Option<i64>, usize) -> Stmt,
         limit: usize,
     ) -> Result<Response> {
-        let (rows, more) = page(read(self.db, &stmt).await?, limit);
-        // Every record has a first revision, so an empty first page means the record is not here.
-        if rows.is_empty() && before(req).is_none() {
+        // A cursor that is not a digit string that fits i64 is a bad request, not "the first page".
+        if query(req, "before").is_some() && before(req).is_none() {
+            return error(400, "invalid_request");
+        }
+        let (rows, more) = page(read(self.db, &page_of(before(req), limit)).await?, limit);
+        if rows.is_empty()
+            && (before(req).is_none() || read(self.db, &page_of(None, 1)).await?.is_empty())
+        {
             return error(404, "not_found");
         }
         let next = if more {
@@ -764,8 +776,12 @@ impl Ctx<'_> {
             period_id: &period_id,
         };
         let outcome = commit(self.db, periods::insert(&self.actor(), &ids, year, month)).await?;
-        self.saved(outcome, periods::get(self.company_id, year, month), 201)
-            .await
+        let lookup = periods::get(self.company_id, year, month);
+        // A month that already has a row (a first journal opens it) is skipped by the database: say so.
+        if matches!(outcome, Outcome::NothingWritten) {
+            return self.why_nothing(lookup, "period_exists").await;
+        }
+        self.saved(outcome, lookup, 201).await
     }
 
     async fn lock_period(&self, req: &mut Request, id: &str, lock: bool) -> Result<Response> {
@@ -838,7 +854,10 @@ impl Ctx<'_> {
                     .map(flag),
             ),
             Outcome::Duplicate(code) => error(409, code),
-            Outcome::NothingWritten => self.why_nothing(settings::get(self.company_id)).await,
+            Outcome::NothingWritten => {
+                self.why_nothing(settings::get(self.company_id), "conflict")
+                    .await
+            }
         }
     }
 }

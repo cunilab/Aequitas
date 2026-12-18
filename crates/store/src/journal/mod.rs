@@ -4,8 +4,11 @@
 //! a guard is a row in `posting_assertions` whose `ok` is a predicate, so a false predicate aborts
 //! the whole batch with `guard:<name>` and nothing is kept, not even the counter. A write that
 //! must have changed one row is followed by a `*-write` guard on `changes()`. Reads run before the
-//! batch to validate and to build the saved-content hash; the batch checks the same things again.
-//! The last statement of each batch is a SELECT of the entry, which the caller reads.
+//! batch to validate; the batch checks the same things again. The evidence of a post (receipt digest and
+//! snapshot) is taken from the saved revision inside the batch, and a guard compares the stored lines
+//! with that revision, so what is posted is what was saved. The last statement of each batch is a SELECT
+//! of the entry, which the caller reads. The same predicates, run as one SELECT (`*_check`), tell the
+//! caller which guard refused when the database's own error text is not usable.
 
 use crate::batch::{Actor, Entity, Param, Stmt, guard, history, stmt};
 
@@ -22,6 +25,8 @@ pub static ENTITY: Entity = Entity {
 pub fn history_page(company_id: &str, id: &str, before: Option<i64>, limit: usize) -> Stmt {
     history(&ENTITY, company_id, vec![id.into()], before, limit)
 }
+
+const I64_MAX: &str = "9223372036854775807";
 
 /// Bound values of one statement, numbered in the order they are added.
 struct Binder(Vec<Param>);
@@ -47,6 +52,11 @@ impl Binder {
         format!("?{}", self.0.len())
     }
 
+    /// A row version or sequence: bound as decimal text and turned back by SQL, never as a number.
+    fn dec(&mut self, value: i64) -> String {
+        format!("CAST({} AS INTEGER)", self.bind(value.to_string()))
+    }
+
     fn finish(self, sql: String) -> Stmt {
         stmt(sql, self.0)
     }
@@ -60,29 +70,77 @@ fn role_list(roles: &[&str]) -> String {
         .join(", ")
 }
 
-/// A guard: `predicate` must be true (a bare comparison or EXISTS) or the batch aborts as `guard:<name>`.
-fn assertion(command: &str, name: &str, predicate: impl FnOnce(&mut Binder) -> String) -> Stmt {
+/// Column order of the check queries, `auth` first: the order in which a refusal is named.
+pub const CREATE_ORDER: [&str; 2] = ["auth", "references"];
+pub const DRAFT_ORDER: [&str; 5] = ["auth", "draft", "author", "version-limit", "references"];
+pub const REVERSAL_ORDER: [&str; 3] = ["auth", "original", "reversal"];
+pub const POST_ORDER: [&str; 9] = [
+    "auth",
+    "draft",
+    "version-limit",
+    "counter-limit",
+    "period",
+    "maker",
+    "balance",
+    "references",
+    "revision",
+];
+
+/// One guard: `build` writes a predicate (a bare comparison or EXISTS) that must be true.
+struct Guard<'a> {
+    name: &'static str,
+    build: Box<dyn Fn(&mut Binder) -> String + 'a>,
+}
+
+fn guard_of<'a>(name: &'static str, build: impl Fn(&mut Binder) -> String + 'a) -> Guard<'a> {
+    Guard {
+        name,
+        build: Box::new(build),
+    }
+}
+
+/// The guard as a statement of the batch: false aborts it as `guard:<name>`.
+fn assertion(command: &str, guard: &Guard) -> Stmt {
     let mut b = Binder::new();
     let id = b.bind(command);
-    let predicate = predicate(&mut b);
+    let predicate = (guard.build)(&mut b);
     b.finish(format!(
-        "INSERT INTO posting_assertions (command_id, guard, ok) VALUES ({id}, '{name}', {predicate})"
+        "INSERT INTO posting_assertions (command_id, guard, ok) VALUES ({id}, '{}', {predicate})",
+        guard.name
     ))
+}
+
+/// The guards as one SELECT with a column for each, `auth` first. A column that is not 1 is a refusal.
+/// It reads the state now, which can differ from the state the batch saw, so it only names a likely cause.
+fn check(actor: &Actor, guards: &[Guard]) -> Stmt {
+    let mut b = Binder::head(actor);
+    let mut columns = vec![format!("{} AS \"auth\"", guard(actor.roles))];
+    for g in guards {
+        columns.push(format!(
+            "COALESCE({}, 0) AS \"{}\"",
+            (g.build)(&mut b),
+            g.name
+        ));
+    }
+    b.finish(format!("SELECT {}", columns.join(", ")))
+}
+
+/// The statements that open every batch: the actor still holds the session, membership, subscription and
+/// one of `actor.roles` (`guard:auth`), then each guard.
+fn guarded(actor: &Actor, command: &str, guards: &[Guard]) -> Vec<Stmt> {
+    let mut b = Binder::head(actor);
+    let id = b.bind(command);
+    let mut statements = vec![b.finish(format!(
+        "INSERT INTO posting_assertions (command_id, guard, ok) VALUES ({id}, 'auth', {})",
+        guard(actor.roles)
+    ))];
+    statements.extend(guards.iter().map(|g| assertion(command, g)));
+    statements
 }
 
 /// The statement before this one changed exactly one row.
-fn wrote_one(command: &str, name: &str) -> Stmt {
-    assertion(command, name, |_| "changes() = 1".to_string())
-}
-
-/// The actor still holds the session, membership, subscription and one of `actor.roles`.
-fn auth(actor: &Actor, command: &str) -> Stmt {
-    let mut b = Binder::head(actor);
-    let id = b.bind(command);
-    b.finish(format!(
-        "INSERT INTO posting_assertions (command_id, guard, ok) VALUES ({id}, 'auth', {})",
-        guard(actor.roles)
-    ))
+fn wrote_one(command: &str, name: &'static str) -> Stmt {
+    assertion(command, &guard_of(name, |_| "changes() = 1".to_string()))
 }
 
 fn cleanup(command: &str) -> Stmt {
@@ -96,16 +154,19 @@ const ENTRY_RESULT: &str = "SELECT id, status, CAST(row_version AS TEXT) AS row_
        CAST(ledger_seq AS TEXT) AS ledger_seq, posted_at, self_posted
      FROM journal_entries WHERE company_id = ?1 AND id = ?2";
 
-fn entry_result(company_id: &str, entry: &str) -> Stmt {
+/// What every write returns, and what a replay returns again: the entry as the command left it.
+pub fn entry_result(company_id: &str, entry: &str) -> Stmt {
     stmt(ENTRY_RESULT, vec![company_id.into(), entry.into()])
 }
 
-/// Immutable version row of the entry as it is now, with the final `row_version`.
+/// Immutable version row of the entry as it is now, with the final `row_version`. A draft's row keeps the
+/// digest of its content.
 fn version_row(
     actor: &Actor,
     entry: &str,
     action: &str,
     snapshot: &str,
+    content_hash: Option<&str>,
     reason: Option<&str>,
 ) -> Stmt {
     let mut b = Binder::new();
@@ -115,10 +176,11 @@ fn version_row(
         b.bind(action),
         b.bind(actor.now),
     );
-    let (snapshot, who, reason) = (b.bind(snapshot), b.bind(actor.identity_id), b.bind(reason));
+    let (snapshot, hash) = (b.bind(snapshot), b.bind(content_hash));
+    let (who, reason) = (b.bind(actor.identity_id), b.bind(reason));
     b.finish(format!(
-        "INSERT INTO journal_versions (company_id, entry_id, version, action, snapshot_json, actor_id, at, reason)
-         SELECT company_id, id, row_version, {a}, {snapshot}, {who}, {now}, {reason}
+        "INSERT INTO journal_versions (company_id, entry_id, version, action, snapshot_json, content_hash, actor_id, at, reason)
+         SELECT company_id, id, row_version, {a}, {snapshot}, {hash}, {who}, {now}, {reason}
          FROM journal_entries WHERE company_id = {c} AND id = {e}"
     ))
 }
@@ -147,30 +209,134 @@ fn audit(actor: &Actor, command: &str, entry: &str, action: &str, reason: Option
     ))
 }
 
-/// The draft is at `version` (a stale or finished draft fails as `guard:draft`) and the actor wrote it
-/// (`guard:author`).
-fn draft_guards(actor: &Actor, command: &str, entry: &str, version: i64) -> Vec<Stmt> {
-    let (c, e) = (actor.company_id.to_string(), entry.to_string());
-    let author = actor.identity_id.to_string();
+/// The key of a create, save, discard or reversal command and the digest of its request: a retry with
+/// the same key and digest gets the stored result, the same key with another digest is refused.
+pub struct Key<'a> {
+    pub key: &'a str,
+    pub request_hash: &'a str,
+}
+
+fn command_receipt(actor: &Actor, entry: &str, action: &str, key: &Key) -> Stmt {
+    let mut b = Binder::new();
+    let (c, e, k, a) = (
+        b.bind(actor.company_id),
+        b.bind(entry),
+        b.bind(key.key),
+        b.bind(action),
+    );
+    let (hash, who, now) = (
+        b.bind(key.request_hash),
+        b.bind(actor.identity_id),
+        b.bind(actor.now),
+    );
+    b.finish(format!(
+        "INSERT INTO journal_commands (company_id, idempotency_key, action, entry_id, payload_hash, result_json, actor_id, at)
+         SELECT {c}, {k}, {a}, {e}, {hash},
+           json_object('id', id, 'status', status, 'row_version', CAST(row_version AS TEXT),
+                       'ledger_seq', CAST(ledger_seq AS TEXT), 'posted_at', posted_at, 'self_posted', self_posted),
+           {who}, {now}
+         FROM journal_entries WHERE company_id = {c} AND id = {e}"
+    ))
+}
+
+/// The month of an entry has a periods row: the first journal in a month opens it, with its revision and
+/// an audit row. Drafting is always allowed, posting needs the row to be open.
+fn ensure_period(actor: &Actor, command: &str, year: i64, month: i64) -> Vec<Stmt> {
+    let mut b = Binder::new();
+    let (c, y, m) = (b.bind(actor.company_id), b.bind(year), b.bind(month));
+    let insert = b.finish(format!(
+        "INSERT INTO periods (company_id, period_year, period_month)
+         SELECT {c}, {y}, {m}
+         WHERE NOT EXISTS (SELECT 1 FROM periods WHERE company_id = {c} AND period_year = {y} AND period_month = {m})"
+    ));
+    let mut b = Binder::new();
+    let (c, y, m) = (b.bind(actor.company_id), b.bind(year), b.bind(month));
+    let (now, who) = (b.bind(actor.now), b.bind(actor.identity_id));
+    let version = b.finish(format!(
+        "INSERT INTO period_versions (company_id, period_year, period_month, version, action, snapshot_json, actor_id, at, reason)
+         SELECT {c}, {y}, {m}, 1, 'create', json_object('status', 'open'), {who}, {now}, 'first journal of the month'
+         WHERE changes() = 1"
+    ));
+    let mut b = Binder::new();
+    let (c, y, m) = (b.bind(actor.company_id), b.bind(year), b.bind(month));
+    let (now, who, cmd) = (
+        b.bind(actor.now),
+        b.bind(actor.identity_id),
+        b.bind(command),
+    );
+    let audit = b.finish(format!(
+        "INSERT INTO customer_audit
+           (id, action_id, at, actor_kind, actor_id, company_id, action, target, before_json, after_json, reason, request_id)
+         SELECT {cmd} || '-period', {cmd} || '-period', {now}, 'customer', {who}, {c}, 'period_create',
+           printf('%04d-%02d', {y}, {m}), NULL, json_object('status', 'open'), 'first journal of the month', {cmd}
+         WHERE changes() = 1"
+    ));
+    vec![insert, version, audit]
+}
+
+/// The draft is at `version` (a stale or finished draft fails as `guard:draft`), the actor wrote it
+/// (`guard:author`) and the version can still rise (`guard:version-limit`).
+fn draft_guards<'a>(actor: &'a Actor, entry: &'a str, version: i64) -> Vec<Guard<'a>> {
+    let (c, a) = (actor.company_id, actor.identity_id);
     vec![
-        assertion(command, "draft", |b| {
-            let (c, e, v) = (b.bind(c.as_str()), b.bind(e.as_str()), b.bind(version));
+        guard_of("draft", move |b| {
+            let (c, e, v) = (b.bind(c), b.bind(entry), b.dec(version));
             format!(
                 "EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND id = {e}
                    AND status = 'draft' AND row_version = {v})"
             )
         }),
-        assertion(command, "author", |b| {
-            let (c, e, a) = (
-                b.bind(c.as_str()),
-                b.bind(e.as_str()),
-                b.bind(author.as_str()),
-            );
+        guard_of("author", move |b| {
+            let (c, e, a) = (b.bind(c), b.bind(entry), b.bind(a));
             format!(
                 "EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND id = {e} AND drafted_by = {a})"
             )
         }),
+        version_limit(c, entry),
     ]
+}
+
+/// `row_version + 1` still fits in a 64-bit integer.
+fn version_limit<'a>(company: &'a str, entry: &'a str) -> Guard<'a> {
+    guard_of("version-limit", move |b| {
+        let (c, e) = (b.bind(company), b.bind(entry));
+        format!(
+            "(SELECT row_version FROM journal_entries WHERE company_id = {c} AND id = {e}) < {I64_MAX}"
+        )
+    })
+}
+
+/// The stored lines are exactly the lines of the saved revision at `version`, in order, and the header
+/// matches too: what is promoted is what was saved, whoever wrote a line row in between.
+fn revision<'a>(company: &'a str, entry: &'a str, version: i64) -> Guard<'a> {
+    guard_of("revision", move |b| {
+        let (c, e, v) = (b.bind(company), b.bind(entry), b.dec(version));
+        format!(
+            "EXISTS (
+               SELECT 1 FROM journal_versions s
+               JOIN journal_entries h ON h.company_id = s.company_id AND h.id = s.entry_id
+               WHERE s.company_id = {c} AND s.entry_id = {e} AND s.version = {v} AND s.content_hash IS NOT NULL
+                 AND h.row_version = s.version
+                 AND json_extract(s.snapshot_json, '$.entry_date') IS h.entry_date
+                 AND json_extract(s.snapshot_json, '$.document_date') IS h.document_date
+                 AND json_extract(s.snapshot_json, '$.memo') IS h.memo
+                 AND json_array_length(s.snapshot_json, '$.lines') =
+                     (SELECT count(*) FROM journal_lines l WHERE l.company_id = h.company_id AND l.journal_entry_id = h.id)
+                 AND NOT EXISTS (
+                   SELECT 1 FROM json_each(s.snapshot_json, '$.lines') j
+                   LEFT JOIN journal_lines l ON l.company_id = h.company_id AND l.journal_entry_id = h.id
+                     AND l.line_no = json_extract(j.value, '$.line_no')
+                   WHERE l.line_no IS NULL
+                     OR l.account_id IS NOT json_extract(j.value, '$.account_id')
+                     OR l.contact_id IS NOT json_extract(j.value, '$.contact_id')
+                     OR CAST(l.debit_idr AS TEXT) IS NOT json_extract(j.value, '$.debit')
+                     OR CAST(l.credit_idr AS TEXT) IS NOT json_extract(j.value, '$.credit')
+                     OR l.memo IS NOT json_extract(j.value, '$.memo')
+                     OR l.account_code_snapshot IS NOT json_extract(j.value, '$.account_code')
+                     OR l.account_name_snapshot IS NOT json_extract(j.value, '$.account_name')
+                     OR l.contact_name_snapshot IS NOT json_extract(j.value, '$.contact_name')))"
+        )
+    })
 }
 
 pub struct Header<'a> {
@@ -190,9 +356,23 @@ pub struct Lines<'a> {
     pub count: i64,
 }
 
+/// The lines of `json` that can still be drafted: the account (and contact) exists at the version the
+/// caller saw and is active. `?c` and `?json` are placeholders already bound by the caller.
+fn drafted_from(c: &str, json: &str) -> String {
+    format!(
+        "FROM json_each({json}) j
+         JOIN accounts a ON a.company_id = {c} AND a.id = json_extract(j.value, '$.account_id')
+           AND a.status = 'active' AND a.row_version = CAST(json_extract(j.value, '$.account_version') AS INTEGER)
+         LEFT JOIN contacts p ON p.company_id = {c} AND p.id = json_extract(j.value, '$.contact_id')
+           AND p.status = 'active' AND p.row_version = CAST(json_extract(j.value, '$.contact_version') AS INTEGER)
+         WHERE json_extract(j.value, '$.contact_id') IS NULL OR p.id IS NOT NULL"
+    )
+}
+
 fn insert_lines(actor: &Actor, entry: &str, lines: &Lines) -> Stmt {
     let mut b = Binder::new();
     let (c, e, json) = (b.bind(actor.company_id), b.bind(entry), b.bind(lines.json));
+    let source = drafted_from(&c, &json);
     b.finish(format!(
         "INSERT INTO journal_lines
            (company_id, journal_entry_id, line_no, account_id, contact_id, debit_idr, credit_idr, memo,
@@ -201,21 +381,17 @@ fn insert_lines(actor: &Actor, entry: &str, lines: &Lines) -> Stmt {
                 CAST(json_extract(j.value, '$.debit') AS INTEGER), CAST(json_extract(j.value, '$.credit') AS INTEGER),
                 COALESCE(json_extract(j.value, '$.memo'), ''), a.row_version, p.row_version,
                 a.code, a.name_id, p.name_id
-         FROM json_each({json}) j
-         JOIN accounts a ON a.company_id = {c} AND a.id = json_extract(j.value, '$.account_id')
-           AND a.status = 'active' AND a.row_version = CAST(json_extract(j.value, '$.account_version') AS INTEGER)
-         LEFT JOIN contacts p ON p.company_id = {c} AND p.id = json_extract(j.value, '$.contact_id')
-           AND p.status = 'active' AND p.row_version = CAST(json_extract(j.value, '$.contact_version') AS INTEGER)
-         WHERE json_extract(j.value, '$.contact_id') IS NULL OR p.id IS NOT NULL"
+         {source}"
     ))
 }
 
-fn lines_stored(command: &str, company_id: &str, entry: &str, count: i64) -> Stmt {
-    assertion(command, "lines", |b| {
-        let (c, e, n) = (b.bind(company_id), b.bind(entry), b.bind(count));
-        format!(
-            "(SELECT count(*) FROM journal_lines WHERE company_id = {c} AND journal_entry_id = {e}) = {n}"
-        )
+/// Every line of the command still points at an active account (and contact) at the version it saw
+/// (`guard:references`). It runs before any line is written.
+fn lines_current<'a>(company: &'a str, lines: &'a Lines) -> Guard<'a> {
+    guard_of("references", move |b| {
+        let (c, json, n) = (b.bind(company), b.bind(lines.json), b.bind(lines.count));
+        let source = drafted_from(&c, &json);
+        format!("(SELECT count(*) {source}) = {n}")
     })
 }
 
@@ -225,13 +401,20 @@ pub struct Ids<'a> {
     pub entry: &'a str,
 }
 
+/// What a draft command saves: the snapshot and digest of the revision it creates, and the retry key.
+pub struct Saved<'a> {
+    pub snapshot: &'a str,
+    pub content_hash: &'a str,
+    pub key: Key<'a>,
+}
+
 /// A new manual draft at version 1, with its lines.
 pub fn create_draft(
     actor: &Actor,
     ids: &Ids,
     header: &Header,
     lines: &Lines,
-    snapshot: &str,
+    saved: &Saved,
 ) -> Vec<Stmt> {
     let mut b = Binder::new();
     let (c, e, now, who) = (
@@ -252,18 +435,43 @@ pub fn create_draft(
            (company_id, id, status, entry_date, document_date, period_year, period_month, memo, source_type, drafted_by, drafted_at)
          VALUES ({c}, {e}, 'draft', {date}, {document}, {year}, {month}, {memo}, 'manual', {who}, {now})"
     ));
-    vec![
-        auth(actor, ids.command),
+    let mut statements = guarded(
+        actor,
+        ids.command,
+        &[lines_current(actor.company_id, lines)],
+    );
+    statements.extend(ensure_period(
+        actor,
+        ids.command,
+        header.period_year,
+        header.period_month,
+    ));
+    statements.extend([
         insert,
         insert_lines(actor, ids.entry, lines),
-        lines_stored(ids.command, actor.company_id, ids.entry, lines.count),
-        version_row(actor, ids.entry, "create", snapshot, None),
+        version_row(
+            actor,
+            ids.entry,
+            "create",
+            saved.snapshot,
+            Some(saved.content_hash),
+            None,
+        ),
         wrote_one(ids.command, "version-write"),
+        assertion(ids.command, &revision(actor.company_id, ids.entry, 1)),
         audit(actor, ids.command, ids.entry, "journal_create", None),
         wrote_one(ids.command, "audit-write"),
+        command_receipt(actor, ids.entry, "create", &saved.key),
+        wrote_one(ids.command, "command-write"),
         cleanup(ids.command),
         entry_result(actor.company_id, ids.entry),
-    ]
+    ]);
+    statements
+}
+
+/// Which guard of a create refuses now.
+pub fn create_check(actor: &Actor, lines: &Lines) -> Stmt {
+    check(actor, &[lines_current(actor.company_id, lines)])
 }
 
 /// Save a draft you wrote. It changes only while it is still at `expected_version`. `lines` is
@@ -274,14 +482,14 @@ pub fn save_draft(
     expected_version: i64,
     header: &Header,
     lines: Option<&Lines>,
-    snapshot: &str,
+    saved: &Saved,
 ) -> Vec<Stmt> {
     let mut b = Binder::new();
     let (c, e, who, v) = (
         b.bind(actor.company_id),
         b.bind(ids.entry),
         b.bind(actor.identity_id),
-        b.bind(expected_version),
+        b.dec(expected_version),
     );
     let (date, document, year, month, memo) = (
         b.bind(header.entry_date),
@@ -295,12 +503,16 @@ pub fn save_draft(
            period_month = {month}, memo = {memo}, row_version = row_version + 1
          WHERE company_id = {c} AND id = {e} AND status = 'draft' AND row_version = {v} AND drafted_by = {who}"
     ));
-    let mut statements = vec![auth(actor, ids.command)];
-    statements.extend(draft_guards(
+    let mut statements = guarded(
         actor,
         ids.command,
-        ids.entry,
-        expected_version,
+        &draft_check_guards(actor, ids.entry, expected_version, lines),
+    );
+    statements.extend(ensure_period(
+        actor,
+        ids.command,
+        header.period_year,
+        header.period_month,
     ));
     statements.push(update);
     statements.push(wrote_one(ids.command, "header-write"));
@@ -310,22 +522,44 @@ pub fn save_draft(
             vec![actor.company_id.into(), ids.entry.into()],
         ));
         statements.push(insert_lines(actor, ids.entry, lines));
-        statements.push(lines_stored(
-            ids.command,
-            actor.company_id,
-            ids.entry,
-            lines.count,
-        ));
     }
+    let next = expected_version.saturating_add(1);
     statements.extend([
-        version_row(actor, ids.entry, "save", snapshot, None),
+        version_row(
+            actor,
+            ids.entry,
+            "save",
+            saved.snapshot,
+            Some(saved.content_hash),
+            None,
+        ),
         wrote_one(ids.command, "version-write"),
+        assertion(ids.command, &revision(actor.company_id, ids.entry, next)),
         audit(actor, ids.command, ids.entry, "journal_save", None),
         wrote_one(ids.command, "audit-write"),
+        command_receipt(actor, ids.entry, "save", &saved.key),
+        wrote_one(ids.command, "command-write"),
         cleanup(ids.command),
         entry_result(actor.company_id, ids.entry),
     ]);
     statements
+}
+
+/// The draft guards, then (for a save with lines) that the lines can still be drafted.
+fn draft_check_guards<'a>(
+    actor: &'a Actor,
+    entry: &'a str,
+    version: i64,
+    lines: Option<&'a Lines>,
+) -> Vec<Guard<'a>> {
+    let mut guards = draft_guards(actor, entry, version);
+    guards.extend(lines.map(|lines| lines_current(actor.company_id, lines)));
+    guards
+}
+
+/// Which guard of a save or discard refuses now: one column per guard, 1 when it holds.
+pub fn draft_check(actor: &Actor, entry: &str, version: i64, lines: Option<&Lines>) -> Stmt {
+    check(actor, &draft_check_guards(actor, entry, version, lines))
 }
 
 /// Discard a draft you wrote. Terminal: a discarded journal never comes back.
@@ -334,30 +568,35 @@ pub fn discard_draft(
     ids: &Ids,
     expected_version: i64,
     reason: &str,
-    snapshot: &str,
+    saved: &Saved,
 ) -> Vec<Stmt> {
     let mut b = Binder::new();
     let (c, e, who, v) = (
         b.bind(actor.company_id),
         b.bind(ids.entry),
         b.bind(actor.identity_id),
-        b.bind(expected_version),
+        b.dec(expected_version),
     );
     let update = b.finish(format!(
         "UPDATE journal_entries SET status = 'discarded', row_version = row_version + 1
          WHERE company_id = {c} AND id = {e} AND status = 'draft' AND row_version = {v} AND drafted_by = {who}"
     ));
-    let mut statements = vec![auth(actor, ids.command)];
-    statements.extend(draft_guards(
+    let mut statements = guarded(
         actor,
         ids.command,
-        ids.entry,
-        expected_version,
-    ));
+        &draft_guards(actor, ids.entry, expected_version),
+    );
     statements.extend([
         update,
         wrote_one(ids.command, "header-write"),
-        version_row(actor, ids.entry, "discard", snapshot, Some(reason)),
+        version_row(
+            actor,
+            ids.entry,
+            "discard",
+            saved.snapshot,
+            None,
+            Some(reason),
+        ),
         wrote_one(ids.command, "version-write"),
         audit(
             actor,
@@ -367,6 +606,8 @@ pub fn discard_draft(
             Some(reason),
         ),
         wrote_one(ids.command, "audit-write"),
+        command_receipt(actor, ids.entry, "discard", &saved.key),
+        wrote_one(ids.command, "command-write"),
         cleanup(ids.command),
         entry_result(actor.company_id, ids.entry),
     ]);
@@ -379,29 +620,36 @@ pub struct NewReversal<'a> {
     pub period_year: i64,
     pub period_month: i64,
     pub memo: &'a str,
-    pub line_count: i64,
+}
+
+fn reversal_guards<'a>(company: &'a str, original: &'a str) -> Vec<Guard<'a>> {
+    vec![
+        guard_of("original", move |b| {
+            let (c, o) = (b.bind(company), b.bind(original));
+            format!(
+                "EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND id = {o}
+                   AND status = 'posted' AND source_type <> 'reversal')"
+            )
+        }),
+        guard_of("reversal", move |b| {
+            let (c, o) = (b.bind(company), b.bind(original));
+            format!(
+                "NOT EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND reversal_of_entry_id = {o}
+                   AND status IN ('draft', 'posted'))"
+            )
+        }),
+    ]
+}
+
+/// Which guard of a reversal refuses now.
+pub fn reversal_check(actor: &Actor, original: &str) -> Stmt {
+    check(actor, &reversal_guards(actor.company_id, original))
 }
 
 /// A draft that swaps the lines of a posted journal. It does not post and does not touch the original.
 /// Each line keeps the original's names and memo and takes the account's and contact's current version,
 /// so a later change to either still stops the post.
-pub fn create_reversal(actor: &Actor, ids: &Ids, new: &NewReversal, snapshot: &str) -> Vec<Stmt> {
-    let original = new.original.to_string();
-    let c = actor.company_id.to_string();
-    let posted = assertion(ids.command, "original", |b| {
-        let (c, o) = (b.bind(c.as_str()), b.bind(original.as_str()));
-        format!(
-            "EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND id = {o}
-               AND status = 'posted' AND source_type <> 'reversal')"
-        )
-    });
-    let single = assertion(ids.command, "reversal", |b| {
-        let (c, o) = (b.bind(c.as_str()), b.bind(original.as_str()));
-        format!(
-            "NOT EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND reversal_of_entry_id = {o}
-               AND status IN ('draft', 'posted'))"
-        )
-    });
+pub fn create_reversal(actor: &Actor, ids: &Ids, new: &NewReversal, saved: &Saved) -> Vec<Stmt> {
     let mut b = Binder::new();
     let (c, e, o, now, who) = (
         b.bind(actor.company_id),
@@ -439,20 +687,38 @@ pub fn create_reversal(actor: &Actor, ids: &Ids, new: &NewReversal, snapshot: &s
          LEFT JOIN contacts p ON p.company_id = l.company_id AND p.id = l.contact_id
          WHERE l.company_id = {c} AND l.journal_entry_id = {o}"
     ));
-    vec![
-        auth(actor, ids.command),
-        posted,
-        single,
+    let mut statements = guarded(
+        actor,
+        ids.command,
+        &reversal_guards(actor.company_id, new.original),
+    );
+    statements.extend(ensure_period(
+        actor,
+        ids.command,
+        new.period_year,
+        new.period_month,
+    ));
+    statements.extend([
         header,
         swapped,
-        lines_stored(ids.command, actor.company_id, ids.entry, new.line_count),
-        version_row(actor, ids.entry, "reverse", snapshot, None),
+        version_row(
+            actor,
+            ids.entry,
+            "reverse",
+            saved.snapshot,
+            Some(saved.content_hash),
+            None,
+        ),
         wrote_one(ids.command, "version-write"),
+        assertion(ids.command, &revision(actor.company_id, ids.entry, 1)),
         audit(actor, ids.command, ids.entry, "journal_reverse", None),
         wrote_one(ids.command, "audit-write"),
+        command_receipt(actor, ids.entry, "reverse", &saved.key),
+        wrote_one(ids.command, "command-write"),
         cleanup(ids.command),
         entry_result(actor.company_id, ids.entry),
-    ]
+    ]);
+    statements
 }
 
 pub struct PostCommand<'a> {
@@ -462,42 +728,38 @@ pub struct PostCommand<'a> {
     /// Row version of `ledger_settings` that the maker-checker decision was taken with.
     pub settings_version: i64,
     pub key: &'a str,
-    pub payload_hash: &'a str,
-    /// Posted snapshot with a null sequence. The batch writes the number into it.
-    pub snapshot: &'a str,
     /// Roles that hold the draft right: with solo mode they let an author post their own draft.
     pub draft_roles: &'a [&'a str],
 }
 
-/// Promote the saved draft: guards, counter + 1, promotion, receipt, version row, audit. Nothing is
-/// allocated outside this batch, so a failure anywhere leaves the counter where it was.
-pub fn post(actor: &Actor, command: &PostCommand) -> Vec<Stmt> {
-    let ids = command.ids;
-    let (c, e) = (actor.company_id.to_string(), ids.entry.to_string());
-    let guard_for = |name: &str, build: &dyn Fn(&mut Binder, &str, &str) -> String| {
-        assertion(ids.command, name, |b| {
-            let (cb, eb) = (b.bind(c.as_str()), b.bind(e.as_str()));
-            build(b, &cb, &eb)
-        })
-    };
-    let draft = guard_for("draft", &|b, c, e| {
-        let v = b.bind(command.version);
+fn post_guards<'a>(actor: &'a Actor, command: &'a PostCommand) -> Vec<Guard<'a>> {
+    let (c, e) = (actor.company_id, command.ids.entry);
+    let mut guards = vec![guard_of("draft", move |b| {
+        let (c, e, v) = (b.bind(c), b.bind(e), b.dec(command.version));
         format!(
             "EXISTS (SELECT 1 FROM journal_entries WHERE company_id = {c} AND id = {e}
                AND status = 'draft' AND row_version = {v} AND currency = 'IDR')"
         )
-    });
-    // A month with no periods row is open. Only a locked month stops a post.
-    let period = guard_for("period", &|_, c, e| {
+    })];
+    guards.push(version_limit(c, e));
+    guards.push(guard_of("counter-limit", move |b| {
+        let c = b.bind(c);
+        format!("(SELECT last_seq FROM ledger_counters WHERE company_id = {c}) < {I64_MAX}")
+    }));
+    // Posting needs the month's periods row to exist and be open: a locked month is closed, a month
+    // nobody opened has no row (drafting opens it).
+    guards.push(guard_of("period", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
         format!(
-            "NOT EXISTS (SELECT 1 FROM journal_entries j JOIN periods p ON p.company_id = j.company_id
+            "EXISTS (SELECT 1 FROM journal_entries j JOIN periods p ON p.company_id = j.company_id
                AND p.period_year = j.period_year AND p.period_month = j.period_month
-               WHERE j.company_id = {c} AND j.id = {e} AND p.status = 'locked')"
+               WHERE j.company_id = {c} AND j.id = {e} AND p.status = 'open')"
         )
-    });
-    let maker = guard_for("maker", &|b, c, e| {
+    }));
+    guards.push(guard_of("maker", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
         let (sv, who, membership) = (
-            b.bind(command.settings_version),
+            b.dec(command.settings_version),
             b.bind(actor.identity_id),
             b.bind(actor.membership_id),
         );
@@ -509,14 +771,16 @@ pub fn post(actor: &Actor, command: &PostCommand) -> Vec<Stmt> {
                      AND r.status = 'active' AND r.role IN ({roles})))))",
             roles = role_list(command.draft_roles),
         )
-    });
-    let balance = guard_for("balance", &|_, c, e| {
+    }));
+    guards.push(guard_of("balance", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
         format!(
             "COALESCE((SELECT count(*) >= 2 AND sum(debit_idr) = sum(credit_idr) AND sum(debit_idr) > 0
                FROM journal_lines WHERE company_id = {c} AND journal_entry_id = {e}), 0)"
         )
-    });
-    let references = guard_for("references", &|_, c, e| {
+    }));
+    guards.push(guard_of("references", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
         format!(
             "NOT EXISTS (SELECT 1 FROM journal_lines l
                LEFT JOIN accounts a ON a.company_id = l.company_id AND a.id = l.account_id
@@ -527,69 +791,85 @@ pub fn post(actor: &Actor, command: &PostCommand) -> Vec<Stmt> {
                    OR (a.control_subledger IN ('ar', 'ap') AND l.contact_id IS NULL)
                    OR (l.contact_id IS NOT NULL AND (p.id IS NULL OR p.status <> 'active' OR p.row_version <> l.contact_version))))"
         )
-    });
-    let counter = stmt(
-        "UPDATE ledger_counters SET last_seq = last_seq + 1
-         WHERE company_id = ?1 AND last_seq < 9223372036854775807",
-        vec![actor.company_id.into()],
-    );
+    }));
+    guards.push(revision(c, e, command.version));
+    guards
+}
+
+/// Which guard of a post refuses now: one column per guard, 1 when it holds.
+pub fn post_check(actor: &Actor, command: &PostCommand) -> Stmt {
+    check(actor, &post_guards(actor, command))
+}
+
+/// Promote the saved draft: guards, promotion with the next number, counter + 1, receipt, version row,
+/// audit. Nothing is allocated outside this batch, so a failure anywhere leaves the counter where it was.
+/// The receipt digest and the snapshot come from the saved revision, which the `revision` guard has
+/// just matched against the stored lines.
+pub fn post(actor: &Actor, command: &PostCommand) -> Vec<Stmt> {
+    let ids = command.ids;
     let mut b = Binder::new();
     let (c, e, who, now, v) = (
         b.bind(actor.company_id),
         b.bind(ids.entry),
         b.bind(actor.identity_id),
         b.bind(actor.now),
-        b.bind(command.version),
+        b.dec(command.version),
     );
     let promote = b.finish(format!(
         "UPDATE journal_entries SET status = 'posted', posted_by = {who}, posted_at = {now},
            self_posted = (drafted_by = {who}), row_version = row_version + 1,
-           ledger_seq = (SELECT last_seq FROM ledger_counters WHERE company_id = {c})
+           ledger_seq = (SELECT last_seq + 1 FROM ledger_counters WHERE company_id = {c})
          WHERE company_id = {c} AND id = {e} AND status = 'draft' AND row_version = {v}"
     ));
+    // The counter follows the promoted journal: its trigger accepts only a number a posted journal holds.
+    let counter = stmt(
+        "UPDATE ledger_counters SET last_seq = last_seq + 1 WHERE company_id = ?1",
+        vec![actor.company_id.into()],
+    );
     let mut b = Binder::new();
-    let (c, e, key, v, hash, who, now) = (
+    let (c, e, key, v, who, now) = (
         b.bind(actor.company_id),
         b.bind(ids.entry),
         b.bind(command.key),
-        b.bind(command.version),
-        b.bind(command.payload_hash),
+        b.dec(command.version),
         b.bind(actor.identity_id),
         b.bind(actor.now),
     );
     let receipt = b.finish(format!(
         "INSERT INTO post_receipts (company_id, idempotency_key, entry_id, expected_version, payload_hash, ledger_seq, actor_id, at)
-         SELECT {c}, {key}, {e}, {v}, {hash}, ledger_seq, {who}, {now}
-         FROM journal_entries WHERE company_id = {c} AND id = {e}"
+         SELECT {c}, {key}, e.id, {v}, s.content_hash, e.ledger_seq, {who}, {now}
+         FROM journal_entries e
+         JOIN journal_versions s ON s.company_id = e.company_id AND s.entry_id = e.id AND s.version = {v}
+         WHERE e.company_id = {c} AND e.id = {e}"
     ));
-    // The snapshot is the saved content with the number the counter gave.
+    // The snapshot of the post is the saved revision with the poster, the self-approval mark and the number.
     let version = {
         let mut b = Binder::new();
-        let (c, e, now, snapshot, who) = (
+        let (c, e, v, now, who) = (
             b.bind(actor.company_id),
             b.bind(ids.entry),
+            b.dec(command.version),
             b.bind(actor.now),
-            b.bind(command.snapshot),
             b.bind(actor.identity_id),
         );
         b.finish(format!(
-            "INSERT INTO journal_versions (company_id, entry_id, version, action, snapshot_json, actor_id, at, reason)
-             SELECT company_id, id, row_version, 'post', json_set({snapshot}, '$.ledger_seq', CAST(ledger_seq AS TEXT)),
-                    {who}, {now}, NULL
-             FROM journal_entries WHERE company_id = {c} AND id = {e}"
+            "INSERT INTO journal_versions (company_id, entry_id, version, action, snapshot_json, content_hash, actor_id, at, reason)
+             SELECT e.company_id, e.id, e.row_version, 'post',
+                    json_set(s.snapshot_json, '$.status', 'posted', '$.posted_by', e.posted_by, '$.posted_at', e.posted_at,
+                             '$.self_posted', json(CASE WHEN e.self_posted = 1 THEN 'true' ELSE 'false' END),
+                             '$.ledger_seq', CAST(e.ledger_seq AS TEXT)),
+                    NULL, {who}, {now}, NULL
+             FROM journal_entries e
+             JOIN journal_versions s ON s.company_id = e.company_id AND s.entry_id = e.id AND s.version = {v}
+             WHERE e.company_id = {c} AND e.id = {e}"
         ))
     };
-    vec![
-        auth(actor, ids.command),
-        draft,
-        period,
-        maker,
-        balance,
-        references,
-        counter,
-        wrote_one(ids.command, "counter-write"),
+    let mut statements = guarded(actor, ids.command, &post_guards(actor, command));
+    statements.extend([
         promote,
         wrote_one(ids.command, "promotion-write"),
+        counter,
+        wrote_one(ids.command, "counter-write"),
         receipt,
         wrote_one(ids.command, "receipt-write"),
         version,
@@ -598,7 +878,8 @@ pub fn post(actor: &Actor, command: &PostCommand) -> Vec<Stmt> {
         wrote_one(ids.command, "audit-write"),
         cleanup(ids.command),
         entry_result(actor.company_id, ids.entry),
-    ]
+    ]);
+    statements
 }
 
 const HEADER: &str = "e.id AS id, e.status AS status, CAST(e.row_version AS TEXT) AS row_version,
@@ -687,6 +968,15 @@ pub fn receipt(company_id: &str, key: &str) -> Stmt {
         "SELECT entry_id, CAST(expected_version AS TEXT) AS expected_version, payload_hash,
                 CAST(ledger_seq AS TEXT) AS ledger_seq, actor_id
          FROM post_receipts WHERE company_id = ?1 AND idempotency_key = ?2",
+        vec![company_id.into(), key.into()],
+    )
+}
+
+/// The stored result of an earlier create, save, discard or reversal under this key, if there is one.
+pub fn command(company_id: &str, key: &str) -> Stmt {
+    stmt(
+        "SELECT action, entry_id, payload_hash, result_json
+         FROM journal_commands WHERE company_id = ?1 AND idempotency_key = ?2",
         vec![company_id.into(), key.into()],
     )
 }

@@ -2,13 +2,63 @@
 //! trigger and every posting guard. Direct SQL stands in for "any other writer".
 
 use crate::batch::{Actor, Param, Stmt, stmt};
-use crate::journal::{self, Header, Ids, Lines, NewReversal, PostCommand};
+use crate::journal::{self, Header, Ids, Key, Lines, NewReversal, PostCommand, Saved};
 use crate::testkit::{Member, batch, company, count, member, open, query, text};
 use aequitas_core::access::{Permission, role_names_with};
 use rusqlite::Connection;
 
 const NOW: &str = "2026-12-11T03:00:00.000Z";
 const SNAP: &str = r#"{"status":"draft","ledger_seq":null}"#;
+
+fn keyed<'a>(snapshot: &'a str, key: &'a str) -> Saved<'a> {
+    Saved {
+        snapshot,
+        content_hash: "hash",
+        key: Key {
+            key,
+            request_hash: "request",
+        },
+    }
+}
+
+/// The snapshot of a manual draft, built like the API builds it: names from the accounts and contacts.
+fn snap(db: &Connection, entry_date: &str, lines: &str) -> String {
+    text(
+        db,
+        &format!(
+            "SELECT json_object('status', 'draft', 'entry_date', '{entry_date}', 'document_date', NULL, 'memo', 'Uji',
+               'source_type', 'manual', 'source_id', NULL, 'reversal_of_entry_id', NULL,
+               'lines', json((SELECT json_group_array(json_object('line_no', line_no,
+                 'account_id', account_id, 'account_code', code, 'account_name', name,
+                 'contact_id', contact_id, 'contact_name', contact_name,
+                 'debit', debit, 'credit', credit, 'memo', memo))
+               FROM (SELECT CAST(j.key AS INTEGER) + 1 AS line_no, a.id AS account_id, a.code AS code, a.name_id AS name,
+                       p.id AS contact_id, p.name_id AS contact_name,
+                       json_extract(j.value, '$.debit') AS debit, json_extract(j.value, '$.credit') AS credit,
+                       COALESCE(json_extract(j.value, '$.memo'), '') AS memo
+                     FROM json_each('{lines}') j
+                     JOIN accounts a ON a.company_id = 'co1' AND a.id = json_extract(j.value, '$.account_id')
+                     LEFT JOIN contacts p ON p.company_id = 'co1' AND p.id = json_extract(j.value, '$.contact_id')
+                     ORDER BY j.key))))"
+        ),
+    )
+}
+
+/// The snapshot of the swapped draft of a posted journal.
+fn snap_reversal(db: &Connection, original: &str, entry_date: &str, memo: &str) -> String {
+    text(
+        db,
+        &format!(
+            "SELECT json_object('status', 'draft', 'entry_date', '{entry_date}', 'document_date', NULL, 'memo', '{memo}',
+               'source_type', 'reversal', 'source_id', '{original}', 'reversal_of_entry_id', '{original}',
+               'lines', json((SELECT json_group_array(json_object('line_no', line_no, 'account_id', account_id,
+                 'account_code', account_code_snapshot, 'account_name', account_name_snapshot,
+                 'contact_id', contact_id, 'contact_name', contact_name_snapshot,
+                 'debit', CAST(credit_idr AS TEXT), 'credit', CAST(debit_idr AS TEXT), 'memo', memo))
+               FROM (SELECT * FROM journal_lines WHERE company_id = 'co1' AND journal_entry_id = '{original}' ORDER BY line_no))))"
+        ),
+    )
+}
 
 struct World {
     db: Connection,
@@ -134,7 +184,10 @@ fn make_draft(
             &ids,
             &header(date),
             &Lines { json: lines, count },
-            SNAP,
+            &keyed(
+                &snap(&w.db, date, lines),
+                &format!("create-{id}-0123456789abcdef"),
+            ),
         ),
     )
 }
@@ -171,8 +224,6 @@ fn post_as(
                 version,
                 settings_version: settings,
                 key,
-                payload_hash: "hash",
-                snapshot: r#"{"status":"posted","ledger_seq":null}"#,
                 draft_roles: &draft_roles,
             },
         ),
@@ -282,7 +333,7 @@ fn drafting_is_for_drafters_only() {
                     json: "[]",
                     count: 0,
                 },
-                SNAP,
+                &keyed(SNAP, "k-auth-0123456789abcdef"),
             ),
         );
         expect_guard(result, "auth");
@@ -298,23 +349,23 @@ fn lines_with_a_foreign_missing_inactive_or_changed_reference_roll_the_draft_bac
     sql(&w.db, &format!("INSERT INTO accounts (company_id, id, code, name_id, kind) VALUES ('co2', '{foreign}', '9-9999', 'Asing', 'asset')")).unwrap();
     // The other company's account id is simply not found in this company.
     let json = r#"[{"account_id":"5-foreign","account_version":"1","contact_id":null,"contact_version":null,"debit":"5","credit":"0","memo":""}]"#;
-    expect_guard(make_draft(&w, "x1", "2026-12-11", json, 1), "lines");
+    expect_guard(make_draft(&w, "x1", "2026-12-11", json, 1), "references");
     let missing = r#"[{"account_id":"nope","account_version":"1","contact_id":null,"contact_version":null,"debit":"5","credit":"0","memo":""}]"#;
-    expect_guard(make_draft(&w, "x2", "2026-12-11", missing, 1), "lines");
+    expect_guard(make_draft(&w, "x2", "2026-12-11", missing, 1), "references");
     // Stale account version.
     let stale = two_lines(&w.db);
     sql(&w.db, "UPDATE accounts SET name_id = 'Kas besar', row_version = row_version + 1 WHERE company_id = 'co1' AND id = 'cash'").unwrap();
-    expect_guard(make_draft(&w, "x3", "2026-12-11", &stale, 2), "lines");
+    expect_guard(make_draft(&w, "x3", "2026-12-11", &stale, 2), "references");
     // Archived account.
     let fresh = two_lines(&w.db);
     sql(&w.db, "UPDATE accounts SET status = 'archived', row_version = row_version + 1 WHERE company_id = 'co1' AND id = 'bank-fees'").unwrap();
-    expect_guard(make_draft(&w, "x4", "2026-12-11", &fresh, 2), "lines");
+    expect_guard(make_draft(&w, "x4", "2026-12-11", &fresh, 2), "references");
     // A contact of another company.
     sql(&w.db, "INSERT INTO contacts (company_id, id, name_id, kind) VALUES ('co2', 'p-foreign', 'Asing', 'customer')").unwrap();
     let with_foreign_contact = r#"[{"account_id":"cash","account_version":"1","contact_id":"p-foreign","contact_version":1,"debit":"5","credit":"0","memo":""}]"#;
     expect_guard(
         make_draft(&w, "x5", "2026-12-11", with_foreign_contact, 1),
-        "lines",
+        "references",
     );
     assert_eq!(n(&w.db, "SELECT count(*) FROM journal_entries"), 0);
     assert_eq!(n(&w.db, "SELECT count(*) FROM journal_lines"), 0);
@@ -349,7 +400,10 @@ fn save_replaces_lines_and_keeps_a_version_for_each_save() {
                 json: &json,
                 count: 3,
             }),
-            SNAP,
+            &keyed(
+                &snap(&w.db, "2026-12-12", &json),
+                "k-save1-0123456789abcdef",
+            ),
         ),
     )
     .unwrap();
@@ -404,7 +458,7 @@ fn save_replaces_lines_and_keeps_a_version_for_each_save() {
                 v1,
                 &header("2026-12-13"),
                 None,
-                SNAP,
+                &keyed(SNAP, "k-stale-0123456789abcdef"),
             ),
         ),
         "draft",
@@ -440,7 +494,7 @@ fn only_the_author_saves_or_discards_and_a_failed_save_keeps_the_old_lines() {
                     json: "[]",
                     count: 0,
                 }),
-                SNAP,
+                &keyed(SNAP, "k-other-0123456789abcdef"),
             ),
         ),
         "author",
@@ -453,7 +507,13 @@ fn only_the_author_saves_or_discards_and_a_failed_save_keeps_the_old_lines() {
     expect_guard(
         batch(
             &w.db,
-            &journal::discard_draft(&act(manager, &discard_roles), &ids, v1, "x", SNAP),
+            &journal::discard_draft(
+                &act(manager, &discard_roles),
+                &ids,
+                v1,
+                "x",
+                &keyed(SNAP, "k-discard-other-0123456789abcdef"),
+            ),
         ),
         "author",
     );
@@ -475,10 +535,10 @@ fn only_the_author_saves_or_discards_and_a_failed_save_keeps_the_old_lines() {
                     json: bad,
                     count: 1,
                 }),
-                SNAP,
+                &keyed(SNAP, "k-save-bad-0123456789abcdef"),
             ),
         ),
-        "lines",
+        "references",
     );
     assert_eq!(
         n(
@@ -501,7 +561,13 @@ fn discard_is_terminal_with_a_reason_and_a_version() {
     };
     batch(
         &w.db,
-        &journal::discard_draft(&act(&w.prep, &rows), &ids, v1, "salah input", SNAP),
+        &journal::discard_draft(
+            &act(&w.prep, &rows),
+            &ids,
+            v1,
+            "salah input",
+            &keyed(SNAP, "k-discard1-0123456789abcdef"),
+        ),
     )
     .unwrap();
     assert_eq!(status_of(&w.db, "j1"), "discarded");
@@ -528,7 +594,13 @@ fn discard_is_terminal_with_a_reason_and_a_version() {
     expect_guard(
         batch(
             &w.db,
-            &journal::discard_draft(&act(&w.prep, &rows), &ids, v2, "x", SNAP),
+            &journal::discard_draft(
+                &act(&w.prep, &rows),
+                &ids,
+                v2,
+                "x",
+                &keyed(SNAP, "k-discard2-0123456789abcdef"),
+            ),
         ),
         "draft",
     );
@@ -598,7 +670,6 @@ fn numbers_stay_contiguous_after_a_mix_of_failed_and_successful_posts() {
         if round % 2 == 1 {
             // A failing post: wrong version, then a locked month, then the author posting.
             expect_guard(post(&w, &id, v + 7), "draft");
-            sql(&w.db, "INSERT OR IGNORE INTO periods (company_id, period_year, period_month, status) VALUES ('co1', 2026, 12, 'locked')").unwrap();
             sql(&w.db, "UPDATE periods SET status = 'locked'").unwrap();
             expect_guard(post(&w, &id, v), "period");
             sql(&w.db, "UPDATE periods SET status = 'open'").unwrap();
@@ -704,7 +775,10 @@ fn account_and_contact_references_are_checked_at_post() {
                 json: &fresh,
                 count: 2,
             }),
-            SNAP,
+            &keyed(
+                &snap(&w.db, "2026-12-11", &fresh),
+                "k-resave-0123456789abcdef",
+            ),
         ),
     )
     .unwrap();
@@ -794,7 +868,10 @@ fn maker_checker_and_solo_mode_in_the_batch() {
                 json: &two_lines(&w.db),
                 count: 2,
             },
-            SNAP,
+            &keyed(
+                &snap(&w.db, "2026-12-11", &two_lines(&w.db)),
+                "k-mgr-0123456789abcdef",
+            ),
         ),
     )
     .unwrap();
@@ -972,6 +1049,27 @@ fn a_receipt_key_belongs_to_one_post() {
     assert!(query(&w.db, &journal::receipt("co2", "key-shared-0123456789")).is_empty());
 }
 
+#[test]
+fn a_post_that_lost_a_same_key_race_fails_whole_and_the_receipt_is_the_winner() {
+    // Two clicks read the draft at the same version, then both write: the second batch must fail
+    // whole (draft guard), take no number, and leave a receipt that tells its reader "already posted".
+    let w = world();
+    let v = draft(&w, "j1");
+    let first = post_as(&w, &w.review, "j1", v, "key-race-0123456789").unwrap();
+    let second = post_as(&w, &w.review, "j1", v, "key-race-0123456789");
+    assert!(second.is_err());
+    assert_eq!(counter(&w.db), 1);
+    assert_eq!(assertions_left(&w.db), 0);
+    assert_eq!(n(&w.db, "SELECT count(*) FROM post_receipts"), 1);
+    let receipt = query(&w.db, &journal::receipt("co1", "key-race-0123456789"));
+    assert_eq!(receipt[0][0], "j1");
+    // The winner's answer and the header read after the failure agree field for field.
+    let header = query(&w.db, &journal::get("co1", "j1"));
+    assert_eq!(first[0][0], "j1");
+    assert_eq!(first[0][3], "1");
+    assert!(header.iter().any(|row| row.contains(&"posted".to_string())));
+}
+
 fn post_one(w: &World, id: &str) -> i64 {
     let v = draft(w, id);
     post(w, id, v).unwrap();
@@ -980,10 +1078,6 @@ fn post_one(w: &World, id: &str) -> i64 {
 
 fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<Vec<Vec<String>>> {
     let rows = roles(Permission::DraftCreate);
-    let count_lines = n(
-        &w.db,
-        &format!("SELECT count(*) FROM journal_lines WHERE journal_entry_id = '{original}'"),
-    );
     let ids = Ids {
         command: &format!("rev-{id}"),
         entry: id,
@@ -999,9 +1093,11 @@ fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<Vec<Vec<Stri
                 period_year: 2026,
                 period_month: 12,
                 memo: "Pembalikan",
-                line_count: count_lines,
             },
-            SNAP,
+            &keyed(
+                &snap_reversal(&w.db, original, "2026-12-12", "Pembalikan"),
+                &format!("reverse-{id}-0123456789abcdef"),
+            ),
         ),
     )
 }
@@ -1080,7 +1176,13 @@ fn reversal_rules_hold_in_the_batch() {
     };
     batch(
         &w.db,
-        &journal::discard_draft(&act(&w.prep, &rows), &ids, v, "salah", SNAP),
+        &journal::discard_draft(
+            &act(&w.prep, &rows),
+            &ids,
+            v,
+            "salah",
+            &keyed(SNAP, "k-discard-rev5-0123456789abcdef"),
+        ),
     )
     .unwrap();
     reverse(&w, "orig2", "rev6").unwrap();
@@ -1136,7 +1238,7 @@ fn reversal_triggers_reject_anything_but_an_exact_swap() {
         "UPDATE journal_lines SET debit_idr = 49999 WHERE journal_entry_id = 'rev' AND line_no = 2",
     )
     .unwrap();
-    let error = post(&w, "rev", v).unwrap_err().to_string();
+    let error = promote_next(&w, "rev").unwrap_err().to_string();
     assert!(
         error.contains("must swap the original lines exactly"),
         "{error}"
@@ -1150,7 +1252,7 @@ fn reversal_triggers_reject_anything_but_an_exact_swap() {
     )
     .unwrap();
     sql(&w.db, "UPDATE journal_lines SET account_id = 'bank' WHERE journal_entry_id = 'rev' AND line_no = 2").unwrap();
-    let error = post(&w, "rev", v).unwrap_err().to_string();
+    let error = promote_next(&w, "rev").unwrap_err().to_string();
     assert!(error.contains("must swap"), "{error}");
     // A memo that differs, and a missing line.
     sql(&w.db, "UPDATE journal_lines SET account_id = 'cash' WHERE journal_entry_id = 'rev' AND line_no = 2").unwrap();
@@ -1160,7 +1262,7 @@ fn reversal_triggers_reject_anything_but_an_exact_swap() {
     )
     .unwrap();
     assert!(
-        post(&w, "rev", v)
+        promote_next(&w, "rev")
             .unwrap_err()
             .to_string()
             .contains("must swap")
@@ -1172,7 +1274,7 @@ fn reversal_triggers_reject_anything_but_an_exact_swap() {
     .unwrap();
     sql(&w.db, "INSERT INTO journal_lines (company_id, journal_entry_id, line_no, account_id, debit_idr, credit_idr, account_version, account_code_snapshot, account_name_snapshot) VALUES ('co1','rev',3,'cash',1,0,1,'1-1010','Kas'), ('co1','rev',4,'cash',0,1,1,'1-1010','Kas')").unwrap();
     assert!(
-        post(&w, "rev", v)
+        promote_next(&w, "rev")
             .unwrap_err()
             .to_string()
             .contains("same number of lines")
@@ -1196,7 +1298,6 @@ fn direct_sql_cannot_make_a_reversal_of_a_reversal_or_post_a_second_one() {
     // A draft pointing a reversal at the reversal: the promote trigger rejects it.
     sql(&w.db, &format!("INSERT INTO journal_entries (company_id, id, status, entry_date, period_year, period_month, source_type, source_id, reversal_of_entry_id, drafted_by, drafted_at) VALUES ('co1', 'rr', 'draft', '2026-12-12', 2026, 12, 'reversal', 'rev', 'rev', '{}', '{NOW}')", w.prep.identity)).unwrap();
     sql(&w.db, "INSERT INTO journal_lines (company_id, journal_entry_id, line_no, account_id, debit_idr, credit_idr, account_version, account_code_snapshot, account_name_snapshot) VALUES ('co1','rr',1,'cash',50000,0,1,'1-1010','Kas'),('co1','rr',2,'bank-fees',0,50000,1,'5-1030','x')").unwrap();
-    sql(&w.db, "UPDATE ledger_counters SET last_seq = last_seq + 1").unwrap();
     let error = sql(&w.db, &format!("UPDATE journal_entries SET status = 'posted', posted_by = '{}', posted_at = '{NOW}', self_posted = 0, ledger_seq = 3, row_version = 2 WHERE id = 'rr'", w.review.identity)).unwrap_err().to_string();
     assert!(
         error.contains("not a posted journal that can be reversed"),
@@ -1214,7 +1315,6 @@ fn direct_sql_cannot_make_a_reversal_of_a_reversal_or_post_a_second_one() {
     )
     .unwrap();
     assert!(sql(&w.db, &format!("INSERT INTO journal_entries (company_id, id, status, entry_date, period_year, period_month, source_type, source_id, reversal_of_entry_id, drafted_by, drafted_at) VALUES ('co1', 'r2', 'draft', '2026-12-12', 2026, 12, 'reversal', 'orig', 'orig', '{}', '{NOW}')", w.prep.identity)).is_ok());
-    sql(&w.db, "UPDATE ledger_counters SET last_seq = last_seq + 1").unwrap();
     assert!(sql(&w.db, "INSERT INTO journal_entries (company_id, id, status, entry_date, period_year, period_month, source_type, drafted_by, drafted_at, posted_by, posted_at, self_posted, ledger_seq) VALUES ('co1', 'direct', 'posted', '2026-12-12', 2026, 12, 'manual', 'x', 'x', 'x', 'x', 0, 9)").is_err());
 }
 
@@ -1296,7 +1396,13 @@ fn posted_and_discarded_rows_are_final() {
     };
     batch(
         &w.db,
-        &journal::discard_draft(&act(&w.prep, &rows), &ids, v, "x", SNAP),
+        &journal::discard_draft(
+            &act(&w.prep, &rows),
+            &ids,
+            v,
+            "x",
+            &keyed(SNAP, "k-discard-x-0123456789abcdef"),
+        ),
     )
     .unwrap();
     assert!(
@@ -1412,6 +1518,12 @@ fn table_checks_reject_bad_shapes() {
     }
 }
 
+/// Promotion by direct SQL with the number after the last posted one.
+fn promote_next(w: &World, id: &str) -> rusqlite::Result<usize> {
+    let next = counter(&w.db) + 1;
+    promote_directly(w, id, next, &w.review)
+}
+
 fn promote_directly(w: &World, id: &str, seq: i64, by: &Member) -> rusqlite::Result<usize> {
     sql(
         &w.db,
@@ -1435,7 +1547,6 @@ fn promotion_triggers_hold_for_any_writer() {
         1,
     )
     .unwrap();
-    sql(&w.db, "UPDATE ledger_counters SET last_seq = 1").unwrap();
     assert!(
         promote_directly(&w, "one", 1, &w.review)
             .unwrap_err()
@@ -1457,13 +1568,15 @@ fn promotion_triggers_hold_for_any_writer() {
             .contains("balance")
     );
     let _ = draft(&w, "ok");
-    // Counter not moved for this number.
-    assert!(
-        promote_directly(&w, "ok", 2, &w.review)
-            .unwrap_err()
-            .to_string()
-            .contains("counter value")
-    );
+    // Not the number after the last posted one.
+    for wrong in [2, 0, 9] {
+        assert!(
+            promote_directly(&w, "ok", wrong, &w.review)
+                .unwrap_err()
+                .to_string()
+                .contains("must follow the last posted number")
+        );
+    }
     // The author without solo mode.
     assert!(
         promote_directly(&w, "ok", 1, &w.prep)
@@ -1472,14 +1585,23 @@ fn promotion_triggers_hold_for_any_writer() {
             .contains("author cannot post")
     );
     // Locked month.
-    sql(&w.db, "INSERT INTO periods (company_id, period_year, period_month, status) VALUES ('co1', 2026, 12, 'locked') ON CONFLICT (company_id, period_year, period_month) DO UPDATE SET status = 'locked'").unwrap();
+    sql(&w.db, "UPDATE periods SET status = 'locked'").unwrap();
     assert!(
         promote_directly(&w, "ok", 1, &w.review)
             .unwrap_err()
             .to_string()
-            .contains("locked")
+            .contains("not open")
     );
+    // A month nobody opened has no row: not postable either.
     sql(&w.db, "UPDATE periods SET status = 'open'").unwrap();
+    sql(&w.db, "UPDATE journal_entries SET entry_date = '2026-11-11', period_month = 11, row_version = row_version + 1 WHERE id = 'ok'").unwrap();
+    assert!(
+        promote_directly(&w, "ok", 1, &w.review)
+            .unwrap_err()
+            .to_string()
+            .contains("not open")
+    );
+    sql(&w.db, "UPDATE journal_entries SET entry_date = '2026-12-11', period_month = 12, row_version = row_version + 1 WHERE id = 'ok'").unwrap();
     // Wrong self_posted mark.
     assert!(sql(&w.db, &format!("UPDATE journal_entries SET status = 'posted', posted_by = '{}', posted_at = '{NOW}', self_posted = 1, ledger_seq = 1, row_version = row_version + 1 WHERE id = 'ok'", w.review.identity)).is_err());
     // An inactive account, then a stale line version, then a changed name.
@@ -1496,16 +1618,59 @@ fn promotion_triggers_hold_for_any_writer() {
     sql(&w.db, "UPDATE journal_lines SET account_name_snapshot = 'Beban bank' WHERE journal_entry_id = 'ok' AND account_id = 'bank-fees'").unwrap();
     assert!(promote_directly(&w, "ok", 1, &w.review).is_ok());
     assert_eq!(status_of(&w.db, "ok"), "posted");
+    // The counter follows the promoted number, and only that.
+    assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 2").is_err());
+    sql(&w.db, "UPDATE ledger_counters SET last_seq = 1").unwrap();
 }
 
 #[test]
-fn the_counter_only_moves_up_by_one_and_stays() {
+fn the_counter_only_moves_up_by_one_with_a_posted_journal_and_stays() {
     let w = world();
-    assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 5").is_err());
-    assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 1").is_ok());
+    // A standalone +1 is a number nobody got: refused, however often it is tried.
     assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 1").is_err());
+    assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 5").is_err());
+    assert_eq!(counter(&w.db), 0);
+    post_one(&w, "j1");
+    assert_eq!(counter(&w.db), 1);
+    assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 2").is_err());
     assert!(sql(&w.db, "UPDATE ledger_counters SET last_seq = 0").is_err());
     assert!(sql(&w.db, "DELETE FROM ledger_counters").is_err());
+    // Not replaced either: same key, a new rowid for the key, or a rowid that is taken.
+    let _ = sql(
+        &w.db,
+        "INSERT OR REPLACE INTO ledger_counters (company_id, last_seq) VALUES ('co1', 20)",
+    );
+    assert!(
+        sql(
+            &w.db,
+            "UPDATE OR REPLACE ledger_counters SET rowid = 99, last_seq = last_seq"
+        )
+        .is_err()
+    );
+    sql(&w.db, "DROP TRIGGER companies_seed_ledger").unwrap();
+    company(&w.db, "co3", "active");
+    let _ = sql(
+        &w.db,
+        "INSERT OR REPLACE INTO ledger_counters (rowid, company_id, last_seq) VALUES ((SELECT rowid FROM ledger_counters WHERE company_id = 'co1'), 'co3', 7)",
+    );
+    assert_eq!(counter(&w.db), 1);
+    assert_eq!(n(&w.db, "SELECT count(*) FROM ledger_counters"), 1);
+}
+
+#[test]
+fn a_promotion_without_the_counter_step_blocks_the_next_post_instead_of_leaving_a_gap() {
+    let w = world();
+    let _ = draft(&w, "a");
+    let _ = draft(&w, "b");
+    promote_next(&w, "a").unwrap();
+    // The counter still stands on 0 while journal 1 exists: no second number can be given.
+    assert!(promote_next(&w, "b").is_err());
+    let v = version_of(&w.db, "journal_entries", "co1", "b");
+    assert!(post(&w, "b", v).is_err());
+    assert_eq!(status_of(&w.db, "b"), "draft");
+    // Completing the step repairs it.
+    sql(&w.db, "UPDATE ledger_counters SET last_seq = 1").unwrap();
+    assert_eq!(post(&w, "b", v).unwrap()[0][3], "2");
 }
 
 #[test]
@@ -1533,8 +1698,10 @@ fn a_lifetime_total_past_i64_fails_clearly_and_takes_no_number() {
 #[test]
 fn sequence_and_versions_past_two_to_the_fifty_third_stay_exact() {
     let w = world();
-    // A counter past what a JS number holds exactly.
+    // A counter past what a JS number holds exactly. The triggers that tie the counter to the posted
+    // journals are dropped: this test is about the batch carrying huge values as text.
     sql(&w.db, "DROP TRIGGER ledger_counters_step").unwrap();
+    sql(&w.db, "DROP TRIGGER journal_entries_promote").unwrap();
     sql(
         &w.db,
         "UPDATE ledger_counters SET last_seq = 9007199254740993",
@@ -1560,7 +1727,7 @@ fn sequence_and_versions_past_two_to_the_fifty_third_stay_exact() {
     assert_eq!(post(&w, "j2", v).unwrap()[0][3], "9223372036854775807");
     // At the limit a post fails instead of wrapping, and keeps the draft.
     let v = draft(&w, "j3");
-    expect_guard(post(&w, "j3", v), "write");
+    expect_guard(post(&w, "j3", v), "counter-limit");
     assert_eq!(status_of(&w.db, "j3"), "draft");
     // A history page can start from a huge version.
     let rows = query(
@@ -1766,4 +1933,687 @@ fn the_shared_statement_type_is_plain_data() {
     // Param and Stmt are what the Worker binds: a quick guard on the shapes tests rely on.
     let s: Stmt = stmt("SELECT ?1", vec![Param::Int(1)]);
     assert_eq!(s.params, vec![Param::Int(1)]);
+}
+
+// ---- REPLACE, rowids, the counter, the saved revision, periods, retries ----
+
+/// The guards of a post that refuse now, read by the check query (no database error text involved).
+fn refused(w: &World, who: &Member, id: &str, version: i64) -> Vec<&'static str> {
+    let post_roles = roles(Permission::JournalPost);
+    let draft_roles = roles(Permission::DraftCreate);
+    let ids = Ids {
+        command: "check",
+        entry: id,
+    };
+    let settings = n(
+        &w.db,
+        "SELECT row_version FROM ledger_settings WHERE company_id = 'co1'",
+    );
+    let rows = query(
+        &w.db,
+        &journal::post_check(
+            &act(who, &post_roles),
+            &PostCommand {
+                ids: &ids,
+                version,
+                settings_version: settings,
+                key: "key-check-0123456789",
+                draft_roles: &draft_roles,
+            },
+        ),
+    );
+    journal::POST_ORDER
+        .iter()
+        .zip(&rows[0])
+        .filter(|(_, value)| value.as_str() != "1")
+        .map(|(name, _)| *name)
+        .collect()
+}
+
+/// Each check query has one column per guard, named and ordered like the public order lists.
+#[test]
+fn the_check_columns_match_their_order_lists() {
+    let w = world();
+    let rows = roles(Permission::DraftCreate);
+    let actor = act(&w.prep, &rows);
+    let columns = |statement: &Stmt| -> Vec<String> {
+        let prepared = w.db.prepare(&statement.sql).unwrap();
+        prepared
+            .column_names()
+            .map(|name| name.to_string())
+            .collect()
+    };
+    let json = "[]";
+    let lines = Lines { json, count: 0 };
+    assert_eq!(
+        columns(&journal::create_check(&actor, &lines)),
+        journal::CREATE_ORDER
+    );
+    assert_eq!(
+        columns(&journal::draft_check(&actor, "j1", 1, Some(&lines))),
+        journal::DRAFT_ORDER
+    );
+    assert_eq!(
+        columns(&journal::draft_check(&actor, "j1", 1, None))[..4],
+        journal::DRAFT_ORDER[..4]
+    );
+    assert_eq!(
+        columns(&journal::reversal_check(&actor, "j1")),
+        journal::REVERSAL_ORDER
+    );
+    let post_roles = roles(Permission::JournalPost);
+    let ids = Ids {
+        command: "c",
+        entry: "j1",
+    };
+    let command = PostCommand {
+        ids: &ids,
+        version: 1,
+        settings_version: 1,
+        key: "k",
+        draft_roles: &post_roles,
+    };
+    assert_eq!(
+        columns(&journal::post_check(&actor, &command)),
+        journal::POST_ORDER
+    );
+}
+
+fn first_line(db: &Connection, id: &str) -> String {
+    text(
+        db,
+        &format!(
+            "SELECT group_concat(line_no || ':' || account_id || ':' || debit_idr || ':' || credit_idr || ':' || memo) FROM (SELECT * FROM journal_lines WHERE journal_entry_id = '{id}' ORDER BY line_no)"
+        ),
+    )
+}
+
+#[test]
+fn replace_statements_cannot_delete_posted_lines_receipts_versions_or_commands() {
+    let w = world();
+    post_one(&w, "orig");
+    let _ = draft(&w, "d");
+    let lines = first_line(&w.db, "orig");
+    let receipt = text(
+        &w.db,
+        "SELECT payload_hash || ledger_seq FROM post_receipts",
+    );
+    let versions = text(
+        &w.db,
+        "SELECT group_concat(snapshot_json) FROM journal_versions WHERE entry_id = 'orig'",
+    );
+    let commands = text(
+        &w.db,
+        "SELECT group_concat(result_json) FROM journal_commands",
+    );
+    let (counts_before, commands_before) = (
+        n(&w.db, "SELECT count(*) FROM journal_lines"),
+        n(&w.db, "SELECT count(*) FROM journal_commands"),
+    );
+    for attack in [
+        // The same key as a posted line.
+        "INSERT OR REPLACE INTO journal_lines (company_id, journal_entry_id, line_no, account_id, debit_idr, credit_idr, account_version, account_code_snapshot, account_name_snapshot) VALUES ('co1', 'orig', 1, 'cash', 0, 1, 1, '1-1010', 'Kas')",
+        // A draft line moved onto a posted line, and a posted line moved onto another.
+        "UPDATE OR REPLACE journal_lines SET journal_entry_id = 'orig', line_no = 1 WHERE journal_entry_id = 'd' AND line_no = 2",
+        "UPDATE OR REPLACE journal_lines SET line_no = 1 WHERE journal_entry_id = 'orig' AND line_no = 2",
+        // These tables have no rowid to collide with.
+        "INSERT OR REPLACE INTO journal_lines (rowid, company_id, journal_entry_id, line_no, account_id, debit_idr, credit_idr, account_version, account_code_snapshot, account_name_snapshot) VALUES (1, 'co1', 'd', 9, 'cash', 1, 0, 1, '1-1010', 'Kas')",
+        // A receipt, a version and a command under the same key.
+        "INSERT OR REPLACE INTO post_receipts (company_id, idempotency_key, entry_id, expected_version, payload_hash, ledger_seq, actor_id, at) SELECT company_id, idempotency_key, entry_id, expected_version, 'forged', ledger_seq, actor_id, at FROM post_receipts",
+        "INSERT OR REPLACE INTO journal_versions (company_id, entry_id, version, action, snapshot_json, content_hash, actor_id, at, reason) SELECT company_id, entry_id, version, action, 'forged', content_hash, actor_id, at, reason FROM journal_versions WHERE entry_id = 'orig'",
+        "INSERT OR REPLACE INTO journal_commands (company_id, idempotency_key, action, entry_id, payload_hash, result_json, actor_id, at) SELECT company_id, idempotency_key, action, entry_id, payload_hash, 'forged', actor_id, at FROM journal_commands",
+        "UPDATE OR REPLACE journal_versions SET version = 1 WHERE entry_id = 'orig'",
+        // The header of a posted journal, replaced by a draft with the same key.
+        "INSERT OR REPLACE INTO journal_entries (company_id, id, status, entry_date, period_year, period_month, source_type, drafted_by, drafted_at) SELECT company_id, id, 'draft', entry_date, period_year, period_month, 'manual', drafted_by, drafted_at FROM journal_entries WHERE id = 'orig'",
+    ] {
+        assert!(sql(&w.db, attack).is_err(), "{attack}");
+    }
+    assert_eq!(first_line(&w.db, "orig"), lines);
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT payload_hash || ledger_seq FROM post_receipts"
+        ),
+        receipt
+    );
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT group_concat(snapshot_json) FROM journal_versions WHERE entry_id = 'orig'"
+        ),
+        versions
+    );
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT group_concat(result_json) FROM journal_commands"
+        ),
+        commands
+    );
+    assert_eq!(
+        n(&w.db, "SELECT count(*) FROM journal_lines"),
+        counts_before
+    );
+    assert_eq!(
+        n(&w.db, "SELECT count(*) FROM journal_commands"),
+        commands_before
+    );
+    assert_eq!(status_of(&w.db, "orig"), "posted");
+    assert_eq!(n(&w.db, "PRAGMA recursive_triggers"), 0);
+    assert_eq!(n(&w.db, "PRAGMA foreign_keys"), 1);
+}
+
+#[test]
+fn used_accounts_cannot_be_replaced_or_take_another_accounts_code() {
+    let w = world();
+    post_one(&w, "orig");
+    for attack in [
+        // Same key, another classification.
+        "INSERT OR REPLACE INTO accounts (company_id, id, code, name_id, kind) VALUES ('co1', 'cash', '9-9999', 'Palsu', 'expense')",
+        // A new id that wants the code of a used account.
+        "INSERT OR REPLACE INTO accounts (company_id, id, code, name_id, kind) VALUES ('co1', 'baru', '1-1010', 'Palsu', 'expense')",
+        // A new key on the rowid of a used account.
+        "INSERT OR REPLACE INTO accounts (rowid, company_id, id, code, name_id, kind) VALUES ((SELECT rowid FROM accounts WHERE company_id = 'co1' AND id = 'cash'), 'co1', 'baru2', '9-8888', 'Palsu', 'expense')",
+        // An update that takes the code of another account, or its rowid.
+        "UPDATE OR REPLACE accounts SET code = '1-1010' WHERE company_id = 'co1' AND id = 'bank'",
+        "UPDATE OR REPLACE accounts SET rowid = (SELECT rowid FROM accounts WHERE company_id = 'co1' AND id = 'cash') WHERE company_id = 'co1' AND id = 'bank'",
+    ] {
+        // Refused or skipped, never applied: the rows below are the proof.
+        let _ = sql(&w.db, attack);
+    }
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT code || kind || name_id FROM accounts WHERE company_id = 'co1' AND id = 'cash'"
+        ),
+        "1-1010assetKas"
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM accounts WHERE company_id = 'co1'"
+        ),
+        9
+    );
+    // The duplicate-code error stays the one the API maps.
+    let error = sql(&w.db, "INSERT INTO accounts (company_id, id, code, name_id, kind) VALUES ('co1', 'baru', '1-1010', 'Kas 2', 'asset')")
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("accounts.company_id, accounts.code"),
+        "{error}"
+    );
+}
+
+#[test]
+fn periods_settings_and_older_history_tables_are_not_replaced() {
+    let w = world();
+    let _ = draft(&w, "j1");
+    make_draft(&w, "aug", "2026-08-05", &two_lines(&w.db), 2).unwrap();
+    sql(&w.db, "UPDATE periods SET status = 'locked'").unwrap();
+    for attack in [
+        "INSERT OR REPLACE INTO periods (company_id, period_year, period_month, status) VALUES ('co1', 2026, 12, 'open')",
+        "INSERT OR REPLACE INTO ledger_settings (company_id, solo_override) VALUES ('co1', 1)",
+        "INSERT OR REPLACE INTO account_versions (rowid, company_id, id, version, action, snapshot_json, actor_id, at) SELECT rowid, company_id, id, 99, 'x', '{}', actor_id, at FROM account_versions LIMIT 1",
+        "INSERT OR REPLACE INTO period_versions (rowid, company_id, period_year, period_month, version, action, snapshot_json, actor_id, at) SELECT rowid, company_id, period_year, period_month, 99, 'x', '{}', actor_id, at FROM period_versions LIMIT 1",
+        "INSERT OR REPLACE INTO ledger_settings_versions (company_id, version, action, snapshot_json, actor_id, at) SELECT company_id, version, 'x', '{}', actor_id, at FROM ledger_settings_versions",
+        "UPDATE OR REPLACE periods SET rowid = (SELECT min(rowid) FROM periods) WHERE rowid = (SELECT max(rowid) FROM periods)",
+    ] {
+        let _ = sql(&w.db, attack);
+    }
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM account_versions WHERE version = 99"
+        ),
+        0
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM period_versions WHERE version = 99"
+        ),
+        0
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM ledger_settings_versions WHERE action = 'x'"
+        ),
+        0
+    );
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT status FROM periods WHERE company_id = 'co1' AND period_month = 12"
+        ),
+        "locked"
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT solo_override FROM ledger_settings WHERE company_id = 'co1'"
+        ),
+        0
+    );
+}
+
+#[test]
+fn a_standalone_promotion_cannot_replace_a_posted_number() {
+    let w = world();
+    post_one(&w, "orig");
+    let _ = draft(&w, "d");
+    // UPDATE OR REPLACE onto the posted number would delete that journal through the unique index.
+    let error = sql(&w.db, &format!("UPDATE OR REPLACE journal_entries SET status = 'posted', posted_by = '{}', posted_at = '{NOW}', self_posted = 0, ledger_seq = 1, row_version = row_version + 1 WHERE id = 'd'", w.review.identity))
+        .unwrap_err()
+        .to_string();
+    assert!(
+        error.contains("must follow the last posted number"),
+        "{error}"
+    );
+    assert_eq!(status_of(&w.db, "orig"), "posted");
+    assert_eq!(status_of(&w.db, "d"), "draft");
+}
+
+#[test]
+fn posting_checks_the_stored_lines_against_the_saved_revision() {
+    let w = world();
+    let v = draft(&w, "j1");
+    // Both amounts 50000 -> 99999 by direct SQL: balanced, no version change.
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET debit_idr = 99999 WHERE journal_entry_id = 'j1' AND line_no = 1",
+    )
+    .unwrap();
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET credit_idr = 99999 WHERE journal_entry_id = 'j1' AND line_no = 2",
+    )
+    .unwrap();
+    assert_eq!(refused(&w, &w.review, "j1", v), ["revision"]);
+    expect_guard(post(&w, "j1", v), "revision");
+    assert_eq!(
+        (counter(&w.db), status_of(&w.db, "j1")),
+        (0, "draft".to_string())
+    );
+    assert_eq!(n(&w.db, "SELECT count(*) FROM post_receipts"), 0);
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET debit_idr = 50000 WHERE journal_entry_id = 'j1' AND line_no = 1",
+    )
+    .unwrap();
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET credit_idr = 50000 WHERE journal_entry_id = 'j1' AND line_no = 2",
+    )
+    .unwrap();
+    // A memo, an account, a name, a missing line and an extra pair of lines are each caught.
+    for (change, undo) in [
+        (
+            "UPDATE journal_lines SET memo = 'lain' WHERE journal_entry_id = 'j1' AND line_no = 1",
+            "UPDATE journal_lines SET memo = '' WHERE journal_entry_id = 'j1' AND line_no = 1",
+        ),
+        (
+            "UPDATE journal_lines SET account_id = 'bank' WHERE journal_entry_id = 'j1' AND line_no = 2",
+            "UPDATE journal_lines SET account_id = 'cash' WHERE journal_entry_id = 'j1' AND line_no = 2",
+        ),
+        (
+            "UPDATE journal_lines SET account_name_snapshot = 'Lain' WHERE journal_entry_id = 'j1' AND line_no = 2",
+            "UPDATE journal_lines SET account_name_snapshot = 'Kas' WHERE journal_entry_id = 'j1' AND line_no = 2",
+        ),
+        (
+            "INSERT INTO journal_lines (company_id, journal_entry_id, line_no, account_id, debit_idr, credit_idr, account_version, account_code_snapshot, account_name_snapshot) VALUES ('co1','j1',3,'cash',1,0,1,'1-1010','Kas'), ('co1','j1',4,'cash',0,1,1,'1-1010','Kas')",
+            "DELETE FROM journal_lines WHERE journal_entry_id = 'j1' AND line_no > 2",
+        ),
+    ] {
+        sql(&w.db, change).unwrap();
+        assert!(
+            refused(&w, &w.review, "j1", v).contains(&"revision"),
+            "{change}"
+        );
+        expect_guard(post(&w, "j1", v), "revision");
+        sql(&w.db, undo).unwrap();
+    }
+    // A version bump with no saved revision behind it.
+    sql(
+        &w.db,
+        "UPDATE journal_entries SET memo = 'diubah', row_version = row_version + 1 WHERE id = 'j1'",
+    )
+    .unwrap();
+    expect_guard(post(&w, "j1", v + 1), "revision");
+    sql(
+        &w.db,
+        "UPDATE journal_entries SET memo = 'Uji', row_version = row_version + 1 WHERE id = 'j1'",
+    )
+    .unwrap();
+    expect_guard(post(&w, "j1", v + 2), "revision");
+    assert_eq!(counter(&w.db), 0);
+}
+
+#[test]
+fn the_receipt_and_post_snapshot_come_from_the_saved_revision() {
+    let w = world();
+    let v = draft(&w, "j1");
+    post(&w, "j1", v).unwrap();
+    assert_eq!(
+        text(&w.db, "SELECT payload_hash FROM post_receipts"),
+        "hash"
+    );
+    let snapshot =
+        "(SELECT snapshot_json FROM journal_versions WHERE entry_id = 'j1' AND action = 'post')";
+    assert_eq!(
+        text(
+            &w.db,
+            &format!(
+                "SELECT json_extract({snapshot}, '$.status') || json_extract({snapshot}, '$.ledger_seq') || json_extract({snapshot}, '$.lines[0].debit') || json_extract({snapshot}, '$.self_posted')"
+            )
+        ),
+        "posted1500000"
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            &format!(
+                "SELECT json_extract({snapshot}, '$.posted_by') = '{}'",
+                w.review.identity
+            )
+        ),
+        1
+    );
+    // Whatever the post saw, the audit row carries the draft as `before` and the posted content as `after`.
+    assert!(
+        text(
+            &w.db,
+            "SELECT before_json FROM customer_audit WHERE action = 'journal_post'"
+        )
+        .contains("\"draft\"")
+    );
+}
+
+#[test]
+fn drafting_opens_the_month_and_posting_needs_it_open() {
+    let w = world();
+    // The first draft of a month opens it, with its revision and an audit row; the second adds nothing.
+    make_draft(&w, "aug", "2026-08-05", &two_lines(&w.db), 2).unwrap();
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT status FROM periods WHERE company_id = 'co1' AND period_year = 2026 AND period_month = 8"
+        ),
+        "open"
+    );
+    make_draft(&w, "aug2", "2026-08-06", &two_lines(&w.db), 2).unwrap();
+    let opened = |db: &Connection| {
+        (
+            n(
+                db,
+                "SELECT count(*) FROM period_versions WHERE period_year = 2026 AND period_month = 8",
+            ),
+            n(
+                db,
+                "SELECT count(*) FROM customer_audit WHERE action = 'period_create' AND target = '2026-08'",
+            ),
+        )
+    };
+    assert_eq!(opened(&w.db), (1, 1));
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT action || actor_id FROM period_versions WHERE period_year = 2026 AND period_month = 8"
+        ),
+        format!("create{}", w.prep.identity)
+    );
+    // A month that has no row (written by direct SQL, as nothing in the API does) cannot post.
+    sql(&w.db, &format!("INSERT INTO journal_entries (company_id, id, status, entry_date, period_year, period_month, source_type, drafted_by, drafted_at) VALUES ('co1', 'sep', 'draft', '2026-09-05', 2026, 9, 'manual', '{}', '{NOW}')", w.prep.identity)).unwrap();
+    assert_eq!(refused(&w, &w.review, "sep", 1)[0], "period");
+    expect_guard(post(&w, "sep", 1), "period");
+    // Locked: refused. Reopened: posts. A lock that lands after the draft is saved still stops the post.
+    let v = version_of(&w.db, "journal_entries", "co1", "aug");
+    sql(
+        &w.db,
+        "UPDATE periods SET status = 'locked' WHERE period_month = 8",
+    )
+    .unwrap();
+    assert_eq!(refused(&w, &w.review, "aug", v), ["period"]);
+    expect_guard(post(&w, "aug", v), "period");
+    sql(
+        &w.db,
+        "UPDATE periods SET status = 'open', row_version = row_version + 1 WHERE period_month = 8",
+    )
+    .unwrap();
+    post(&w, "aug", v).unwrap();
+    assert_eq!(counter(&w.db), 1);
+    // Drafting stays allowed in a locked month, and a save into a new month opens that month.
+    sql(
+        &w.db,
+        "UPDATE periods SET status = 'locked' WHERE period_month = 8",
+    )
+    .unwrap();
+    make_draft(&w, "aug3", "2026-08-07", &two_lines(&w.db), 2).unwrap();
+    let rows = roles(Permission::DraftCreate);
+    let json = two_lines(&w.db);
+    let v3 = version_of(&w.db, "journal_entries", "co1", "aug3");
+    batch(
+        &w.db,
+        &journal::save_draft(
+            &act(&w.prep, &rows),
+            &Ids {
+                command: "save-oct",
+                entry: "aug3",
+            },
+            v3,
+            &header("2026-10-02"),
+            Some(&Lines {
+                json: &json,
+                count: 2,
+            }),
+            &keyed(
+                &snap(&w.db, "2026-10-02", &json),
+                "k-save-oct-0123456789abcdef",
+            ),
+        ),
+    )
+    .unwrap();
+    assert_eq!(
+        text(&w.db, "SELECT status FROM periods WHERE period_month = 10"),
+        "open"
+    );
+}
+
+#[test]
+fn a_row_version_or_counter_at_the_limit_gets_its_own_refusal() {
+    let w = world();
+    let v = draft(&w, "j1");
+    sql(
+        &w.db,
+        "UPDATE journal_entries SET row_version = 9223372036854775807 WHERE id = 'j1'",
+    )
+    .unwrap();
+    let max = i64::MAX;
+    let rows = roles(Permission::DraftCreate);
+    let json = two_lines(&w.db);
+    expect_guard(
+        batch(
+            &w.db,
+            &journal::save_draft(
+                &act(&w.prep, &rows),
+                &Ids {
+                    command: "save-max",
+                    entry: "j1",
+                },
+                max,
+                &header("2026-12-11"),
+                Some(&Lines {
+                    json: &json,
+                    count: 2,
+                }),
+                &keyed(SNAP, "k-save-max-0123456789abcdef"),
+            ),
+        ),
+        "version-limit",
+    );
+    let discard = roles(Permission::DraftDiscardOwn);
+    expect_guard(
+        batch(
+            &w.db,
+            &journal::discard_draft(
+                &act(&w.prep, &discard),
+                &Ids {
+                    command: "discard-max",
+                    entry: "j1",
+                },
+                max,
+                "x",
+                &keyed(SNAP, "k-discard-max-0123456789abcdef"),
+            ),
+        ),
+        "version-limit",
+    );
+    assert!(refused(&w, &w.review, "j1", max).contains(&"version-limit"));
+    expect_guard(post(&w, "j1", max), "version-limit");
+    let _ = v;
+    // The counter at its limit.
+    let v2 = draft(&w, "j2");
+    sql(&w.db, "DROP TRIGGER ledger_counters_step").unwrap();
+    sql(
+        &w.db,
+        "UPDATE ledger_counters SET last_seq = 9223372036854775807",
+    )
+    .unwrap();
+    assert_eq!(refused(&w, &w.review, "j2", v2), ["counter-limit"]);
+    expect_guard(post(&w, "j2", v2), "counter-limit");
+}
+
+#[test]
+fn the_check_queries_name_the_refusing_guard_without_any_error_text() {
+    let w = world();
+    let v = draft(&w, "j1");
+    assert!(refused(&w, &w.review, "j1", v).is_empty());
+    assert_eq!(refused(&w, &w.review, "j1", v + 7), ["draft", "revision"]);
+    // The author (no post right, and the maker-checker rule) and an auditor.
+    assert_eq!(refused(&w, &w.prep, "j1", v), ["auth", "maker"]);
+    assert_eq!(refused(&w, &w.auditor, "j1", v)[0], "auth");
+    // Unbalanced stored lines.
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET debit_idr = 40000 WHERE journal_entry_id = 'j1' AND line_no = 1",
+    )
+    .unwrap();
+    let list = refused(&w, &w.review, "j1", v);
+    assert!(
+        list.contains(&"balance") && list.contains(&"revision"),
+        "{list:?}"
+    );
+    sql(
+        &w.db,
+        "UPDATE journal_lines SET debit_idr = 50000 WHERE journal_entry_id = 'j1' AND line_no = 1",
+    )
+    .unwrap();
+    // An archived account.
+    sql(
+        &w.db,
+        "UPDATE accounts SET status = 'archived', row_version = row_version + 1 WHERE id = 'cash'",
+    )
+    .unwrap();
+    assert_eq!(refused(&w, &w.review, "j1", v), ["references"]);
+    // Save, discard and reversal checks.
+    let rows = roles(Permission::DraftCreate);
+    let row = query(
+        &w.db,
+        &journal::draft_check(&act(&w.manager, &rows), "j1", v, None),
+    );
+    assert_eq!(
+        row[0],
+        ["1", "1", "0", "1"],
+        "auth, draft, author, version-limit"
+    );
+    let rows = roles(Permission::DraftCreate);
+    let row = query(&w.db, &journal::reversal_check(&act(&w.prep, &rows), "j1"));
+    assert_eq!(
+        row[0],
+        ["1", "0", "1"],
+        "auth, original (not posted), reversal"
+    );
+}
+
+#[test]
+fn a_retry_with_the_same_key_makes_no_second_draft_and_keeps_the_first_result() {
+    let w = world();
+    make_draft(&w, "j1", "2026-12-11", &two_lines(&w.db), 2).unwrap();
+    let stored = text(
+        &w.db,
+        "SELECT result_json FROM journal_commands WHERE entry_id = 'j1'",
+    );
+    assert_eq!(
+        stored,
+        r#"{"id":"j1","status":"draft","row_version":"1","ledger_seq":null,"posted_at":null,"self_posted":null}"#
+    );
+    // The same key again (a lost answer) under a new entry id: the batch fails whole, nothing is added.
+    let rows = roles(Permission::DraftCreate);
+    let json = two_lines(&w.db);
+    let retry = batch(
+        &w.db,
+        &journal::create_draft(
+            &act(&w.prep, &rows),
+            &Ids {
+                command: "cmd-retry",
+                entry: "j1-again",
+            },
+            &header("2026-12-11"),
+            &Lines {
+                json: &json,
+                count: 2,
+            },
+            &keyed(
+                &snap(&w.db, "2026-12-11", &json),
+                "create-j1-0123456789abcdef",
+            ),
+        ),
+    );
+    assert!(retry.is_err());
+    assert_eq!(n(&w.db, "SELECT count(*) FROM journal_entries"), 1);
+    assert_eq!(assertions_left(&w.db), 0);
+    let found = query(
+        &w.db,
+        &journal::command("co1", "create-j1-0123456789abcdef"),
+    );
+    assert_eq!(found[0][..2], ["create".to_string(), "j1".to_string()]);
+    assert!(
+        query(
+            &w.db,
+            &journal::command("co2", "create-j1-0123456789abcdef")
+        )
+        .is_empty()
+    );
+    // Save, discard and reversal write their own stored result.
+    let v = version_of(&w.db, "journal_entries", "co1", "j1");
+    batch(
+        &w.db,
+        &journal::save_draft(
+            &act(&w.prep, &rows),
+            &Ids {
+                command: "save-r",
+                entry: "j1",
+            },
+            v,
+            &header("2026-12-12"),
+            Some(&Lines {
+                json: &json,
+                count: 2,
+            }),
+            &keyed(
+                &snap(&w.db, "2026-12-12", &json),
+                "k-save-r-0123456789abcdef",
+            ),
+        ),
+    )
+    .unwrap();
+    assert!(text(&w.db, "SELECT result_json FROM journal_commands WHERE idempotency_key = 'k-save-r-0123456789abcdef'").contains(r#""row_version":"2""#));
+    assert_eq!(
+        text(
+            &w.db,
+            "SELECT action FROM journal_commands WHERE idempotency_key = 'k-save-r-0123456789abcdef'"
+        ),
+        "save"
+    );
 }

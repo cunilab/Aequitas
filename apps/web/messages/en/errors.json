@@ -15,7 +15,7 @@
   "email_in_use": "This email is already in use.",
   "fallback": "The request failed. Try again.",
   "forbidden": "You cannot do this.",
-  "idempotency_conflict": "This posting key was already used for different content. Reload the page and try again.",
+  "idempotency_conflict": "This request key was already used for different content. Reload the page and try again.",
   "invalid_address": "The address can be up to 300 characters.",
   "invalid_amount": "An amount may contain digits only.",
   "invalid_change": "That role change is not recognized.",
@@ -35,6 +35,7 @@
   "invalid_request": "The request is incomplete.",
   "invalid_role": "That role is not recognized.",
   "invalid_successor": "The successor is not valid.",
+  "ledger_exhausted": "The journal number sequence of this company is at its limit, so nothing more can be posted. Contact support.",
   "line_one_side": "Each line has a debit or a credit only, and it must be above zero.",
   "maker_checker": "You prepared this draft, so someone else must post it. Turn on single-person mode in Settings if you work alone.",
   "not_author": "Only the person who prepared a draft can change or discard it.",
@@ -52,6 +53,7 @@
   "reversal_lines_fixed": "The lines of a reversing journal cannot be changed.",
   "seats_full": "There are no seats left.",
   "send_failed": "The link was not sent. Try again.",
+  "server_error": "Something went wrong on our side, and nothing was saved. Try again in a moment; if it keeps happening, contact support.",
   "sign_in_required": "Sign in with this invitation email before accepting it.",
   "signed_out": "The session ended. Sign in again.",
   "step_up_required": "Enter your password again to continue.",
@@ -59,5 +61,6 @@
   "too_many_attempts": "Too many attempts. Try again later.",
   "too_many_lines": "A journal has at most 100 lines.",
   "unavailable": "The service is not available.",
-  "unbalanced": "Total debits and credits are not equal."
+  "unbalanced": "Total debits and credits are not equal.",
+  "version_exhausted": "This record has reached the highest version number the system can count, so it cannot be changed again. Contact support."
 }

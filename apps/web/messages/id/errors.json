@@ -15,7 +15,7 @@
   "email_in_use": "Email ini sudah dipakai.",
   "fallback": "Permintaan gagal. Coba lagi.",
   "forbidden": "Anda tidak dapat melakukan ini.",
-  "idempotency_conflict": "Kunci posting ini sudah dipakai untuk isi yang lain. Muat ulang halaman, lalu coba lagi.",
+  "idempotency_conflict": "Kunci permintaan ini sudah dipakai untuk isi yang lain. Muat ulang halaman, lalu coba lagi.",
   "invalid_address": "Alamat maksimal 300 karakter.",
   "invalid_amount": "Jumlah hanya boleh berisi angka.",
   "invalid_change": "Perubahan peran tidak dikenali.",
@@ -35,6 +35,7 @@
   "invalid_request": "Permintaan tidak lengkap.",
   "invalid_role": "Peran tidak dikenali.",
   "invalid_successor": "Penerus tidak valid.",
+  "ledger_exhausted": "Urutan nomor jurnal perusahaan ini sudah mencapai batasnya, sehingga tidak ada lagi yang bisa diposting. Hubungi dukungan.",
   "line_one_side": "Setiap baris berisi debit atau kredit saja, dan harus lebih dari nol.",
   "maker_checker": "Anda yang menyusun draf ini, jadi orang lain yang harus memostingnya. Nyalakan mode satu orang di Pengaturan bila Anda bekerja sendiri.",
   "not_author": "Hanya penyusun draf yang bisa mengubah atau membuangnya.",
@@ -52,6 +53,7 @@
   "reversal_lines_fixed": "Baris jurnal pembalik tidak bisa diubah.",
   "seats_full": "Kursi penuh.",
   "send_failed": "Tautan belum terkirim. Coba lagi.",
+  "server_error": "Terjadi masalah di sisi kami dan tidak ada yang tersimpan. Coba lagi sebentar lagi; jika berulang, hubungi dukungan.",
   "sign_in_required": "Masuk dengan email undangan ini sebelum menerimanya.",
   "signed_out": "Sesi berakhir. Masuk lagi.",
   "step_up_required": "Masukkan kata sandi lagi untuk melanjutkan.",
@@ -59,5 +61,6 @@
   "too_many_attempts": "Terlalu banyak percobaan. Coba lagi nanti.",
   "too_many_lines": "Jurnal maksimal 100 baris.",
   "unavailable": "Layanan sedang tidak tersedia.",
-  "unbalanced": "Total debit dan kredit tidak sama."
+  "unbalanced": "Total debit dan kredit tidak sama.",
+  "version_exhausted": "Catatan ini sudah mencapai nomor versi tertinggi yang dapat dihitung sistem, sehingga tidak bisa diubah lagi. Hubungi dukungan."
 }

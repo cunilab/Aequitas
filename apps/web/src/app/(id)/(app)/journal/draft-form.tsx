@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -12,12 +12,11 @@ import { LoadGate } from '@/components/books-kit';
 import { useSession } from '@/components/session-context';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel } from '@/components/kit';
-import { books, type Journal, type JournalLineInput } from '@/lib/books';
+import { books, type Journal } from '@/lib/books';
+import { attemptKey, blankRow, linesOf, rowsOf, type Row } from '@/lib/journal-form';
 import { parseAmount, rupiah } from '@/lib/money';
 import { errorText, useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
-
-type Row = { account: string | null; debit: string; credit: string };
 
 const LINES_MAX = 100;
 
@@ -49,13 +48,10 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
   const { can } = useDemo();
   const reversal = draft?.source_type === 'reversal';
   const [date, setDate] = useState(draft?.entry_date ?? today());
+  const [documentDate, setDocumentDate] = useState(draft?.document_date ?? '');
   const [memo, setMemo] = useState(draft?.memo ?? '');
-  const [rows, setRows] = useState<Row[]>(
-    draft?.lines?.map((line) => ({ account: line.account_id, debit: line.debit === '0' ? '' : line.debit, credit: line.credit === '0' ? '' : line.credit })) ?? [
-      { account: null, debit: '', credit: '' },
-      { account: null, debit: '', credit: '' },
-    ],
-  );
+  const [rows, setRows] = useState<Row[]>(rowsOf(draft?.lines));
+  const attempt = useRef<{ body: string; key: string } | null>(null);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -79,7 +75,7 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
     : amounts.some((a) => ((a.debit ?? 0n) > 0n) === ((a.credit ?? 0n) > 0n)) ? t('journalNew.eachLineMustDebitCredit')
     : debit !== credit ? t('journalNew.debitsCreditsDoNotBalance', { difference: rupiah(debit > credit ? debit - credit : credit - debit) })
     : null;
-  const dateProblem = !/^\d{4}-\d{2}-\d{2}$/.test(date) ? t('booksJournal.dateRequired') : null;
+  const dateProblem = !/^\d{4}-\d{2}-\d{2}$/.test(date) || (documentDate !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(documentDate)) ? t('booksJournal.dateRequired') : null;
   const set = (i: number, patch: Partial<Row>) => setRows(rows.map((row, j) => (j === i ? { ...row, ...patch } : row)));
 
   const submit = async (e: { preventDefault: () => void }) => {
@@ -88,14 +84,18 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
     if (busy || problem || dateProblem) return;
     setBusy(true);
     try {
-      const lines: JournalLineInput[] = rows.map((row, i) => ({
-        account_id: row.account ?? '',
-        debit: String(amounts[i].debit ?? 0n),
-        credit: String(amounts[i].credit ?? 0n),
-      }));
+      const lines = linesOf(rows, amounts);
+      // The same body keeps its key, so a retry after a lost answer is the same write; an edited form is a new one.
+      const common = { entry_date: date, ...(documentDate ? { document_date: documentDate } : {}), memo: memo.trim() };
       const saved = draft
-        ? await books.saveJournal(companyId, draft.id, { entry_date: date, memo: memo.trim(), expected_version: draft.row_version, ...(reversal ? {} : { lines }) })
-        : await books.createJournal(companyId, { entry_date: date, memo: memo.trim(), lines });
+        ? await (async () => {
+            const body = { ...common, expected_version: draft.row_version, ...(reversal ? {} : { lines }) };
+            return books.saveJournal(companyId, draft.id, { ...body, idempotency_key: attemptKey(attempt, body, () => crypto.randomUUID()) });
+          })()
+        : await (async () => {
+            const body = { ...common, lines };
+            return books.createJournal(companyId, { ...body, idempotency_key: attemptKey(attempt, body, () => crypto.randomUUID()) });
+          })();
       toast.success(t('booksJournal.draftSaved'));
       router.push(`/journal/${saved.id}`);
     } catch (error) {
@@ -114,15 +114,19 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
           <Field label={t('journalNew.memo')} htmlFor="memo">
             <Input id="memo" value={memo} maxLength={300} onChange={(e) => setMemo(e.target.value)} className="h-9 bg-card" />
           </Field>
+          <Field label={t('booksJournal.documentDate')} htmlFor="document-date" hint={t('booksJournal.documentDateHint')}>
+            <Input id="document-date" type="date" value={documentDate} onChange={(e) => setDocumentDate(e.target.value)} className="num h-9 bg-card" />
+          </Field>
         </div>
       </Panel>
 
       <Panel title={t('journalNew.journalLines')} description={reversal ? t('booksJournal.reversalLinesFixed') : t('booksJournal.linesHint')} flush>
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[820px] text-sm">
             <thead>
               <tr className="border-b text-left text-xs text-muted-foreground">
                 <th scope="col" className="py-2.5 pl-5 font-medium">{t('journalNew.account')}</th>
+                <th scope="col" className="w-48 px-2 py-2.5 font-medium">{t('booksJournal.lineMemoHeader')}</th>
                 <th scope="col" className="w-44 px-2 py-2.5 text-right font-medium">{t('journalNew.debitRp')}</th>
                 <th scope="col" className="w-44 px-2 py-2.5 text-right font-medium">{t('journalNew.creditRp')}</th>
                 <th scope="col" className="w-14 pr-5"><span className="sr-only">{t('journalNew.discard')}</span></th>
@@ -139,6 +143,16 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
                       options={options}
                       placeholder={t('journalNew.chooseAnAccount')}
                       className={reversal ? 'pointer-events-none opacity-70' : undefined}
+                    />
+                  </td>
+                  <td className="px-2 py-2">
+                    <Input
+                      aria-label={t('booksJournal.lineMemo', { lineNumber: i + 1 })}
+                      value={row.memo}
+                      maxLength={200}
+                      disabled={reversal}
+                      onChange={(e) => set(i, { memo: e.target.value })}
+                      className="h-9 bg-card"
                     />
                   </td>
                   <td className="px-2 py-2">
@@ -161,11 +175,12 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
               <tr className="border-t bg-muted/50">
                 <td className="py-3 pl-5">
                   {!reversal && (
-                    <Button type="button" variant="outline" className="h-8" disabled={rows.length >= LINES_MAX} onClick={() => setRows([...rows, { account: null, debit: '', credit: '' }])}>
+                    <Button type="button" variant="outline" className="h-8" disabled={rows.length >= LINES_MAX} onClick={() => setRows([...rows, blankRow()])}>
                       <Plus /> {t('journalNew.addALine')}
                     </Button>
                   )}
                 </td>
+                <td />
                 <td className="num px-2 py-3 pr-[18px] text-right font-semibold">{rupiah(debit)}</td>
                 <td className="num px-2 py-3 pr-[18px] text-right font-semibold">{rupiah(credit)}</td>
                 <td />

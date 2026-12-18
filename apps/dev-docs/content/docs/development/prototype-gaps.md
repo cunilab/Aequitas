@@ -23,7 +23,7 @@ These notes list where the UI prototype differs from the approved rules; the use
 - contacts, period lock and reopen, solo-mode setting: real in a signed-in company. Demo data and the demo company stay simulated.
 - contacts hold no NPWP, NIK, NITKU or bank fields until the encryption policy is decided (D-31 data-classification).
 - in a signed-in company, a locked month refuses a post, and drafts stay allowed. The demo company simulates the lock.
-- journals in a signed-in company: create, edit, discard, post, reverse and history are real. The demo journal pages keep sample entries. The demo payroll tab and the contact, party and tax-document fields of a journal line are not on the live form. Manual journals cannot use receivable or payable control accounts. The as-of view and restore of a journal version are not built.
+- journals in a signed-in company: create, edit, discard, post, reverse and history are real. The demo journal pages keep sample entries. The demo payroll tab and the party and tax-document fields of a journal line are not on the live form; the live form keeps a line's contact and memo when it saves but has no contact picker. Posting needs an open month row, which the first draft in a month creates. Manual journals cannot use receivable or payable control accounts. The as-of view and restore of a journal version are not built.
 - role and discard guards
 - the demo blocks reversal drafting during a period lock. The rule, which the signed-in company follows, is that a lock blocks posting only.
 - initial input VAT and combined VAT settlement/payment fixtures

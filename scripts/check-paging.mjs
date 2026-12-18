@@ -175,6 +175,30 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   }
   assert.equal(money.rupiah('9007199254740993'), 'Rp 9.007.199.254.740.993');
   assert.equal(money.rupiah(0n), 'Rp 0');
+  // The draft form keeps every field of a saved line: a memo-only change must not drop the contact, the line memo or the dates.
+  const formFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/journal-form.ts');
+  const form = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(formFile, 'utf8')))}`);
+  const saved = [
+    { line_no: 1, account_id: 'a1', contact_id: 'c1', debit: '5000', credit: '0', memo: 'satu' },
+    { line_no: 2, account_id: 'a2', contact_id: null, debit: '0', credit: '5000', memo: '' },
+  ];
+  const rows = form.rowsOf(saved);
+  const amounts = rows.map((row) => ({ debit: money.parseAmount(row.debit), credit: money.parseAmount(row.credit) }));
+  assert.deepEqual(form.linesOf(rows, amounts), [
+    { account_id: 'a1', contact_id: 'c1', debit: '5000', credit: '0', memo: 'satu' },
+    { account_id: 'a2', debit: '0', credit: '5000', memo: '' },
+  ]);
+  rows[1].memo = 'hanya memo';
+  assert.equal(form.linesOf(rows, amounts)[1].memo, 'hanya memo');
+  assert.equal(form.linesOf(rows, amounts)[0].contact_id, 'c1');
+  assert.equal(form.rowsOf(undefined).length, 2);
+  // A retry of one body keeps its key; an edited body gets a new one.
+  const slot = { current: null };
+  let made = 0;
+  const key = (body) => form.attemptKey(slot, body, () => `key-${++made}`);
+  assert.equal(key({ memo: 'a' }), 'key-1');
+  assert.equal(key({ memo: 'a' }), 'key-1');
+  assert.equal(key({ memo: 'b' }), 'key-2');
   assert.equal(money.sumAmounts(['9007199254740993', '1']), 9007199254740994n);
   assert.equal(money.journalNumber('1'), 'J-000001');
   assert.equal(money.journalNumber('9007199254740993'), 'J-9007199254740993');

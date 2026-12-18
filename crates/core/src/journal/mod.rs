@@ -205,6 +205,20 @@ pub fn number(sequence: &str) -> String {
     format!("J-{sequence:0>6}")
 }
 
+/// The text whose digest identifies one request: each part with its length, so no two different lists of
+/// parts make the same text (`["ab", "c"]` and `["a", "bc"]` differ). A retry under the same key must
+/// produce the same text, a different request another.
+pub fn request_canonical(action: &str, parts: &[&str]) -> String {
+    let mut out = String::new();
+    for part in std::iter::once(&action).chain(parts) {
+        out.push_str(&part.len().to_string());
+        out.push(':');
+        out.push_str(part);
+        out.push('|');
+    }
+    out
+}
+
 /// An idempotency key: 16..=64 of `A-Z a-z 0-9 _ -`.
 pub fn idempotency_key(raw: &str) -> Result<&str, Invalid> {
     if (KEY_MIN..=KEY_MAX).contains(&raw.len())
@@ -370,6 +384,22 @@ mod tests {
             credit: credit.to_string(),
             memo: None,
         }
+    }
+
+    #[test]
+    fn a_request_text_tells_its_parts_apart() {
+        assert_ne!(
+            request_canonical("journal_save", &["ab", "c"]),
+            request_canonical("journal_save", &["a", "bc"])
+        );
+        assert_ne!(
+            request_canonical("journal_save", &["x"]),
+            request_canonical("journal_discard", &["x"])
+        );
+        assert_eq!(
+            request_canonical("journal_save", &["x", ""]),
+            request_canonical("journal_save", &["x", ""])
+        );
     }
 
     #[test]
