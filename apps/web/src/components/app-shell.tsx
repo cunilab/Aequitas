@@ -44,6 +44,7 @@ import { roleCan, roleLabel, subscriptionLabel, uiText } from '@/i18n/labels';
 import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { books, PERIODS_CHANGED } from '@/lib/books';
+import { useJakartaMonth } from '@/lib/current-month';
 import { useLoad } from '@/lib/use-load';
 import { useDemo } from './demo-context';
 import { goToLogin, useSession } from './session-context';
@@ -325,9 +326,7 @@ function PeriodChip({ period, locked }: { period: string; locked: boolean }) {
 }
 
 /** This month's status from the API. Shows nothing until it is known, and nothing when it cannot be read: never a guess. */
-function LivePeriodChip({ companyId }: { companyId: string }) {
-  // The books run on Jakarta time: the month changes there, not in UTC.
-  const [month] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date()));
+function LivePeriodChip({ companyId, month }: { companyId: string; month: string }) {
   const load = useLoad(companyId, (company) => books.periodOf(company, month));
   useEffect(() => {
     window.addEventListener(PERIODS_CHANGED, load.reload);
@@ -340,9 +339,11 @@ function LivePeriodChip({ companyId }: { companyId: string }) {
 function PeriodIndicator() {
   const { state } = useSession();
   const { company, periodLocked } = useDemo();
+  const month = useJakartaMonth();
   if (state.status === 'live') {
     const companyId = state.session.company?.id;
-    return companyId ? <LivePeriodChip key={companyId} companyId={companyId} /> : null;
+    // Keyed by company and month: a new month starts a fresh request and never shows the old month's status.
+    return companyId ? <LivePeriodChip key={`${companyId}:${month}`} companyId={companyId} month={month} /> : null;
   }
   return state.status === 'offline' && demoSwitcher ? <PeriodChip period={company.activePeriod} locked={periodLocked} /> : null;
 }

@@ -3,6 +3,35 @@
 pub const MIGRATION_SQL: &str = include_str!("../migrations/0001_access.sql");
 pub const LOCALE_MIGRATION_SQL: &str = include_str!("../migrations/0002_identity_locale.sql");
 
+/// A signed-in person sets their own name: the update and its audit row, for one D1 batch. The update
+/// rechecks the live session and its identity in SQL, and the audit row is written only when the update
+/// changed a row, so a session that was replaced or signed out after it was read changes nothing and
+/// records nothing. The caller reads the rows the first statement changed: 0 means nothing was written.
+pub fn rename(
+    identity_id: &str,
+    session_id: &str,
+    name: &str,
+    audit_id: &str,
+    actor_kind: &str,
+    now: &str,
+) -> [crate::batch::Stmt; 2] {
+    use crate::batch::stmt;
+    [
+        stmt(
+            "UPDATE identities SET name = ?1, row_version = row_version + 1
+             WHERE id = ?2 AND EXISTS (
+               SELECT 1 FROM sessions s
+               WHERE s.id = ?3 AND s.identity_id = ?2 AND s.status = 'active' AND s.absolute_expires_at > ?4)",
+            vec![name.into(), identity_id.into(), session_id.into(), now.into()],
+        ),
+        stmt(
+            "INSERT INTO platform_audit (id, action_id, at, actor_kind, actor_id, company_id, action, target, request_id)
+             SELECT ?1, ?1, ?2, ?3, ?4, NULL, 'name_changed', 'name', ?1 WHERE changes() > 0",
+            vec![audit_id.into(), now.into(), actor_kind.into(), identity_id.into()],
+        ),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::MIGRATION_SQL;
@@ -429,5 +458,76 @@ mod tests {
             .expect("holder");
         assert_eq!(owners, 1);
         assert_eq!(holder, "new-m");
+    }
+
+    #[test]
+    fn rename_needs_the_live_session_and_audits_only_what_it_wrote() {
+        let connection = open();
+        identity(&connection, "person", "ada@example.com");
+        identity(&connection, "other", "bob@example.com");
+        connection
+            .execute(
+                "INSERT INTO sessions (id, identity_id, token_hash, status, created_at, last_seen_at, absolute_expires_at)
+                 VALUES ('live', 'person', 'h1', 'active', 't', 't', '2027-01-01T00:00:00Z')",
+                [],
+            )
+            .expect("session");
+        let names = |connection: &Connection| -> (String, String, i64) {
+            let name = |id: &str| -> String {
+                connection
+                    .query_row("SELECT name FROM identities WHERE id = ?1", [id], |row| {
+                        row.get(0)
+                    })
+                    .expect("name")
+            };
+            let audits: i64 = connection
+                .query_row("SELECT COUNT(*) FROM platform_audit", [], |row| row.get(0))
+                .expect("audits");
+            (name("person"), name("other"), audits)
+        };
+        let now = "2026-12-18T10:00:00Z";
+        let run =
+            |connection: &Connection, identity: &str, session: &str, audit: &str, at: &str| {
+                crate::testkit::run(
+                    connection,
+                    &super::rename(identity, session, "Siti Rahayu", audit, "customer", at),
+                )
+                .expect("batch")
+            };
+
+        // The live session renames its own identity and leaves one audit row.
+        assert_eq!(run(&connection, "person", "live", "a1", now), 1);
+        assert_eq!(names(&connection), ("Siti Rahayu".into(), "Ada".into(), 1));
+
+        // Another identity's session cannot rename this one: nothing changes, nothing is recorded.
+        assert_eq!(run(&connection, "other", "live", "a2", now), 0);
+        assert_eq!(names(&connection), ("Siti Rahayu".into(), "Ada".into(), 1));
+
+        // A session replaced (or revoked, or past its absolute expiry) after it was read renames nothing.
+        for (status, at) in [
+            ("replaced", now),
+            ("revoked", now),
+            ("active", "2027-02-01T00:00:00Z"),
+        ] {
+            connection
+                .execute(
+                    "UPDATE sessions SET status = ?1 WHERE id = 'live'",
+                    [status],
+                )
+                .expect("status");
+            connection
+                .execute("UPDATE identities SET name = 'Ada' WHERE id = 'person'", [])
+                .expect("reset");
+            assert_eq!(
+                run(&connection, "person", "live", "a3", at),
+                0,
+                "{status} at {at}"
+            );
+            assert_eq!(
+                names(&connection),
+                ("Ada".into(), "Ada".into(), 1),
+                "{status} at {at}"
+            );
+        }
     }
 }

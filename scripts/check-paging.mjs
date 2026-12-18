@@ -207,4 +207,63 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   assert.equal(money.journalNumber('9007199254740993'), 'J-9007199254740993');
 }
 
+// 5. The top bar's month (apps/web/src/lib/current-month.ts) follows Jakarta time and moves on at the
+// rollover and on tab resume, so a December tab never keeps asking for December after January starts.
+{
+  const monthFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/current-month.ts');
+  const monthCode = stripTypeScriptTypes(readFileSync(monthFile, 'utf8'))
+    .replace("import { useEffect, useState } from 'react';", '')
+    .replaceAll('export function', 'function');
+  const cells = [];
+  const effects = [];
+  let cursor = 0;
+  let now = Date.parse('2026-12-31T16:59:00Z'); // 23:59 on 31 December in Jakarta
+  const timers = [];
+  const listeners = { document: {}, window: {} };
+  const doc = { visibilityState: 'visible', addEventListener: (name, fn) => { listeners.document[name] = fn; }, removeEventListener: (name) => { delete listeners.document[name]; } };
+  const win = { addEventListener: (name, fn) => { listeners.window[name] = fn; }, removeEventListener: (name) => { delete listeners.window[name]; } };
+  const FakeDate = class extends Date { constructor(...args) { super(...(args.length ? args : [now])); } };
+  const useState = (initial) => {
+    const i = cursor++;
+    if (!(i in cells)) cells[i] = typeof initial === 'function' ? initial() : initial;
+    return [cells[i], (value) => { cells[i] = value; }];
+  };
+  const useEffect = (fn, deps) => {
+    const i = cursor++;
+    const old = effects[i];
+    if (!old || deps.some((dep, j) => dep !== old.deps[j])) {
+      old?.cleanup?.();
+      effects[i] = { deps, cleanup: fn() };
+    }
+  };
+  const { jakartaMonth, useJakartaMonth } = new Function('useState', 'useEffect', 'Date', 'document', 'window', 'setInterval', 'clearInterval', `${monthCode}; return { jakartaMonth, useJakartaMonth };`)(
+    useState, useEffect, FakeDate, doc, win, (fn) => { timers.push(fn); return timers.length; }, () => {},
+  );
+  const render = () => { cursor = 0; return useJakartaMonth(); };
+
+  assert.equal(jakartaMonth(new Date('2026-12-31T16:59:00Z')), '2026-12');
+  assert.equal(jakartaMonth(new Date('2026-12-31T17:00:00Z')), '2027-01'); // already January in Jakarta, still December in UTC
+  assert.equal(jakartaMonth(new Date('2027-01-31T16:59:59Z')), '2027-01');
+  assert.equal(jakartaMonth(new Date('2027-02-01T00:00:00+07:00')), '2027-02');
+
+  assert.equal(render(), '2026-12');
+  assert.equal(render(), '2026-12');
+  // The minute timer moves a tab that stayed open and visible across midnight.
+  now = Date.parse('2026-12-31T17:00:30Z');
+  timers[0]();
+  assert.equal(render(), '2027-01');
+  // A tab that slept through the rollover catches up when it becomes visible, or on focus.
+  now = Date.parse('2027-01-31T17:30:00Z');
+  doc.visibilityState = 'hidden';
+  listeners.document.visibilitychange();
+  assert.equal(render(), '2027-01');
+  doc.visibilityState = 'visible';
+  listeners.document.visibilitychange();
+  assert.equal(render(), '2027-02');
+  now = Date.parse('2027-02-28T17:00:00Z');
+  listeners.window.focus();
+  assert.equal(render(), '2027-03');
+  assert.equal(timers.length, 1, 'one timer for the life of the hook');
+}
+
 console.log('paging checks passed');

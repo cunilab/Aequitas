@@ -256,7 +256,7 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         ),
         stmt(
             format!(
-                "SELECT r.membership_id AS membership_id, r.role AS role
+                "SELECT r.company_id AS company_id, r.membership_id AS membership_id, r.role AS role
                  FROM membership_roles r JOIN memberships m ON m.id = r.membership_id AND m.company_id = r.company_id
                  WHERE m.identity_id = ({mine}) AND m.status = 'active' AND r.status = 'active'"
             ),
@@ -264,7 +264,7 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         ),
         stmt(
             format!(
-                "SELECT m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
+                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
                  FROM memberships m JOIN identities i ON i.id = m.identity_id
                  WHERE m.company_id = ({active})"
             ),
@@ -272,7 +272,7 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         ),
         stmt(
             format!(
-                "SELECT r.membership_id AS membership_id, r.role AS role
+                "SELECT r.company_id AS company_id, r.membership_id AS membership_id, r.role AS role
                  FROM membership_roles r WHERE r.company_id = ({active}) AND r.status = 'active'"
             ),
             vec![hash.into()],
@@ -280,12 +280,20 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
     ]
 }
 
-/// The role names of one membership, from rows of `membership_id` and `role`.
-fn roles_in(rows: &[Value], membership_id: &str) -> Vec<String> {
-    rows.iter()
-        .filter(|row| field(row, "membership_id").as_deref() == Some(membership_id))
-        .filter_map(|row| field(row, "role"))
-        .collect()
+/// Role names by membership, from rows of `company_id`, `membership_id` and `role`. A membership is
+/// keyed by the pair: the same id can exist in two companies with different roles.
+fn roles_by_membership(rows: &[Value]) -> std::collections::HashMap<(String, String), Vec<String>> {
+    let mut roles: std::collections::HashMap<(String, String), Vec<String>> = Default::default();
+    for row in rows {
+        if let (Some(company), Some(membership), Some(role)) = (
+            field(row, "company_id"),
+            field(row, "membership_id"),
+            field(row, "role"),
+        ) {
+            roles.entry((company, membership)).or_default().push(role);
+        }
+    }
+    roles
 }
 
 async fn session(req: &Request, env: &Env) -> Result<Response> {
@@ -309,15 +317,18 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     }
     let identity_id = field(&row, "identity_id").unwrap_or_default();
+    let company_roles = roles_by_membership(&company_roles);
+    let member_roles = roles_by_membership(&member_roles);
     let companies: Vec<Value> = companies
         .iter()
         .map(|item| {
             let membership_id = field(item, "membership_id").unwrap_or_default();
+            let company_id = field(item, "id").unwrap_or_default();
             json!({
-                "id": field(item, "id"),
+                "id": company_id,
                 "name": field(item, "name"),
                 "status": field(item, "status"),
-                "roles": roles_in(&company_roles, &membership_id),
+                "roles": company_roles.get(&(company_id.clone(), membership_id.clone())).cloned().unwrap_or_default(),
                 "membership_id": membership_id,
             })
         })
@@ -332,11 +343,12 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
             .iter()
             .map(|item| {
                 let membership_id = field(item, "membership_id").unwrap_or_default();
+                let company_id = field(item, "company_id").unwrap_or_default();
                 json!({
                     "email": field(item, "email"),
                     "name": field(item, "name"),
                     "status": field(item, "status"),
-                    "roles": roles_in(&member_roles, &membership_id),
+                    "roles": member_roles.get(&(company_id, membership_id.clone())).cloned().unwrap_or_default(),
                     "membership_id": membership_id,
                 })
             })
@@ -420,23 +432,33 @@ async fn set_name(req: &mut Request, env: &Env) -> Result<Response> {
         Ok(name) => name,
         Err(rule) => return Ok(Response::from_json(&json!({"error": rule.0}))?.with_status(422)),
     };
-    let identity_id = field(&actor, "identity_id").unwrap_or_default();
-    let audit_id = new_id().await?;
-    let statements = [
-        db.prepare("UPDATE identities SET name = ?1, row_version = row_version + 1 WHERE id = ?2")
-            .bind(&[JsValue::from_str(&name), JsValue::from_str(&identity_id)])?,
-        db.prepare(
-            "INSERT INTO platform_audit (id, action_id, at, actor_kind, actor_id, company_id, action, target, request_id)
-             VALUES (?1, ?1, ?2, ?3, ?4, NULL, 'name_changed', 'name', ?1)",
-        )
-        .bind(&[
-            JsValue::from_str(&audit_id),
-            JsValue::from_str(&now_iso()),
-            JsValue::from_str(&identity_kind(&actor)),
-            JsValue::from_str(&identity_id),
-        ])?,
-    ];
-    db.batch(statements.into()).await?;
+    let statements = aequitas_store::access::rename(
+        &field(&actor, "identity_id").unwrap_or_default(),
+        &field(&actor, "session_id").unwrap_or_default(),
+        &name,
+        &new_id().await?,
+        &identity_kind(&actor),
+        &now_iso(),
+    );
+    let prepared = statements
+        .iter()
+        .map(|stmt| crate::books::prepare(&db, stmt))
+        .collect::<Result<Vec<_>>>()?;
+    let results = db.batch(prepared).await?;
+    let written = results
+        .first()
+        .and_then(|result| result.meta().ok().flatten())
+        .and_then(|meta| meta.changes)
+        .unwrap_or(0);
+    if written == 0 {
+        // The session was replaced or signed out after it was read: nothing was written or audited.
+        return match load_actor(req, &db).await? {
+            Some(row) if field(&row, "status").as_deref() == Some("replaced") => {
+                error(401, "other_device")
+            }
+            _ => error(401, "signed_out"),
+        };
+    }
     Response::from_json(&json!({ "name": name }))
 }
 
