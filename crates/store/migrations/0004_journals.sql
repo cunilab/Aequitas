@@ -177,8 +177,12 @@ BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
 CREATE TRIGGER journal_versions_no_replace BEFORE INSERT ON journal_versions
 WHEN EXISTS (SELECT 1 FROM journal_versions v WHERE v.company_id = NEW.company_id AND v.entry_id = NEW.entry_id AND v.version = NEW.version)
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
+-- One key is one command: a key claimed by a post receipt cannot be a create, save, discard or reversal of
+-- the same company, and the other way round. The insert that comes second finds the first in the same
+-- transaction (D1 runs a batch as one atomic transaction), so the whole second batch fails.
 CREATE TRIGGER post_receipts_no_replace BEFORE INSERT ON post_receipts
 WHEN EXISTS (SELECT 1 FROM post_receipts r WHERE r.company_id = NEW.company_id AND r.idempotency_key = NEW.idempotency_key)
+  OR EXISTS (SELECT 1 FROM journal_commands c WHERE c.company_id = NEW.company_id AND c.idempotency_key = NEW.idempotency_key)
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
 CREATE TRIGGER post_receipts_no_update BEFORE UPDATE ON post_receipts
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
@@ -186,6 +190,7 @@ CREATE TRIGGER post_receipts_no_delete BEFORE DELETE ON post_receipts
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
 CREATE TRIGGER journal_commands_no_replace BEFORE INSERT ON journal_commands
 WHEN EXISTS (SELECT 1 FROM journal_commands r WHERE r.company_id = NEW.company_id AND r.idempotency_key = NEW.idempotency_key)
+  OR EXISTS (SELECT 1 FROM post_receipts p WHERE p.company_id = NEW.company_id AND p.idempotency_key = NEW.idempotency_key)
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
 CREATE TRIGGER journal_commands_no_update BEFORE UPDATE ON journal_commands
 BEGIN SELECT RAISE(ABORT, 'immutable history'); END;
@@ -383,12 +388,19 @@ WHEN EXISTS (SELECT 1 FROM periods o WHERE o.company_id = NEW.company_id AND o.p
 BEGIN SELECT RAISE(IGNORE); END;
 CREATE TRIGGER periods_rowid_fixed BEFORE UPDATE ON periods WHEN NEW.rowid IS NOT OLD.rowid
 BEGIN SELECT RAISE(ABORT, 'a period is never replaced'); END;
+-- UPDATE OR REPLACE that moves the business key onto another month would delete that month (a locked one
+-- included) without a delete trigger, so the key of a month never changes.
+CREATE TRIGGER periods_key_fixed BEFORE UPDATE ON periods
+WHEN NEW.company_id IS NOT OLD.company_id OR NEW.period_year IS NOT OLD.period_year OR NEW.period_month IS NOT OLD.period_month
+BEGIN SELECT RAISE(ABORT, 'a period is never replaced'); END;
 
 CREATE TRIGGER ledger_settings_no_replace BEFORE INSERT ON ledger_settings
 WHEN EXISTS (SELECT 1 FROM ledger_settings o WHERE o.company_id = NEW.company_id)
   OR EXISTS (SELECT 1 FROM ledger_settings o WHERE o.rowid = NEW.rowid)
 BEGIN SELECT RAISE(IGNORE); END;
 CREATE TRIGGER ledger_settings_rowid_fixed BEFORE UPDATE ON ledger_settings WHEN NEW.rowid IS NOT OLD.rowid
+BEGIN SELECT RAISE(ABORT, 'the ledger settings are never replaced'); END;
+CREATE TRIGGER ledger_settings_key_fixed BEFORE UPDATE ON ledger_settings WHEN NEW.company_id IS NOT OLD.company_id
 BEGIN SELECT RAISE(ABORT, 'the ledger settings are never replaced'); END;
 
 CREATE TRIGGER ledger_counters_no_replace BEFORE INSERT ON ledger_counters

@@ -13,7 +13,7 @@ import { useSession } from '@/components/session-context';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel } from '@/components/kit';
 import { books, type Journal } from '@/lib/books';
-import { attemptKey, blankRow, linesOf, rowsOf, type Row } from '@/lib/journal-form';
+import { attemptKey, blankRow, headerOf, linesOf, rowsOf, type Row } from '@/lib/journal-form';
 import { parseAmount, rupiah } from '@/lib/money';
 import { errorText, useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
@@ -86,7 +86,7 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
     try {
       const lines = linesOf(rows, amounts);
       // The same body keeps its key, so a retry after a lost answer is the same write; an edited form is a new one.
-      const common = { entry_date: date, ...(documentDate ? { document_date: documentDate } : {}), memo: memo.trim() };
+      const common = headerOf(date, documentDate, memo);
       const saved = draft
         ? await (async () => {
             const body = { ...common, expected_version: draft.row_version, ...(reversal ? {} : { lines }) };

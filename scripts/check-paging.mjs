@@ -175,7 +175,7 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   }
   assert.equal(money.rupiah('9007199254740993'), 'Rp 9.007.199.254.740.993');
   assert.equal(money.rupiah(0n), 'Rp 0');
-  // The draft form keeps every field of a saved line: a memo-only change must not drop the contact, the line memo or the dates.
+  // The draft form keeps every field of a saved journal: a memo-only change must not drop the document date, a line's contact or a line's memo.
   const formFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/journal-form.ts');
   const form = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(formFile, 'utf8')))}`);
   const saved = [
@@ -192,6 +192,9 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   assert.equal(form.linesOf(rows, amounts)[1].memo, 'hanya memo');
   assert.equal(form.linesOf(rows, amounts)[0].contact_id, 'c1');
   assert.equal(form.rowsOf(undefined).length, 2);
+  // The header keeps the document date, trims the memo, and leaves an empty document date out (which clears it).
+  assert.deepEqual(form.headerOf('2031-03-15', '2031-03-10', ' Biaya '), { entry_date: '2031-03-15', document_date: '2031-03-10', memo: 'Biaya' });
+  assert.deepEqual(form.headerOf('2031-03-15', '', ''), { entry_date: '2031-03-15', memo: '' });
   // A retry of one body keeps its key; an edited body gets a new one.
   const slot = { current: null };
   let made = 0;

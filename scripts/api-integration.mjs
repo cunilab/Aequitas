@@ -944,6 +944,36 @@ try {
   const reversalDrafts = await count(`SELECT count(*) AS n FROM journal_entries WHERE company_id = '${JA.company}' AND reversal_of_entry_id = '${revBase.id}'`);
   check('a retried reverse makes one reversal draft', revPosted.status === 200 && r1.status === 201 && r2.status === 201 && r1.json.item.id === r2.json.item.id && reversalDrafts === 1, JSON.stringify([r1.status, r2.status, reversalDrafts]));
 
+  // One key is one command, whatever the action
+  const claimKey1 = key();
+  const keyCreate = await call('POST', `${J}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: day, memo: 'Kunci silang 1', lines: two(901), idempotency_key: claimKey1 } });
+  const keyTarget = (await draft(crew.preparer, 902)).json.item;
+  const counterKey = await counterOf(JA.company);
+  const keyPost = await post(crew.reviewer, keyTarget.id, keyTarget.row_version, claimKey1);
+  const keyStatus = (await call('GET', `${J}/journals/${keyTarget.id}`, { cookie: crew.auditor.cookie })).json.item.status;
+  check('a post cannot reuse a key that made a draft: 409, no number, the draft stays a draft', keyCreate.status === 201 && keyPost.status === 409 && keyPost.json?.error === 'idempotency_conflict' && keyStatus === 'draft' && (await counterOf(JA.company)) === counterKey && (await count(`SELECT count(*) AS n FROM post_receipts WHERE company_id = '${JA.company}' AND idempotency_key = '${claimKey1}'`)) === 0, `${keyPost.status} ${JSON.stringify(keyPost.json)} ${keyStatus}`);
+  const claimKey2 = key();
+  const keyPosted = await post(crew.reviewer, keyTarget.id, keyTarget.row_version, claimKey2);
+  const draftsBefore = await count(`SELECT count(*) AS n FROM journal_entries WHERE company_id = '${JA.company}'`);
+  const keyMade = await call('POST', `${J}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: day, memo: 'Kunci silang 2', lines: two(903), idempotency_key: claimKey2 } });
+  const keySaved = await call('POST', `${J}/journals/${keyCreate.json?.item?.id}/save`, { cookie: crew.preparer.cookie, body: saveBody(keyCreate.json?.item?.row_version, { idempotency_key: claimKey2 }) });
+  check('a create or a save cannot reuse a key that posted: 409, nothing created or changed', keyPosted.status === 200 && keyMade.status === 409 && keyMade.json?.error === 'idempotency_conflict' && keySaved.status === 409 && (await count(`SELECT count(*) AS n FROM journal_entries WHERE company_id = '${JA.company}'`)) === draftsBefore && (await count(`SELECT count(*) AS n FROM journal_commands WHERE company_id = '${JA.company}' AND idempotency_key = '${claimKey2}'`)) === 0, `${keyMade.status} ${keySaved.status}`);
+  for (let round = 0; round < 3; round += 1) {
+    const raceKey = key();
+    const target = (await draft(crew.preparer, 910 + round)).json.item;
+    const memo = `Kunci balapan ${round} ${key()}`;
+    const [racePost, raceCreate] = await Promise.all([
+      post(crew.reviewer, target.id, target.row_version, raceKey),
+      call('POST', `${J}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: day, memo, lines: two(920 + round), idempotency_key: raceKey } }),
+    ]);
+    const targetNow = (await call('GET', `${J}/journals/${target.id}`, { cookie: crew.auditor.cookie })).json.item.status;
+    const made = await count(`SELECT count(*) AS n FROM journal_entries WHERE company_id = '${JA.company}' AND memo = '${memo}'`);
+    const claims = (await count(`SELECT count(*) AS n FROM post_receipts WHERE company_id = '${JA.company}' AND idempotency_key = '${raceKey}'`)) + (await count(`SELECT count(*) AS n FROM journal_commands WHERE company_id = '${JA.company}' AND idempotency_key = '${raceKey}'`));
+    const postWon = racePost.status === 200 && raceCreate.status === 409 && targetNow === 'posted' && made === 0;
+    const createWon = raceCreate.status === 201 && racePost.status === 409 && targetNow === 'draft' && made === 1;
+    check(`a post and a create racing on one key: exactly one wins, the other is 409 (round ${round + 1})`, (postWon || createWon) && claims === 1, JSON.stringify([racePost.status, raceCreate.status, targetNow, made, claims]));
+  }
+
   // Same-key posts in parallel: always 200 with one number
   for (let round = 0; round < 3; round += 1) {
     const racer = (await draft(crew.preparer, 2000 + round)).json.item;

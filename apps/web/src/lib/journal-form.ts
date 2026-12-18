@@ -27,6 +27,11 @@ export function linesOf(rows: Row[], amounts: Array<{ debit: bigint | null; cred
   }));
 }
 
+/** The header fields of a request. An empty document date is left out, which clears it on a save. */
+export function headerOf(date: string, documentDate: string, memo: string) {
+  return { entry_date: date, ...(documentDate ? { document_date: documentDate } : {}), memo: memo.trim() };
+}
+
 /**
  * The key of one write attempt. A retry of the same body (a lost answer, a second click) keeps its key, so the
  * server answers the first result again; a changed body gets a new key, so it is a new write.

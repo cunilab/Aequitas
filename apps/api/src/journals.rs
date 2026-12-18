@@ -843,6 +843,7 @@ impl Ctx<'_> {
         let mut sets = read_batch(
             self.db,
             vec![
+                store::command(self.company_id, &key),
                 store::receipt(self.company_id, &key),
                 store::get(self.company_id, id),
                 store::lines(self.company_id, id),
@@ -851,9 +852,13 @@ impl Ctx<'_> {
         )
         .await?;
         let settings = last_row(&mut sets);
-        let (header, lines) = journal_of(&mut sets, 1);
+        let (header, lines) = journal_of(&mut sets, 2);
         if let Some(receipt) = last_row(&mut sets) {
             return Self::replay_post(&receipt, header.as_ref(), id, version);
+        }
+        // The key belongs to a create, save, discard or reversal: one key is one command.
+        if last_row(&mut sets).is_some() {
+            return error(409, "idempotency_conflict");
         }
         let Some(header) = header else {
             return error(404, "not_found");
@@ -925,6 +930,7 @@ impl Ctx<'_> {
         let mut sets = read_batch(
             self.db,
             vec![
+                store::command(self.company_id, post.key),
                 store::receipt(self.company_id, post.key),
                 store::get(self.company_id, id),
                 store::post_check(&self.actor(), post),
@@ -935,6 +941,9 @@ impl Ctx<'_> {
         let header = last_row(&mut sets);
         if let Some(receipt) = last_row(&mut sets) {
             return Self::replay_post(&receipt, header.as_ref(), id, version);
+        }
+        if last_row(&mut sets).is_some() {
+            return error(409, "idempotency_conflict");
         }
         if let Some(row) = check
             && let Some(response) = refused_by(&row, &store::POST_ORDER, creator)

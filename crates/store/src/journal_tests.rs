@@ -1063,11 +1063,23 @@ fn a_post_that_lost_a_same_key_race_fails_whole_and_the_receipt_is_the_winner() 
     assert_eq!(n(&w.db, "SELECT count(*) FROM post_receipts"), 1);
     let receipt = query(&w.db, &journal::receipt("co1", "key-race-0123456789"));
     assert_eq!(receipt[0][0], "j1");
-    // The winner's answer and the header read after the failure agree field for field.
-    let header = query(&w.db, &journal::get("co1", "j1"));
-    assert_eq!(first[0][0], "j1");
-    assert_eq!(first[0][3], "1");
-    assert!(header.iter().any(|row| row.contains(&"posted".to_string())));
+    // The winner's answer and the journal read after the failure agree field for field (the API replays
+    // from the header, so these six columns are exactly the replay).
+    let after = query(&w.db, &journal::get("co1", "j1"));
+    let columns = [
+        "id",
+        "status",
+        "row_version",
+        "ledger_seq",
+        "posted_at",
+        "self_posted",
+    ];
+    let stored: Vec<String> = columns
+        .iter()
+        .map(|name| text(&w.db, &format!("SELECT CAST({name} AS TEXT) FROM journal_entries WHERE company_id = 'co1' AND id = 'j1'")))
+        .collect();
+    assert_eq!(first[0], stored);
+    assert!(!after.is_empty());
 }
 
 fn post_one(w: &World, id: &str) -> i64 {
@@ -2158,9 +2170,48 @@ fn periods_settings_and_older_history_tables_are_not_replaced() {
         "INSERT OR REPLACE INTO period_versions (rowid, company_id, period_year, period_month, version, action, snapshot_json, actor_id, at) SELECT rowid, company_id, period_year, period_month, 99, 'x', '{}', actor_id, at FROM period_versions LIMIT 1",
         "INSERT OR REPLACE INTO ledger_settings_versions (company_id, version, action, snapshot_json, actor_id, at) SELECT company_id, version, 'x', '{}', actor_id, at FROM ledger_settings_versions",
         "UPDATE OR REPLACE periods SET rowid = (SELECT min(rowid) FROM periods) WHERE rowid = (SELECT max(rowid) FROM periods)",
+        // Moving the business key onto another month would delete that month through the primary key.
+        "UPDATE OR REPLACE periods SET period_month = 12, status = 'open' WHERE company_id = 'co1' AND period_month = 8",
+        "UPDATE OR REPLACE periods SET period_year = 2027, period_month = 12 WHERE company_id = 'co1' AND period_month = 8",
+        "UPDATE OR REPLACE periods SET company_id = 'co2' WHERE company_id = 'co1' AND period_month = 8",
+        "UPDATE OR REPLACE ledger_settings SET company_id = 'co2', solo_override = 1 WHERE company_id = 'co1'",
     ] {
+        // Refused or skipped, never applied: the rows below are the proof.
         let _ = sql(&w.db, attack);
     }
+    let pragma = |name: &str| n(&w.db, &format!("PRAGMA {name}"));
+    assert_eq!(
+        (pragma("foreign_keys"), pragma("recursive_triggers")),
+        (1, 0)
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM periods WHERE company_id = 'co1' AND period_year = 2026 AND period_month IN (8, 12)"
+        ),
+        2
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM periods WHERE period_month = 8 AND status = 'locked'"
+        ),
+        n(&w.db, "SELECT count(*) FROM periods WHERE period_month = 8")
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM ledger_settings WHERE solo_override = 1"
+        ),
+        0
+    );
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM ledger_settings WHERE company_id = 'co1'"
+        ),
+        1
+    );
     assert_eq!(
         n(
             &w.db,
@@ -2534,6 +2585,77 @@ fn the_check_queries_name_the_refusing_guard_without_any_error_text() {
         ["1", "0", "1"],
         "auth, original (not posted), reversal"
     );
+}
+
+/// A create batch under `key` for a new entry `id`, as the API sends it.
+fn create_under(w: &World, id: &str, key: &str) -> rusqlite::Result<Vec<Vec<String>>> {
+    let rows = roles(Permission::DraftCreate);
+    let json = two_lines(&w.db);
+    let command = format!("cmd-{id}");
+    batch(
+        &w.db,
+        &journal::create_draft(
+            &act(&w.prep, &rows),
+            &Ids {
+                command: &command,
+                entry: id,
+            },
+            &header("2026-12-11"),
+            &Lines {
+                json: &json,
+                count: 2,
+            },
+            &keyed(&snap(&w.db, "2026-12-11", &json), key),
+        ),
+    )
+}
+
+#[test]
+fn one_key_is_one_command_across_create_and_post() {
+    // create -> post: the post under the create's key fails whole, takes no number, writes no receipt.
+    let w = world();
+    create_under(&w, "j1", "shared-key-0123456789abc").unwrap();
+    let v = draft(&w, "j2");
+    assert!(post_as(&w, &w.review, "j2", v, "shared-key-0123456789abc").is_err());
+    assert_eq!(status_of(&w.db, "j2"), "draft");
+    assert_eq!(counter(&w.db), 0);
+    assert_eq!(n(&w.db, "SELECT count(*) FROM post_receipts"), 0);
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM journal_versions WHERE action = 'post'"
+        ),
+        0
+    );
+    assert_eq!(assertions_left(&w.db), 0);
+    // the lookup the API uses names the key as claimed by a create
+    let found = query(&w.db, &journal::command("co1", "shared-key-0123456789abc"));
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0][0], "create");
+
+    // post -> create: the create under the post's key fails whole, no second draft.
+    let v = version_of(&w.db, "journal_entries", "co1", "j2");
+    post_as(&w, &w.review, "j2", v, "post-key-0123456789abcd").unwrap();
+    let entries = n(&w.db, "SELECT count(*) FROM journal_entries");
+    assert!(create_under(&w, "j3", "post-key-0123456789abcd").is_err());
+    assert_eq!(n(&w.db, "SELECT count(*) FROM journal_entries"), entries);
+    assert_eq!(
+        n(
+            &w.db,
+            "SELECT count(*) FROM journal_commands WHERE entry_id = 'j3'"
+        ),
+        0
+    );
+    assert_eq!(counter(&w.db), 1);
+    assert_eq!(assertions_left(&w.db), 0);
+    let found = query(&w.db, &journal::command("co1", "post-key-0123456789abcd"));
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0][0], "post");
+    // another company's key space is separate
+    assert!(query(&w.db, &journal::command("co2", "post-key-0123456789abcd")).is_empty());
+    // and the receipt itself still replays
+    let receipt = query(&w.db, &journal::receipt("co1", "post-key-0123456789abcd"));
+    assert_eq!(receipt[0][0], "j2");
 }
 
 #[test]

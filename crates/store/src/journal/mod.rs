@@ -972,11 +972,16 @@ pub fn receipt(company_id: &str, key: &str) -> Stmt {
     )
 }
 
-/// The stored result of an earlier create, save, discard or reversal under this key, if there is one.
+/// What an earlier command under this key did, if there is one: the stored result of a create, save,
+/// discard or reversal, or, for a key a post took, a row with action `post` and no result (so a request
+/// of any other action finds the key claimed and refuses it).
 pub fn command(company_id: &str, key: &str) -> Stmt {
     stmt(
         "SELECT action, entry_id, payload_hash, result_json
-         FROM journal_commands WHERE company_id = ?1 AND idempotency_key = ?2",
+         FROM journal_commands WHERE company_id = ?1 AND idempotency_key = ?2
+         UNION ALL
+         SELECT 'post', entry_id, payload_hash, ''
+         FROM post_receipts WHERE company_id = ?1 AND idempotency_key = ?2",
         vec![company_id.into(), key.into()],
     )
 }
