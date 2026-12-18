@@ -10,3 +10,10 @@ members = [
 version = "0.1.0"
 edition = "2024"
 publish = false
+
+# The API Worker's wasm is mostly JS glue and D1 calls, not arithmetic: a smaller module (1.2 MB to 0.9 MB) compiles and starts faster.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

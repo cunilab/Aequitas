@@ -28,6 +28,7 @@
   "invalid_key": "Kunci posting tidak valid.",
   "invalid_kind": "Jenis tidak dikenali.",
   "invalid_login": "Email atau kata sandi salah.",
+  "invalid_name": "Nama lengkap wajib diisi, maksimal 100 karakter, tanpa baris baru.",
   "invalid_memo": "Keterangan maksimal 300 karakter dan tidak boleh berisi baris baru.",
   "invalid_name": "Nama wajib diisi dan maksimal 120 karakter.",
   "invalid_parent": "Induk harus akun aktif dengan jenis yang sama.",

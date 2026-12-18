@@ -3,6 +3,7 @@
 use crate::access::{self, sha256_hex};
 use aequitas_core::password::{self, HASH_LEN};
 use aequitas_core::routes::{self, ApiRoute, origin_allowed};
+use aequitas_store::batch::Stmt;
 use js_sys::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -36,6 +37,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::SwitchCompany => switch_company(&mut req, &env).await,
         ApiRoute::SignIns => sign_ins(&req, &env).await,
         ApiRoute::SetLocale => set_locale(&mut req, &env).await,
+        ApiRoute::SetName => set_name(&mut req, &env).await,
         ApiRoute::StepUp => step_up(&mut req, &env).await,
         ApiRoute::CompanySessions { company_id } => company_sessions(&req, &env, &company_id).await,
         ApiRoute::RevokeContext {
@@ -234,9 +236,77 @@ async fn logout(req: &Request, env: &Env) -> Result<Response> {
     Ok(response)
 }
 
+/// The five reads of the session screen, in one D1 call: the session, the person's companies with their
+/// roles, and the active company's members with their roles. Everything is found from the token hash.
+fn session_reads(hash: &str) -> Vec<Stmt> {
+    use aequitas_store::batch::stmt;
+    let mine = "SELECT identity_id FROM sessions WHERE token_hash = ?1";
+    let active =
+        "SELECT c.company_id FROM session_contexts c JOIN sessions s ON s.id = c.session_id
+                  WHERE s.token_hash = ?1 AND c.active = 1 AND c.revoked_at IS NULL";
+    vec![
+        actor_stmt(hash),
+        stmt(
+            format!(
+                "SELECT m.id AS membership_id, m.company_id AS id, c.name AS name, c.status AS status
+                 FROM memberships m JOIN companies c ON c.id = m.company_id
+                 WHERE m.identity_id = ({mine}) AND m.status = 'active'"
+            ),
+            vec![hash.into()],
+        ),
+        stmt(
+            format!(
+                "SELECT r.company_id AS company_id, r.membership_id AS membership_id, r.role AS role
+                 FROM membership_roles r JOIN memberships m ON m.id = r.membership_id AND m.company_id = r.company_id
+                 WHERE m.identity_id = ({mine}) AND m.status = 'active' AND r.status = 'active'"
+            ),
+            vec![hash.into()],
+        ),
+        stmt(
+            format!(
+                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
+                 FROM memberships m JOIN identities i ON i.id = m.identity_id
+                 WHERE m.company_id = ({active})"
+            ),
+            vec![hash.into()],
+        ),
+        stmt(
+            format!(
+                "SELECT r.company_id AS company_id, r.membership_id AS membership_id, r.role AS role
+                 FROM membership_roles r WHERE r.company_id = ({active}) AND r.status = 'active'"
+            ),
+            vec![hash.into()],
+        ),
+    ]
+}
+
+/// Role names by membership, from rows of `company_id`, `membership_id` and `role`. A membership is
+/// keyed by the pair: the same id can exist in two companies with different roles.
+fn roles_by_membership(rows: &[Value]) -> std::collections::HashMap<(String, String), Vec<String>> {
+    let mut roles: std::collections::HashMap<(String, String), Vec<String>> = Default::default();
+    for row in rows {
+        if let (Some(company), Some(membership), Some(role)) = (
+            field(row, "company_id"),
+            field(row, "membership_id"),
+            field(row, "role"),
+        ) {
+            roles.entry((company, membership)).or_default().push(role);
+        }
+    }
+    roles
+}
+
 async fn session(req: &Request, env: &Env) -> Result<Response> {
     let db = env.d1("DB")?;
-    let Some(row) = load_actor(req, &db).await? else {
+    let Some(hash) = token_hash(req).await? else {
+        return error(401, "signed_out");
+    };
+    let mut sets = crate::books::read_batch(&db, session_reads(&hash)).await?;
+    let member_roles = sets.pop().unwrap_or_default();
+    let members = sets.pop().unwrap_or_default();
+    let company_roles = sets.pop().unwrap_or_default();
+    let companies = sets.pop().unwrap_or_default();
+    let Some(row) = settle_actor(&db, sets.pop().and_then(|mut rows| rows.pop())).await? else {
         return error(401, "signed_out");
     };
     if field(&row, "status").as_deref() == Some("replaced") {
@@ -247,15 +317,44 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     }
     let identity_id = field(&row, "identity_id").unwrap_or_default();
-    let companies = membership_views(&db, &identity_id).await?;
+    let company_roles = roles_by_membership(&company_roles);
+    let member_roles = roles_by_membership(&member_roles);
+    let companies: Vec<Value> = companies
+        .iter()
+        .map(|item| {
+            let membership_id = field(item, "membership_id").unwrap_or_default();
+            let company_id = field(item, "id").unwrap_or_default();
+            json!({
+                "id": company_id,
+                "name": field(item, "name"),
+                "status": field(item, "status"),
+                "roles": company_roles.get(&(company_id.clone(), membership_id.clone())).cloned().unwrap_or_default(),
+                "membership_id": membership_id,
+            })
+        })
+        .collect();
     let active_id = field(&row, "company_id");
     let company = companies
         .iter()
         .find(|item| item.get("id").and_then(Value::as_str) == active_id.as_deref())
         .cloned();
-    let members = match active_id.as_deref() {
-        Some(company_id) => company_members(&db, company_id).await?,
-        None => Vec::new(),
+    let members: Vec<Value> = if active_id.is_some() {
+        members
+            .iter()
+            .map(|item| {
+                let membership_id = field(item, "membership_id").unwrap_or_default();
+                let company_id = field(item, "company_id").unwrap_or_default();
+                json!({
+                    "email": field(item, "email"),
+                    "name": field(item, "name"),
+                    "status": field(item, "status"),
+                    "roles": member_roles.get(&(company_id, membership_id.clone())).cloned().unwrap_or_default(),
+                    "membership_id": membership_id,
+                })
+            })
+            .collect()
+    } else {
+        Vec::new()
     };
     Response::from_json(&json!({
         "identity": {
@@ -311,6 +410,56 @@ async fn set_locale(req: &mut Request, env: &Env) -> Result<Response> {
     )
     .await?;
     Response::from_json(&json!({ "locale": body.locale }))
+}
+
+/// The signed-in person sets their own full name. The write and its audit row are one batch.
+async fn set_name(req: &mut Request, env: &Env) -> Result<Response> {
+    let body: NameBody = match json_body(req).await {
+        Ok(body) => body,
+        Err(_) => return error(400, "invalid_request"),
+    };
+    let db = env.d1("DB")?;
+    let Some(actor) = load_actor(req, &db).await? else {
+        return error(401, "signed_out");
+    };
+    if field(&actor, "status").as_deref() == Some("replaced") {
+        return error(401, "other_device");
+    }
+    if field(&actor, "status").as_deref() != Some("active") {
+        return error(401, "signed_out");
+    }
+    let name = match routes::person_name(&body.name) {
+        Ok(name) => name,
+        Err(rule) => return Ok(Response::from_json(&json!({"error": rule.0}))?.with_status(422)),
+    };
+    let statements = aequitas_store::access::rename(
+        &field(&actor, "identity_id").unwrap_or_default(),
+        &field(&actor, "session_id").unwrap_or_default(),
+        &name,
+        &new_id().await?,
+        &identity_kind(&actor),
+        &now_iso(),
+    );
+    let prepared = statements
+        .iter()
+        .map(|stmt| crate::books::prepare(&db, stmt))
+        .collect::<Result<Vec<_>>>()?;
+    let results = db.batch(prepared).await?;
+    let written = results
+        .first()
+        .and_then(|result| result.meta().ok().flatten())
+        .and_then(|meta| meta.changes)
+        .unwrap_or(0);
+    if written == 0 {
+        // The session was replaced or signed out after it was read: nothing was written or audited.
+        return match load_actor(req, &db).await? {
+            Some(row) if field(&row, "status").as_deref() == Some("replaced") => {
+                error(401, "other_device")
+            }
+            _ => error(401, "signed_out"),
+        };
+    }
+    Response::from_json(&json!({ "name": name }))
 }
 
 async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
@@ -1096,7 +1245,7 @@ async fn audit(
     .await
 }
 
-async fn token_hash(req: &Request) -> Result<Option<String>> {
+pub(crate) async fn token_hash(req: &Request) -> Result<Option<String>> {
     let Some(token) = session_token(req.headers().get("Cookie")?) else {
         return Ok(None);
     };
@@ -1144,13 +1293,7 @@ pub(crate) async fn all(db: &D1Database, sql: &str, binds: &[JsValue]) -> Result
     Ok(db.prepare(sql).bind(binds)?.all().await?.results()?)
 }
 
-pub(crate) async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
-    let Some(hash) = token_hash(req).await? else {
-        return Ok(None);
-    };
-    let row = first(
-        db,
-        "SELECT s.id AS session_id, s.identity_id AS identity_id, s.status AS status,
+const ACTOR_SQL: &str = "SELECT s.id AS session_id, s.identity_id AS identity_id, s.status AS status,
                 s.created_at AS created_at, s.last_seen_at AS last_seen_at,
                 s.absolute_expires_at AS absolute_expires_at, s.step_up_at AS step_up_at,
                 i.email_normalized AS email, i.name AS name, i.kind AS kind, i.locale AS locale,
@@ -1158,10 +1301,23 @@ pub(crate) async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<
          FROM sessions s
          JOIN identities i ON i.id = s.identity_id
          LEFT JOIN session_contexts c ON c.session_id = s.id AND c.active = 1 AND c.revoked_at IS NULL
-         WHERE s.token_hash = ?1",
-        &[JsValue::from_str(&hash)],
-    )
-    .await?;
+         WHERE s.token_hash = ?1";
+
+/// The statement that reads the session behind a token hash, for a batch. `settle_actor` finishes the read.
+pub(crate) fn actor_stmt(hash: &str) -> Stmt {
+    aequitas_store::batch::stmt(ACTOR_SQL, vec![hash.into()])
+}
+
+pub(crate) async fn load_actor(req: &Request, db: &D1Database) -> Result<Option<Value>> {
+    let Some(hash) = token_hash(req).await? else {
+        return Ok(None);
+    };
+    let row = first(db, ACTOR_SQL, &[JsValue::from_str(&hash)]).await?;
+    settle_actor(db, row).await
+}
+
+/// What follows reading a session row: an expired one is marked so, a live one is touched now and then.
+pub(crate) async fn settle_actor(db: &D1Database, row: Option<Value>) -> Result<Option<Value>> {
     let Some(row) = row else {
         return Ok(None);
     };
@@ -1948,27 +2104,49 @@ pub(crate) fn step_up_is_fresh(step_up_at: Option<&str>) -> bool {
     step_up_age_secs(stamp).is_some_and(routes::step_up_fresh)
 }
 
-async fn past_due_day(db: &D1Database, company_id: &str) -> Result<u32> {
-    let row = first(
-        db,
-        "SELECT effective_at FROM subscription_events
+const PAST_DUE_SQL: &str = "SELECT effective_at FROM subscription_events
          WHERE company_id = ?1 AND to_status = 'past_due'
          ORDER BY effective_at DESC
-         LIMIT 1",
-        &[JsValue::from_str(company_id)],
-    )
-    .await?;
-    let Some(stamp) = row.as_ref().and_then(|row| field(row, "effective_at")) else {
-        return Ok(1);
+         LIMIT 1";
+const COMPANY_STATUS_SQL: &str = "SELECT status FROM companies WHERE id = ?1";
+
+pub(crate) fn past_due_stmt(company_id: &str) -> Stmt {
+    aequitas_store::batch::stmt(PAST_DUE_SQL, vec![company_id.into()])
+}
+
+pub(crate) fn company_status_stmt(company_id: &str) -> Stmt {
+    aequitas_store::batch::stmt(COMPANY_STATUS_SQL, vec![company_id.into()])
+}
+
+/// The day of the past-due grace from the newest past-due event, or day 1 when there is none.
+fn past_due_day_of(row: Option<&Value>) -> u32 {
+    let Some(stamp) = row.and_then(|row| field(row, "effective_at")) else {
+        return 1;
     };
     let effective = js_sys::Date::parse(&stamp);
     if !effective.is_finite() {
-        return Ok(1);
+        return 1;
     }
-    Ok(aequitas_core::access::past_due_day(
-        js_sys::Date::now() as i64,
-        effective as i64,
-    ))
+    aequitas_core::access::past_due_day(js_sys::Date::now() as i64, effective as i64)
+}
+
+async fn past_due_day(db: &D1Database, company_id: &str) -> Result<u32> {
+    let row = first(db, PAST_DUE_SQL, &[JsValue::from_str(company_id)]).await?;
+    Ok(past_due_day_of(row.as_ref()))
+}
+
+/// Whether the company's subscription allows `action`, from the rows of `company_status_stmt` and `past_due_stmt`.
+pub(crate) fn subscription_allows(
+    company: Option<&Value>,
+    past_due: Option<&Value>,
+    action: aequitas_core::access::CompanyAction,
+) -> bool {
+    let state = company
+        .and_then(|row| field(row, "status"))
+        .as_deref()
+        .and_then(aequitas_core::access::parse_subscription_state)
+        .unwrap_or(aequitas_core::access::SubscriptionState::Ended);
+    aequitas_core::access::subscription_allows(state, past_due_day_of(past_due), action)
 }
 
 pub(crate) async fn subscription_open(
@@ -1976,21 +2154,12 @@ pub(crate) async fn subscription_open(
     company_id: &str,
     action: aequitas_core::access::CompanyAction,
 ) -> Result<bool> {
-    let company = first(
-        db,
-        "SELECT status FROM companies WHERE id = ?1",
-        &[JsValue::from_str(company_id)],
-    )
-    .await?;
-    let state = company
-        .as_ref()
-        .and_then(|row| field(row, "status"))
-        .as_deref()
-        .and_then(aequitas_core::access::parse_subscription_state)
-        .unwrap_or(aequitas_core::access::SubscriptionState::Ended);
-    let day = past_due_day(db, company_id).await?;
-    Ok(aequitas_core::access::subscription_allows(
-        state, day, action,
+    let company = first(db, COMPANY_STATUS_SQL, &[JsValue::from_str(company_id)]).await?;
+    let past_due = first(db, PAST_DUE_SQL, &[JsValue::from_str(company_id)]).await?;
+    Ok(subscription_allows(
+        company.as_ref(),
+        past_due.as_ref(),
+        action,
     ))
 }
 
@@ -2060,69 +2229,6 @@ fn approximate_place(req: &Request) -> String {
         (None, Some(country)) => country,
         (None, None) => "unknown".to_string(),
     }
-}
-
-async fn role_names(db: &D1Database, company_id: &str, membership_id: &str) -> Result<Vec<String>> {
-    let rows = all(
-        db,
-        "SELECT role FROM membership_roles
-         WHERE company_id = ?1 AND membership_id = ?2 AND status = 'active'",
-        &[
-            JsValue::from_str(company_id),
-            JsValue::from_str(membership_id),
-        ],
-    )
-    .await?;
-    Ok(rows.iter().filter_map(|row| field(row, "role")).collect())
-}
-
-async fn membership_views(db: &D1Database, identity_id: &str) -> Result<Vec<Value>> {
-    let rows = all(
-        db,
-        "SELECT m.id AS membership_id, m.company_id AS id, c.name AS name, c.status AS status
-         FROM memberships m
-         JOIN companies c ON c.id = m.company_id
-         WHERE m.identity_id = ?1 AND m.status = 'active'",
-        &[JsValue::from_str(identity_id)],
-    )
-    .await?;
-    let mut views = Vec::new();
-    for row in rows {
-        let company_id = field(&row, "id").unwrap_or_default();
-        let membership_id = field(&row, "membership_id").unwrap_or_default();
-        views.push(json!({
-            "id": company_id,
-            "name": field(&row, "name"),
-            "status": field(&row, "status"),
-            "membership_id": membership_id,
-            "roles": role_names(db, &company_id, &membership_id).await?,
-        }));
-    }
-    Ok(views)
-}
-
-async fn company_members(db: &D1Database, company_id: &str) -> Result<Vec<Value>> {
-    let rows = all(
-        db,
-        "SELECT m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
-         FROM memberships m
-         JOIN identities i ON i.id = m.identity_id
-         WHERE m.company_id = ?1",
-        &[JsValue::from_str(company_id)],
-    )
-    .await?;
-    let mut members = Vec::new();
-    for row in rows {
-        let membership_id = field(&row, "membership_id").unwrap_or_default();
-        members.push(json!({
-            "membership_id": membership_id,
-            "email": field(&row, "email"),
-            "name": field(&row, "name"),
-            "status": field(&row, "status"),
-            "roles": role_names(db, company_id, &membership_id).await?,
-        }));
-    }
-    Ok(members)
 }
 
 pub(crate) fn error(status: u16, code: &str) -> Result<Response> {
@@ -2221,6 +2327,11 @@ struct PasswordBody {
 #[derive(Deserialize)]
 struct SwitchBody {
     company_id: String,
+}
+
+#[derive(Deserialize)]
+struct NameBody {
+    name: String,
 }
 
 #[derive(Deserialize)]

@@ -7,22 +7,30 @@
 //! save, discard and reverse, `post_receipts` for post): the same key with the same request returns the
 //! first result again, with another request it is a conflict.
 //!
-//! D1 calls: 4 for authorization, 1 read batch (the key's earlier result, the journal with its lines and
-//! the references, in one snapshot), 1 write batch: 6 in all. A refused write adds 2: the key's result is
-//! read again (a concurrent twin may have won) and the guards are evaluated (`*_check`) to name the
-//! refusal. The database's own error text is only logged: it is not relied on to say why.
+//! D1 calls: 1 read batch that holds the authorization (session, roles, subscription) and what the command
+//! reads (the key's earlier result, the journal with its lines and the references, in one snapshot), then
+//! 1 write batch: 2 in all, 1 for a read or a refusal. A refused write adds 2: the key's result is read
+//! again (a concurrent twin may have won) and the guards are evaluated (`*_check`) to name the refusal.
+//! The database's own error text is only logged: it is not relied on to say why. A request that is
+//! malformed is parsed and validated before any database call, and answered only once the caller is
+//! known to be allowed, so a stranger never learns what is wrong with a request.
 
 use crate::access::sha256_hex;
-use crate::books::{Ctx, invalid_unprocessable, item, query, read, read_batch, send, text_of};
-use crate::http::{error, field, new_id};
-use aequitas_core::access::{Permission, role_names_with};
+use crate::books::{
+    Ctx, Session, authorize, denied, invalid_unprocessable, item, query, read, read_batch, send,
+    text_of,
+};
+use crate::http::{error, field, new_id, now_iso};
+use aequitas_core::access::{CompanyAction, Permission, role_names_with};
 use aequitas_core::journal::{self as rules, LineInput, StoredEntry, StoredLine};
 use aequitas_core::ledger::{self, Invalid};
+use aequitas_core::routes::{BooksRoute, Verb};
 use aequitas_store::batch::Stmt;
 use aequitas_store::journal as store;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use worker::{Request, Response, Result};
+use std::collections::HashMap;
+use worker::{D1Database, Request, Response, Result};
 
 const BODY_MAX: usize = 128 * 1024;
 
@@ -175,6 +183,10 @@ impl Entry {
     }
 }
 
+fn str_of<'a>(row: &'a Value, name: &str) -> Option<&'a str> {
+    row.get(name)?.as_str()
+}
+
 /// The API shape of a journal row: booleans, the number from the sequence, nothing numeric but counts.
 fn present(mut row: Value) -> Value {
     let seq = field(&row, "ledger_seq");
@@ -267,6 +279,352 @@ fn last_row(sets: &mut Vec<Vec<Value>>) -> Option<Value> {
     sets.pop().and_then(|mut rows| rows.pop())
 }
 
+async fn parse<T: serde::de::DeserializeOwned>(
+    req: &mut Request,
+) -> std::result::Result<T, Result<Response>> {
+    let Ok(raw) = req.text().await else {
+        return Err(error(400, "invalid_request"));
+    };
+    if raw.len() > BODY_MAX {
+        return Err(error(413, "body_too_large"));
+    }
+    serde_json::from_str(&raw).map_err(|_| error(400, "invalid_request"))
+}
+
+/// The digest of a request: its action and the parts that make it what it is.
+async fn request_hash(action: &str, parts: Vec<String>) -> Result<String> {
+    let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+    sha256_hex(rules::request_canonical(action, &parts).as_bytes()).await
+}
+
+/// Validate the lines of a request and name what must be read to resolve them.
+fn check_lines(
+    company_id: &str,
+    inputs: Vec<LineBody>,
+) -> std::result::Result<(Vec<rules::Line>, Stmt), Result<Response>> {
+    let line_inputs: Vec<LineInput> = inputs
+        .into_iter()
+        .map(|line| LineInput {
+            account_id: line.account_id,
+            contact_id: line.contact_id,
+            debit: line.debit,
+            credit: line.credit,
+            memo: line.memo,
+        })
+        .collect();
+    let lines = match rules::lines(&line_inputs) {
+        Ok(lines) => lines,
+        Err(rule) => return Err(invalid_unprocessable(rule)),
+    };
+    let mut accounts: Vec<&str> = lines.iter().map(|line| line.account_id.as_str()).collect();
+    accounts.sort_unstable();
+    accounts.dedup();
+    let mut contacts: Vec<&str> = lines
+        .iter()
+        .filter_map(|line| line.contact_id.as_deref())
+        .collect();
+    contacts.sort_unstable();
+    contacts.dedup();
+    let references = store::references(
+        company_id,
+        &json!(accounts).to_string(),
+        &json!(contacts).to_string(),
+    );
+    Ok((lines, references))
+}
+
+struct Create {
+    key: String,
+    header: rules::Header,
+    lines: Vec<rules::Line>,
+    references: Stmt,
+    request_hash: String,
+}
+
+struct Save {
+    id: String,
+    expected_version: i64,
+    key: String,
+    header: rules::Header,
+    checked: Option<(Vec<rules::Line>, Stmt)>,
+    request_hash: String,
+}
+
+struct Discard {
+    id: String,
+    expected_version: i64,
+    reason: String,
+    key: String,
+    request_hash: String,
+}
+
+struct Post {
+    id: String,
+    version: i64,
+    key: String,
+}
+
+struct Reverse {
+    id: String,
+    key: String,
+    header: rules::Header,
+    memo_given: Option<String>,
+    request_hash: String,
+}
+
+/// A journal request that is understood: parsed, validated and digested, with no database used yet.
+enum Command {
+    List {
+        status: String,
+        after: Option<(String, String)>,
+        limit: usize,
+    },
+    Get(String),
+    Create(Create),
+    Save(Save),
+    Discard(Discard),
+    Post(Post),
+    Reverse(Reverse),
+}
+
+fn idem(raw: &str) -> std::result::Result<String, Result<Response>> {
+    rules::idempotency_key(raw)
+        .map(str::to_string)
+        .map_err(invalid_unprocessable)
+}
+
+impl Command {
+    /// Parse and validate. `Err` is the answer owed to a caller who turns out to be allowed (a failure of
+    /// the Worker itself is an `Err` that holds the error).
+    async fn prepare(
+        req: &mut Request,
+        company_id: &str,
+        verb: Verb,
+        id: &str,
+    ) -> std::result::Result<Command, Result<Response>> {
+        let id = id.to_string();
+        Ok(match verb {
+            Verb::List => {
+                let status = query(req, "status").unwrap_or_else(|| "posted".to_string());
+                if !matches!(status.as_str(), "draft" | "posted" | "discarded") {
+                    return Err(error(400, "invalid_request"));
+                }
+                let after = query(req, "after_date").zip(query(req, "after_id"));
+                if after
+                    .as_ref()
+                    .is_some_and(|(date, _)| rules::civil_date(date).is_err())
+                {
+                    return Err(error(400, "invalid_request"));
+                }
+                Command::List {
+                    status,
+                    after,
+                    limit: crate::books::limit(req),
+                }
+            }
+            Verb::Get => Command::Get(id),
+            Verb::Create => {
+                let input = parse::<NewBody>(req).await?;
+                let key = idem(&input.idempotency_key)?;
+                let header = rules::header(
+                    &input.entry_date,
+                    input.document_date.as_deref(),
+                    input.memo.as_deref(),
+                )
+                .map_err(invalid_unprocessable)?;
+                let (lines, references) = check_lines(company_id, input.lines)?;
+                let request_hash = request_hash("journal_create", request_parts(&header, &lines))
+                    .await
+                    .map_err(Err)?;
+                Command::Create(Create {
+                    key,
+                    header,
+                    lines,
+                    references,
+                    request_hash,
+                })
+            }
+            Verb::Save => {
+                let input = parse::<SaveBody>(req).await?;
+                let key = idem(&input.idempotency_key)?;
+                let header = rules::header(
+                    &input.entry_date,
+                    input.document_date.as_deref(),
+                    input.memo.as_deref(),
+                )
+                .map_err(invalid_unprocessable)?;
+                let checked = match input.lines {
+                    Some(lines) => Some(check_lines(company_id, lines)?),
+                    None => None,
+                };
+                let mut parts = vec![id.clone(), input.expected_version.to_string()];
+                parts.extend(request_parts(
+                    &header,
+                    checked.as_ref().map_or(&[], |(lines, _)| lines.as_slice()),
+                ));
+                parts.push(if checked.is_some() { "lines" } else { "none" }.to_string());
+                let request_hash = request_hash("journal_save", parts).await.map_err(Err)?;
+                Command::Save(Save {
+                    id,
+                    expected_version: input.expected_version,
+                    key,
+                    header,
+                    checked,
+                    request_hash,
+                })
+            }
+            Verb::Discard => {
+                let input = parse::<DiscardBody>(req).await?;
+                let key = idem(&input.idempotency_key)?;
+                let reason = ledger::reason(&input.reason).map_err(invalid_unprocessable)?;
+                let request_hash = request_hash(
+                    "journal_discard",
+                    vec![
+                        id.clone(),
+                        input.expected_version.to_string(),
+                        reason.clone(),
+                    ],
+                )
+                .await
+                .map_err(Err)?;
+                Command::Discard(Discard {
+                    id,
+                    expected_version: input.expected_version,
+                    reason,
+                    key,
+                    request_hash,
+                })
+            }
+            Verb::Post => {
+                let input = parse::<PostBody>(req).await?;
+                Command::Post(Post {
+                    id,
+                    version: input.expected_version,
+                    key: idem(&input.idempotency_key)?,
+                })
+            }
+            Verb::Reverse => {
+                let input = parse::<ReverseBody>(req).await?;
+                let key = idem(&input.idempotency_key)?;
+                let header = rules::header(&input.entry_date, None, input.memo.as_deref())
+                    .map_err(invalid_unprocessable)?;
+                let request_hash = request_hash(
+                    "journal_reverse",
+                    vec![id.clone(), header.entry_date.clone(), header.memo.clone()],
+                )
+                .await
+                .map_err(Err)?;
+                Command::Reverse(Reverse {
+                    id,
+                    key,
+                    header,
+                    memo_given: input.memo,
+                    request_hash,
+                })
+            }
+            _ => return Err(error(404, "not_found")),
+        })
+    }
+
+    /// What the command reads, in the order `finish` takes the answers back. One snapshot, taken together
+    /// with the authorization.
+    fn reads(&self, company_id: &str) -> Vec<Stmt> {
+        match self {
+            Command::List {
+                status,
+                after,
+                limit,
+            } => vec![store::list(
+                company_id,
+                status,
+                after
+                    .as_ref()
+                    .map(|(date, id)| (date.as_str(), id.as_str())),
+                *limit,
+            )],
+            Command::Get(id) => vec![store::get(company_id, id), store::lines(company_id, id)],
+            Command::Create(c) => vec![store::command(company_id, &c.key), c.references.clone()],
+            Command::Save(c) => {
+                let mut reads = vec![
+                    store::command(company_id, &c.key),
+                    store::get(company_id, &c.id),
+                    store::lines(company_id, &c.id),
+                ];
+                reads.extend(c.checked.as_ref().map(|(_, references)| references.clone()));
+                reads
+            }
+            Command::Discard(c) => vec![
+                store::command(company_id, &c.key),
+                store::get(company_id, &c.id),
+                store::lines(company_id, &c.id),
+            ],
+            Command::Post(c) => vec![
+                store::command(company_id, &c.key),
+                store::receipt(company_id, &c.key),
+                store::get(company_id, &c.id),
+                store::lines(company_id, &c.id),
+                aequitas_store::ledger::get(company_id),
+            ],
+            Command::Reverse(c) => vec![
+                store::command(company_id, &c.key),
+                store::get(company_id, &c.id),
+                store::lines(company_id, &c.id),
+            ],
+        }
+    }
+}
+
+/// One journal request. The caller is authorized and the command's reads are taken in one D1 call; the
+/// command then decides and, when it writes, writes in one more.
+pub(crate) async fn handle(
+    req: &mut Request,
+    db: &D1Database,
+    company_id: &str,
+    route: BooksRoute,
+    permission: Permission,
+    action: CompanyAction,
+) -> Result<Response> {
+    let id = route.id.clone().unwrap_or_default();
+    let command = match Command::prepare(req, company_id, route.verb, &id).await {
+        Ok(command) => command,
+        Err(refusal) => {
+            return match authorize(req, db, company_id, permission, action, Vec::new()).await? {
+                Ok(_) => refusal,
+                Err(reason) => denied(reason),
+            };
+        }
+    };
+    let (session, sets): (Session, _) = match authorize(
+        req,
+        db,
+        company_id,
+        permission,
+        action,
+        command.reads(company_id),
+    )
+    .await?
+    {
+        Ok(found) => found,
+        Err(reason) => return denied(reason),
+    };
+    let ctx = Ctx {
+        db,
+        company_id,
+        role_names: role_names_with(permission),
+        now: now_iso(),
+        session,
+    };
+    match command {
+        Command::List { limit, .. } => ctx.list_journals(sets, limit),
+        Command::Get(_) => ctx.get_journal(sets),
+        Command::Create(c) => ctx.create_journal(c, sets).await,
+        Command::Save(c) => ctx.save_journal(c, sets).await,
+        Command::Discard(c) => ctx.discard_journal(c, sets).await,
+        Command::Post(c) => ctx.post_journal(c, sets).await,
+        Command::Reverse(c) => ctx.reverse_journal(c, sets).await,
+    }
+}
+
 impl Ctx<'_> {
     /// Run the batch. `Ok(Err(text))` is the database's refusal, `Ok(Ok(row))` the entry it returned.
     async fn run(
@@ -276,41 +634,12 @@ impl Ctx<'_> {
         send(self.db, statements).await
     }
 
-    async fn parse<T: serde::de::DeserializeOwned>(
-        &self,
-        req: &mut Request,
-    ) -> std::result::Result<T, Result<Response>> {
-        let Ok(raw) = req.text().await else {
-            return Err(error(400, "invalid_request"));
-        };
-        if raw.len() > BODY_MAX {
-            return Err(error(413, "body_too_large"));
-        }
-        serde_json::from_str(&raw).map_err(|_| error(400, "invalid_request"))
-    }
-
     fn written(&self, row: Option<Value>, status: u16) -> Result<Response> {
         Ok(item(row.map(present))?.with_status(status))
     }
 
-    pub(crate) async fn list_journals(&self, req: &Request) -> Result<Response> {
-        let limit = crate::books::limit(req);
-        let status = query(req, "status").unwrap_or_else(|| "posted".to_string());
-        if !matches!(status.as_str(), "draft" | "posted" | "discarded") {
-            return error(400, "invalid_request");
-        }
-        let after = query(req, "after_date").zip(query(req, "after_id"));
-        let after = after
-            .as_ref()
-            .map(|(date, id)| (date.as_str(), id.as_str()));
-        if after.is_some_and(|(date, _)| rules::civil_date(date).is_err()) {
-            return error(400, "invalid_request");
-        }
-        let rows = read(
-            self.db,
-            &store::list(self.company_id, &status, after, limit),
-        )
-        .await?;
+    fn list_journals(&self, mut sets: Vec<Vec<Value>>, limit: usize) -> Result<Response> {
+        let rows = sets.pop().unwrap_or_default();
         let (rows, more) = crate::books::page(rows, limit);
         let next = if more {
             rows.last()
@@ -322,15 +651,7 @@ impl Ctx<'_> {
         Response::from_json(&json!({ "items": items, "next": next }))
     }
 
-    pub(crate) async fn get_journal(&self, id: &str) -> Result<Response> {
-        let mut sets = read_batch(
-            self.db,
-            vec![
-                store::get(self.company_id, id),
-                store::lines(self.company_id, id),
-            ],
-        )
-        .await?;
+    fn get_journal(&self, mut sets: Vec<Vec<Value>>) -> Result<Response> {
         let (header, lines) = journal_of(&mut sets, 0);
         let Some(header) = header else {
             return error(404, "not_found");
@@ -340,53 +661,17 @@ impl Ctx<'_> {
         Response::from_json(&json!({ "item": row }))
     }
 
-    /// Validate the lines of a request and name what must be read to resolve them.
-    fn check_lines(
-        &self,
-        inputs: &[LineBody],
-    ) -> std::result::Result<(Vec<rules::Line>, Stmt), Result<Response>> {
-        let line_inputs: Vec<LineInput> = inputs
-            .iter()
-            .map(|line| LineInput {
-                account_id: line.account_id.clone(),
-                contact_id: line.contact_id.clone(),
-                debit: line.debit.clone(),
-                credit: line.credit.clone(),
-                memo: line.memo.clone(),
-            })
-            .collect();
-        let lines = match rules::lines(&line_inputs) {
-            Ok(lines) => lines,
-            Err(rule) => return Err(invalid_unprocessable(rule)),
-        };
-        let mut accounts: Vec<&str> = lines.iter().map(|line| line.account_id.as_str()).collect();
-        accounts.sort_unstable();
-        accounts.dedup();
-        let mut contacts: Vec<&str> = lines
-            .iter()
-            .filter_map(|line| line.contact_id.as_deref())
-            .collect();
-        contacts.sort_unstable();
-        contacts.dedup();
-        let references = store::references(
-            self.company_id,
-            &json!(accounts).to_string(),
-            &json!(contacts).to_string(),
-        );
-        Ok((lines, references))
-    }
-
     /// The lines to save and to snapshot, from the accounts and contacts the read batch returned.
     /// `Err` is the response to send.
     fn resolve_lines(
         lines: &[rules::Line],
         found: &[Value],
     ) -> std::result::Result<(Vec<OwnedLine>, Value), Result<Response>> {
-        let lookup = |kind: &str, id: &str| {
-            found
-                .iter()
-                .find(|row| text_of(row, "kind") == kind && text_of(row, "id") == id)
-        };
+        let by_id: HashMap<(&str, &str), &Value> = found
+            .iter()
+            .filter_map(|row| Some(((str_of(row, "kind")?, str_of(row, "id")?), row)))
+            .collect();
+        let lookup = |kind: &str, id: &str| by_id.get(&(kind, id)).copied();
         let mut owned = Vec::with_capacity(lines.len());
         let mut batch_lines = Vec::with_capacity(lines.len());
         for (index, line) in lines.iter().enumerate() {
@@ -438,12 +723,6 @@ impl Ctx<'_> {
         Ok((owned, Value::Array(batch_lines)))
     }
 
-    /// The digest of a request: its action and the parts that make it what it is.
-    async fn request_hash(&self, action: &str, parts: Vec<String>) -> Result<String> {
-        let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
-        sha256_hex(rules::request_canonical(action, &parts).as_bytes()).await
-    }
-
     /// The digest of the content a draft revision saves.
     async fn content_hash(&self, entry: &Entry, version: i64) -> Result<String> {
         let text = rules::post_canonical(self.company_id, &version.to_string(), &entry.view());
@@ -490,35 +769,14 @@ impl Ctx<'_> {
         error(500, "server_error")
     }
 
-    pub(crate) async fn create_journal(&self, req: &mut Request) -> Result<Response> {
-        let input = match self.parse::<NewBody>(req).await {
-            Ok(input) => input,
-            Err(response) => return response,
-        };
-        let key = match rules::idempotency_key(&input.idempotency_key) {
-            Ok(key) => key.to_string(),
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let header = match rules::header(
-            &input.entry_date,
-            input.document_date.as_deref(),
-            input.memo.as_deref(),
-        ) {
-            Ok(header) => header,
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let (lines, references) = match self.check_lines(&input.lines) {
-            Ok(found) => found,
-            Err(response) => return response,
-        };
-        let request_hash = self
-            .request_hash("journal_create", request_parts(&header, &lines))
-            .await?;
-        let mut sets = read_batch(
-            self.db,
-            vec![store::command(self.company_id, &key), references],
-        )
-        .await?;
+    async fn create_journal(&self, c: Create, mut sets: Vec<Vec<Value>>) -> Result<Response> {
+        let Create {
+            key,
+            header,
+            lines,
+            request_hash,
+            ..
+        } = c;
         let found = sets.pop().unwrap_or_default();
         if let Some(response) =
             Self::replay_command(last_row(&mut sets).as_ref(), "create", &request_hash, 201)
@@ -595,44 +853,16 @@ impl Ctx<'_> {
         None
     }
 
-    pub(crate) async fn save_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
-        let input = match self.parse::<SaveBody>(req).await {
-            Ok(input) => input,
-            Err(response) => return response,
-        };
-        let key = match rules::idempotency_key(&input.idempotency_key) {
-            Ok(key) => key.to_string(),
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let header = match rules::header(
-            &input.entry_date,
-            input.document_date.as_deref(),
-            input.memo.as_deref(),
-        ) {
-            Ok(header) => header,
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let checked = match &input.lines {
-            Some(lines) => match self.check_lines(lines) {
-                Ok(found) => Some(found),
-                Err(response) => return response,
-            },
-            None => None,
-        };
-        let mut parts = vec![id.to_string(), input.expected_version.to_string()];
-        parts.extend(request_parts(
-            &header,
-            checked.as_ref().map_or(&[], |(lines, _)| lines.as_slice()),
-        ));
-        parts.push(if checked.is_some() { "lines" } else { "none" }.to_string());
-        let request_hash = self.request_hash("journal_save", parts).await?;
-        let mut statements = vec![
-            store::command(self.company_id, &key),
-            store::get(self.company_id, id),
-            store::lines(self.company_id, id),
-        ];
-        statements.extend(checked.as_ref().map(|(_, references)| references.clone()));
-        let mut sets = read_batch(self.db, statements).await?;
+    async fn save_journal(&self, c: Save, mut sets: Vec<Vec<Value>>) -> Result<Response> {
+        let Save {
+            id,
+            expected_version,
+            key,
+            header,
+            checked,
+            request_hash,
+        } = c;
+        let id = id.as_str();
         let found = if checked.is_some() {
             sets.pop().unwrap_or_default()
         } else {
@@ -647,7 +877,7 @@ impl Ctx<'_> {
         let Some(current) = current else {
             return error(404, "not_found");
         };
-        if let Some(response) = self.own_draft(&current, input.expected_version) {
+        if let Some(response) = self.own_draft(&current, expected_version) {
             return response;
         }
         let reversal = text_of(&current, "source_type") == "reversal";
@@ -685,7 +915,7 @@ impl Ctx<'_> {
             entry: id,
         };
         let content_hash = self
-            .content_hash(&entry, input.expected_version.saturating_add(1))
+            .content_hash(&entry, expected_version.saturating_add(1))
             .await?;
         let snapshot = entry.snapshot("draft");
         let new_lines = json_text
@@ -694,7 +924,7 @@ impl Ctx<'_> {
         let statements = store::save_draft(
             &self.actor(),
             &ids,
-            input.expected_version,
+            expected_version,
             &store_header(&header),
             new_lines.as_ref(),
             &store::Saved {
@@ -718,7 +948,7 @@ impl Ctx<'_> {
                     check: store::draft_check(
                         &self.actor(),
                         id,
-                        input.expected_version,
+                        expected_version,
                         new_lines.as_ref(),
                     ),
                     order: &store::DRAFT_ORDER,
@@ -728,38 +958,15 @@ impl Ctx<'_> {
         }
     }
 
-    pub(crate) async fn discard_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
-        let input = match self.parse::<DiscardBody>(req).await {
-            Ok(input) => input,
-            Err(response) => return response,
-        };
-        let key = match rules::idempotency_key(&input.idempotency_key) {
-            Ok(key) => key.to_string(),
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let reason = match ledger::reason(&input.reason) {
-            Ok(reason) => reason,
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let request_hash = self
-            .request_hash(
-                "journal_discard",
-                vec![
-                    id.to_string(),
-                    input.expected_version.to_string(),
-                    reason.clone(),
-                ],
-            )
-            .await?;
-        let mut sets = read_batch(
-            self.db,
-            vec![
-                store::command(self.company_id, &key),
-                store::get(self.company_id, id),
-                store::lines(self.company_id, id),
-            ],
-        )
-        .await?;
+    async fn discard_journal(&self, c: Discard, mut sets: Vec<Vec<Value>>) -> Result<Response> {
+        let Discard {
+            id,
+            expected_version,
+            reason,
+            key,
+            request_hash,
+        } = c;
+        let id = id.as_str();
         let (current, lines) = journal_of(&mut sets, 1);
         if let Some(response) =
             Self::replay_command(last_row(&mut sets).as_ref(), "discard", &request_hash, 200)
@@ -769,7 +976,7 @@ impl Ctx<'_> {
         let Some(current) = current else {
             return error(404, "not_found");
         };
-        if let Some(response) = self.own_draft(&current, input.expected_version) {
+        if let Some(response) = self.own_draft(&current, expected_version) {
             return response;
         }
         let snapshot = Entry::from_rows(&current, &lines).snapshot("discarded");
@@ -781,7 +988,7 @@ impl Ctx<'_> {
         let statements = store::discard_draft(
             &self.actor(),
             &ids,
-            input.expected_version,
+            expected_version,
             &reason,
             &store::Saved {
                 snapshot: &snapshot,
@@ -801,7 +1008,7 @@ impl Ctx<'_> {
                     action: "discard",
                     request_hash: &request_hash,
                     status: 200,
-                    check: store::draft_check(&self.actor(), id, input.expected_version, None),
+                    check: store::draft_check(&self.actor(), id, expected_version, None),
                     order: &store::DRAFT_ORDER,
                 })
                 .await
@@ -828,29 +1035,11 @@ impl Ctx<'_> {
         }
     }
 
-    pub(crate) async fn post_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
-        let input = match self.parse::<PostBody>(req).await {
-            Ok(input) => input,
-            Err(response) => return response,
-        };
-        let key = match rules::idempotency_key(&input.idempotency_key) {
-            Ok(key) => key.to_string(),
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let version = input.expected_version;
+    async fn post_journal(&self, c: Post, mut sets: Vec<Vec<Value>>) -> Result<Response> {
+        let Post { id, version, key } = c;
+        let id = id.as_str();
         // One snapshot: if a post landed under this key the receipt and the posted journal are both in it,
         // so "not a draft and no receipt" is a real conflict, never a post that landed between two reads.
-        let mut sets = read_batch(
-            self.db,
-            vec![
-                store::command(self.company_id, &key),
-                store::receipt(self.company_id, &key),
-                store::get(self.company_id, id),
-                store::lines(self.company_id, id),
-                aequitas_store::ledger::get(self.company_id),
-            ],
-        )
-        .await?;
         let settings = last_row(&mut sets);
         let (header, lines) = journal_of(&mut sets, 2);
         if let Some(receipt) = last_row(&mut sets) {
@@ -954,38 +1143,15 @@ impl Ctx<'_> {
         error(500, "server_error")
     }
 
-    pub(crate) async fn reverse_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
-        let input = match self.parse::<ReverseBody>(req).await {
-            Ok(input) => input,
-            Err(response) => return response,
-        };
-        let key = match rules::idempotency_key(&input.idempotency_key) {
-            Ok(key) => key.to_string(),
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let header = match rules::header(&input.entry_date, None, input.memo.as_deref()) {
-            Ok(header) => header,
-            Err(rule) => return invalid_unprocessable(rule),
-        };
-        let request_hash = self
-            .request_hash(
-                "journal_reverse",
-                vec![
-                    id.to_string(),
-                    header.entry_date.clone(),
-                    header.memo.clone(),
-                ],
-            )
-            .await?;
-        let mut sets = read_batch(
-            self.db,
-            vec![
-                store::command(self.company_id, &key),
-                store::get(self.company_id, id),
-                store::lines(self.company_id, id),
-            ],
-        )
-        .await?;
+    async fn reverse_journal(&self, c: Reverse, mut sets: Vec<Vec<Value>>) -> Result<Response> {
+        let Reverse {
+            id,
+            key,
+            header,
+            memo_given,
+            request_hash,
+        } = c;
+        let id = id.as_str();
         let (original, lines) = journal_of(&mut sets, 1);
         if let Some(response) =
             Self::replay_command(last_row(&mut sets).as_ref(), "reverse", &request_hash, 201)
@@ -1011,7 +1177,7 @@ impl Ctx<'_> {
             );
         }
         let number = rules::number(&text_of(&original, "ledger_seq"));
-        let memo = match input.memo.as_deref().map(str::trim) {
+        let memo = match memo_given.as_deref().map(str::trim) {
             None | Some("") => rules::reversal_memo(&number),
             Some(_) => header.memo.clone(),
         };

@@ -28,6 +28,7 @@
   "invalid_key": "The posting key is not valid.",
   "invalid_kind": "The type is not recognised.",
   "invalid_login": "The email or password is wrong.",
+  "invalid_name": "The full name is required, at most 100 characters, with no line breaks.",
   "invalid_memo": "The memo is at most 300 characters and cannot contain line breaks.",
   "invalid_name": "The name is required and can be up to 120 characters.",
   "invalid_parent": "The parent must be an active account of the same type.",

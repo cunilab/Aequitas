@@ -1121,6 +1121,135 @@ try {
   JSON.stringify([guardTriggers.length, strippedLocked.status, strippedLocked.json, strippedMaker.status, strippedMaker.json, strippedStale.status, strippedEdit.status, strippedRef.status, strippedSave.status, strippedRole.status]));
   const triggersBack = await count(`SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'posting_assertions_%'`);
   check('the guard triggers are back', triggersBack === 13, String(triggersBack));
+
+  // ---- CPU guard: D1 round trips per route ----
+  // Every D1 call costs Worker CPU (binding, marshalling) and about 100 ms on the real network. The session,
+  // roles and subscription are read in one call together with what the request itself reads, and a write is
+  // one more call. Wrangler's local trace store has one span per D1 call; a route that grows past its budget
+  // fails here instead of showing up as error 1102 on the free plan. It is a call-count proxy, not CPU time.
+  // The evidence must be complete: every request below must show up with a positive D1 count, none may be
+  // missing, late or unexpected. Counts include every span, so the session's last-seen touch (once per 60 s)
+  // is kept out by touching the three sessions just before the store is cleared, not by ignoring spans.
+  {
+  const explorer = `${origin}/cdn-cgi/local/explorer/api/local/observability`;
+  const trace = async (statement) => {
+    const response = await fetch(`${explorer}/query`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sql: statement }) });
+    if (!response.ok) throw new Error(`trace query failed: ${response.status}`);
+    return (await response.json()).result.rows;
+  };
+  const owner = crew.owner;
+  for (const who of [owner, crew.preparer, crew.reviewer]) await call('GET', '/api/session', { cookie: who.cookie });
+  const cleared = await fetch(`${explorer}/clear`, { method: 'POST' });
+  const left = cleared.ok ? (await trace("SELECT count(*) FROM spans"))[0][0] : -1;
+  check('the trace store is cleared before the D1 budget is measured', cleared.ok && left === 0, `${cleared.status} spans left: ${left}`);
+  const live = (await draft(owner)).json.item;
+  const toSave = (await draft(owner)).json.item;
+  const toDiscard = (await draft(owner)).json.item;
+  const body = (extra) => ({ cookie: owner.cookie, body: extra });
+  await call('GET', '/api/session', { cookie: owner.cookie });
+  await call('GET', `${J}/journals?status=draft`, { cookie: owner.cookie });
+  await call('GET', `${J}/journals/${live.id}`, { cookie: owner.cookie });
+  await call('POST', `${J}/journals/${toSave.id}/save`, body({ entry_date: day, memo: 'guard', lines: two(70000), expected_version: toSave.row_version }));
+  await call('POST', `${J}/journals/${toDiscard.id}/discard`, body({ expected_version: toDiscard.row_version, reason: 'guard' }));
+  await call('POST', `${J}/journals/${live.id}/post`, { cookie: crew.preparer.cookie, body: { expected_version: live.row_version } });
+  const posted = await post(crew.reviewer, live.id, live.row_version);
+  const reversal = await call('POST', `${J}/journals/${live.id}/reverse`, body({ entry_date: day }));
+  // How many requests of each kind were made above, and the most D1 calls each may use.
+  const expected = {
+    'GET /api/session 200': { n: 1, most: 1 },
+    'GET /journals 200': { n: 1, most: 1 },
+    'GET /journals/:id 200': { n: 1, most: 1 },
+    'POST /journals 201': { n: 3, most: 2 },
+    'POST /journals/:id/save 200': { n: 1, most: 2 },
+    'POST /journals/:id/discard 200': { n: 1, most: 2 },
+    'POST /journals/:id/post 403': { n: 1, most: 1 },
+    'POST /journals/:id/post 200': { n: 1, most: 2 },
+    'POST /journals/:id/reverse 201': { n: 1, most: 2 },
+  };
+  const total = Object.values(expected).reduce((sum, item) => sum + item.n, 0);
+  // One joined snapshot: each request span with its own D1 span count. A trace that is still being written
+  // shows fewer requests or a zero count, so read again a bounded number of times until all are there.
+  const snapshot = async () => {
+    const samples = {};
+    const rows = await trace("SELECT json(h.attributes), (SELECT count(*) FROM spans d WHERE d.trace_id = h.trace_id AND d.kind = 'd1') FROM spans h WHERE h.kind = 'http'");
+    for (const [attributes, d1] of rows) {
+      const a = JSON.parse(attributes);
+      const where = new URL(a['url.full']).pathname.replace(/\/api\/companies\/[^/]+/, '').replace(/\/journals\/[^/]+/, '/journals/:id');
+      (samples[`${a['http.request.method']} ${where} ${a['http.response.status_code']}`] ??= []).push(d1);
+    }
+    return { samples, seen: rows.length, complete: rows.length === total && rows.every((row) => row[1] > 0) };
+  };
+  let seen = await snapshot();
+  for (let attempt = 0; attempt < 20 && !seen.complete; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    seen = await snapshot();
+  }
+  const problems = [];
+  for (const [route, { n, most }] of Object.entries(expected)) {
+    const got = seen.samples[route] ?? [];
+    if (got.length !== n) problems.push(`${route}: ${got.length} of ${n} requests traced`);
+    for (const calls of got) if (!(calls >= 1 && calls <= most)) problems.push(`${route}: ${calls} D1 calls, allowed 1 to ${most}`);
+  }
+  for (const route of Object.keys(seen.samples)) if (!(route in expected)) problems.push(`${route}: unexpected request`);
+  check('each journal route stays within its D1 call budget (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
+  }
+
+  // ---- A member sets their full name; the journal screens show it ----
+  {
+  const prep = crew.preparer;
+  const named = (await draft(prep)).json.item;
+  const before = (await call('GET', `${J}/journals/${named.id}`, { cookie: prep.cookie })).json.item.drafted_by_name;
+  const noOrigin = await call('POST', '/api/profile/name', { cookie: prep.cookie, body: { name: 'Siti Rahayu' }, withOrigin: false });
+  const signedOut = await call('POST', '/api/profile/name', { body: { name: 'Siti Rahayu' } });
+  const bad = await Promise.all(['', '   ', 'a\nb', 'a\tb', 'x'.repeat(101)].map((name) => call('POST', '/api/profile/name', { cookie: prep.cookie, body: { name } })));
+  const wrongType = await call('POST', '/api/profile/name', { cookie: prep.cookie, body: { name: 5 } });
+  const extra = await call('POST', '/api/profile/name', { cookie: prep.cookie, body: { name: 'Siti Rahayu', identity_id: crew.owner.person } });
+  const set = await call('POST', '/api/profile/name', { cookie: prep.cookie, body: { name: '  Siti Rahayu  ' } });
+  const sessionNow = await call('GET', '/api/session', { cookie: prep.cookie });
+  const detail = (await call('GET', `${J}/journals/${named.id}`, { cookie: crew.auditor.cookie })).json.item;
+  const ownerSession = await call('GET', '/api/session', { cookie: crew.owner.cookie });
+  const auditRows = data(await sql(`SELECT action, target FROM platform_audit WHERE actor_id = '${prep.person}' AND action = 'name_changed'`));
+  check('a member sets their full name: trimmed, in the session and in drafted_by_name', before === 'preparer person' && set.status === 200 && set.json?.name === 'Siti Rahayu' && sessionNow.json?.identity?.name === 'Siti Rahayu' && detail.drafted_by_name === 'Siti Rahayu', JSON.stringify([before, set.status, set.json, sessionNow.json?.identity?.name, detail.drafted_by_name]));
+  check('an empty, blank, multi-line, control-character or over-long name is 422 invalid_name; a non-string name is 400; an unknown field is ignored', bad.every((r) => r.status === 422 && r.json?.error === 'invalid_name') && wrongType.status === 400 && extra.status === 200 && noOrigin.status === 403 && signedOut.status === 401, JSON.stringify([bad.map((r) => `${r.status}:${r.json?.error}`), wrongType.status, extra.status, noOrigin.status, signedOut.status]));
+  check('setting a name changes only the caller and is audited', ownerSession.json?.identity?.name !== 'Siti Rahayu' && auditRows.length === 2 && auditRows.every((row) => row.target === 'name'), JSON.stringify([ownerSession.json?.identity?.name, auditRows]));
+  }
+
+  // ---- A session replaced before the rename changes nothing; the check in between is the store test ----
+  {
+  const spare = await seedMember(JA.company, 'auditor');
+  const stale = spare.cookie;
+  const fresh = await login(spare.email);
+  const refused = await call('POST', '/api/profile/name', { cookie: stale, body: { name: 'Lama' } });
+  const nameOf = async () => data(await sql(`SELECT name FROM identities WHERE id = '${spare.person}'`))[0]?.name;
+  const unchanged = await nameOf();
+  const audited = await count(`SELECT count(*) AS n FROM platform_audit WHERE actor_id = '${spare.person}' AND action = 'name_changed'`);
+  const accepted = await call('POST', '/api/profile/name', { cookie: fresh, body: { name: 'Baru' } });
+  check('a replaced session cannot rename: 401 other_device, no name change, no audit row', refused.status === 401 && refused.json?.error === 'other_device' && unchanged === 'auditor person' && audited === 0 && accepted.status === 200 && (await nameOf()) === 'Baru', JSON.stringify([refused.status, refused.json, unchanged, audited, accepted.status]));
+  }
+
+  // ---- One membership id in two companies: each company shows only its own roles ----
+  // Memberships are keyed by (company_id, id). The same person holds id M as owner in A and as preparer in B.
+  {
+  const M = JA.member;
+  await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${M}', '${JB.company}', '${JA.person}', 'active'); INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES ('${JB.company}', '${M}', 'preparer', 'active')`);
+  const rolesOf = (session, company) => session.json?.companies?.find((item) => item.id === company)?.roles;
+  const inA = await call('GET', '/api/session', { cookie: JA.cookie });
+  const switched = await call('POST', '/api/session/company', { cookie: JA.cookie, body: { company_id: JB.company } });
+  const inB = await call('GET', '/api/session', { cookie: JA.cookie });
+  const mine = (session) => session.json?.members?.find((member) => member.membership_id === M)?.roles;
+  const chartB = (await call('GET', `${JBP}/accounts?limit=100`, { cookie: JB.cookie })).json.items;
+  const linesB = two(1000, chartB.find((row) => row.code === '5-1030').id, chartB.find((row) => row.code === '1-1010').id);
+  const theirDraft = (await call('POST', `${JBP}/journals`, { cookie: JB.cookie, body: { entry_date: day, memo: 'drafted by B owner', lines: linesB } })).json.item;
+  const ownDraft = await call('POST', `${JBP}/journals`, { cookie: JA.cookie, body: { entry_date: day, memo: 'preparer in B', lines: linesB } });
+  const asPreparer = await call('POST', `${JBP}/journals/${theirDraft.id}/post`, { cookie: JA.cookie, body: { expected_version: theirDraft.row_version, idempotency_key: key() } });
+  await call('POST', '/api/session/company', { cookie: JA.cookie, body: { company_id: JA.company } });
+  const backInA = await call('GET', '/api/session', { cookie: JA.cookie });
+  check('a membership id shared by two companies keeps its roles apart: session companies, members, journal permissions', JSON.stringify(rolesOf(inA, JA.company)) === '["owner"]' && JSON.stringify(rolesOf(inA, JB.company)) === '["preparer"]'
+    && switched.status === 200 && JSON.stringify(rolesOf(inB, JB.company)) === '["preparer"]' && JSON.stringify(rolesOf(inB, JA.company)) === '["owner"]' && JSON.stringify(mine(inB)) === '["preparer"]' && JSON.stringify(mine(inA)) === '["owner"]'
+    && inB.json?.company?.id === JB.company && JSON.stringify(inB.json?.company?.roles) === '["preparer"]'
+    && ownDraft.status === 201 && asPreparer.status === 403 && asPreparer.json?.error !== 'maker_checker' && backInA.json?.company?.id === JA.company && JSON.stringify(backInA.json?.company?.roles) === '["owner"]',
+  JSON.stringify([rolesOf(inA, JA.company), rolesOf(inA, JB.company), switched.status, rolesOf(inB, JB.company), rolesOf(inB, JA.company), mine(inB), mine(inA), ownDraft.status, asPreparer.status, asPreparer.json, backInA.json?.company?.roles]));
+  }
   }
 
 } catch (error) {
