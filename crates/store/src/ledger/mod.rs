@@ -14,7 +14,7 @@ pub static ENTITY: Entity = Entity {
 
 pub fn get(company_id: &str) -> Stmt {
     stmt(
-        "SELECT solo_override, fiscal_year_start_month, row_version FROM ledger_settings WHERE company_id = ?1",
+        "SELECT solo_override, fiscal_year_start_month, CAST(row_version AS TEXT) AS row_version FROM ledger_settings WHERE company_id = ?1",
         vec![company_id.into()],
     )
 }

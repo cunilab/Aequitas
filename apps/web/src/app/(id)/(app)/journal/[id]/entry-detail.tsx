@@ -18,14 +18,14 @@ export function EntryDetail({ id }: { id: string }) {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { can, canDiscard, recordPost, fakeSave, periodLocked, actorId, company } = useDemo();
+  const { can, canDiscard, recordPost, fakeSave, actorId, company } = useDemo();
   const trail = useStore().trail[company.id] ?? [];
   const entry = entryById(id)!;
   const self = entry.draftedBy === actorId;
   const party = partyById(entry.partyId);
   const history = [...auditEvents, ...trail].filter((a) => a.target === entry.id);
   const reversedBy = entries.find((e) => e.reversalOf === entry.id);
-  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: t('journalIdEntryDetail.reverse.alreadyReversed', { reversedById: reversedBy.id }) } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.reverse.cannotReverseAgain') } : periodLocked ? { ok: false, reason: t('journalIdEntryDetail.reverse.periodLocked') } : { ok: true };
+  const reverseAllowed = !can('draft').ok ? can('draft') : reversedBy ? { ok: false, reason: t('journalIdEntryDetail.reverse.alreadyReversed', { reversedById: reversedBy.id }) } : entry.reversalOf ? { ok: false, reason: t('journalIdEntryDetail.reverse.cannotReverseAgain') } : { ok: true };
 
   return (
     <>

@@ -12,6 +12,8 @@ pub mod reporting;
 pub mod tax;
 
 #[cfg(test)]
+mod journal_tests;
+#[cfg(test)]
 mod reference_tests;
 #[cfg(test)]
 mod testkit;

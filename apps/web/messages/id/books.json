@@ -44,5 +44,17 @@
   "controlNone": "Biasa",
   "controlAr": "Kontrol piutang",
   "controlAp": "Kontrol utang",
-  "loadMore": "Muat lebih banyak"
+  "loadMore": "Muat lebih banyak",
+  "actionSave": "Draf disimpan",
+  "actionPost": "Diposting",
+  "actionDiscard": "Draf dibuang",
+  "fieldEntryDate": "Tanggal",
+  "fieldMemo": "Keterangan",
+  "fieldNumber": "Nomor",
+  "fieldSelfPosted": "Disetujui sendiri",
+  "fieldLines": "Baris",
+  "valueDraft": "Draf",
+  "valuePosted": "Diposting",
+  "valueDiscarded": "Dibuang",
+  "historyLines": "{count} baris, total debit {total}"
 }

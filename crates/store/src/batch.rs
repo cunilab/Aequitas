@@ -9,6 +9,9 @@
 //! statement 1 changed: 0 means nothing was written. A failing statement rolls the batch back.
 //! The same SQL runs in the unit tests (rusqlite) and in the Worker (D1).
 
+/// A bound value. `Int` is a small `i64` (a count, a year, a limit): the Worker sends it to D1 as a number
+/// when a JS number holds it exactly. Row versions and sequence numbers are never `Int`: they are bound
+/// as decimal `Text` and SQL turns them back with `CAST(? AS INTEGER)`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Param {
     Text(String),
@@ -88,7 +91,7 @@ pub struct Write<'a> {
 /// SQL that is true while the session, membership, company subscription and role still allow the write.
 /// Binds ?1 company, ?2 session, ?3 membership, ?4 now, ?5 identity. A past-due company with no
 /// recorded past-due event is refused (fails closed), unlike the older read-side helper.
-fn guard(roles: &[&str]) -> String {
+pub fn guard(roles: &[&str]) -> String {
     let list = roles
         .iter()
         .map(|role| format!("'{role}'"))
@@ -256,13 +259,13 @@ pub fn update(
         head(write.actor),
         set.iter().map(|(_, value)| value.clone()).collect(),
         write.key.clone(),
-        vec![Param::Int(expected_version)],
+        vec![Param::Text(expected_version.to_string())],
     ]
     .concat();
     let change = stmt(
         format!(
             "UPDATE {table} SET {assignments}row_version = row_version + 1
-             WHERE company_id = ?1{keys} AND row_version = ?{version_at}{extra} AND {guard}",
+             WHERE company_id = ?1{keys} AND row_version = CAST(?{version_at} AS INTEGER){extra} AND {guard}",
             table = write.entity.table,
             keys = key_match("", write.entity.key, key_at),
             guard = guard(write.actor.roles),
@@ -284,10 +287,10 @@ pub fn history(
     let at = 2 + key.len();
     stmt(
         format!(
-            "SELECT v.version AS version, v.action AS action, v.snapshot_json AS snapshot,
+            "SELECT CAST(v.version AS TEXT) AS version, v.action AS action, v.snapshot_json AS snapshot,
                     v.actor_id AS actor_id, i.name AS actor_name, v.at AS at, v.reason AS reason
              FROM {versions} v LEFT JOIN identities i ON i.id = v.actor_id
-             WHERE v.company_id = ?1{keys} AND v.version < ?{at}
+             WHERE v.company_id = ?1{keys} AND (?{at} IS NULL OR v.version < CAST(?{at} AS INTEGER))
              ORDER BY v.version DESC LIMIT ?{limit_at}",
             versions = entity.versions,
             limit_at = at + 1,
@@ -296,7 +299,7 @@ pub fn history(
             vec![company_id.into()],
             key,
             vec![
-                Param::Int(before.unwrap_or(2_000_000_000)),
+                before.map_or(Param::Null, |version| Param::Text(version.to_string())),
                 Param::Int(limit as i64 + 1),
             ],
         ]

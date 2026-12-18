@@ -1,0 +1,1099 @@
+//! Manual journals under `/api/companies/:company/journals`: draft, save, discard, post, reverse.
+//!
+//! Money, sequence numbers and row versions are decimal strings in every request and response and
+//! in every D1 bind and read (`CAST(.. AS TEXT)`), never JS numbers. Each write is one D1 batch of
+//! guards and writes (`aequitas_store::journal`); a failed guard rolls everything back, so a failed
+//! command never keeps a number. Every write carries an idempotency key (`journal_commands` for create,
+//! save, discard and reverse, `post_receipts` for post): the same key with the same request returns the
+//! first result again, with another request it is a conflict.
+//!
+//! D1 calls: 4 for authorization, 1 read batch (the key's earlier result, the journal with its lines and
+//! the references, in one snapshot), 1 write batch: 6 in all. A refused write adds 2: the key's result is
+//! read again (a concurrent twin may have won) and the guards are evaluated (`*_check`) to name the
+//! refusal. The database's own error text is only logged: it is not relied on to say why.
+
+use crate::access::sha256_hex;
+use crate::books::{Ctx, invalid_unprocessable, item, query, read, read_batch, send, text_of};
+use crate::http::{error, field, new_id};
+use aequitas_core::access::{Permission, role_names_with};
+use aequitas_core::journal::{self as rules, LineInput, StoredEntry, StoredLine};
+use aequitas_core::ledger::{self, Invalid};
+use aequitas_store::batch::Stmt;
+use aequitas_store::journal as store;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use worker::{Request, Response, Result};
+
+const BODY_MAX: usize = 128 * 1024;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct LineBody {
+    account_id: String,
+    #[serde(default)]
+    contact_id: Option<String>,
+    debit: String,
+    credit: String,
+    #[serde(default)]
+    memo: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewBody {
+    entry_date: String,
+    #[serde(default)]
+    document_date: Option<String>,
+    #[serde(default)]
+    memo: Option<String>,
+    lines: Vec<LineBody>,
+    idempotency_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SaveBody {
+    entry_date: String,
+    #[serde(default)]
+    document_date: Option<String>,
+    #[serde(default)]
+    memo: Option<String>,
+    /// Absent for a reversal draft, whose lines come from the original.
+    #[serde(default)]
+    lines: Option<Vec<LineBody>>,
+    #[serde(deserialize_with = "crate::books::version")]
+    expected_version: i64,
+    idempotency_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct DiscardBody {
+    #[serde(deserialize_with = "crate::books::version")]
+    expected_version: i64,
+    reason: String,
+    idempotency_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PostBody {
+    #[serde(deserialize_with = "crate::books::version")]
+    expected_version: i64,
+    idempotency_key: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReverseBody {
+    entry_date: String,
+    #[serde(default)]
+    memo: Option<String>,
+    idempotency_key: String,
+}
+
+/// A journal as stored: the shape that is snapshotted and hashed.
+struct OwnedLine {
+    line_no: i64,
+    account_id: String,
+    contact_id: Option<String>,
+    debit: String,
+    credit: String,
+    memo: String,
+    account_code: String,
+    account_name: String,
+    contact_name: Option<String>,
+}
+
+struct Entry {
+    id: String,
+    entry_date: String,
+    document_date: Option<String>,
+    memo: String,
+    source_type: String,
+    source_id: Option<String>,
+    reversal_of: Option<String>,
+    lines: Vec<OwnedLine>,
+}
+
+impl Entry {
+    fn view(&self) -> StoredEntry<'_> {
+        StoredEntry {
+            entry_id: &self.id,
+            entry_date: &self.entry_date,
+            document_date: self.document_date.as_deref(),
+            memo: &self.memo,
+            source_type: &self.source_type,
+            source_id: self.source_id.as_deref(),
+            reversal_of: self.reversal_of.as_deref(),
+            lines: self
+                .lines
+                .iter()
+                .map(|line| StoredLine {
+                    line_no: line.line_no,
+                    account_id: &line.account_id,
+                    contact_id: line.contact_id.as_deref(),
+                    debit: &line.debit,
+                    credit: &line.credit,
+                    memo: &line.memo,
+                    account_code: &line.account_code,
+                    account_name: &line.account_name,
+                    contact_name: line.contact_name.as_deref(),
+                })
+                .collect(),
+        }
+    }
+
+    fn snapshot(&self, status: &str) -> String {
+        rules::snapshot(status, &self.view(), None)
+    }
+
+    fn from_rows(header: &Value, lines: &[Value]) -> Entry {
+        Entry {
+            id: text_of(header, "id"),
+            entry_date: text_of(header, "entry_date"),
+            document_date: field(header, "document_date"),
+            memo: text_of(header, "memo"),
+            source_type: text_of(header, "source_type"),
+            source_id: field(header, "source_id"),
+            reversal_of: field(header, "reversal_of_entry_id"),
+            lines: lines
+                .iter()
+                .map(|line| OwnedLine {
+                    line_no: line.get("line_no").and_then(Value::as_i64).unwrap_or(0),
+                    account_id: text_of(line, "account_id"),
+                    contact_id: field(line, "contact_id"),
+                    debit: text_of(line, "debit"),
+                    credit: text_of(line, "credit"),
+                    memo: text_of(line, "memo"),
+                    account_code: text_of(line, "account_code"),
+                    account_name: text_of(line, "account_name"),
+                    contact_name: field(line, "contact_name"),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// The API shape of a journal row: booleans, the number from the sequence, nothing numeric but counts.
+fn present(mut row: Value) -> Value {
+    let seq = field(&row, "ledger_seq");
+    row["number"] = seq
+        .as_deref()
+        .map_or(Value::Null, |seq| json!(rules::number(seq)));
+    if let Some(seq) = field(&row, "reversal_seq") {
+        row["reversal_number"] = json!(rules::number(&seq));
+    }
+    row["self_posted"] = match row.get("self_posted").and_then(Value::as_i64) {
+        Some(flag) => json!(flag == 1),
+        None => Value::Null,
+    };
+    row
+}
+
+/// The write's result as the batch's last statement returns it, rebuilt from a journal read. A replay
+/// of a post answers with exactly this, so it matches the first answer field for field.
+fn entry_result(row: &Value) -> Value {
+    let mut result = serde_json::Map::new();
+    for name in [
+        "id",
+        "status",
+        "row_version",
+        "ledger_seq",
+        "posted_at",
+        "self_posted",
+    ] {
+        result.insert(
+            name.to_string(),
+            row.get(name).cloned().unwrap_or(Value::Null),
+        );
+    }
+    Value::Object(result)
+}
+
+/// A guard of a batch that refuses, as the status and code to answer with.
+fn refusal(guard: &str, creator: bool) -> Option<(u16, &'static str)> {
+    match guard {
+        "auth" => Some((403, "forbidden")),
+        "author" => Some((403, "not_author")),
+        "draft" | "revision" => Some((409, "conflict")),
+        "version-limit" => Some((422, "version_exhausted")),
+        "counter-limit" => Some((422, "ledger_exhausted")),
+        "period" => Some((422, "period_locked")),
+        "maker" if creator => Some((403, "maker_checker")),
+        "maker" => Some((409, "conflict")),
+        "balance" => Some((422, "unbalanced")),
+        "references" => Some((422, "reference_changed")),
+        "original" => Some((422, "cannot_reverse")),
+        "reversal" => Some((409, "already_reversed")),
+        _ => None,
+    }
+}
+
+/// The first guard that is not 1 in a check row, in `order`, as the response to send.
+fn refused_by(row: &Value, order: &[&str], creator: bool) -> Option<Result<Response>> {
+    order
+        .iter()
+        .filter(|name| row.get(**name).and_then(Value::as_i64) != Some(1))
+        .find_map(|name| refusal(name, creator))
+        .map(|(status, code)| error(status, code))
+}
+
+/// What a failed batch needs to be explained: the key it ran under, the request it carried, the query that
+/// evaluates its guards now, and the order those guards are named in.
+struct Failed<'a> {
+    text: &'a str,
+    key: &'a str,
+    action: &'a str,
+    request_hash: &'a str,
+    status: u16,
+    check: Stmt,
+    order: &'a [&'a str],
+}
+
+/// The header row and the lines row set of the read batch, from position `at`.
+fn journal_of(sets: &mut Vec<Vec<Value>>, at: usize) -> (Option<Value>, Vec<Value>) {
+    let mut tail = sets.split_off(at);
+    let lines = if tail.len() > 1 {
+        std::mem::take(&mut tail[1])
+    } else {
+        Vec::new()
+    };
+    (tail.first_mut().and_then(|rows| rows.pop()), lines)
+}
+
+/// The one row of the last read set, or none.
+fn last_row(sets: &mut Vec<Vec<Value>>) -> Option<Value> {
+    sets.pop().and_then(|mut rows| rows.pop())
+}
+
+impl Ctx<'_> {
+    /// Run the batch. `Ok(Err(text))` is the database's refusal, `Ok(Ok(row))` the entry it returned.
+    async fn run(
+        &self,
+        statements: Vec<Stmt>,
+    ) -> Result<std::result::Result<Option<Value>, String>> {
+        send(self.db, statements).await
+    }
+
+    async fn parse<T: serde::de::DeserializeOwned>(
+        &self,
+        req: &mut Request,
+    ) -> std::result::Result<T, Result<Response>> {
+        let Ok(raw) = req.text().await else {
+            return Err(error(400, "invalid_request"));
+        };
+        if raw.len() > BODY_MAX {
+            return Err(error(413, "body_too_large"));
+        }
+        serde_json::from_str(&raw).map_err(|_| error(400, "invalid_request"))
+    }
+
+    fn written(&self, row: Option<Value>, status: u16) -> Result<Response> {
+        Ok(item(row.map(present))?.with_status(status))
+    }
+
+    pub(crate) async fn list_journals(&self, req: &Request) -> Result<Response> {
+        let limit = crate::books::limit(req);
+        let status = query(req, "status").unwrap_or_else(|| "posted".to_string());
+        if !matches!(status.as_str(), "draft" | "posted" | "discarded") {
+            return error(400, "invalid_request");
+        }
+        let after = query(req, "after_date").zip(query(req, "after_id"));
+        let after = after
+            .as_ref()
+            .map(|(date, id)| (date.as_str(), id.as_str()));
+        if after.is_some_and(|(date, _)| rules::civil_date(date).is_err()) {
+            return error(400, "invalid_request");
+        }
+        let rows = read(
+            self.db,
+            &store::list(self.company_id, &status, after, limit),
+        )
+        .await?;
+        let (rows, more) = crate::books::page(rows, limit);
+        let next = if more {
+            rows.last()
+                .map(|row| json!({ "date": text_of(row, "entry_date"), "id": text_of(row, "id") }))
+        } else {
+            None
+        };
+        let items: Vec<Value> = rows.into_iter().map(present).collect();
+        Response::from_json(&json!({ "items": items, "next": next }))
+    }
+
+    pub(crate) async fn get_journal(&self, id: &str) -> Result<Response> {
+        let mut sets = read_batch(
+            self.db,
+            vec![
+                store::get(self.company_id, id),
+                store::lines(self.company_id, id),
+            ],
+        )
+        .await?;
+        let (header, lines) = journal_of(&mut sets, 0);
+        let Some(header) = header else {
+            return error(404, "not_found");
+        };
+        let mut row = present(header);
+        row["lines"] = Value::Array(lines);
+        Response::from_json(&json!({ "item": row }))
+    }
+
+    /// Validate the lines of a request and name what must be read to resolve them.
+    fn check_lines(
+        &self,
+        inputs: &[LineBody],
+    ) -> std::result::Result<(Vec<rules::Line>, Stmt), Result<Response>> {
+        let line_inputs: Vec<LineInput> = inputs
+            .iter()
+            .map(|line| LineInput {
+                account_id: line.account_id.clone(),
+                contact_id: line.contact_id.clone(),
+                debit: line.debit.clone(),
+                credit: line.credit.clone(),
+                memo: line.memo.clone(),
+            })
+            .collect();
+        let lines = match rules::lines(&line_inputs) {
+            Ok(lines) => lines,
+            Err(rule) => return Err(invalid_unprocessable(rule)),
+        };
+        let mut accounts: Vec<&str> = lines.iter().map(|line| line.account_id.as_str()).collect();
+        accounts.sort_unstable();
+        accounts.dedup();
+        let mut contacts: Vec<&str> = lines
+            .iter()
+            .filter_map(|line| line.contact_id.as_deref())
+            .collect();
+        contacts.sort_unstable();
+        contacts.dedup();
+        let references = store::references(
+            self.company_id,
+            &json!(accounts).to_string(),
+            &json!(contacts).to_string(),
+        );
+        Ok((lines, references))
+    }
+
+    /// The lines to save and to snapshot, from the accounts and contacts the read batch returned.
+    /// `Err` is the response to send.
+    fn resolve_lines(
+        lines: &[rules::Line],
+        found: &[Value],
+    ) -> std::result::Result<(Vec<OwnedLine>, Value), Result<Response>> {
+        let lookup = |kind: &str, id: &str| {
+            found
+                .iter()
+                .find(|row| text_of(row, "kind") == kind && text_of(row, "id") == id)
+        };
+        let mut owned = Vec::with_capacity(lines.len());
+        let mut batch_lines = Vec::with_capacity(lines.len());
+        for (index, line) in lines.iter().enumerate() {
+            // A missing account or contact and another company's are the same: not found.
+            let Some(account) = lookup("account", &line.account_id) else {
+                return Err(error(404, "not_found"));
+            };
+            let contact = match line.contact_id.as_deref() {
+                Some(id) => match lookup("contact", id) {
+                    Some(contact) => Some(contact),
+                    None => return Err(error(404, "not_found")),
+                },
+                None => None,
+            };
+            if text_of(account, "status") != "active" {
+                return Err(error(422, "account_inactive"));
+            }
+            if account.get("is_group").and_then(Value::as_i64) == Some(1) {
+                return Err(error(422, "account_is_group"));
+            }
+            // Receivable and payable control accounts are filled by documents, not by hand.
+            if text_of(account, "control") != "none" {
+                return Err(error(422, "control_account"));
+            }
+            if contact.is_some_and(|contact| text_of(contact, "status") != "active") {
+                return Err(error(422, "contact_inactive"));
+            }
+            batch_lines.push(json!({
+                "account_id": line.account_id,
+                "account_version": text_of(account, "version"),
+                "contact_id": line.contact_id,
+                "contact_version": contact.map(|contact| text_of(contact, "version")),
+                "debit": line.debit.to_string(),
+                "credit": line.credit.to_string(),
+                "memo": line.memo,
+            }));
+            owned.push(OwnedLine {
+                line_no: index as i64 + 1,
+                account_id: line.account_id.clone(),
+                contact_id: line.contact_id.clone(),
+                debit: line.debit.to_string(),
+                credit: line.credit.to_string(),
+                memo: line.memo.clone(),
+                account_code: text_of(account, "code"),
+                account_name: text_of(account, "name"),
+                contact_name: contact.map(|contact| text_of(contact, "name")),
+            });
+        }
+        Ok((owned, Value::Array(batch_lines)))
+    }
+
+    /// The digest of a request: its action and the parts that make it what it is.
+    async fn request_hash(&self, action: &str, parts: Vec<String>) -> Result<String> {
+        let parts: Vec<&str> = parts.iter().map(String::as_str).collect();
+        sha256_hex(rules::request_canonical(action, &parts).as_bytes()).await
+    }
+
+    /// The digest of the content a draft revision saves.
+    async fn content_hash(&self, entry: &Entry, version: i64) -> Result<String> {
+        let text = rules::post_canonical(self.company_id, &version.to_string(), &entry.view());
+        sha256_hex(text.as_bytes()).await
+    }
+
+    /// An earlier command under this key: the same request returns its stored result, anything else is a
+    /// conflict. `None` when the key is new.
+    fn replay_command(
+        stored: Option<&Value>,
+        action: &str,
+        request_hash: &str,
+        status: u16,
+    ) -> Option<Result<Response>> {
+        let stored = stored?;
+        if text_of(stored, "action") != action || text_of(stored, "payload_hash") != request_hash {
+            return Some(error(409, "idempotency_conflict"));
+        }
+        let result = serde_json::from_str::<Value>(&text_of(stored, "result_json")).ok()?;
+        Some(item(Some(present(result))).map(|response| response.with_status(status)))
+    }
+
+    /// A batch refused or failed: say why, in this order. (1) A twin of this command with the same key may
+    /// have won a moment ago: its stored result is the answer. (2) The guards, evaluated now, name the
+    /// refusal. (3) Anything else is the server's fault: the database's text goes to the private log only.
+    async fn explain(&self, failed: Failed<'_>) -> Result<Response> {
+        let twin = read(self.db, &store::command(self.company_id, failed.key))
+            .await?
+            .pop();
+        if let Some(response) = Self::replay_command(
+            twin.as_ref(),
+            failed.action,
+            failed.request_hash,
+            failed.status,
+        ) {
+            return response;
+        }
+        if let Some(row) = read(self.db, &failed.check).await?.pop()
+            && let Some(response) = refused_by(&row, failed.order, false)
+        {
+            return response;
+        }
+        worker::console_log!("journal batch failed: {}", failed.text);
+        error(500, "server_error")
+    }
+
+    pub(crate) async fn create_journal(&self, req: &mut Request) -> Result<Response> {
+        let input = match self.parse::<NewBody>(req).await {
+            Ok(input) => input,
+            Err(response) => return response,
+        };
+        let key = match rules::idempotency_key(&input.idempotency_key) {
+            Ok(key) => key.to_string(),
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let header = match rules::header(
+            &input.entry_date,
+            input.document_date.as_deref(),
+            input.memo.as_deref(),
+        ) {
+            Ok(header) => header,
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let (lines, references) = match self.check_lines(&input.lines) {
+            Ok(found) => found,
+            Err(response) => return response,
+        };
+        let request_hash = self
+            .request_hash("journal_create", request_parts(&header, &lines))
+            .await?;
+        let mut sets = read_batch(
+            self.db,
+            vec![store::command(self.company_id, &key), references],
+        )
+        .await?;
+        let found = sets.pop().unwrap_or_default();
+        if let Some(response) =
+            Self::replay_command(last_row(&mut sets).as_ref(), "create", &request_hash, 201)
+        {
+            return response;
+        }
+        let (owned, json_lines) = match Self::resolve_lines(&lines, &found) {
+            Ok(resolved) => resolved,
+            Err(response) => return response,
+        };
+        let (entry_id, command) = (new_id().await?, new_id().await?);
+        let entry = Entry {
+            id: entry_id.clone(),
+            entry_date: header.entry_date.clone(),
+            document_date: header.document_date.clone(),
+            memo: header.memo.clone(),
+            source_type: "manual".into(),
+            source_id: None,
+            reversal_of: None,
+            lines: owned,
+        };
+        let content_hash = self.content_hash(&entry, 1).await?;
+        let json_text = json_lines.to_string();
+        let ids = store::Ids {
+            command: &command,
+            entry: &entry_id,
+        };
+        let new_lines = store::Lines {
+            json: &json_text,
+            count: lines.len() as i64,
+        };
+        let snapshot = entry.snapshot("draft");
+        let statements = store::create_draft(
+            &self.actor(),
+            &ids,
+            &store_header(&header),
+            &new_lines,
+            &store::Saved {
+                snapshot: &snapshot,
+                content_hash: &content_hash,
+                key: store::Key {
+                    key: &key,
+                    request_hash: &request_hash,
+                },
+            },
+        );
+        match self.run(statements).await? {
+            Ok(row) => self.written(row, 201),
+            Err(text) => {
+                self.explain(Failed {
+                    text: &text,
+                    key: &key,
+                    action: "create",
+                    request_hash: &request_hash,
+                    status: 201,
+                    check: store::create_check(&self.actor(), &new_lines),
+                    order: &store::CREATE_ORDER,
+                })
+                .await
+            }
+        }
+    }
+
+    /// The draft this actor may change: the response that says why not, or `None`.
+    fn own_draft(&self, header: &Value, expected_version: i64) -> Option<Result<Response>> {
+        if text_of(header, "drafted_by") != self.session.identity_id {
+            return Some(error(403, "not_author"));
+        }
+        if text_of(header, "status") != "draft"
+            || text_of(header, "row_version") != expected_version.to_string()
+        {
+            return Some(error(409, "conflict"));
+        }
+        None
+    }
+
+    pub(crate) async fn save_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let input = match self.parse::<SaveBody>(req).await {
+            Ok(input) => input,
+            Err(response) => return response,
+        };
+        let key = match rules::idempotency_key(&input.idempotency_key) {
+            Ok(key) => key.to_string(),
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let header = match rules::header(
+            &input.entry_date,
+            input.document_date.as_deref(),
+            input.memo.as_deref(),
+        ) {
+            Ok(header) => header,
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let checked = match &input.lines {
+            Some(lines) => match self.check_lines(lines) {
+                Ok(found) => Some(found),
+                Err(response) => return response,
+            },
+            None => None,
+        };
+        let mut parts = vec![id.to_string(), input.expected_version.to_string()];
+        parts.extend(request_parts(
+            &header,
+            checked.as_ref().map_or(&[], |(lines, _)| lines.as_slice()),
+        ));
+        parts.push(if checked.is_some() { "lines" } else { "none" }.to_string());
+        let request_hash = self.request_hash("journal_save", parts).await?;
+        let mut statements = vec![
+            store::command(self.company_id, &key),
+            store::get(self.company_id, id),
+            store::lines(self.company_id, id),
+        ];
+        statements.extend(checked.as_ref().map(|(_, references)| references.clone()));
+        let mut sets = read_batch(self.db, statements).await?;
+        let found = if checked.is_some() {
+            sets.pop().unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        let (current, stored_lines) = journal_of(&mut sets, 1);
+        if let Some(response) =
+            Self::replay_command(last_row(&mut sets).as_ref(), "save", &request_hash, 200)
+        {
+            return response;
+        }
+        let Some(current) = current else {
+            return error(404, "not_found");
+        };
+        if let Some(response) = self.own_draft(&current, input.expected_version) {
+            return response;
+        }
+        let reversal = text_of(&current, "source_type") == "reversal";
+        let (entry, json_text, count) = match (&checked, reversal) {
+            (Some(_), true) => return error(422, "reversal_lines_fixed"),
+            (None, false) => return error(400, "invalid_request"),
+            (None, true) => {
+                let mut entry = Entry::from_rows(&current, &stored_lines);
+                entry.entry_date = header.entry_date.clone();
+                entry.document_date = header.document_date.clone();
+                entry.memo = header.memo.clone();
+                (entry, None, 0)
+            }
+            (Some((lines, _)), false) => {
+                let (owned, json_lines) = match Self::resolve_lines(lines, &found) {
+                    Ok(resolved) => resolved,
+                    Err(response) => return response,
+                };
+                let entry = Entry {
+                    id: id.to_string(),
+                    entry_date: header.entry_date.clone(),
+                    document_date: header.document_date.clone(),
+                    memo: header.memo.clone(),
+                    source_type: "manual".into(),
+                    source_id: None,
+                    reversal_of: None,
+                    lines: owned,
+                };
+                (entry, Some(json_lines.to_string()), lines.len() as i64)
+            }
+        };
+        let command = new_id().await?;
+        let ids = store::Ids {
+            command: &command,
+            entry: id,
+        };
+        let content_hash = self
+            .content_hash(&entry, input.expected_version.saturating_add(1))
+            .await?;
+        let snapshot = entry.snapshot("draft");
+        let new_lines = json_text
+            .as_deref()
+            .map(|json| store::Lines { json, count });
+        let statements = store::save_draft(
+            &self.actor(),
+            &ids,
+            input.expected_version,
+            &store_header(&header),
+            new_lines.as_ref(),
+            &store::Saved {
+                snapshot: &snapshot,
+                content_hash: &content_hash,
+                key: store::Key {
+                    key: &key,
+                    request_hash: &request_hash,
+                },
+            },
+        );
+        match self.run(statements).await? {
+            Ok(row) => self.written(row, 200),
+            Err(text) => {
+                self.explain(Failed {
+                    text: &text,
+                    key: &key,
+                    action: "save",
+                    request_hash: &request_hash,
+                    status: 200,
+                    check: store::draft_check(
+                        &self.actor(),
+                        id,
+                        input.expected_version,
+                        new_lines.as_ref(),
+                    ),
+                    order: &store::DRAFT_ORDER,
+                })
+                .await
+            }
+        }
+    }
+
+    pub(crate) async fn discard_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let input = match self.parse::<DiscardBody>(req).await {
+            Ok(input) => input,
+            Err(response) => return response,
+        };
+        let key = match rules::idempotency_key(&input.idempotency_key) {
+            Ok(key) => key.to_string(),
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let request_hash = self
+            .request_hash(
+                "journal_discard",
+                vec![
+                    id.to_string(),
+                    input.expected_version.to_string(),
+                    reason.clone(),
+                ],
+            )
+            .await?;
+        let mut sets = read_batch(
+            self.db,
+            vec![
+                store::command(self.company_id, &key),
+                store::get(self.company_id, id),
+                store::lines(self.company_id, id),
+            ],
+        )
+        .await?;
+        let (current, lines) = journal_of(&mut sets, 1);
+        if let Some(response) =
+            Self::replay_command(last_row(&mut sets).as_ref(), "discard", &request_hash, 200)
+        {
+            return response;
+        }
+        let Some(current) = current else {
+            return error(404, "not_found");
+        };
+        if let Some(response) = self.own_draft(&current, input.expected_version) {
+            return response;
+        }
+        let snapshot = Entry::from_rows(&current, &lines).snapshot("discarded");
+        let command = new_id().await?;
+        let ids = store::Ids {
+            command: &command,
+            entry: id,
+        };
+        let statements = store::discard_draft(
+            &self.actor(),
+            &ids,
+            input.expected_version,
+            &reason,
+            &store::Saved {
+                snapshot: &snapshot,
+                content_hash: "",
+                key: store::Key {
+                    key: &key,
+                    request_hash: &request_hash,
+                },
+            },
+        );
+        match self.run(statements).await? {
+            Ok(row) => self.written(row, 200),
+            Err(text) => {
+                self.explain(Failed {
+                    text: &text,
+                    key: &key,
+                    action: "discard",
+                    request_hash: &request_hash,
+                    status: 200,
+                    check: store::draft_check(&self.actor(), id, input.expected_version, None),
+                    order: &store::DRAFT_ORDER,
+                })
+                .await
+            }
+        }
+    }
+
+    /// An earlier post under this key: the same entry and version answer with the result again (a posted
+    /// journal never changes, so it is the first answer field for field), anything else conflicts.
+    fn replay_post(
+        receipt: &Value,
+        header: Option<&Value>,
+        id: &str,
+        version: i64,
+    ) -> Result<Response> {
+        if text_of(receipt, "entry_id") != id
+            || text_of(receipt, "expected_version") != version.to_string()
+        {
+            return error(409, "idempotency_conflict");
+        }
+        match header {
+            Some(header) => Ok(item(Some(present(entry_result(header))))?.with_status(200)),
+            None => error(404, "not_found"),
+        }
+    }
+
+    pub(crate) async fn post_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let input = match self.parse::<PostBody>(req).await {
+            Ok(input) => input,
+            Err(response) => return response,
+        };
+        let key = match rules::idempotency_key(&input.idempotency_key) {
+            Ok(key) => key.to_string(),
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let version = input.expected_version;
+        // One snapshot: if a post landed under this key the receipt and the posted journal are both in it,
+        // so "not a draft and no receipt" is a real conflict, never a post that landed between two reads.
+        let mut sets = read_batch(
+            self.db,
+            vec![
+                store::command(self.company_id, &key),
+                store::receipt(self.company_id, &key),
+                store::get(self.company_id, id),
+                store::lines(self.company_id, id),
+                aequitas_store::ledger::get(self.company_id),
+            ],
+        )
+        .await?;
+        let settings = last_row(&mut sets);
+        let (header, lines) = journal_of(&mut sets, 2);
+        if let Some(receipt) = last_row(&mut sets) {
+            return Self::replay_post(&receipt, header.as_ref(), id, version);
+        }
+        // The key belongs to a create, save, discard or reversal: one key is one command.
+        if last_row(&mut sets).is_some() {
+            return error(409, "idempotency_conflict");
+        }
+        let Some(header) = header else {
+            return error(404, "not_found");
+        };
+        if text_of(&header, "status") != "draft"
+            || text_of(&header, "row_version") != version.to_string()
+        {
+            return error(409, "conflict");
+        }
+        let stored: Vec<rules::Line> = lines
+            .iter()
+            .map(|line| rules::Line {
+                account_id: text_of(line, "account_id"),
+                contact_id: field(line, "contact_id"),
+                debit: rules::amount(&text_of(line, "debit")).unwrap_or(0),
+                credit: rules::amount(&text_of(line, "credit")).unwrap_or(0),
+                memo: text_of(line, "memo"),
+            })
+            .collect();
+        if let Err(rule) = rules::postable(&stored) {
+            return invalid_unprocessable(rule);
+        }
+        let Some(settings) = settings else {
+            return error(404, "not_found");
+        };
+        let solo = settings.get("solo_override").and_then(Value::as_i64) == Some(1);
+        let settings_version: i64 = text_of(&settings, "row_version").parse().unwrap_or(0);
+        let creator = text_of(&header, "drafted_by") == self.session.identity_id;
+        let decision = rules::post_decision(&self.session.roles, creator, solo);
+        if !decision.allowed {
+            return error(
+                403,
+                if creator {
+                    "maker_checker"
+                } else {
+                    "forbidden"
+                },
+            );
+        }
+        let command = new_id().await?;
+        let ids = store::Ids {
+            command: &command,
+            entry: id,
+        };
+        let draft_roles = role_names_with(Permission::DraftCreate);
+        let post = store::PostCommand {
+            ids: &ids,
+            version,
+            settings_version,
+            key: &key,
+            draft_roles: &draft_roles,
+        };
+        match self.run(store::post(&self.actor(), &post)).await? {
+            Ok(row) => self.written(row, 200),
+            Err(text) => self.explain_post(&text, id, version, &post, creator).await,
+        }
+    }
+
+    /// A post that failed: a twin under the same key may have won (its receipt says so), otherwise the
+    /// guards name the refusal. One read batch, so the receipt and the journal agree.
+    async fn explain_post(
+        &self,
+        text: &str,
+        id: &str,
+        version: i64,
+        post: &store::PostCommand<'_>,
+        creator: bool,
+    ) -> Result<Response> {
+        let mut sets = read_batch(
+            self.db,
+            vec![
+                store::command(self.company_id, post.key),
+                store::receipt(self.company_id, post.key),
+                store::get(self.company_id, id),
+                store::post_check(&self.actor(), post),
+            ],
+        )
+        .await?;
+        let check = last_row(&mut sets);
+        let header = last_row(&mut sets);
+        if let Some(receipt) = last_row(&mut sets) {
+            return Self::replay_post(&receipt, header.as_ref(), id, version);
+        }
+        if last_row(&mut sets).is_some() {
+            return error(409, "idempotency_conflict");
+        }
+        if let Some(row) = check
+            && let Some(response) = refused_by(&row, &store::POST_ORDER, creator)
+        {
+            return response;
+        }
+        worker::console_log!("journal post failed: {text}");
+        error(500, "server_error")
+    }
+
+    pub(crate) async fn reverse_journal(&self, req: &mut Request, id: &str) -> Result<Response> {
+        let input = match self.parse::<ReverseBody>(req).await {
+            Ok(input) => input,
+            Err(response) => return response,
+        };
+        let key = match rules::idempotency_key(&input.idempotency_key) {
+            Ok(key) => key.to_string(),
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let header = match rules::header(&input.entry_date, None, input.memo.as_deref()) {
+            Ok(header) => header,
+            Err(rule) => return invalid_unprocessable(rule),
+        };
+        let request_hash = self
+            .request_hash(
+                "journal_reverse",
+                vec![
+                    id.to_string(),
+                    header.entry_date.clone(),
+                    header.memo.clone(),
+                ],
+            )
+            .await?;
+        let mut sets = read_batch(
+            self.db,
+            vec![
+                store::command(self.company_id, &key),
+                store::get(self.company_id, id),
+                store::lines(self.company_id, id),
+            ],
+        )
+        .await?;
+        let (original, lines) = journal_of(&mut sets, 1);
+        if let Some(response) =
+            Self::replay_command(last_row(&mut sets).as_ref(), "reverse", &request_hash, 201)
+        {
+            return response;
+        }
+        let Some(original) = original else {
+            return error(404, "not_found");
+        };
+        let has_reversal = field(&original, "reversal_id").is_some();
+        if let Err(Invalid(code)) = rules::can_reverse(
+            &text_of(&original, "status"),
+            &text_of(&original, "source_type"),
+            has_reversal,
+        ) {
+            return error(
+                if code == "cannot_reverse_reversal" {
+                    422
+                } else {
+                    409
+                },
+                code,
+            );
+        }
+        let number = rules::number(&text_of(&original, "ledger_seq"));
+        let memo = match input.memo.as_deref().map(str::trim) {
+            None | Some("") => rules::reversal_memo(&number),
+            Some(_) => header.memo.clone(),
+        };
+        let command = new_id().await?;
+        let entry_id = new_id().await?;
+        let mut entry = Entry::from_rows(&original, &lines);
+        for line in &mut entry.lines {
+            std::mem::swap(&mut line.debit, &mut line.credit);
+        }
+        entry.id = entry_id.clone();
+        entry.entry_date = header.entry_date.clone();
+        entry.document_date = None;
+        entry.memo = memo.clone();
+        entry.source_type = "reversal".into();
+        entry.source_id = Some(id.to_string());
+        entry.reversal_of = Some(id.to_string());
+        let content_hash = self.content_hash(&entry, 1).await?;
+        let snapshot = entry.snapshot("draft");
+        let ids = store::Ids {
+            command: &command,
+            entry: &entry_id,
+        };
+        let statements = store::create_reversal(
+            &self.actor(),
+            &ids,
+            &store::NewReversal {
+                original: id,
+                entry_date: &header.entry_date,
+                period_year: i64::from(header.period_year),
+                period_month: i64::from(header.period_month),
+                memo: &memo,
+            },
+            &store::Saved {
+                snapshot: &snapshot,
+                content_hash: &content_hash,
+                key: store::Key {
+                    key: &key,
+                    request_hash: &request_hash,
+                },
+            },
+        );
+        match self.run(statements).await? {
+            Ok(row) => self.written(row, 201),
+            Err(text) => {
+                self.explain(Failed {
+                    text: &text,
+                    key: &key,
+                    action: "reverse",
+                    request_hash: &request_hash,
+                    status: 201,
+                    check: store::reversal_check(&self.actor(), id),
+                    order: &store::REVERSAL_ORDER,
+                })
+                .await
+            }
+        }
+    }
+}
+
+/// The parts of a create or save request that the digest covers: the header and each line's content.
+fn request_parts(header: &rules::Header, lines: &[rules::Line]) -> Vec<String> {
+    let mut parts = vec![
+        header.entry_date.clone(),
+        header.document_date.clone().unwrap_or_default(),
+        header.memo.clone(),
+    ];
+    for line in lines {
+        parts.push(line.account_id.clone());
+        parts.push(line.contact_id.clone().unwrap_or_default());
+        parts.push(line.debit.to_string());
+        parts.push(line.credit.to_string());
+        parts.push(line.memo.clone());
+    }
+    parts
+}
+
+fn store_header(header: &rules::Header) -> store::Header<'_> {
+    store::Header {
+        entry_date: &header.entry_date,
+        document_date: header.document_date.as_deref(),
+        period_year: i64::from(header.period_year),
+        period_month: i64::from(header.period_month),
+        memo: &header.memo,
+    }
+}

@@ -23,6 +23,8 @@ Buka perusahaan yang benar dan pastikan keanggotaan **Manajer** Anda masih aktif
 
 Peran dalam satu perusahaan berlaku bersamaan. Peninjau dapat membuat draf jika ia juga memegang peran Penyusun. Penutup Buku perlu peran Peninjau untuk memposting jurnal biasa yang disusun pengguna. Admin memerlukan peran pembukuan yang sesuai untuk menyusun atau memposting. Jika hanya ada dua orang, satu orang bisa menjadi Penyusun, sementara satu lagi memegang peran Peninjau, Penutup Buku, dan Admin.
 
+Di perusahaan yang Anda buka lewat proses masuk, jurnal mengikuti pembuat dan pemeriksa secara bawaan: penyusun draf tidak bisa memostingnya. Peran yang dicabut setelah draf disimpan berlaku pada posting berikutnya, yang akan ditolak. Pemilik atau **Manajer** bisa menyalakan mode satu orang di **Pengaturan** dengan alasan tertulis; orang yang memegang peran menyusun dan memposting boleh memposting drafnya sendiri, dan jurnalnya ditandai **Disetujui sendiri**. Setiap perubahan pengaturan tersimpan di riwayatnya.
+
 ```mermaid
 flowchart TD
   A["Admin menetapkan peran di perusahaan"] --> B["Penyusun menyiapkan draf"]
@@ -81,6 +83,8 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
    ![Dialog konfirmasi pengaktifan persetujuan sendiri dengan alasan audit yang sudah diisi](/guide/g1/g1-users-override.webp)
 
 3. Ketika sudah ada Peninjau lain, Admin menonaktifkan pengaturan. Aturan yang disetujui meminta alasan saat mengaktifkan dan menonaktifkan. Demo hanya meminta alasan saat mengaktifkan, dan perubahannya berlaku selama sesi demo.
+
+Di perusahaan yang Anda buka lewat proses masuk, pengaturan ini ada di **Pengaturan** dan dijalankan saat jurnal diposting. Saat nonaktif, tidak seorang pun bisa memposting draf yang ia susun, apa pun perannya. Saat aktif, orang yang memegang hak **Penyusun** sekaligus hak posting boleh memposting drafnya sendiri, dan jurnal itu ditandai **Disetujui sendiri**. Orang yang hanya boleh memposting, misalnya **Peninjau** tanpa hak menyusun, tetap tidak bisa memposting draf yang ia susun. Mengubah pengaturan butuh pemilik atau **Manajer** dan alasan tertulis. Mencabut peran seseorang langsung berlaku: posting berikutnya oleh orang itu ditolak.
 
 ## Kolom formulir [#form-fields]
 

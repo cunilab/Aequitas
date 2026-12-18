@@ -67,6 +67,7 @@ pub enum Resource {
     Contact,
     Period,
     Settings,
+    Journal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -80,9 +81,13 @@ pub enum Verb {
     Lock,
     Reopen,
     History,
+    Save,
+    Discard,
+    Post,
+    Reverse,
 }
 
-/// A chart, contact, period or ledger-settings route under `/api/companies/:company`.
+/// A chart, contact, period, ledger-settings or journal route under `/api/companies/:company`.
 /// `id` is the record id, or `YYYY-MM` for a period. Settings has no id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BooksRoute {
@@ -206,6 +211,7 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
         "contacts" => Resource::Contact,
         "periods" => Resource::Period,
         "ledger-settings" => Resource::Settings,
+        "journals" => Resource::Journal,
         _ => return None,
     };
     let rest: Vec<&str> = parts.collect();
@@ -213,17 +219,27 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
     let (id, verb) = match (resource, rest.as_slice()) {
         (Resource::Settings, []) => (None, if get { Verb::Get } else { Verb::Update }),
         (Resource::Settings, ["history"]) if get => (None, Verb::History),
-        (Resource::Account | Resource::Contact | Resource::Period, []) => {
+        (Resource::Account | Resource::Contact | Resource::Period | Resource::Journal, []) => {
             (None, if get { Verb::List } else { Verb::Create })
+        }
+        (Resource::Journal, [id]) if get && !id.is_empty() => (Some(*id), Verb::Get),
+        (Resource::Journal, [id, action]) if !get && !id.is_empty() => {
+            let verb = match *action {
+                "save" => Verb::Save,
+                "discard" => Verb::Discard,
+                "post" => Verb::Post,
+                "reverse" => Verb::Reverse,
+                _ => return None,
+            };
+            (Some(*id), verb)
         }
         (Resource::Account | Resource::Contact, [id]) if !id.is_empty() => {
             (Some(*id), if get { Verb::Get } else { Verb::Update })
         }
-        (Resource::Account | Resource::Contact | Resource::Period, [id, "history"])
-            if get && !id.is_empty() =>
-        {
-            (Some(*id), Verb::History)
-        }
+        (
+            Resource::Account | Resource::Contact | Resource::Period | Resource::Journal,
+            [id, "history"],
+        ) if get && !id.is_empty() => (Some(*id), Verb::History),
         (Resource::Account | Resource::Contact, [id, "archive"]) if !get && !id.is_empty() => {
             (Some(*id), Verb::Archive)
         }
@@ -459,6 +475,44 @@ mod tests {
                 None,
                 Verb::History,
             ),
+            ("GET", "journals", Resource::Journal, None, Verb::List),
+            ("POST", "journals", Resource::Journal, None, Verb::Create),
+            ("GET", "journals/j1", Resource::Journal, id("j1"), Verb::Get),
+            (
+                "GET",
+                "journals/j1/history",
+                Resource::Journal,
+                id("j1"),
+                Verb::History,
+            ),
+            (
+                "POST",
+                "journals/j1/save",
+                Resource::Journal,
+                id("j1"),
+                Verb::Save,
+            ),
+            (
+                "POST",
+                "journals/j1/discard",
+                Resource::Journal,
+                id("j1"),
+                Verb::Discard,
+            ),
+            (
+                "POST",
+                "journals/j1/post",
+                Resource::Journal,
+                id("j1"),
+                Verb::Post,
+            ),
+            (
+                "POST",
+                "journals/j1/reverse",
+                Resource::Journal,
+                id("j1"),
+                Verb::Reverse,
+            ),
         ];
         for (method, tail, resource, record, verb) in cases {
             assert_eq!(
@@ -484,6 +538,12 @@ mod tests {
     fn books_routes_reject_wrong_method_and_shape() {
         let base = "/api/companies/co-1";
         for (method, tail) in [
+            ("POST", "journals/j1"),
+            ("GET", "journals/j1/post"),
+            ("POST", "journals/j1/restore"),
+            ("POST", "journals/j1/history"),
+            ("GET", "journals/j1/save"),
+            ("POST", "journals/j1/post/extra"),
             ("GET", "accounts/a1/archive"),
             ("POST", "accounts/a1/history"),
             ("POST", "accounts/a1/lock"),
@@ -495,7 +555,7 @@ mod tests {
             ("GET", "accounts/a1/extra/more"),
             ("GET", "accounts/"),
             ("DELETE", "accounts"),
-            ("GET", "journals"),
+            ("DELETE", "journals"),
         ] {
             assert_eq!(
                 books_route(method, &format!("{base}/{tail}")),

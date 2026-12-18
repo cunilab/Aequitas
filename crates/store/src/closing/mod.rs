@@ -9,7 +9,7 @@ pub static ENTITY: Entity = Entity {
     snapshot: "json_object('status', status)",
 };
 
-const COLUMNS: &str = "printf('%04d-%02d', period_year, period_month) AS id, period_year AS year, period_month AS month, status, row_version";
+const COLUMNS: &str = "printf('%04d-%02d', period_year, period_month) AS id, period_year AS year, period_month AS month, status, CAST(row_version AS TEXT) AS row_version";
 
 /// Newest period first. `after` is the (year, month) of the last row of the previous page.
 pub fn list(company_id: &str, after: Option<(i32, u32)>, limit: usize) -> Stmt {

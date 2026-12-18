@@ -63,6 +63,10 @@ pub fn page_limit(raw: Option<&str>) -> usize {
 pub fn route_permission(route: &BooksRoute) -> Permission {
     match (route.resource, route.verb) {
         (_, Verb::List | Verb::Get | Verb::History) => Permission::BooksRead,
+        (Resource::Journal, Verb::Discard) => Permission::DraftDiscardOwn,
+        (Resource::Journal, Verb::Post) => Permission::JournalPost,
+        // Create, save and the reversal draft are drafting.
+        (Resource::Journal, _) => Permission::DraftCreate,
         (Resource::Account, _) => Permission::ChartManage,
         (Resource::Contact, _) => Permission::DraftCreate,
         (Resource::Period, Verb::Reopen) => Permission::PeriodReopen,
@@ -140,7 +144,42 @@ mod tests {
                 "/api/companies/c/ledger-settings",
                 [true, true, true, true, true, true],
             ),
+            (
+                "GET",
+                "/api/companies/c/journals",
+                [true, true, true, true, true, true],
+            ),
+            (
+                "GET",
+                "/api/companies/c/journals/j/history",
+                [true, true, true, true, true, true],
+            ),
             // Order: preparer, reviewer, closer, manager, auditor, owner.
+            (
+                "POST",
+                "/api/companies/c/journals",
+                [true, false, false, true, false, true],
+            ),
+            (
+                "POST",
+                "/api/companies/c/journals/j/save",
+                [true, false, false, true, false, true],
+            ),
+            (
+                "POST",
+                "/api/companies/c/journals/j/discard",
+                [true, false, false, true, false, true],
+            ),
+            (
+                "POST",
+                "/api/companies/c/journals/j/reverse",
+                [true, false, false, true, false, true],
+            ),
+            (
+                "POST",
+                "/api/companies/c/journals/j/post",
+                [false, true, false, true, false, true],
+            ),
             (
                 "POST",
                 "/api/companies/c/accounts",

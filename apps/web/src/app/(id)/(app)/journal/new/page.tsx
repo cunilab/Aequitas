@@ -14,6 +14,8 @@ import { accounts } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'next-intl';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveJournalForm } from '../draft-form';
 
 const accountOptions = accounts.map((a) => ({ value: a.code, label: `${a.code} ${a.name}${a.active ? '' : ' (nonaktif)'}`, disabled: !a.active }));
 
@@ -189,7 +191,7 @@ function PayrollForm() {
   );
 }
 
-export default function NewEntryPage() {
+function DemoNewEntry() {
   const t = useTranslations();
 
   return (
@@ -205,4 +207,8 @@ export default function NewEntryPage() {
       </Tabs>
     </>
   );
+}
+
+export default function NewEntryPage() {
+  return <LiveOrDemo demo={<DemoNewEntry />} live={(companyId) => <LiveJournalForm companyId={companyId} />} />;
 }

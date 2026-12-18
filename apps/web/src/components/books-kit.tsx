@@ -11,6 +11,7 @@ import { loadHistory, type HistoryItem } from '@/lib/books';
 import { errorText } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
 import { demoSwitcher } from '@/lib/demo-flag';
+import { journalNumber, rupiah, sumAmounts } from '@/lib/money';
 import { EmptyState } from './kit';
 import { useSession } from './session-context';
 
@@ -65,6 +66,9 @@ const ACTION = {
   seed: 'books.actionSeed',
   solo_on: 'books.actionSoloOn',
   solo_off: 'books.actionSoloOff',
+  save: 'books.actionSave',
+  post: 'books.actionPost',
+  discard: 'books.actionDiscard',
 } as const;
 
 const FIELD = {
@@ -77,6 +81,11 @@ const FIELD = {
   email: 'books.fieldEmail',
   solo_override: 'books.fieldSolo',
   fiscal_year_start_month: 'books.fieldFiscalStart',
+  entry_date: 'books.fieldEntryDate',
+  memo: 'books.fieldMemo',
+  ledger_seq: 'books.fieldNumber',
+  self_posted: 'books.fieldSelfPosted',
+  lines: 'books.fieldLines',
 } as const;
 
 export const VALUE = {
@@ -96,6 +105,9 @@ export const VALUE = {
   none: 'books.controlNone',
   ar: 'books.controlAr',
   ap: 'books.controlAp',
+  draft: 'books.valueDraft',
+  posted: 'books.valuePosted',
+  discarded: 'books.valueDiscarded',
 } as const;
 
 const isField = (key: string): key is keyof typeof FIELD => key in FIELD;
@@ -107,11 +119,11 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
   const fmt = useFormat();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<HistoryItem[]>([]);
-  const [next, setNext] = useState<number | null>(null);
+  const [next, setNext] = useState<string | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
 
-  const fetchPage = (before: number | null) => {
+  const fetchPage = (before: string | null) => {
     setState('loading');
     loadHistory(path, before).then(
       (page) => {
@@ -128,6 +140,12 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
 
   const show = (value: unknown, key: string) => {
     if (typeof value === 'boolean') return value ? t('books.valueYes') : t('books.valueNo');
+    // Journal snapshots: the number is the ledger sequence as text, the lines are summed in BigInt.
+    if (key === 'ledger_seq' && typeof value === 'string') return journalNumber(value);
+    if (key === 'lines' && Array.isArray(value)) {
+      const debits = value.map((line) => String((line as { debit?: string }).debit ?? '0'));
+      return t('books.historyLines', { count: value.length, total: rupiah(sumAmounts(debits)) });
+    }
     if (typeof value === 'string' && isValue(value) && key !== 'name') return t(VALUE[value]);
     return value === null || value === '' ? '—' : String(value);
   };

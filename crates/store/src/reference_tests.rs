@@ -943,12 +943,14 @@ fn periods_lock_and_reopen_with_history() {
         audit_id: "p-dup",
         period_id: "2026-11",
     };
-    assert!(
+    // A month that already has a row is skipped, not replaced: nothing is written.
+    assert_eq!(
         run(
             &connection,
             &closing::insert(&actor(&closer, &roles), &duplicate, 2026, 11)
         )
-        .is_err()
+        .unwrap(),
+        0
     );
     let toggle = |lock: bool, version: i64, audit: &str| {
         let ids = closing::Ids {

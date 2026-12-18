@@ -23,6 +23,8 @@ Open the correct company and use an active **Manajer** (Manager) membership. One
 
 Roles combine within a company. A Reviewer can draft if that membership also includes Preparer. A Closer needs Reviewer authority to post an ordinary user-drafted journal. An Admin needs the corresponding bookkeeping role to draft or post. With two people, one can prepare while the other holds Reviewer, Closer, and Admin.
 
+In a company you reach by signing in, journals follow maker and checker by default: the person who prepared a draft cannot post it. A role removed after the draft was saved takes effect at the next post, which is refused. An owner or **Manajer** can turn on single-person mode in **Pengaturan** with a written reason; a person who holds both drafting and posting roles may then post their own draft, and the journal is marked **Disetujui sendiri** (Self-approved). Each change of the setting is kept in its history.
+
 ```mermaid
 flowchart TD
   A["Admin assigns company roles"] --> B["Preparer makes a draft"]
@@ -81,6 +83,8 @@ Open the member row in **Anggota** and choose **Ubah peran** (Edit roles). Assig
    ![Confirmation for enabling self-approval, with a filled audit reason](/guide/g1/g1-users-override.webp)
 
 3. When a separate reviewer becomes available, the Admin turns off the setting. The approved rule requires a reason for both changes. The preview asks for a reason only when enabling the switch and applies the change for the demo session.
+
+In a company you reach by signing in, the setting lives in **Pengaturan** (Settings) and is enforced when a journal is posted. With it off, nobody can post a draft they prepared, whatever their roles. With it on, a person who holds **Penyusun** (Preparer) rights and posting rights can post their own draft, and that journal is marked **Disetujui sendiri** (Self-approved). A person who can only post, such as a **Peninjau** (Reviewer) with no drafting right, still cannot post a draft they prepared. Changing the setting needs the owner or the **Manajer** and a written reason, and removing someone's role takes effect at once: the next post by that person is refused.
 
 ## Form fields [#form-fields]
 

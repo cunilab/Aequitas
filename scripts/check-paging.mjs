@@ -1,6 +1,7 @@
 // Runs the real `usePaged` hook logic (apps/web/src/lib/use-load.ts) with a minimal hook scheduler
 // and promise responses that the test resolves by hand. The web app has no test runner, so this
-// is the regression for the "late Load more lands in a fresh list" race.
+// is the regression for the "late Load more lands in a fresh list" race. It also covers the money
+// parsing of the journal form (apps/web/src/lib/money.ts): amounts are exact decimal text, never a JS number.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -160,6 +161,50 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   view = await h.fail(1, 'offline');
   assert.equal(view.data.moreError, 'error:offline');
   assert.equal(rows(view), '[[1,2],2,false]');
+}
+
+// Money: digits only, exact above 2^53, fractions/exponents/signs/separators refused instead of stripped.
+{
+  const moneyFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/money.ts');
+  const money = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(moneyFile, 'utf8')))}`);
+  assert.equal(money.parseAmount(''), 0n);
+  assert.equal(money.parseAmount(' 50000 '), 50000n);
+  assert.equal(money.parseAmount('9223372036854775807'), 9223372036854775807n);
+  for (const bad of ['9223372036854775808', '1.5', '1,5', '1e3', '-5', '+5', '1 000', '1.000', 'Rp 5', '０５']) {
+    assert.equal(money.parseAmount(bad), null, `refused: ${bad}`);
+  }
+  assert.equal(money.rupiah('9007199254740993'), 'Rp 9.007.199.254.740.993');
+  assert.equal(money.rupiah(0n), 'Rp 0');
+  // The draft form keeps every field of a saved journal: a memo-only change must not drop the document date, a line's contact or a line's memo.
+  const formFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../apps/web/src/lib/journal-form.ts');
+  const form = await import(`data:text/javascript,${encodeURIComponent(stripTypeScriptTypes(readFileSync(formFile, 'utf8')))}`);
+  const saved = [
+    { line_no: 1, account_id: 'a1', contact_id: 'c1', debit: '5000', credit: '0', memo: 'satu' },
+    { line_no: 2, account_id: 'a2', contact_id: null, debit: '0', credit: '5000', memo: '' },
+  ];
+  const rows = form.rowsOf(saved);
+  const amounts = rows.map((row) => ({ debit: money.parseAmount(row.debit), credit: money.parseAmount(row.credit) }));
+  assert.deepEqual(form.linesOf(rows, amounts), [
+    { account_id: 'a1', contact_id: 'c1', debit: '5000', credit: '0', memo: 'satu' },
+    { account_id: 'a2', debit: '0', credit: '5000', memo: '' },
+  ]);
+  rows[1].memo = 'hanya memo';
+  assert.equal(form.linesOf(rows, amounts)[1].memo, 'hanya memo');
+  assert.equal(form.linesOf(rows, amounts)[0].contact_id, 'c1');
+  assert.equal(form.rowsOf(undefined).length, 2);
+  // The header keeps the document date, trims the memo, and leaves an empty document date out (which clears it).
+  assert.deepEqual(form.headerOf('2031-03-15', '2031-03-10', ' Biaya '), { entry_date: '2031-03-15', document_date: '2031-03-10', memo: 'Biaya' });
+  assert.deepEqual(form.headerOf('2031-03-15', '', ''), { entry_date: '2031-03-15', memo: '' });
+  // A retry of one body keeps its key; an edited body gets a new one.
+  const slot = { current: null };
+  let made = 0;
+  const key = (body) => form.attemptKey(slot, body, () => `key-${++made}`);
+  assert.equal(key({ memo: 'a' }), 'key-1');
+  assert.equal(key({ memo: 'a' }), 'key-1');
+  assert.equal(key({ memo: 'b' }), 'key-2');
+  assert.equal(money.sumAmounts(['9007199254740993', '1']), 9007199254740994n);
+  assert.equal(money.journalNumber('1'), 'J-000001');
+  assert.equal(money.journalNumber('9007199254740993'), 'J-9007199254740993');
 }
 
 console.log('paging checks passed');
