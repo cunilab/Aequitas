@@ -43,7 +43,7 @@
   "theSessionRevokedImmediatelyPerson": "The session is revoked immediately and this person cannot sign in to this company. The member id and every record stay intact; the seat is freed. Other companies are not affected.",
   "eachActiveAccountUsesOne": "Each active account uses one seat, including an Auditor. Currently",
   "saveRoles": "Save roles",
-  "status": "status",
+  "status": "Status",
   "requestStatus": "Request status",
   "withdraw": "Withdraw",
   "thereIsNoActiveSession": "There is no active session.",

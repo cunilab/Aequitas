@@ -43,6 +43,8 @@ import { notices, roles, SUBSCRIPTIONS, type RoleId, type Subscription } from '@
 import { roleCan, roleLabel, subscriptionLabel, uiText } from '@/i18n/labels';
 import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
+import { books, PERIODS_CHANGED } from '@/lib/books';
+import { useLoad } from '@/lib/use-load';
 import { useDemo } from './demo-context';
 import { goToLogin, useSession } from './session-context';
 import { AccountGate, StatusBanners } from './account-views';
@@ -305,23 +307,44 @@ function RoleSwitcher() {
   );
 }
 
-function PeriodIndicator() {
+function PeriodChip({ period, locked }: { period: string; locked: boolean }) {
   const t = useTranslations();
   const fmt = useFormat();
-
-  const { company, periodLocked } = useDemo();
   return (
     <Link
       href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
-      aria-label={t('appShell.activePeriodPeriodStatus', { period: fmt.period(company.activePeriod), status: periodLocked ? t('appShell.periodLockedLower') : t('appShell.periodOpenLower') })}
+      aria-label={t('appShell.activePeriodPeriodStatus', { period: fmt.period(period), status: locked ? t('appShell.periodLockedLower') : t('appShell.periodOpenLower') })}
     >
-      {periodLocked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
-      <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(company.activePeriod).replace(t('appShell.december'), t('appShell.decemberShort'))}</span>
-      <span className="hidden font-medium whitespace-nowrap sm:inline">{fmt.period(company.activePeriod)}</span>
-      <span className={cn('hidden text-muted-foreground sm:inline')}>{periodLocked ? t('appShell.periodLocked') : t('appShell.periodOpen')}</span>
+      {locked ? <Lock className="size-4 text-muted-foreground" aria-hidden /> : <LockOpen className="size-4 text-primary" aria-hidden />}
+      <span className="font-medium whitespace-nowrap sm:hidden">{fmt.period(period).replace(t('appShell.december'), t('appShell.decemberShort'))}</span>
+      <span className="hidden font-medium whitespace-nowrap sm:inline">{fmt.period(period)}</span>
+      <span className={cn('hidden text-muted-foreground sm:inline')}>{locked ? t('appShell.periodLocked') : t('appShell.periodOpen')}</span>
     </Link>
   );
+}
+
+/** This month's status from the API. Shows nothing until it is known, and nothing when it cannot be read: never a guess. */
+function LivePeriodChip({ companyId }: { companyId: string }) {
+  // The books run on Jakarta time: the month changes there, not in UTC.
+  const [month] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit' }).format(new Date()));
+  const load = useLoad(companyId, (company) => books.periodOf(company, month));
+  useEffect(() => {
+    window.addEventListener(PERIODS_CHANGED, load.reload);
+    return () => window.removeEventListener(PERIODS_CHANGED, load.reload);
+  });
+  if (load.status !== 'ready') return null;
+  return <PeriodChip period={month} locked={load.data?.status === 'locked'} />;
+}
+
+function PeriodIndicator() {
+  const { state } = useSession();
+  const { company, periodLocked } = useDemo();
+  if (state.status === 'live') {
+    const companyId = state.session.company?.id;
+    return companyId ? <LivePeriodChip key={companyId} companyId={companyId} /> : null;
+  }
+  return state.status === 'offline' && demoSwitcher ? <PeriodChip period={company.activePeriod} locked={periodLocked} /> : null;
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {

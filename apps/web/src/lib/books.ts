@@ -113,6 +113,13 @@ function listPage<T>(path: string, extra: string, cursor: string | null) {
   return api<Page<T>>(`${path}?limit=${PAGE}${extra}${cursor ? `&${cursor}` : ''}`);
 }
 
+/** The top bar reads the current month's status: it listens for this to read it again after a lock, reopen or new month. */
+export const PERIODS_CHANGED = 'aequitas:periods-changed';
+function periodsChanged<T>(result: T) {
+  window.dispatchEvent(new Event(PERIODS_CHANGED));
+  return result;
+}
+
 export const books = {
   accounts: (company: string, next: unknown) =>
     listPage<Account>(`${root(company)}/accounts`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
@@ -141,9 +148,16 @@ export const books = {
 
   periods: (company: string, next: unknown) =>
     listPage<Period>(`${root(company)}/periods`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
-  createPeriod: (company: string, body: { year: number; month: number }) => post<Period>(`${root(company)}/periods`, body),
+  /** The period row of one month (`YYYY-MM`), or null when none was created: that month is open. One small page, no new route. */
+  periodOf: async (company: string, id: string) => {
+    const [year, month] = id.split('-').map(Number);
+    const next = month === 12 ? `${year + 1}-01` : `${year}-${String(month + 1).padStart(2, '0')}`;
+    const page = await api<Page<Period>>(`${root(company)}/periods?limit=1&after=${next}`);
+    return page.items[0]?.id === id ? page.items[0] : null;
+  },
+  createPeriod: (company: string, body: { year: number; month: number }) => post<Period>(`${root(company)}/periods`, body).then(periodsChanged),
   setPeriodLock: (company: string, id: string, action: 'lock' | 'reopen', body: { expected_version: string; reason: string }) =>
-    post<Period>(`${root(company)}/periods/${encodeURIComponent(id)}/${action}`, body),
+    post<Period>(`${root(company)}/periods/${encodeURIComponent(id)}/${action}`, body).then(periodsChanged),
 
   /** Journals of one status. The cursor is the last row's date and id; `status` rides in the `search` slot of usePaged. */
   journals: (company: string, next: unknown, status: string) => {
