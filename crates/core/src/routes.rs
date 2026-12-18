@@ -24,6 +24,7 @@ pub enum ApiRoute {
     SwitchCompany,
     SignIns,
     SetLocale,
+    SetName,
     StepUp,
     CompanySessions {
         company_id: String,
@@ -111,6 +112,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
         ("POST", "/api/profile/locale") => ApiRoute::SetLocale,
+        ("POST", "/api/profile/name") => ApiRoute::SetName,
         ("POST", "/api/step-up") => ApiRoute::StepUp,
         ("GET", "/api/admin/requests") => ApiRoute::ListRequests,
         ("GET", "/api/admin/companies") => ApiRoute::ListCompanies,
@@ -303,6 +305,14 @@ pub fn origin_allowed(origin: &str) -> bool {
     )
 }
 
+/// The longest full name a person can give themselves.
+pub const NAME_MAX: usize = 100;
+
+/// A person's full name: trimmed, 1 to `NAME_MAX` characters, no control characters.
+pub fn person_name(raw: &str) -> Result<String, crate::ledger::Invalid> {
+    crate::ledger::text(raw, 1, NAME_MAX, "invalid_name")
+}
+
 pub fn normalize_email(email: &str) -> String {
     email.trim().to_lowercase()
 }
@@ -318,6 +328,23 @@ pub fn step_up_fresh(age_secs: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_name_is_one_trimmed_line_of_at_most_100_characters() {
+        assert_eq!(person_name("  Siti Rahayu "), Ok("Siti Rahayu".to_string()));
+        assert_eq!(
+            person_name(&"é".repeat(NAME_MAX)).map(|name| name.chars().count()),
+            Ok(NAME_MAX)
+        );
+        for bad in ["", "   ", "a\nb", "a\tb", "a\u{7}b"] {
+            assert_eq!(
+                person_name(bad),
+                Err(crate::ledger::Invalid("invalid_name")),
+                "{bad:?}"
+            );
+        }
+        assert!(person_name(&"a".repeat(NAME_MAX + 1)).is_err());
+    }
 
     #[test]
     fn unknown_auth_routes_are_absent() {
@@ -336,6 +363,8 @@ mod tests {
             match_route("POST", "/api/profile/locale/en"),
             ApiRoute::NotFound
         );
+        assert_eq!(match_route("POST", "/api/profile/name"), ApiRoute::SetName);
+        assert_eq!(match_route("GET", "/api/profile/name"), ApiRoute::NotFound);
         assert_eq!(match_route("POST", "/api/login"), ApiRoute::Login);
         assert_eq!(
             match_route("GET", "/api/admin/requests"),

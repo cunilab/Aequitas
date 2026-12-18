@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { AlertCircle, MonitorSmartphone, ShieldCheck } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ConfirmAction } from '@/components/confirm';
@@ -12,6 +13,7 @@ import { roleLabel } from '@/i18n/labels';
 import type { RoleId } from '@/lib/demo-data';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { api, ApiError } from '@/lib/api';
+import { errorText } from '@/lib/use-load';
 import { deviceParts } from '@/lib/device-label';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { useFormat } from '@/i18n/format-hook';
@@ -210,6 +212,8 @@ function LiveProfile() {
     };
   }, []);
   const me = session?.identity;
+  const [name, setName] = useState(me?.name ?? '');
+  const [saving, setSaving] = useState(false);
   return (
     <>
       <PageHeader title={t('profile.accountProfile')} description={t('profile.thisSessionYourSignHistory')} />
@@ -219,8 +223,24 @@ function LiveProfile() {
         </Panel>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Panel title={t('profile.yourDetails')}>
-          <p className="text-sm font-medium">{me?.name}</p>
-          <p className="text-sm text-muted-foreground">{me?.email}</p>
+          <form
+            className="grid gap-5 sm:grid-cols-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setSaving(true);
+              api('/api/profile/name', { method: 'POST', body: JSON.stringify({ name }) })
+                .then(() => {
+                  toast.success(t('profile.nameSaved'));
+                  return refreshSession();
+                })
+                .catch((err: unknown) => toast.error(errorText(err)))
+                .finally(() => setSaving(false));
+            }}
+          >
+            <Field label={t('profile.fullName')} htmlFor="name"><Input id="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} autoComplete="name" className="h-9 bg-card" /></Field>
+            <Field label={t('profile.email')} htmlFor="email"><Input id="email" type="email" value={me?.email ?? ''} readOnly className="h-9 bg-card" /></Field>
+            <div className="sm:col-span-2"><GuardedButton type="submit" allowed={{ ok: !saving && name.trim() !== '' && name.trim() !== me?.name }}>{t('profile.saveProfile')}</GuardedButton></div>
+          </form>
         </Panel>
         <Panel title={t('profile.session')} description={t('profile.anAccountCanSignedOnly')}>
           <p className="mb-3 text-sm">{session?.company ? t('profile.thisDeviceSignedInAt', { companyName: session.company.name }) : t('profile.thisDeviceIsSignedIn')}</p>

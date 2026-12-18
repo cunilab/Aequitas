@@ -4,9 +4,12 @@
 //! batch (`aequitas_store::batch`) and reads the record back. The company always comes from the
 //! session: the URL company is only a hint and a body that names a company is rejected.
 
-use crate::http::{actor_roles, all, error, field, load_actor, new_id, now_iso, subscription_open};
+use crate::http::{
+    actor_stmt, all, company_status_stmt, error, field, new_id, now_iso, past_due_stmt,
+    settle_actor, subscription_allows, token_hash,
+};
 use aequitas_core::access::{
-    CompanyAction, CustomerRole, Permission, has_permission, role_names_with,
+    CompanyAction, CustomerRole, Permission, has_permission, parse_customer_role, role_names_with,
 };
 use aequitas_core::routes::{BooksRoute, Resource, Verb};
 use aequitas_core::{accounts as account_rules, closing, contacts as contact_rules, ledger};
@@ -41,16 +44,42 @@ pub(crate) fn denied(reason: Denied) -> Result<Response> {
     }
 }
 
-/// The signed-in member of this company, allowed `permission` under the subscription.
-/// 3 D1 reads (session, roles) + 2 (company status, past-due event) = 4 calls in all.
-async fn authorize(
+/// The signed-in member of this company, allowed `permission` under the subscription. The session, the
+/// member's roles, the company's status and its past-due event are read in one D1 call, together with
+/// `reads` (what the request itself needs, answered in the same snapshot, in the order given). Those are
+/// read even for a caller who is then refused: the answer is only used for one who is allowed.
+pub(crate) async fn authorize(
     req: &Request,
     db: &D1Database,
     company_id: &str,
     permission: Permission,
     action: CompanyAction,
-) -> Result<std::result::Result<Session, Denied>> {
-    let Some(actor) = load_actor(req, db).await? else {
+    reads: Vec<Stmt>,
+) -> Result<std::result::Result<(Session, Vec<Vec<Value>>), Denied>> {
+    let Some(hash) = token_hash(req).await? else {
+        return Ok(Err(Denied::SignedOut("signed_out")));
+    };
+    let mut statements = vec![
+        actor_stmt(&hash),
+        batch::stmt(
+            "SELECT r.role AS role
+             FROM sessions s
+             JOIN session_contexts c ON c.session_id = s.id AND c.active = 1 AND c.revoked_at IS NULL
+             JOIN membership_roles r ON r.company_id = c.company_id AND r.membership_id = c.membership_id AND r.status = 'active'
+             WHERE s.token_hash = ?1",
+            vec![hash.as_str().into()],
+        ),
+        company_status_stmt(company_id),
+        past_due_stmt(company_id),
+    ];
+    statements.extend(reads);
+    let mut sets = read_batch(db, statements).await?;
+    let reads = sets.split_off(4);
+    let past_due = sets.pop().and_then(|mut rows| rows.pop());
+    let company = sets.pop().and_then(|mut rows| rows.pop());
+    let roles = sets.pop().unwrap_or_default();
+    let actor = sets.pop().and_then(|mut rows| rows.pop());
+    let Some(actor) = settle_actor(db, actor).await? else {
         return Ok(Err(Denied::SignedOut("signed_out")));
     };
     match field(&actor, "status").as_deref() {
@@ -64,17 +93,25 @@ async fn authorize(
     {
         return Ok(Err(Denied::NotFound));
     }
-    let membership_id = field(&actor, "membership_id").unwrap_or_default();
-    let roles = actor_roles(db, company_id, &membership_id).await?;
-    if !has_permission(&roles, permission) || !subscription_open(db, company_id, action).await? {
+    let roles: Vec<CustomerRole> = roles
+        .iter()
+        .filter_map(|row| field(row, "role"))
+        .filter_map(|name| parse_customer_role(&name))
+        .collect();
+    if !has_permission(&roles, permission)
+        || !subscription_allows(company.as_ref(), past_due.as_ref(), action)
+    {
         return Ok(Err(Denied::Forbidden));
     }
-    Ok(Ok(Session {
-        session_id: field(&actor, "session_id").unwrap_or_default(),
-        membership_id,
-        identity_id: field(&actor, "identity_id").unwrap_or_default(),
-        roles,
-    }))
+    Ok(Ok((
+        Session {
+            session_id: field(&actor, "session_id").unwrap_or_default(),
+            membership_id: field(&actor, "membership_id").unwrap_or_default(),
+            identity_id: field(&actor, "identity_id").unwrap_or_default(),
+            roles,
+        },
+        reads,
+    )))
 }
 
 fn js(param: &Param) -> JsValue {
@@ -228,8 +265,11 @@ pub async fn handle(
     } else {
         CompanyAction::Write
     };
-    let session = match authorize(req, &db, company_id, permission, action).await? {
-        Ok(session) => session,
+    if route.resource == Resource::Journal && route.verb != Verb::History {
+        return crate::journals::handle(req, &db, company_id, route, permission, action).await;
+    }
+    let session = match authorize(req, &db, company_id, permission, action, Vec::new()).await? {
+        Ok((session, _)) => session,
         Err(reason) => return denied(reason),
     };
     let ctx = Ctx {
@@ -298,8 +338,6 @@ pub async fn handle(
             .await
         }
         (Resource::Settings, Verb::Update) => ctx.set_solo(req).await,
-        (Resource::Journal, Verb::List) => ctx.list_journals(req).await,
-        (Resource::Journal, Verb::Get) => ctx.get_journal(&id).await,
         (Resource::Journal, Verb::History) => {
             ctx.history(
                 req,
@@ -308,11 +346,6 @@ pub async fn handle(
             )
             .await
         }
-        (Resource::Journal, Verb::Create) => ctx.create_journal(req).await,
-        (Resource::Journal, Verb::Save) => ctx.save_journal(req, &id).await,
-        (Resource::Journal, Verb::Discard) => ctx.discard_journal(req, &id).await,
-        (Resource::Journal, Verb::Post) => ctx.post_journal(req, &id).await,
-        (Resource::Journal, Verb::Reverse) => ctx.reverse_journal(req, &id).await,
         _ => error(404, "not_found"),
     }
 }

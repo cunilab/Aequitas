@@ -349,6 +349,7 @@ Proposed routes for phase 1:
 | `GET /api/session` | Session | Own session, own companies, own roles. |
 | `POST /api/session/company` | Session | Switches active company context. |
 | `GET /api/profile/sign-ins` | Session | Own recent sign-ins. |
+| `POST /api/profile/name` | Session | Sets own full name (`identities.name`): trimmed, 1 to 100 characters, no control characters, else `422 invalid_name`. The update and the `name_changed` audit row are one batch. An invited member's name starts as their email, so every screen shows the email until a name is set. Only the caller's identity can change. |
 | `POST /api/step-up` | Session | Re-checks the password. One PBKDF2. Sets `step_up_at`. |
 | `POST /api/admin/identities/:id/setup-link` | `platform_owner`, after the out-of-band check | Sends a password setup link. Does not move the `owner` role. Audited. |
 | `POST /api/companies/:id/login-requests` | Owner | Creates **Minta akun baru**. |
