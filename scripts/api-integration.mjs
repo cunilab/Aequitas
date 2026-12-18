@@ -1146,7 +1146,7 @@ try {
   await call('POST', `${J}/journals/${live.id}/post`, { cookie: crew.preparer.cookie, body: { expected_version: live.row_version } });
   const posted = await post(crew.reviewer, live.id, live.row_version);
   const reversal = await call('POST', `${J}/journals/${live.id}/reverse`, body({ entry_date: day }));
-  const counts = new Map(await trace("SELECT trace_id, count(*) FROM spans WHERE kind = 'd1' GROUP BY trace_id"));
+  const counts = new Map(await trace("SELECT trace_id, count(*) FROM spans WHERE kind = 'd1' AND name <> 'd1_run' GROUP BY trace_id")); // d1_run is the session's last-seen touch, once per interval: not a cost of the route
   const calls = new Map();
   for (const [trace_id, attributes] of await trace("SELECT trace_id, json(attributes) FROM spans WHERE kind = 'http'")) {
     const a = JSON.parse(attributes);
