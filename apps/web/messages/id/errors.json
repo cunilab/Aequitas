@@ -63,5 +63,6 @@
   "too_many_lines": "Jurnal maksimal 100 baris.",
   "unavailable": "Layanan sedang tidak tersedia.",
   "unbalanced": "Total debit dan kredit tidak sama.",
-  "version_exhausted": "Catatan ini sudah mencapai nomor versi tertinggi yang dapat dihitung sistem, sehingga tidak bisa diubah lagi. Hubungi dukungan."
+  "version_exhausted": "Catatan ini sudah mencapai nomor versi tertinggi yang dapat dihitung sistem, sehingga tidak bisa diubah lagi. Hubungi dukungan.",
+  "invalid_cursor": "Tautan halaman ini tidak valid. Muat ulang daftar."
 }

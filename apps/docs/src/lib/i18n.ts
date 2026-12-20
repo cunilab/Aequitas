@@ -2,7 +2,8 @@ import { defineI18n } from 'fumadocs-core/i18n';
 import { uiTranslations } from 'fumadocs-ui/i18n';
 
 export const i18n = defineI18n({
-  languages: ['en', 'id'],
+  languages: ['id', 'en'],
+  // Unmarked source files are English. docsRoute sets the public default.
   defaultLanguage: 'en',
   hideLocale: 'default-locale',
 });
@@ -30,10 +31,10 @@ export const translations = i18n.translations().extend(uiTranslations()).add({
 
 // Both locales must pass through the web Worker's /docs binding.
 export function docsUrl(slugs: string[], locale?: string) {
-  return ['/docs', ...(locale === 'id' ? ['id'] : []), ...slugs].join('/');
+  return ['/docs', ...(locale === 'en' ? ['en'] : slugs.length ? ['id'] : []), ...slugs].join('/');
 }
 
 export function docsRoute(path: string[] = []) {
-  if (path[0] === 'id') return { lang: 'id' as const, slugs: path.slice(1) };
-  return { lang: 'en' as const, slugs: path };
+  if (path[0] === 'en') return { lang: 'en' as const, slugs: path.slice(1) };
+  return { lang: 'id' as const, slugs: path[0] === 'id' ? path.slice(1) : path };
 }

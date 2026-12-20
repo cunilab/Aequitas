@@ -7,9 +7,9 @@ import { fakeAdminSave } from '@/components/admin-shell';
 import { Notice, PageHeader, Pill } from '@/components/kit';
 import { accountRequests, customerById } from '@/lib/demo-data';
 import { roleLabel, uiText } from '@/i18n/labels';
-import { dateTime } from '@/lib/format';
 import { useSession } from '@/components/session-context';
 import { api, ApiError } from '@/lib/api';
+import { demoOffline } from '@/lib/demo-flag';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -35,6 +35,7 @@ function LiveRequests() {
   };
   useEffect(load, []);
   const decide = (id: string, decision: 'fulfill' | 'decline', reason?: string) => {
+    setError(null);
     void api(`/api/admin/requests/${id}`, { method: 'POST', body: JSON.stringify({ decision, reason }) })
       .then(load)
       .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('errors.fallback')));
@@ -54,10 +55,16 @@ function LiveRequests() {
               <p className="mt-2 text-sm">{roles.join(', ')}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button type="button" className="h-9 rounded-md bg-primary px-3 text-sm text-primary-foreground" onClick={() => decide(row.id, 'fulfill')}>{t('adminRequests.fulfill')}</button>
-                <button type="button" className="h-9 rounded-md border px-3 text-sm" onClick={() => {
-                  const reason = window.prompt(t('adminRequests.reasonForRejection'));
-                  if (reason?.trim()) decide(row.id, 'decline', reason.trim());
-                }}>{t('adminRequests.decline')}</button>
+                <ConfirmAction
+                  variant="outline"
+                  allowed={{ ok: true }}
+                  label={t('adminRequests.decline')}
+                  title={t('adminRequests.confirmRejectRequestid', { requestId: row.id })}
+                  description={row.email}
+                  confirmLabel={t('adminRequests.decline')}
+                  needReason
+                  onConfirm={(reason) => decide(row.id, 'decline', reason)}
+                />
               </div>
             </li>
           );
@@ -129,7 +136,9 @@ function DemoRequests() {
 }
 
 export default function AccountRequestsPage() {
+  const t = useTranslations();
   const { state } = useSession();
   if (state.status === 'live' && state.session.identity.kind === 'operator') return <LiveRequests />;
-  return <DemoRequests />;
+  if (state.status === 'offline' && demoOffline) return <DemoRequests />;
+  return <p role="status" className="text-sm text-muted-foreground">{t('books.loading')}</p>;
 }

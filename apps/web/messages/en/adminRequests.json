@@ -15,7 +15,6 @@
   "thereAreNoWaitingRequests": "There are no waiting requests.",
   "decline": "Decline",
   "purpose": "Purpose",
-  "reasonForRejection": "Reason for rejection",
   "seatsFullRaiseCustomersSeat": "Seats are full. Raise the customer's seat limit first.",
   "fulfillAndSendTheLink": "Fulfill and send the link",
   "theRequestWillBeRejected": "The request will be rejected.",

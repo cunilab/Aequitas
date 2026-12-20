@@ -14,6 +14,8 @@ import { books, historyPath, type Period } from '@/lib/books';
 import { usePaged } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
 
+const VALID_MONTH = /^(20[0-9]{2}|2100)-(0[1-9]|1[0-2])$/;
+
 export function LivePeriods({ companyId }: { companyId: string }) {
   const t = useTranslations();
   const fmt = useFormat();
@@ -26,8 +28,8 @@ export function LivePeriods({ companyId }: { companyId: string }) {
   const [busy, setBusy] = useState(false);
 
   const create = async () => {
-    const [year, mm] = month.split('-').map(Number);
-    if (!year || !mm) return;
+    if (busy || !VALID_MONTH.test(month.trim())) return;
+    const [year, mm] = month.trim().split('-').map(Number);
     setBusy(true);
     const ok = await save(() => books.createPeriod(companyId, { year, month: mm }), t('booksPeriods.created'));
     setBusy(false);
@@ -96,12 +98,12 @@ export function LivePeriods({ companyId }: { companyId: string }) {
             <DialogDescription>{t('booksPeriods.addHint')}</DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void create(); }}>
-            <Field label={t('booksPeriods.month')} htmlFor="period-month">
-              <Input id="period-month" type="month" min="2000-01" max="2100-12" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 bg-card" />
+            <Field label={t('booksPeriods.month')} htmlFor="period-month" hint={t('booksPeriods.monthFormat')}>
+              <Input id="period-month" placeholder="2027-01" value={month} onChange={(event) => setMonth(event.target.value)} className="h-9 bg-card" />
             </Field>
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={() => setAdding(false)}>{t('confirm.cancel')}</Button>
-              <Button type="submit" disabled={busy || !month}>{t('booksPeriods.add')}</Button>
+              <Button type="submit" disabled={busy || !VALID_MONTH.test(month.trim())}>{t('booksPeriods.add')}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

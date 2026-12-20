@@ -44,5 +44,6 @@
   "notPkpRevoked": "Bukan PKP (pencabutan)",
   "thePkpStatusChangeWill": "Perubahan status PKP akan dicatat dan diaudit.",
   "fromAequitasTaxRuleLibrary": "Dari pustaka aturan pajak Aequitas, per {asOfDate}. Hanya bisa dibaca; perubahan diterbitkan tim Aequitas dengan tanggal berlaku.",
-  "countRecordsWaitingCloser": "{count} catatan menunggu Penutup Buku."
+  "countRecordsWaitingCloser": "{count} catatan menunggu Penutup Buku.",
+  "liveUnavailable": "Riwayat PKP perusahaan belum tersedia di Aequitas."
 }

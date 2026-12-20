@@ -1,5 +1,5 @@
 import { Mermaid } from '@/components/mermaid';
-import { docsRoute } from '@/lib/i18n';
+import { docsRoute, docsUrl } from '@/lib/i18n';
 import { docsSource } from '@/lib/docs_source';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/page';
@@ -27,7 +27,7 @@ export default async function Page(props: {
 
 export async function generateStaticParams() {
   return docsSource.generateParams().map(({ slug, lang }) => ({
-    slug: lang === 'id' ? ['id', ...slug] : slug,
+    slug: docsUrl(slug, lang).split('/').slice(2),
   }));
 }
 

@@ -1,8 +1,7 @@
 import { Pill } from '@/components/kit';
 import type { TaxDocument } from '@/lib/demo-data';
-import { period } from '@/lib/format';
+import { useFormat } from '@/i18n/format-hook';
 import { djpLabel } from '@/i18n/labels';
-import { getLocale, getTranslations } from 'next-intl/server';
 import { useTranslations } from 'next-intl';
 
 const DJP_TONE = {
@@ -15,8 +14,8 @@ const DJP_TONE = {
   replaced: 'muted',
 } as const;
 
-export async function ReviewBadge({ doc }: { doc: TaxDocument }) {
-  const t = await getTranslations();
+export function ReviewBadge({ doc }: { doc: TaxDocument }) {
+  const t = useTranslations();
 
   return doc.tracks.review === 'reviewed' ? <Pill tone="accent">{t('taxTracks.reviewed')}</Pill> : <Pill tone="neutral">{t('taxTracks.prepared')}</Pill>;
 }
@@ -26,8 +25,8 @@ export function DjpBadge({ doc }: { doc: TaxDocument }) {
   return <Pill tone={DJP_TONE[doc.tracks.djp]}>{djpLabel(t, doc.tracks.djp)}</Pill>;
 }
 
-export async function CreditBadge({ doc }: { doc: TaxDocument }) {
-  const t = await getTranslations();
+export function CreditBadge({ doc }: { doc: TaxDocument }) {
+  const t = useTranslations();
 
   if (doc.kind !== 'input_tax_invoice') return <span className="text-xs text-muted-foreground">{t('taxTracks.notApplicable')}</span>;
   const c = doc.tracks.credit;
@@ -36,9 +35,9 @@ export async function CreditBadge({ doc }: { doc: TaxDocument }) {
   return <Pill tone="warning">{t('taxTracks.waiting')}</Pill>;
 }
 
-export async function ReportBadge({ doc }: { doc: TaxDocument }) {
-  const t = await getTranslations();
-  const locale = (await getLocale()) === 'en' ? 'en' as const : 'id' as const;
+export function ReportBadge({ doc }: { doc: TaxDocument }) {
+  const t = useTranslations();
+  const fmt = useFormat();
 
-  return doc.tracks.reportedPeriod ? <Pill tone="accent">{t('taxTracks.reported')} {period(doc.tracks.reportedPeriod, locale).replace(t('taxTracks.december'), t('taxTracks.dec'))}</Pill> : <Pill tone="muted">{t('taxTracks.notReportedYet')}</Pill>;
+  return doc.tracks.reportedPeriod ? <Pill tone="accent">{t('taxTracks.reported')} {fmt.period(doc.tracks.reportedPeriod).replace(t('taxTracks.december'), t('taxTracks.dec'))}</Pill> : <Pill tone="muted">{t('taxTracks.notReportedYet')}</Pill>;
 }

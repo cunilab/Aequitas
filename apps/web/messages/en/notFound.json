@@ -2,5 +2,9 @@
   "thisAddressDoesNotExist": "This address does not exist, or the entry you want is not in this company. Check the entry number and try again.",
   "pageNotFound": "Page not found",
   "title": "Page not found — Aequitas",
-  "backToTheDashboard": "Back to the dashboard"
+  "backToTheDashboard": "Back to the dashboard",
+  "serverTitle": "This page couldn’t load",
+  "serverHelp": "Reload the page to try again.",
+  "reload": "Reload",
+  "backHome": "Back to home"
 }

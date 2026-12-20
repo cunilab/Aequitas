@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { RootHtml } from '@/components/root-html';
 import NotFound from './(id)/not-found';
 
@@ -9,9 +9,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Unmatched URLs have no root layout now that (id) and en each own one.
-export default function GlobalNotFound() {
+export default async function GlobalNotFound() {
+  const locale = await getLocale();
   return (
-    <RootHtml lang="id">
+    <RootHtml lang={locale === 'en' ? 'en' : 'id'}>
       <NotFound />
     </RootHtml>
   );

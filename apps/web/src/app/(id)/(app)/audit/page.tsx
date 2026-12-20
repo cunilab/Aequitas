@@ -3,6 +3,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { LiveOrDemo, LoadGate, LoadMore } from '@/components/books-kit';
+import { books } from '@/lib/books';
+import { usePaged } from '@/lib/use-load';
 import { useDemo } from '@/components/demo-context';
 import { NoDataYet, PageHeader, Pill, Segmented } from '@/components/kit';
 import { actorById, auditEvents, type AuditEvent } from '@/lib/demo-data';
@@ -15,6 +18,77 @@ import { useTranslations } from 'next-intl';
 
 const FILTERS = ['ALL', 'POSTING', 'DRAFT', 'SETTINGS', 'LOCK', 'ACCESS', 'MEMBERSHIP', 'SUBSCRIPTION', 'HISTORY', 'EXPORT'] as const;
 export default function AuditPage() {
+  return <LiveOrDemo demo={<DemoAudit />} live={(companyId) => <LiveAudit companyId={companyId} />} />;
+}
+
+function LiveAudit({ companyId }: { companyId: string }) {
+  const t = useTranslations();
+  const fmt = useFormat();
+  const labels = new Map([
+    ['account_create', t('audit.account_create')],
+    ['account_update', t('audit.account_update')],
+    ['account_archive', t('audit.account_archive')],
+    ['account_reactivate', t('audit.account_reactivate')],
+    ['contact_create', t('audit.contact_create')],
+    ['contact_update', t('audit.contact_update')],
+    ['contact_archive', t('audit.contact_archive')],
+    ['contact_reactivate', t('audit.contact_reactivate')],
+    ['period_create', t('audit.period_create')],
+    ['period_lock', t('audit.period_lock')],
+    ['period_reopen', t('audit.period_reopen')],
+    ['journal_create', t('audit.journal_create')],
+    ['journal_save', t('audit.journal_save')],
+    ['journal_discard', t('audit.journal_discard')],
+    ['journal_reverse', t('audit.journal_reverse')],
+    ['journal_post', t('audit.journal_post')],
+    ['ledger_solo_on', t('audit.ledger_solo_on')],
+    ['ledger_solo_off', t('audit.ledger_solo_off')],
+    ['membership_roles', t('audit.membership_roles')],
+  ]);
+  const load = usePaged(companyId, '', books.audit);
+  return (
+    <>
+      <PageHeader title={t('audit.auditTrail')} description={t('audit.liveDescription')} />
+      <LoadGate load={load}>
+        {({ items, next, busy, moreError }) => (
+          <>
+            <div className="rounded-lg border bg-card">
+              {items.length === 0 ? (
+                <p className="px-5 py-10 text-center text-sm text-muted-foreground">{t('audit.liveEmpty')}</p>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="pl-5">{t('audit.time')}</TableHead>
+                      <TableHead>{t('audit.actor')}</TableHead>
+                      <TableHead>{t('audit.action')}</TableHead>
+                      <TableHead>{t('audit.target')}</TableHead>
+                      <TableHead className="pr-5">{t('audit.reason')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((event) => (
+                      <TableRow key={event.id} className="align-top">
+                        <TableCell className="num whitespace-nowrap pl-5">{fmt.dateTime(event.at)}</TableCell>
+                        <TableCell>{event.actor_name ?? (event.actor_kind === 'system' ? t('audit.system') : t('audit.unknownActor'))}</TableCell>
+                        <TableCell>{labels.get(event.action) ?? t('audit.actionUnknown', { action: event.action })}</TableCell>
+                        <TableCell className="break-all">{event.target}</TableCell>
+                        <TableCell className="whitespace-normal pr-5">{event.reason ?? '—'}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+            <LoadMore next={next} busy={busy} error={moreError} onMore={load.more} />
+          </>
+        )}
+      </LoadGate>
+    </>
+  );
+}
+
+function DemoAudit() {
   const t = useTranslations();
 const actorName = (e: AuditEvent) => (e.actor === 'operator' ? t('audit.aequitasTeam') : e.actor === 'system' ? t('audit.system') : actorById(e.actor).name);
 const ACTION_LABEL: Record<AuditEvent['action'], string> = {

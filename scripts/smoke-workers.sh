@@ -44,14 +44,23 @@ check_web() {
   local html
   html=$(get "$1/")
   [[ $html == *'Pembukuan perusahaan yang seimbang, dari jurnal sampai laporan.'* ]]
+  [[ $html == *'href="/docs"'* ]]
   check_assets "$1" web '' "$html"
+  html=$(get "$1/en")
+  [[ $html == *'<html lang="en"'* && $html == *'href="/docs/en"'* ]]
+  get "$1/tax" > /dev/null
 }
 
 check_docs() {
   local html
   html=$(get "$1/docs?smoke=1")
-  [[ $html == *'Monorepo architecture and Cloudflare Workers runtime overview.'* ]]
-  html=$(get "$1/docs/user-guide/sign-in")
+  [[ $html == *'Dokumentasi Aequitas'* ]]
+  html=$(get "$1/docs/id/user-guide/sign-in")
+  [[ $html == *'<html lang="id"'* ]]
+  html=$(get "$1/docs/en")
+  [[ $html == *'Aequitas Documentation'* ]]
+  [[ $(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1/docs/user-guide/sign-in") == 308 ]]
+  html=$(get "$1/docs/en/user-guide/sign-in")
   [[ $html == *'Sign-in is the password only.'* ]]
   check_assets "$1" docs /docs "$html"
   expect_missing "$1/docs/deployment/workers"

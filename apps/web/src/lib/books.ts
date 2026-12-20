@@ -93,6 +93,16 @@ export type JournalResult = {
   number: string | null;
 };
 
+type CustomerAuditEvent = {
+  id: string;
+  at: string;
+  actor_kind: string;
+  actor_name: string | null;
+  action: string;
+  target: string;
+  reason: string | null;
+};
+
 type Keyed = { idempotency_key: string };
 
 export type Page<T> = { items: T[]; next: unknown };
@@ -121,6 +131,8 @@ function periodsChanged<T>(result: T) {
 }
 
 export const books = {
+  audit: (company: string, next: unknown) =>
+    listPage<CustomerAuditEvent>(`${root(company)}/audit`, '', next === null ? null : `before=${encodeURIComponent(String(next))}`),
   accounts: (company: string, next: unknown) =>
     listPage<Account>(`${root(company)}/accounts`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
   createAccount: (company: string, body: { code: string; name: string; kind: AccountKind; control?: 'none' | 'ar' | 'ap'; parent_id?: string }) =>

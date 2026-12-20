@@ -38,5 +38,6 @@
   "theAccountRequestWasSent": "Permintaan akun terkirim.",
   "sessionRevokedAtThisCompany": "Sesi di perusahaan ini dicabut.",
   "ownershipTransferWaiting": "Alih kepemilikan menunggu penerus.",
-  "ownershipAccepted": "Kepemilikan diterima."
+  "ownershipAccepted": "Kepemilikan diterima.",
+  "noRoleChanges": "Pilih perubahan peran sebelum menyimpan."
 }

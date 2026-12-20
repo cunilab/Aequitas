@@ -12,5 +12,6 @@
   "reopenConfirm": "Reopen period",
   "reopened": "Period reopened.",
   "reopenTitle": "Reopen {period}?",
-  "postingLater": "Locks are saved and recorded in the audit trail. A locked month refuses new journal postings. Drafts are still allowed, and reopening the month with a reason lets them be posted."
+  "postingLater": "Locks are saved and recorded in the audit trail. A locked month refuses new journal postings. Drafts are still allowed, and reopening the month with a reason lets them be posted.",
+  "monthFormat": "Use the year-month format (YYYY-MM)."
 }

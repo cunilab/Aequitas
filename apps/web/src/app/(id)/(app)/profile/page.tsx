@@ -247,9 +247,7 @@ function LiveProfile() {
           <Button
             variant="outline"
             className="h-9"
-            onClick={() => {
-              void logout().then(() => refreshSession());
-            }}
+            onClick={() => void logout()}
           >
             {t('profile.signOut')} </Button>
         </Panel>

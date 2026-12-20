@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { api, ApiError, otherDevicePending, type Session } from '@/lib/api';
+import { api, ApiError, type Session } from '@/lib/api';
 import { localeCookiePush } from '@/i18n/locale-sync';
 
 export type SessionState =
@@ -16,13 +16,14 @@ type SessionApi = {
   state: SessionState;
   refresh: () => Promise<void>;
   adopt: (session: Session) => void;
+  logout: () => Promise<void>;
 };
 
 const SessionContext = createContext<SessionApi | null>(null);
 
 /** Document loads lose a client-only query. A hard navigation keeps `?reason=other-device`. */
 export function goToLogin(router: { replace: (href: string) => void }, reason?: string) {
-  if (reason === 'other_device' || otherDevicePending()) {
+  if (reason === 'other_device') {
     window.location.replace('/login?reason=other-device');
     return;
   }
@@ -35,6 +36,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const generation = useRef(0);
   const refresh = useCallback(async () => {
     setTick((value) => value + 1);
+  }, []);
+  const logout = useCallback(async () => {
+    generation.current += 1;
+    await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    window.location.replace('/login');
   }, []);
   const adopt = useCallback((session: Session) => {
     generation.current += 1;
@@ -80,7 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [tick]);
 
-  return <SessionContext.Provider value={{ state, refresh, adopt }}>{children}</SessionContext.Provider>;
+  return <SessionContext.Provider value={{ state, refresh, adopt, logout }}>{children}</SessionContext.Provider>;
 }
 
 export function useSession() {

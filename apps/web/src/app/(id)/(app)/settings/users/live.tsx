@@ -41,6 +41,9 @@ export function LiveUsers() {
   const [acceptPassword, setAcceptPassword] = useState('');
   const [edit, setEdit] = useState<SessionMember | null>(null);
   const [editRoles, setEditRoles] = useState<RoleId[]>([]);
+  const [editReason, setEditReason] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
+  const [savingRoles, setSavingRoles] = useState(false);
 
   useEffect(() => {
     if (!companyId || !isOwner) return;
@@ -91,9 +94,11 @@ export function LiveUsers() {
                   <Button
                     variant="outline"
                     className="h-8"
-                    disabled={owner || !seated}
+                    disabled={owner || member.membership_id === session?.company?.membership_id || !seated || savingRoles}
                     onClick={() => {
                       setEdit(member);
+                      setEditReason('');
+                      setEditError(null);
                       setEditRoles(member.roles.filter((item): item is RoleId => BOOK.includes(item as RoleId) && item !== 'owner'));
                     }}
                   >
@@ -118,41 +123,61 @@ export function LiveUsers() {
                 </label>
               ))}
             </fieldset>
+            <div className="mt-4">
+              <Field label={t('confirm.reasonRecordedAuditTrail')} htmlFor="live-role-reason">
+                <Textarea
+                  id="live-role-reason"
+                  rows={2}
+                  required
+                  value={editReason}
+                  onChange={(event) => setEditReason(event.target.value)}
+                  aria-describedby="live-role-reason-hint"
+                  aria-invalid={Boolean(editError && editReason.trim().length < 5)}
+                  className="bg-card"
+                />
+                {!(editError && editReason.trim().length < 5) && <p id="live-role-reason-hint" className="text-xs text-muted-foreground">{t('confirm.writeReasonLeast5Characters')}</p>}
+              </Field>
+              {editError && <p id={editReason.trim().length < 5 ? "live-role-reason-hint" : undefined} role="alert" className="mt-1 text-xs text-destructive">{editError}</p>}
+            </div>
             <div className="mt-4 flex gap-2">
               <Button
                 className="h-9"
+                disabled={savingRoles}
                 onClick={() => {
-                  const before = new Set(edit.roles);
-                  const after = new Set(editRoles);
-                  const calls: Promise<unknown>[] = [];
-                  for (const item of editRoles) {
-                    if (!before.has(item)) {
-                      calls.push(api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
-                        method: 'POST',
-                        body: JSON.stringify({ assign: item }),
-                      }));
-                    }
+                  if (editReason.trim().length < 5) {
+                    setEditError(t('confirm.writeReasonLeast5Characters'));
+                    document.getElementById('live-role-reason')?.focus();
+                    return;
                   }
-                  for (const item of edit.roles) {
-                    if (BOOK.includes(item as RoleId) && item !== 'owner' && !after.has(item as RoleId)) {
-                      calls.push(api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
-                        method: 'POST',
-                        body: JSON.stringify({ remove: item }),
-                      }));
-                    }
+                  if (edit.roles.length === editRoles.length && editRoles.every((item) => edit.roles.includes(item))) {
+                    setEditError(t('settingsUsersLive.noRoleChanges'));
+                    return;
                   }
-                  setError(null);
-                  void Promise.all(calls)
+                  setEditError(null);
+                  setSavingRoles(true);
+                  void api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
+                    method: 'POST',
+                    body: JSON.stringify({ roles: editRoles, reason: editReason.trim(), expected_version: edit.row_version }),
+                  })
                     .then(async () => {
                       setNotice(t('settingsUsersLive.theRoleMembernameUpdated', { memberName: edit.name }));
                       setEdit(null);
                       await refreshSession();
                     })
-                    .catch((err: unknown) => setError(message(err)));
+                    .catch(async (err: unknown) => {
+                      if (err instanceof ApiError && err.code === 'conflict') {
+                        setError(message(err));
+                        setEdit(null);
+                        await refreshSession();
+                        return;
+                      }
+                      setEditError(message(err));
+                    })
+                    .finally(() => setSavingRoles(false));
                 }}
               >
                 {t('settingsUsersLive.saveRoles')} </Button>
-              <Button variant="ghost" className="h-9" onClick={() => setEdit(null)}>{t('settingsUsersLive.cancel')}</Button>
+              <Button variant="ghost" className="h-9" disabled={savingRoles} onClick={() => setEdit(null)}>{t('settingsUsersLive.cancel')}</Button>
             </div>
           </Panel>
         )}

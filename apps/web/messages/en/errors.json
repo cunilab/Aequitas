@@ -63,5 +63,6 @@
   "too_many_lines": "A journal has at most 100 lines.",
   "unavailable": "The service is not available.",
   "unbalanced": "Total debits and credits are not equal.",
-  "version_exhausted": "This record has reached the highest version number the system can count, so it cannot be changed again. Contact support."
+  "version_exhausted": "This record has reached the highest version number the system can count, so it cannot be changed again. Contact support.",
+  "invalid_cursor": "This page link is invalid. Reload the list."
 }

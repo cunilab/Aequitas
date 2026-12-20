@@ -44,5 +44,6 @@
   "notPkpRevoked": "Not PKP (revoked)",
   "thePkpStatusChangeWill": "The PKP status change will be recorded and audited.",
   "fromAequitasTaxRuleLibrary": "From the Aequitas tax-rule library, as of {asOfDate}. Read-only; the Aequitas team publishes changes with an effective date.",
-  "countRecordsWaitingCloser": "{count} records are waiting for the Closer."
+  "countRecordsWaitingCloser": "{count} records are waiting for the Closer.",
+  "liveUnavailable": "Company PKP history is not available in Aequitas yet."
 }

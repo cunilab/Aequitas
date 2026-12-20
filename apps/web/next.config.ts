@@ -9,7 +9,10 @@ const config: NextConfig = {
   async rewrites() {
     // next dev does not run worker.mjs. The Worker still proxies /api in production.
     if (process.env.NODE_ENV === 'production') return [];
-    return [{ source: '/api/:path*', destination: 'http://127.0.0.1:8787/api/:path*' }];
+    return [
+      { source: '/api/:path*', destination: 'http://127.0.0.1:8787/api/:path*' },
+      { source: '/docs/:path*', destination: 'http://127.0.0.1:3001/docs/:path*' },
+    ];
   },
 };
 
