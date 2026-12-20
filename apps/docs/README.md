@@ -8,7 +8,7 @@ Independent Next.js + Fumadocs documentation app for Aequitas, compiled at build
 
 ## Public guide languages
 
-Write English pages as `page.mdx` and Indonesian translations as `page.id.mdx` alongside them. Use the same slug and stable anchors in each language. English stays under `/docs`. Indonesian uses `/docs/id`. Set sidebar order with `meta.json` and translate its labels in `meta.id.json`. Internal development pages are English-only. In development, the Indonesian route falls back to the English text for a page without a translation.
+Write English pages as `page.mdx` and Indonesian translations as `page.id.mdx` alongside them. Use the same slug and stable anchors in each language. Indonesian opens at `/docs` and uses `/docs/id` for articles. English opens at `/docs/en`. Old English guide URLs redirect to their `/docs/en` equivalents. Set sidebar order with `meta.json` and translate its labels in `meta.id.json`. Internal development pages are English-only. In development, the Indonesian route falls back to the English text for a page without a translation.
 
 ## Capture user-guide screenshots
 

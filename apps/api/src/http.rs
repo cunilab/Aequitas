@@ -31,6 +31,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::InvitationPreview => preview(&mut req, &env).await,
         ApiRoute::InvitationAccept => accept(&mut req, &env).await,
         ApiRoute::RecoveryStart => recovery_start(&mut req, &env).await,
+        ApiRoute::RecoveryPreview => recovery_preview(&mut req, &env).await,
         ApiRoute::RecoveryConfirm => recovery_confirm(&mut req, &env).await,
         ApiRoute::CreateCompany => create_company(&mut req, &env).await,
         ApiRoute::SetupLink { identity_id } => setup_link(&req, &env, &identity_id).await,
@@ -54,6 +55,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::ListCompanies => list_companies(&req, &env).await,
         ApiRoute::CompanyAdmin { company_id } => company_admin(&req, &env, &company_id).await,
         ApiRoute::ListAudit => list_audit(&req, &env).await,
+        ApiRoute::CompanyAudit { company_id } => crate::audit::list(&req, &env, &company_id).await,
         ApiRoute::CompanyMember {
             company_id,
             membership_id,
@@ -523,7 +525,7 @@ async fn company_member(
     }
     let member = first(
         &db,
-        "SELECT id, status FROM memberships WHERE company_id = ?1 AND id = ?2",
+        "SELECT id, status, CAST(row_version AS TEXT) AS version FROM memberships WHERE company_id = ?1 AND id = ?2",
         &[
             JsValue::from_str(company_id),
             JsValue::from_str(membership_id),
@@ -568,59 +570,113 @@ async fn company_member(
     {
         return error(403, "forbidden");
     }
+    use aequitas_core::access::{CustomerRole, parse_customer_role, roles_compatible};
     let body: MemberChange = json_body(req).await?;
-    let change = match (body.assign.as_deref(), body.remove.as_deref()) {
-        (Some(name), None) => name,
-        (None, Some(name)) => name,
-        _ => return error(400, "invalid_change"),
+    let reason = match aequitas_core::ledger::text(
+        body.reason.as_deref().unwrap_or_default(),
+        5,
+        aequitas_core::ledger::REASON_MAX,
+        "reason_required",
+    ) {
+        Ok(reason) => reason,
+        Err(rule) => return crate::books::invalid(rule),
     };
-    let Some(role) = aequitas_core::access::parse_customer_role(change) else {
-        return error(400, "invalid_role");
-    };
-    let edit = if body.assign.is_some() {
-        aequitas_core::access::MembershipChange::Assign(role)
-    } else {
-        aequitas_core::access::MembershipChange::Remove(role)
-    };
-    let target_is_owner = scalar(
-        &db,
-        "SELECT COUNT(*) AS n FROM membership_roles
-         WHERE company_id = ?1 AND membership_id = ?2 AND role = 'owner' AND status = 'active'",
-        &[
-            JsValue::from_str(company_id),
-            JsValue::from_str(membership_id),
-        ],
-    )
-    .await?
-        > 0;
-    let actor_is_target = field(&actor, "membership_id").as_deref() == Some(membership_id);
-    if !aequitas_core::access::membership_change_allowed(actor_is_target, target_is_owner, edit) {
+    let before: Vec<String> = all(&db,
+        "SELECT role FROM membership_roles WHERE company_id = ?1 AND membership_id = ?2 AND status = 'active' ORDER BY role",
+        &[JsValue::from_str(company_id), JsValue::from_str(membership_id)],
+    ).await?.iter().filter_map(|row| field(row, "role")).collect();
+    if before.iter().any(|name| name == "owner")
+        || field(&actor, "membership_id").as_deref() == Some(membership_id)
+        || field(&member, "status").as_deref() != Some("active")
+    {
         return error(403, "forbidden");
     }
-    if body.assign.is_some() {
-        run(
-            &db,
-            "INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES (?1, ?2, ?3, 'active')
+    let mut after = match (body.roles, body.assign, body.remove) {
+        (Some(roles), None, None) => roles,
+        (None, Some(name), None) => {
+            let mut next = before.clone();
+            next.push(name);
+            next
+        }
+        (None, None, Some(name))
+            if parse_customer_role(&name).is_some_and(|role| role != CustomerRole::Owner) =>
+        {
+            before
+                .iter()
+                .filter(|role| **role != name)
+                .cloned()
+                .collect()
+        }
+        _ => return error(400, "invalid_change"),
+    };
+    after.sort();
+    after.dedup();
+    let Some(parsed) = after
+        .iter()
+        .map(|name| parse_customer_role(name))
+        .collect::<Option<Vec<_>>>()
+    else {
+        return error(400, "invalid_role");
+    };
+    if parsed.contains(&CustomerRole::Owner) {
+        return error(403, "forbidden");
+    }
+    if !roles_compatible(&parsed) {
+        return error(400, "invalid_role");
+    }
+    if before == after {
+        return Response::from_json(&json!({"ok": true}));
+    }
+
+    let audit_id = new_id().await?;
+    let now = now_iso();
+    let identity_id = field(&actor, "identity_id").unwrap_or_default();
+    let guard = aequitas_store::batch::guard(&["owner", "manager"]);
+    let update = crate::books::prepare(&db, &aequitas_store::batch::stmt(
+        format!("UPDATE memberships SET row_version = row_version + 1
+                 WHERE company_id = ?1 AND id = ?6 AND status = 'active' AND row_version = CAST(?7 AS INTEGER)
+                 AND NOT EXISTS (SELECT 1 FROM membership_roles WHERE company_id = ?1 AND membership_id = ?6 AND role = 'owner' AND status = 'active')
+                 AND {guard}"),
+        vec![company_id.into(), field(&actor, "session_id").into(), field(&actor, "membership_id").into(),
+             now.as_str().into(), identity_id.as_str().into(), membership_id.into(), field(&member, "version").into()],
+    ))?;
+    let company = JsValue::from_str(company_id);
+    let member = JsValue::from_str(membership_id);
+    let audit = JsValue::from_str(&audit_id);
+    let mut statements = vec![update, db.prepare(
+        "INSERT INTO customer_audit (id, action_id, at, actor_kind, actor_id, company_id, action, target, before_json, after_json, reason, request_id)
+         SELECT ?1, ?1, ?2, 'customer', ?3, ?4, 'membership_roles', ?5, ?6, ?7, ?8, ?1 WHERE changes() = 1",
+    ).bind(&[
+        audit.clone(), JsValue::from_str(&now), JsValue::from_str(&identity_id), company.clone(), member.clone(),
+        JsValue::from_str(&json!(before).to_string()), JsValue::from_str(&json!(after).to_string()), JsValue::from_str(&reason),
+    ])?];
+    for role in before.iter().filter(|role| !after.contains(role)) {
+        statements.push(db.prepare(
+            "UPDATE membership_roles SET status = 'inactive' WHERE company_id = ?1 AND membership_id = ?2 AND role = ?3
+             AND EXISTS (SELECT 1 FROM customer_audit WHERE id = ?4)",
+        ).bind(&[company.clone(), member.clone(), JsValue::from_str(role), audit.clone()])?);
+    }
+    for role in after.iter().filter(|role| !before.contains(role)) {
+        statements.push(
+            db.prepare(
+                "INSERT INTO membership_roles (company_id, membership_id, role, status)
+             SELECT ?1, ?2, ?3, 'active' WHERE EXISTS (SELECT 1 FROM customer_audit WHERE id = ?4)
              ON CONFLICT(company_id, membership_id, role) DO UPDATE SET status = 'active'",
-            &[
-                JsValue::from_str(company_id),
-                JsValue::from_str(membership_id),
-                JsValue::from_str(change),
-            ],
-        )
-        .await?;
-    } else {
-        run(
-            &db,
-            "UPDATE membership_roles SET status = 'inactive'
-             WHERE company_id = ?1 AND membership_id = ?2 AND role = ?3",
-            &[
-                JsValue::from_str(company_id),
-                JsValue::from_str(membership_id),
-                JsValue::from_str(change),
-            ],
-        )
-        .await?;
+            )
+            .bind(&[
+                company.clone(),
+                member.clone(),
+                JsValue::from_str(role),
+                audit.clone(),
+            ])?,
+        );
+    }
+    if db.batch(statements).await?[0]
+        .meta()?
+        .and_then(|meta| meta.changes)
+        != Some(1)
+    {
+        return error(409, "conflict");
     }
     Response::from_json(&json!({"ok": true}))
 }
@@ -675,19 +731,7 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
         }
     }
     let email = field(&invite, "email_normalized").unwrap_or_default();
-    let seats: i64 = scalar(
-        &db,
-        "SELECT seat_limit FROM companies WHERE id = ?1",
-        &[JsValue::from_str(&company_id)],
-    )
-    .await?;
-    let used: i64 = scalar(
-        &db,
-        "SELECT COUNT(*) AS n FROM memberships WHERE company_id = ?1 AND status = 'active'",
-        &[JsValue::from_str(&company_id)],
-    )
-    .await?;
-    if used >= seats {
+    if !seat_available(&db, &company_id).await? {
         return error(409, "seats_full");
     }
     let has_credential = field(&invite, "identity_id").is_some()
@@ -705,10 +749,8 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
         if session_id.as_deref() != field(&invite, "identity_id").as_deref() {
             return error(401, "sign_in_required");
         }
-        if !activate_membership(&db, &invite, &now, &roles).await? {
-            return error(409, "seats_full");
-        }
-        return Response::from_json(&json!({"ok": true}));
+        let identity_id = field(&invite, "identity_id").unwrap_or_default();
+        return activate_membership(&db, &invite, &identity_id, &roles, None).await;
     }
     let Some(password) = body.password else {
         return error(400, "password_required");
@@ -744,32 +786,20 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
             id
         }
     };
-    let membership_id = membership_id(&db, &company_id, &identity_id).await?;
-    if !claim_seat(&db, &company_id, &membership_id).await? {
-        return error(409, "seats_full");
-    }
-    let mut statements = role_statements(&db, &company_id, &membership_id, &roles)?;
-    statements.push(
-        db.prepare(
-            "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7)",
-        )
-        .bind(&[
-            JsValue::from_str(&new_id().await?),
-            JsValue::from_str(&identity_id),
-            JsValue::from_str(&credential.password_hash),
-            JsValue::from_str(&credential.salt_hex),
-            JsValue::from_str(credential.algorithm),
-            JsValue::from_str(&credential.params_version),
-            JsValue::from_str(&now),
-        ])?,
-    );
-    statements.push(
-        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1")
-            .bind(&[JsValue::from_str(&field(&invite, "id").unwrap_or_default())])?,
-    );
-    db.batch(statements).await?;
-    Response::from_json(&json!({"ok": true}))
+    let credential = db.prepare(
+        "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7 WHERE changes() = 1",
+    )
+    .bind(&[
+        JsValue::from_str(&new_id().await?),
+        JsValue::from_str(&identity_id),
+        JsValue::from_str(&credential.password_hash),
+        JsValue::from_str(&credential.salt_hex),
+        JsValue::from_str(credential.algorithm),
+        JsValue::from_str(&credential.params_version),
+        JsValue::from_str(&now),
+    ])?;
+    activate_membership(&db, &invite, &identity_id, &roles, Some(credential)).await
 }
 
 async fn recovery_start(req: &mut Request, env: &Env) -> Result<Response> {
@@ -793,6 +823,26 @@ async fn recovery_start(req: &mut Request, env: &Env) -> Result<Response> {
     Response::from_json(&json!({"ok": true}))
 }
 
+async fn load_password_link(db: &D1Database, hash: &str, now: &str) -> Result<Option<Value>> {
+    first(
+        db,
+        "SELECT id, identity_id, kind FROM invitations
+         WHERE token_hash = ?1 AND status = 'pending' AND expires_at > ?2 AND kind IN ('recovery', 'setup')",
+        &[JsValue::from_str(hash), JsValue::from_str(now)],
+    )
+    .await
+}
+
+async fn recovery_preview(req: &mut Request, env: &Env) -> Result<Response> {
+    let body: TokenBody = json_body(req).await?;
+    let hash = hash_token(&body.token).await?;
+    let db = env.d1("DB")?;
+    if load_password_link(&db, &hash, &now_iso()).await?.is_none() {
+        return error(404, "not_found");
+    }
+    Response::from_json(&json!({"ok": true}))
+}
+
 async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
     let body: AcceptBody = json_body(req).await?;
     let Some(password) = body.password else {
@@ -804,13 +854,7 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
     let hash = hash_token(&body.token).await?;
     let db = env.d1("DB")?;
     let now = now_iso();
-    let link = first(
-        &db,
-        "SELECT id, identity_id, kind FROM invitations
-         WHERE token_hash = ?1 AND status = 'pending' AND expires_at > ?2 AND kind IN ('recovery', 'setup')",
-        &[JsValue::from_str(&hash), JsValue::from_str(&now)],
-    )
-    .await?;
+    let link = load_password_link(&db, &hash, &now).await?;
     let Some(link) = link else {
         return error(404, "not_found");
     };
@@ -820,28 +864,41 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
         Err(response) => return Ok(response),
     };
     let credential = access::hash_password(&password, &pepper).await?;
+    let now = now_iso();
+    let link_id = field(&link, "id").unwrap_or_default();
+    // Before the last statement accepts the link, every write checks that it is still valid.
+    let valid = "EXISTS (SELECT 1 FROM invitations WHERE id = ?1 AND status = 'pending' AND expires_at > ?2)";
+    let binds = [
+        JsValue::from_str(&link_id),
+        JsValue::from_str(&now),
+        JsValue::from_str(&identity_id),
+    ];
     let statements = vec![
-        db.prepare("UPDATE credentials SET status = 'retired' WHERE identity_id = ?1 AND status = 'active'")
-            .bind(&[JsValue::from_str(&identity_id)])?,
-        db.prepare(
+        db.prepare(format!("UPDATE credentials SET status = 'retired' WHERE identity_id = ?3 AND status = 'active' AND {valid}")).bind(&binds)?,
+        db.prepare(format!(
             "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7)",
-        )
+             SELECT ?4, ?3, ?5, ?6, ?7, ?8, 'active', ?2 WHERE {valid}",
+        ))
         .bind(&[
+            binds[0].clone(), binds[1].clone(), binds[2].clone(),
             JsValue::from_str(&new_id().await?),
-            JsValue::from_str(&identity_id),
             JsValue::from_str(&credential.password_hash),
             JsValue::from_str(&credential.salt_hex),
             JsValue::from_str(credential.algorithm),
             JsValue::from_str(&credential.params_version),
-            JsValue::from_str(&now),
         ])?,
-        db.prepare("UPDATE sessions SET status = 'revoked' WHERE identity_id = ?1 AND status = 'active'")
-            .bind(&[JsValue::from_str(&identity_id)])?,
-        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1")
-            .bind(&[JsValue::from_str(&field(&link, "id").unwrap_or_default())])?,
+        db.prepare(format!("UPDATE sessions SET status = 'revoked' WHERE identity_id = ?3 AND status = 'active' AND {valid}")).bind(&binds)?,
+        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1 AND status = 'pending' AND expires_at > ?2").bind(&binds[..2])?,
     ];
-    db.batch(statements).await?;
+    let results = db.batch(statements).await?;
+    if results
+        .last()
+        .and_then(|result| result.meta().ok().flatten())
+        .and_then(|meta| meta.changes)
+        != Some(1)
+    {
+        return error(404, "not_found");
+    }
     Response::from_json(&json!({"ok": true}))
 }
 
@@ -1028,26 +1085,67 @@ async fn send_personal_link(
     Ok(())
 }
 
+// Every statement after the claim only runs when the previous one changed a row.
 async fn activate_membership(
     db: &D1Database,
     invite: &Value,
-    now: &str,
+    identity_id: &str,
     roles: &[String],
-) -> Result<bool> {
+    credential: Option<worker::D1PreparedStatement>,
+) -> Result<Response> {
     let company_id = field(invite, "company_id").unwrap_or_default();
-    let identity_id = field(invite, "identity_id").unwrap_or_default();
-    let membership_id = membership_id(db, &company_id, &identity_id).await?;
-    if !claim_seat(db, &company_id, &membership_id).await? {
-        return Ok(false);
+    let link_id = field(invite, "id").unwrap_or_default();
+    let membership_id = membership_id(db, &company_id, identity_id).await?;
+    let mut statements = vec![db.prepare(
+        "UPDATE memberships SET status = 'active'
+         WHERE company_id = ?1 AND id = ?2 AND status = 'pending'
+         AND EXISTS (SELECT 1 FROM invitations WHERE id = ?3 AND status = 'pending' AND expires_at > ?4)",
+    ).bind(&[
+        JsValue::from_str(&company_id),
+        JsValue::from_str(&membership_id),
+        JsValue::from_str(&link_id),
+        JsValue::from_str(&now_iso()),
+    ])?];
+    for role in roles {
+        statements.push(
+            db.prepare(
+                "INSERT INTO membership_roles (company_id, membership_id, role, status)
+             SELECT ?1, ?2, ?3, 'active' WHERE changes() = 1
+             ON CONFLICT(company_id, membership_id, role) DO UPDATE SET status = 'active'",
+            )
+            .bind(&[
+                JsValue::from_str(&company_id),
+                JsValue::from_str(&membership_id),
+                JsValue::from_str(role),
+            ])?,
+        );
     }
-    let mut statements = role_statements(db, &company_id, &membership_id, roles)?;
+    statements.extend(credential);
     statements.push(
-        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1")
-            .bind(&[JsValue::from_str(&field(invite, "id").unwrap_or_default())])?,
+        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1 AND changes() = 1")
+            .bind(&[JsValue::from_str(&link_id)])?,
     );
-    db.batch(statements).await?;
-    let _ = now;
-    Ok(true)
+    match db.batch(statements).await {
+        Ok(results) => {
+            if results[0].meta()?.and_then(|meta| meta.changes) == Some(1) {
+                Response::from_json(&json!({"ok": true}))
+            } else {
+                error(409, "not_pending")
+            }
+        }
+        Err(failure) if failure.to_string().contains("company seats full") => {
+            error(409, "seats_full")
+        }
+        Err(failure) => Err(failure),
+    }
+}
+
+async fn seat_available(db: &D1Database, company_id: &str) -> Result<bool> {
+    Ok(scalar(db,
+        "SELECT seat_limit > (SELECT COUNT(*) FROM memberships WHERE company_id = ?1 AND status = 'active') AS n
+         FROM companies WHERE id = ?1",
+        &[JsValue::from_str(company_id)],
+    ).await? > 0)
 }
 
 /// Known, compatible roles from an invitation. `["owner"]` is a company-setup link. Any other list must not include owner.
@@ -1057,67 +1155,13 @@ fn parsed_invitation_roles(roles_json: &str) -> Option<Vec<String>> {
     for name in &names {
         parsed.push(aequitas_core::access::parse_customer_role(name)?);
     }
-    if !aequitas_core::access::roles_compatible(&parsed) {
+    if parsed.is_empty() || !aequitas_core::access::roles_compatible(&parsed) {
         return None;
     }
     if parsed.contains(&aequitas_core::access::CustomerRole::Owner) && parsed.len() != 1 {
         return None;
     }
     Some(names)
-}
-
-fn role_statements(
-    db: &D1Database,
-    company_id: &str,
-    membership_id: &str,
-    roles: &[String],
-) -> Result<Vec<worker::D1PreparedStatement>> {
-    let mut statements = Vec::new();
-    for role in roles {
-        statements.push(
-            db.prepare(
-                "INSERT INTO membership_roles (company_id, membership_id, role, status)
-                 VALUES (?1, ?2, ?3, 'active')
-                 ON CONFLICT(company_id, membership_id, role) DO UPDATE SET status = 'active'",
-            )
-            .bind(&[
-                JsValue::from_str(company_id),
-                JsValue::from_str(membership_id),
-                JsValue::from_str(role),
-            ])?,
-        );
-    }
-    Ok(statements)
-}
-
-async fn claim_seat(db: &D1Database, company_id: &str, membership_id: &str) -> Result<bool> {
-    let result = db
-        .prepare(
-            "UPDATE memberships SET status = 'active'
-             WHERE company_id = ?1 AND id = ?2 AND status = 'pending'
-             AND (SELECT COUNT(*) FROM memberships WHERE company_id = ?1 AND status = 'active')
-                 < (SELECT seat_limit FROM companies WHERE id = ?1)",
-        )
-        .bind(&[
-            JsValue::from_str(company_id),
-            JsValue::from_str(membership_id),
-        ])?
-        .run()
-        .await?;
-    let changes = result.meta()?.and_then(|meta| meta.changes);
-    if let Some(changes) = changes {
-        return Ok(changes > 0);
-    }
-    let row = first(
-        db,
-        "SELECT status FROM memberships WHERE company_id = ?1 AND id = ?2",
-        &[
-            JsValue::from_str(company_id),
-            JsValue::from_str(membership_id),
-        ],
-    )
-    .await?;
-    Ok(field(&row.unwrap_or(Value::Null), "status").as_deref() == Some("active"))
 }
 
 async fn load_link(db: &D1Database, hash: &str, kind: &str, now: &str) -> Result<Option<Value>> {
@@ -1807,6 +1851,9 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     if body.decision != "fulfill" {
         return error(400, "invalid_decision");
     }
+    if !seat_available(&db, &company_id).await? {
+        return error(409, "seats_full");
+    }
     let existing = first(
         &db,
         "SELECT id, kind FROM identities WHERE email_normalized = ?1",
@@ -2343,6 +2390,8 @@ struct LocaleBody {
 struct MemberChange {
     assign: Option<String>,
     remove: Option<String>,
+    roles: Option<Vec<String>>,
+    reason: Option<String>,
 }
 
 #[derive(Deserialize)]

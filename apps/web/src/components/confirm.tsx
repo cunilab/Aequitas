@@ -106,10 +106,11 @@ export function ConfirmAction({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 aria-invalid={tried && missing ? true : undefined}
-                aria-describedby={tried && missing ? `${uid}-reason-error` : undefined}
+                required
+                aria-describedby={`${uid}-reason-hint`}
                 className="bg-card"
               />
-              {tried && missing && <p id={`${uid}-reason-error`} className="text-xs text-destructive">{t('confirm.writeReasonLeast5Characters')}</p>}
+              <p id={`${uid}-reason-hint`} className={tried && missing ? "text-xs text-destructive" : "text-xs text-muted-foreground"} role={tried && missing ? "alert" : undefined}>{t('confirm.writeReasonLeast5Characters')}</p>
             </div>
           )}
           {stepUp && (

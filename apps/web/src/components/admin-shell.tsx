@@ -6,7 +6,6 @@ import { useEffect, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { LogOut } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { api } from '@/lib/api';
 import { demoOffline } from '@/lib/demo-flag';
 import { goToLogin, useSession } from './session-context';
 import { useTranslations } from 'next-intl';
@@ -29,7 +28,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const pathname = usePathname();
   const router = useRouter();
-  const { state, refresh } = useSession();
+  const { state, logout } = useSession();
   const name = state.status === 'live' ? state.session.identity.name : '';
   useEffect(() => {
     if (state.status === 'signed_out') {
@@ -58,12 +57,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-background/80 hover:bg-background/10 hover:text-background"
-              onClick={() => {
-                void api('/api/logout', { method: 'POST' }).catch(() => undefined).then(async () => {
-                  await refresh();
-                  router.push('/login');
-                });
-              }}
+              onClick={() => void logout()}
             >
               <LogOut className="size-4" aria-hidden /> {t('adminShell.signOut')} </button>
           </div>

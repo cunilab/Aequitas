@@ -1,11 +1,12 @@
 {
   "createANewPassword": "Create a new password",
-  "openLinkRecoveryEmailLink": "Open the link from the recovery email. The link lasts 4 hours and works once.",
   "newPassword": "New password",
   "theOldPasswordNoLonger": "The old password no longer works. Open sessions end as well.",
   "atLeast12Characters": "At least 12 characters.",
   "requestANewLink": "Request a new link",
   "savePassword": "Save password",
   "theLinkIsNotValid": "The link is not valid",
-  "repeatTheNewPassword": "Repeat the new password"
+  "repeatTheNewPassword": "Repeat the new password",
+  "checkingLink": "Checking the link…",
+  "usedOrExpired": "This link has already been used, has expired, or is invalid. Request a new link to reset your password."
 }

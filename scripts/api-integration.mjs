@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -8,7 +8,7 @@ import { assertRolePermissionsMatch } from './check-role-permissions.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const apiDir = path.join(root, 'apps/api');
-const persist = path.join('/tmp', `aequitas-api-test-${process.pid}`);
+const persist = await mkdtemp(path.join(process.env.AEQUITAS_TEST_DIR ?? apiDir, 'aequitas-api-test-'));
 const port = 8787;
 const origin = `http://127.0.0.1:${port}`;
 const password = 'correct-horse-battery';
@@ -51,7 +51,7 @@ async function wrangler(args) {
 
 async function sql(statement) {
   const result = await wrangler([
-    'd1', 'execute', 'aequitas-prod', '--local', '--json',
+    'd1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--json',
     '--persist-to', persist,
     '--cwd', apiDir,
     '--command', statement,
@@ -162,15 +162,14 @@ async function putSecret(name, value) {
 
 try {
   assertRolePermissionsMatch();
-  await rm(persist, { recursive: true, force: true });
   const pepper = randomBytes(32).toString('hex');
-  await putSecret('AEQUITAS_PASSWORD_PEPPER', pepper);
+  await putSecret('AEQUITAS_STAGING_PASSWORD_PEPPER', pepper);
   await putSecret('AEQUITAS_RESEND_API_KEY', 'local-test-key');
 
-  const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir]);
+  const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
 
-  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
+  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', '--env', 'staging', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
     cwd: root,
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -252,12 +251,63 @@ try {
   for (const racer of racers) {
     await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${racer.person}', 'customer', '${racer.email}', 'Racer', 'active')`);
     await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${racer.member}', '${seatCompany}', '${racer.person}', 'pending')`);
-    await sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${seatCompany}', '${racer.email}', '${racer.person}', '${racer.link.hash}', '[]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+    await sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${seatCompany}', '${racer.email}', '${racer.person}', '${racer.link.hash}', '["preparer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
   }
   const raced = await Promise.all(racers.map((racer) => acceptLink(racer.link.token)));
   const won = raced.filter((item) => item.status === 200).length;
   const lost = raced.filter((item) => item.status === 409).length;
   check('exactly one last-seat accept succeeds', won === 1 && lost === 1, raced.map((item) => item.status).join(','));
+
+  const seated = data(await sql(`SELECT m.status, r.role, i.status AS invitation_status FROM memberships m
+    LEFT JOIN membership_roles r ON r.company_id = m.company_id AND r.membership_id = m.id
+    JOIN invitations i ON i.company_id = m.company_id AND i.identity_id = m.identity_id
+    WHERE m.company_id = '${seatCompany}'`));
+  check('last-seat loser leaves no active membership or role', seated.length === 2
+    && seated.some((row) => row.status === 'active' && row.role === 'preparer' && row.invitation_status === 'accepted')
+    && seated.some((row) => row.status === 'pending' && row.role === null && row.invitation_status === 'pending'), JSON.stringify(seated));
+  const loser = racers[raced.findIndex((item) => item.status !== 200)];
+  let bypassBlocked = false;
+  try {
+    await sql(`UPDATE memberships SET status = 'active' WHERE id = '${loser.member}'`);
+  } catch (error) {
+    bypassBlocked = /company seats full/.test(String(error));
+  }
+  check('database rejects unguarded activation of a full company', bypassBlocked);
+
+  const fullRequest = id('req');
+  const fullEmail = `${id('full')}@example.test`;
+  await sql(`INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
+    VALUES ('${fullRequest}', '${seatCompany}', '${fullEmail}', '["preparer"]', 'test full queue', 'pending')`);
+  const decide = (body) => call('POST', `/api/admin/requests/${fullRequest}`, { cookie: second, body });
+  const noSeat = await decide({ decision: 'fulfill' });
+  const untouched = data(await sql(`SELECT status,
+    (SELECT COUNT(*) FROM identities WHERE email_normalized = '${fullEmail}') AS people,
+    (SELECT COUNT(*) FROM invitations WHERE email_normalized = '${fullEmail}') AS links
+    FROM login_requests WHERE id = '${fullRequest}'`))[0];
+  check('full request stays pending without provisioning or sending a link', noSeat.status === 409
+    && noSeat.json?.error === 'seats_full' && untouched?.status === 'pending' && untouched.people === 0 && untouched.links === 0);
+  const declined = await decide({ decision: 'decline', reason: 'Test deny only this request' });
+  const storedDecline = data(await sql(`SELECT status, reason FROM login_requests WHERE id = '${fullRequest}'`))[0];
+  check('operator declines a fresh request and stores its reason', declined.status === 200
+    && storedDecline?.status === 'declined' && storedDecline.reason === 'Test deny only this request');
+
+  const setupRecovery = pair();
+  const expiredRecovery = pair();
+  const independentEmail = `${id('recover')}@example.test`;
+  const independentPerson = id('id');
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status)
+    VALUES ('${independentPerson}', 'customer', '${independentEmail}', 'Recovery test', 'active');
+    INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at)
+    VALUES ('${id('inv')}', '${independentEmail}', '${independentPerson}', '${setupRecovery.hash}', '[]', 'setup', 'pending', '${hoursFromNow(1)}'),
+           ('${id('inv')}', '${independentEmail}', '${independentPerson}', '${expiredRecovery.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(-1)}')`);
+  const previewRecovery = (token) => call('POST', '/api/recovery/password/preview', { body: { token } });
+  check('password preview distinguishes valid, expired and invalid links', (await previewRecovery(setupRecovery.token)).status === 200
+    && (await previewRecovery(expiredRecovery.token)).status === 404 && (await previewRecovery('invalid')).status === 404
+    && (await previewRecovery(racers[0].link.token)).status === 404);
+  const recoveryRace = await Promise.all([1, 2].map(() =>
+    call('POST', '/api/recovery/password/confirm', { body: { token: setupRecovery.token, password } })));
+  check('password setup link can only be used once even concurrently', recoveryRace.map(({ status }) => status).sort().join(',') === '200,404'
+    && (await previewRecovery(setupRecovery.token)).status === 404, recoveryRace.map(({ status }) => status).join(','));
 
   const auditId = id('aud');
   await sql(`INSERT INTO customer_audit (id, action_id, at, actor_kind, actor_id, company_id, action, target, request_id) VALUES ('${auditId}', '${auditId}', '${hoursFromNow(0)}', 'customer', 'person', 'company', 'read', 'row', '${auditId}')`);
@@ -308,14 +358,25 @@ try {
   await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${preparerPerson}', 'customer', '${id('prep')}@example.test', 'Preparer', 'active')`);
   await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${preparer}', '${ownerA.company}', '${preparerPerson}', 'active')`);
   await sql(`INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES ('${ownerA.company}', '${preparer}', 'preparer', 'active')`);
+  const noRoleReason = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, {
+    cookie: ownerA.cookie, body: { roles: ['auditor'], reason: '  ' },
+  });
+  check('role editor requires a reason', noRoleReason.status === 400 && noRoleReason.json?.error === 'reason_required');
+  const swapRole = (roles) => call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, {
+    cookie: ownerA.cookie, body: { roles, reason: 'Separate audit duties' },
+  });
+  const swapped = await swapRole(['auditor']);
+  const switchedRoles = data(await sql(`SELECT role FROM membership_roles WHERE membership_id = '${preparer}' AND status = 'active'`));
+  check('role swap replaces the set atomically', swapped.status === 200 && switchedRoles.map((row) => row.role).join(',') === 'auditor');
+  await swapRole(['preparer']);
   const openWrite = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, {
     cookie: ownerA.cookie,
-    body: { assign: 'reviewer' },
+    body: { assign: 'reviewer', reason: 'Posting review' },
   });
   await sql(`UPDATE companies SET status = 'suspended' WHERE id = '${ownerA.company}'`);
   const blockedWrite = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, {
     cookie: ownerA.cookie,
-    body: { assign: 'closer' },
+    body: { assign: 'closer', reason: 'Month close' },
   });
   check('active company accepts a role write', openWrite.status === 200, String(openWrite.status));
   check('suspended company rejects a write', blockedWrite.status === 403, String(blockedWrite.status));
@@ -369,12 +430,35 @@ try {
 
   await sql(`UPDATE companies SET status = 'past_due' WHERE id = '${ownerA.company}'`);
   await sql(`INSERT INTO subscription_events (id, company_id, from_status, to_status, actor_id, reason, effective_at, recorded_at) VALUES ('${id('sub')}', '${ownerA.company}', 'active', 'past_due', '${ownerA.person}', 'day 8', '${hoursFromNow(-7 * 24)}', '${hoursFromNow(0)}')`);
-  const pastGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer' } });
+  const pastGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer', reason: 'Month close' } });
   await sql(`INSERT INTO subscription_events (id, company_id, from_status, to_status, actor_id, reason, effective_at, recorded_at) VALUES ('${id('sub')}', '${ownerA.company}', 'past_due', 'past_due', '${ownerA.person}', 'day 1', '${hoursFromNow(-1)}', '${hoursFromNow(0)}')`);
-  const duringGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer' } });
+  const duringGrace = await call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, { cookie: ownerA.cookie, body: { assign: 'closer', reason: 'Month close' } });
   check('past-due day 8 blocks a role write', pastGrace.status === 403, String(pastGrace.status));
   check('past-due day 1 still allows a role write', duringGrace.status === 200, String(duringGrace.status));
 
+  const auditAt = hoursFromNow(1);
+  const insertAudit = (company, actor, tag) => `INSERT INTO customer_audit
+    (id, action_id, at, actor_kind, actor_id, company_id, action, target, reason, request_id)
+    VALUES ('${tag}', '${tag}', '${auditAt}', 'customer', '${actor}', '${company}', 'journal_discard', 'draft-1', 'Duplicate draft', '${tag}')`;
+  await sql(Array.from({ length: 101 }, (_, i) => insertAudit(ownerA.company, ownerA.person, `test-audit-${String(i).padStart(3, '0')}`)).join('; '));
+  await sql(insertAudit(ownerB.company, ownerB.person, 'test-foreign'));
+  const auditPath = `/api/companies/${ownerA.company}/audit`;
+  const fetchAudit = (suffix = '', cookie = ownerA.cookie) => call('GET', auditPath + suffix, { cookie });
+  const auditFirst = await fetchAudit();
+  const auditSecond = await fetchAudit(`?before=${encodeURIComponent(auditFirst.json?.next)}`);
+  const auditMax = await fetchAudit('?limit=101');
+  check('audit defaults to 50 and caps pages at 100', auditFirst.json?.items?.length === 50 && auditMax.json?.items?.length === 100);
+  check('audit cursor breaks timestamp ties without overlap', auditFirst.json?.items?.[0]?.id === 'test-audit-100'
+    && auditFirst.json?.items?.[49]?.id === 'test-audit-051' && auditSecond.json?.items?.[0]?.id === 'test-audit-050');
+  const auditTail = await fetchAudit(`?before=${encodeURIComponent(auditMax.json?.next)}`);
+  check('company audit returns actor name, target, action and reason', auditTail.json?.items?.some((row) =>
+    row.id === 'test-audit-000' && row.actor_name === 'Company A owner' && row.action === 'journal_discard'
+    && row.target === 'draft-1' && row.reason === 'Duplicate draft') && auditTail.json?.items?.some((row) =>
+    row.action === 'membership_roles' && row.reason === 'Separate audit duties') && auditTail.json?.next === null);
+  check('company audit refuses foreign and operator sessions, and invalid cursor', (await fetchAudit('', ownerB.cookie)).status === 404
+    && (await fetchAudit('', second)).status === 404 && (await fetchAudit('?before=invalid')).status === 400);
+  const auditManager = await fetchAudit('', await login(managerEmail));
+  check('audit is readable by non-owner members', auditManager.status === 200);
   const beforeEnd = await call('GET', `/api/companies/${ownerB.company}/sessions`, { cookie: ownerB.cookie });
   const endedContext = beforeEnd.json?.sessions?.[0]?.id;
   await sql(`UPDATE companies SET status = 'ended' WHERE id = '${ownerB.company}'`);
@@ -649,7 +733,7 @@ try {
   const backfillFile = path.join(persist, 'backfill.sql');
   await writeFile(backfillFile, backfill);
   for (let pass = 0; pass < 2; pass += 1) {
-    const rerun = await wrangler(['d1', 'execute', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', backfillFile]);
+    const rerun = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', backfillFile]);
     if (rerun.code !== 0) throw new Error(`backfill rerun failed: ${rerun.err || rerun.out}`);
   }
   const afterSeed = data(await sql(`SELECT (SELECT count(*) FROM accounts WHERE company_id = '${LA.company}') AS a, (SELECT count(*) FROM account_versions WHERE company_id = '${LA.company}') AS v, (SELECT name_id FROM accounts WHERE company_id = '${LA.company}' AND id = '${parent?.id}') AS n`));
@@ -1085,7 +1169,7 @@ try {
   check('a counter at i64 max says the sequence is exhausted and takes nothing', last.status === 422 && last.json?.error === 'ledger_exhausted' && (await counterOf(JC.company)) === '9223372036854775807', `${last.status} ${JSON.stringify(last.json)}`);
   const triggerFile = path.join(persist, 'protocol.sql');
   await writeFile(triggerFile, triggers.join('\n'));
-  const restored = await wrangler(['d1', 'execute', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', triggerFile]);
+  const restored = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', triggerFile]);
   if (restored.code !== 0) throw new Error(`could not restore the counter protocol: ${restored.err || restored.out}`);
   const triggerCount = await count(`SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name IN ('ledger_counters_step', 'journal_entries_promote')`);
   const stepBack = await sql(`UPDATE ledger_counters SET last_seq = 5 WHERE company_id = '${JC.company}'`).then(() => 'changed', () => 'refused');
@@ -1113,7 +1197,7 @@ try {
   const strippedRef = await post(crew.reviewer, renamedDraft.id, renamedDraft.row_version);
   const restoreFile = path.join(persist, 'guards.sql');
   await writeFile(restoreFile, guardTriggers.map((trigger) => `${trigger.sql};`).join('\n'));
-  const guardsBack = await wrangler(['d1', 'execute', 'aequitas-prod', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', restoreFile]);
+  const guardsBack = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', restoreFile]);
   if (guardsBack.code !== 0) throw new Error(`could not restore the guard triggers: ${guardsBack.err || guardsBack.out}`);
   check('without any guard text, a failed post is still named: locked month, edited lines, changed account, stale version, missing role', juneMonth.status === 200 && guardTriggers.length === 13
     && strippedLocked.status === 422 && strippedLocked.json?.error === 'period_locked' && strippedMaker.status === 403 && strippedMaker.json?.error === 'maker_checker'
@@ -1149,6 +1233,7 @@ try {
   const body = (extra) => ({ cookie: owner.cookie, body: extra });
   await call('GET', '/api/session', { cookie: owner.cookie });
   await call('GET', `${J}/journals?status=draft`, { cookie: owner.cookie });
+  await call('GET', `${J}/audit`, { cookie: owner.cookie });
   await call('GET', `${J}/journals/${live.id}`, { cookie: owner.cookie });
   await call('POST', `${J}/journals/${toSave.id}/save`, body({ entry_date: day, memo: 'guard', lines: two(70000), expected_version: toSave.row_version }));
   await call('POST', `${J}/journals/${toDiscard.id}/discard`, body({ expected_version: toDiscard.row_version, reason: 'guard' }));
@@ -1159,6 +1244,7 @@ try {
   const expected = {
     'GET /api/session 200': { n: 1, most: 1 },
     'GET /journals 200': { n: 1, most: 1 },
+    'GET /audit 200': { n: 1, most: 1 },
     'GET /journals/:id 200': { n: 1, most: 1 },
     'POST /journals 201': { n: 3, most: 2 },
     'POST /journals/:id/save 200': { n: 1, most: 2 },
@@ -1192,7 +1278,7 @@ try {
     for (const calls of got) if (!(calls >= 1 && calls <= most)) problems.push(`${route}: ${calls} D1 calls, allowed 1 to ${most}`);
   }
   for (const route of Object.keys(seen.samples)) if (!(route in expected)) problems.push(`${route}: unexpected request`);
-  check('each journal route stays within its D1 call budget (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
+  check('journal and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
   }
 
   // ---- A member sets their full name; the journal screens show it ----

@@ -12,5 +12,6 @@
   "reopenConfirm": "Buka kembali periode",
   "reopened": "Periode dibuka kembali.",
   "reopenTitle": "Buka kembali {period}?",
-  "postingLater": "Penguncian tersimpan dan tercatat di audit. Bulan yang terkunci menolak posting jurnal baru. Draf tetap boleh dibuat, dan membuka kembali bulannya dengan alasan memungkinkan draf diposting."
+  "postingLater": "Penguncian tersimpan dan tercatat di audit. Bulan yang terkunci menolak posting jurnal baru. Draf tetap boleh dibuat, dan membuka kembali bulannya dengan alasan memungkinkan draf diposting.",
+  "monthFormat": "Gunakan format tahun-bulan (YYYY-MM)."
 }

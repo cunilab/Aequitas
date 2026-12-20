@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BookCheck, History, Landmark, Lock, Scale, Users } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { buttonVariants } from '@/components/ui/button';
 import { LinkButton, PhaseBadge, Pill } from '@/components/kit';
 import { balanceOf, drafts, entryTotal, grossPosted, statements } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import shape from '../../messages/id/landing.json';
 
-const DOCS_URL = 'https://aequitas.andresholivin.tech/docs';
 const ICONS = [Scale, Users, BookCheck, Landmark, Lock, History] as const;
 
 export async function landingMetadata(): Promise<Metadata> {
@@ -85,6 +85,7 @@ export async function Landing() {
   const t = await getTranslations('landing');
   const locale = await getLocale();
   const home = locale === 'en' ? '/en' : '/';
+  const docs = locale === 'en' ? '/docs/en' : '/docs';
   const langLink = (className: string) => (
     <a href={t('switchTo.href')} hrefLang={t('switchTo.lang')} lang={t('switchTo.lang')} className={className}>
       <span className="sm:hidden" aria-hidden>{t('switchTo.short')}</span>
@@ -112,7 +113,7 @@ export async function Landing() {
               <li><a href="#tax" className="hover:text-foreground">{t('nav.tax')}</a></li>
               <li><a href="#pricing" className="hover:text-foreground">{t('nav.pricing')}</a></li>
               <li><a href="#faq" className="hover:text-foreground">{t('nav.faq')}</a></li>
-              <li><a href={DOCS_URL} className="hover:text-foreground">{t('nav.docs')}</a></li>
+              <li><a href={docs} className="hover:text-foreground">{t('nav.docs')}</a></li>
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -130,7 +131,7 @@ export async function Landing() {
           <p className="mt-5 max-w-[62ch] text-base leading-relaxed text-muted-foreground sm:text-lg">{t('hero.body')}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <LinkButton href="/login" className="h-10 px-4">{t('hero.primary')}</LinkButton>
-            <LinkButton href={DOCS_URL} variant="outline" className="h-10 px-4">{t('hero.secondary')}</LinkButton>
+            <a href={docs} className={buttonVariants({ variant: 'outline', className: 'h-10 px-4' })}>{t('hero.secondary')}</a>
           </div>
           <p className="mt-6 max-w-[62ch] text-sm text-muted-foreground">{t('hero.accounts')} {t('hero.status')}</p>
 
@@ -253,7 +254,7 @@ export async function Landing() {
             </div>
             <div className="flex flex-wrap gap-3">
               <LinkButton href="/login" variant="secondary" className="h-10 px-4">{t('nav.signIn')}</LinkButton>
-              <LinkButton href={DOCS_URL} variant="ghost" className="h-10 border-primary-foreground/40 px-4 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">{t('hero.secondary')}</LinkButton>
+              <a href={docs} className={buttonVariants({ variant: 'ghost', className: 'h-10 border-primary-foreground/40 px-4 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground' })}>{t('hero.secondary')}</a>
             </div>
           </div>
         </section>
@@ -269,7 +270,7 @@ export async function Landing() {
             <p className="max-w-[48ch]">{t('footer.law')}</p>
           </div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
-            <li><a href={DOCS_URL} className="hover:text-foreground">{t('nav.docs')}</a></li>
+            <li><a href={docs} className="hover:text-foreground">{t('nav.docs')}</a></li>
             <li><Link href="/login" className="hover:text-foreground">{t('nav.signIn')}</Link></li>
             <li>{t('footer.language')}: {langLink('hover:text-foreground underline underline-offset-4')}</li>
           </ul>

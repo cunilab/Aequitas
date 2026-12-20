@@ -2,27 +2,47 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Field } from '@/components/kit';
 import { api, ApiError } from '@/lib/api';
 import { useTranslations } from 'next-intl';
 
-function RecoveryForm() {
+function RecoveryForm({ token }: { token: string }) {
   const t = useTranslations();
 
   const router = useRouter();
-  const token = useSearchParams().get('token') ?? '';
   const [pw, setPw] = useState('');
   const [again, setAgain] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  if (!token) {
+  const [link, setLink] = useState<'checking' | 'valid' | 'invalid' | 'unavailable'>(token ? 'checking' : 'invalid');
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!token) return;
+    let current = true;
+    api('/api/recovery/password/preview', { method: 'POST', body: JSON.stringify({ token }) })
+      .then(() => { if (current) setLink('valid'); })
+      .catch((err: unknown) => {
+        if (current) setLink(err instanceof ApiError && err.status === 404 ? 'invalid' : 'unavailable');
+      });
+    return () => { current = false; };
+  }, [token, attempt]);
+
+  if (link === 'checking') return <p role="status">{t('recovery.checkingLink')}</p>;
+  if (link === 'unavailable') return (
+    <div className="w-full max-w-sm">
+      <p role="alert" className="text-sm text-destructive">{t('errors.unavailable')}</p>
+      <Button className="mt-4" onClick={() => { setLink('checking'); setAttempt((value) => value + 1); }}>{t('books.retry')}</Button>
+    </div>
+  );
+  if (link === 'invalid') {
     return (
       <div className="w-full max-w-sm">
         <h1 className="text-2xl font-semibold tracking-tight">{t('recovery.theLinkIsNotValid')}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t('recovery.openLinkRecoveryEmailLink')}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t('recovery.usedOrExpired')}</p>
         <Link href="/forgot-password" className="mt-6 inline-block text-sm text-primary hover:underline">{t('recovery.requestANewLink')}</Link>
       </div>
     );
@@ -42,7 +62,10 @@ function RecoveryForm() {
           setError(null);
           void api('/api/recovery/password/confirm', { method: 'POST', body: JSON.stringify({ token, password: pw }) })
             .then(() => router.push('/login'))
-            .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('errors.fallback')))
+            .catch((err: unknown) => {
+              if (err instanceof ApiError && err.status === 404) setLink('invalid');
+              else setError(err instanceof ApiError ? err.message : t('errors.fallback'));
+            })
             .finally(() => setPending(false));
         }}
       >
@@ -59,10 +82,15 @@ function RecoveryForm() {
   );
 }
 
+function RecoveryLink() {
+  const token = useSearchParams().get('token') ?? '';
+  return <RecoveryForm key={token} token={token} />;
+}
+
 export default function RecoveryPage() {
   return (
     <Suspense fallback={null}>
-      <RecoveryForm />
+      <RecoveryLink />
     </Suspense>
   );
 }

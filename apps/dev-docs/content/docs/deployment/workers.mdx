@@ -7,7 +7,7 @@ Production and staging are separate Workers. Production stays on `https://aequit
 
 ## Production
 
-The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, including Indonesian documentation at `/docs/id`, to the documentation Worker. That forward happens inside `apps/web/worker.mjs` after Cloudflare has already chosen `aequitas-web` for the hostname. `/api` is not its own route.
+The web Worker serves the landing page at `/`. It forwards requests under `/api` to the Rust Worker and requests under `/docs`, with Indonesian at `/docs` and English at `/docs/en`, to the documentation Worker. That forward happens inside `apps/web/worker.mjs` after Cloudflare has already chosen `aequitas-web` for the hostname. `/api` is not its own route.
 
 Private technical docs are not on this host. The top-level `aequitas-dev-docs` config has no zone routes.
 

@@ -17,6 +17,7 @@ pub enum ApiRoute {
     InvitationAccept,
     RecoveryStart,
     RecoveryConfirm,
+    RecoveryPreview,
     CreateCompany,
     SetupLink {
         identity_id: String,
@@ -47,6 +48,9 @@ pub enum ApiRoute {
         company_id: String,
     },
     ListAudit,
+    CompanyAudit {
+        company_id: String,
+    },
     RevokeContext {
         company_id: String,
         context_id: String,
@@ -108,6 +112,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("POST", "/api/invitations/accept") => ApiRoute::InvitationAccept,
         ("POST", "/api/recovery/password") => ApiRoute::RecoveryStart,
         ("POST", "/api/recovery/password/confirm") => ApiRoute::RecoveryConfirm,
+        ("POST", "/api/recovery/password/preview") => ApiRoute::RecoveryPreview,
         ("POST", "/api/admin/companies") => ApiRoute::CreateCompany,
         ("POST", "/api/session/company") => ApiRoute::SwitchCompany,
         ("GET", "/api/profile/sign-ins") => ApiRoute::SignIns,
@@ -120,6 +125,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
         ("GET", path) if path.starts_with("/api/admin/companies/") => admin_company(path),
         ("POST", path) if path.starts_with("/api/admin/requests/") => decide_request(path),
         ("GET" | "POST", path) => company_member(path)
+            .or_else(|| company_audit(method, path))
             .or_else(|| books(method, path))
             .or_else(|| company_session(method, path))
             .or_else(|| {
@@ -259,6 +265,21 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
             id: id.map(str::to_string),
             verb,
         },
+    })
+}
+
+fn company_audit(method: &str, path: &str) -> Option<ApiRoute> {
+    if method != "GET" {
+        return None;
+    }
+    let company_id = path
+        .strip_prefix("/api/companies/")?
+        .strip_suffix("/audit")?;
+    if company_id.is_empty() || company_id.contains('/') {
+        return None;
+    }
+    Some(ApiRoute::CompanyAudit {
+        company_id: company_id.to_string(),
     })
 }
 

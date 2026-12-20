@@ -46,7 +46,7 @@ A missing or bad pepper returns 503 `unavailable` and stops before the failure c
 
 ## Invitation accept
 
-`POST /api/invitations/accept` loads a pending `invitation` link that has not expired. Both success paths insert the `owner` role. The handler does not read `roles_json`.
+`POST /api/invitations/accept` loads a pending `invitation` link that has not expired. Both paths validate the invitation roles. The seat claim, role grants, optional credential insert, and link consumption commit in one D1 batch. Migration 0005 rejects direct active inserts and claims above the seat limit. It leaves existing records as they are.
 
 ```mermaid
 sequenceDiagram
@@ -62,20 +62,19 @@ sequenceDiagram
     API-->>Browser: 409
   else has credential
     API->>D1: same session
-    API->>D1: seat and owner
+    API->>D1: claim seat, grant roles, accept link
     API-->>Browser: 200
   else new password
     API->>Store: read pepper
     API->>D1: identity if new
-    API->>D1: seat and hash
-    API->>D1: link accepted
+    API->>D1: claim seat, grant roles, insert credential, accept link
     API-->>Browser: 200
   end
 ```
 
 Source: `apps/api/src/http.rs`, `crates/core/src/password.rs`
 
-A person who already has a credential and is not signed in as that identity gets 401 `sign_in_required`. `claim_seat` can still return 409 after the first seat count.
+A person who already has a credential and is not signed in as that identity gets 401 `sign_in_required`. The seat trigger can still return 409 if another activation takes the last seat.
 
 ## Forgot password and setup link
 
@@ -114,7 +113,7 @@ sequenceDiagram
 
 Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
 
-The link stores `token_hash` only. Confirm checks the password length, then the pepper. A missing or used link returns 404. The setup handler also checks that `membership_roles` did not change.
+The link stores `token_hash` only. Confirm checks the password length, then the pepper. A missing or used link returns 404. `POST /api/recovery/password/preview` accepts a token in the request body, checks either pending link kind and returns only a success flag or 404. Confirmation rechecks status and expiry in the write batch so concurrent redemptions cannot both succeed.
 
 ## Step-up
 
@@ -174,7 +173,7 @@ The successor must be a different active membership. An empty reason returns 400
 
 ## Login request approval
 
-The owner inserts a pending request. A `platform_owner` lists pending rows and either declines with a reason or fulfills. Fulfill sends an invitation whose `roles_json` is the literal `["owner"]`. It does not copy `login_requests.roles_json` onto the membership.
+The owner inserts a pending request. A `platform_owner` lists pending rows and either declines with a reason or fulfills. Fulfillment checks capacity before provisioning the pending membership or issuing an invitation with the requested roles. When capacity is full, it returns 409 `seats_full` and the request stays pending.
 
 ```mermaid
 sequenceDiagram
@@ -223,4 +222,4 @@ stateDiagram-v2
 
 Source: `apps/api/src/http.rs`, `crates/core/src/routes.rs`
 
-`last_seen_at` is rewritten after 60 seconds and does not change status. Logout sets `revoked` on the active row for that cookie. Password confirm revokes every active session for the identity. Revoking one company context sets `session_contexts.revoked_at` and leaves the session row alone.
+`last_seen_at` is rewritten after 60 seconds and does not change status. Logout sets `revoked` on the active row for that cookie, clears the cookie and the browser opens `/login`. Only an `other_device` session response sends a protected page to the replacement notice. Password confirm revokes every active session for the identity. Revoking one company context sets `session_contexts.revoked_at` and leaves the session row alone.

@@ -206,7 +206,8 @@ export function useSave(reload: () => void) {
       reload();
       return true;
     } catch (error) {
-      toast.error(errorText(error));
+      const message = errorText(error);
+      toast.error(message, { id: message });
       // A conflict means another person changed the record: show their version.
       if (error instanceof ApiError && error.status === 409) reload();
       return false;

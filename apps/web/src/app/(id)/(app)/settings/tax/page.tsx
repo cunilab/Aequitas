@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Choice } from '@/components/choice';
+import { LiveOrDemo } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
 import { Facts, Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { actorById, DEMO_NOW, pkpHistory } from '@/lib/demo-data';
@@ -21,6 +22,23 @@ import { useTranslations } from 'next-intl';
 const applied = ruleFamilies.filter((f) => f.example).map((f) => ({ f, v: currentVersion(f) }));
 
 export default function TaxSettingsPage() {
+  return <LiveOrDemo demo={<DemoTaxSettings />} live={() => <LiveTaxSettings />} />;
+}
+
+function LiveTaxSettings() {
+  const t = useTranslations('settingsTax');
+  return (
+    <>
+      <PageHeader title={t('settings')} />
+      <SettingsNav />
+      <Panel title={t('pkpStatusHistory')}>
+        <p className="text-sm text-muted-foreground">{t('liveUnavailable')}</p>
+      </Panel>
+    </>
+  );
+}
+
+function DemoTaxSettings() {
   const t = useTranslations();
   const fmt = useFormat();
 

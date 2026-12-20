@@ -28,7 +28,7 @@ async function profileLocale(cookieHeader: string, host: string | null): Promise
 export const resolveLocale = cache(async (): Promise<Locale> => {
   const headerStore = await headers();
   const path = headerStore.get('x-pathname') ?? '';
-  if (path === '/' || path === '') return 'id';
+  if (path === '/') return 'id';
   if (path === '/en' || path.startsWith('/en/')) return 'en';
   const cookieStore = await cookies();
   const session = cookieStore.get('__Host-session')?.value;

@@ -2,5 +2,9 @@
   "thisAddressDoesNotExist": "Alamat ini tidak ada, atau entri yang Anda cari tidak ada di perusahaan ini. Periksa nomor entri lalu coba lagi.",
   "pageNotFound": "Halaman tidak ditemukan",
   "title": "Halaman tidak ditemukan — Aequitas",
-  "backToTheDashboard": "Kembali ke dasbor"
+  "backToTheDashboard": "Kembali ke dasbor",
+  "serverTitle": "Halaman tidak dapat dimuat",
+  "serverHelp": "Muat ulang halaman untuk mencoba lagi.",
+  "reload": "Muat ulang",
+  "backHome": "Ke beranda"
 }

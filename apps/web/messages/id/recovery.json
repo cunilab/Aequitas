@@ -1,11 +1,12 @@
 {
   "createANewPassword": "Buat kata sandi baru",
-  "openLinkRecoveryEmailLink": "Buka tautan dari email pemulihan. Tautan berlaku 4 jam dan hanya sekali.",
   "newPassword": "Kata sandi baru",
   "theOldPasswordNoLonger": "Kata sandi lama tidak dipakai lagi. Sesi yang masih terbuka ikut berakhir.",
   "atLeast12Characters": "Minimal 12 karakter.",
   "requestANewLink": "Minta tautan baru",
   "savePassword": "Simpan kata sandi",
   "theLinkIsNotValid": "Tautan tidak valid",
-  "repeatTheNewPassword": "Ulangi kata sandi baru"
+  "repeatTheNewPassword": "Ulangi kata sandi baru",
+  "checkingLink": "Memeriksa tautan…",
+  "usedOrExpired": "Tautan ini sudah dipakai, kedaluwarsa, atau tidak valid. Minta tautan baru untuk mengganti kata sandi."
 }

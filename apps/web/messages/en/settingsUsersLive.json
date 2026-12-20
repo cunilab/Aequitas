@@ -38,5 +38,6 @@
   "theAccountRequestWasSent": "The account request was sent.",
   "sessionRevokedAtThisCompany": "The session at this company was revoked.",
   "ownershipTransferWaiting": "The ownership transfer is waiting for the successor.",
-  "ownershipAccepted": "Ownership accepted."
+  "ownershipAccepted": "Ownership accepted.",
+  "noRoleChanges": "Choose a role change before saving."
 }

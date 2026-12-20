@@ -9,11 +9,11 @@ Use **Saldo awal** (Opening balances) at the end of **Siapkan perusahaan** (Set 
 
 - Confirm the company, start month, and chart of accounts. Save a trial balance drawn immediately before the move and the evidence supporting it. For a new company, use evidence of the opening transactions, such as the bank record for capital paid in.
 - For an existing company, list each unpaid customer invoice and supplier bill at the cut-off. Keep the party, source document reference and date, and remaining unpaid amount for each item. After taking prior payments into account, reconcile the itemized receivables to **Piutang usaha** (Trade receivables) and the itemized payables to **Utang usaha** (Trade payables). A control-account total alone cannot tell you which customer to collect from or which supplier to pay.
-- Have an authorized **Penyusun** (Preparer) prepare the opening draft and a different **Peninjau** (Reviewer) post it in the designated open month. If your company has an audited solo-operator override, follow the [self-approval rules](/docs/user-guide/users-and-roles#self-approval).
+- Have an authorized **Penyusun** (Preparer) prepare the opening draft and a different **Peninjau** (Reviewer) post it in the designated open month. If your company has an audited solo-operator override, follow the [self-approval rules](/docs/en/user-guide/users-and-roles#self-approval).
 
 ## Enter balances by hand [#manual]
 
-1. Finish the first five steps of [company setup](/docs/user-guide/company-setup). On **Saldo awal**, select **Isi manual** (Enter manually). Find the account by its code under **Akun** (Account). In the **Kas** (Cash) row for `1-1010`, enter Rp 20.000.000 under **Debit (Rp)** (Debit in Rupiah). Leave the other side at zero.
+1. Finish the first five steps of [company setup](/docs/en/user-guide/company-setup). On **Saldo awal**, select **Isi manual** (Enter manually). Find the account by its code under **Akun** (Account). In the **Kas** (Cash) row for `1-1010`, enter Rp 20.000.000 under **Debit (Rp)** (Debit in Rupiah). Leave the other side at zero.
 
    ![Opening balances with Rp 20.000.000 entered in the cash debit row](/guide/g1/g1-opening-cash.webp)
 
@@ -43,7 +43,7 @@ Use **Saldo awal** (Opening balances) at the end of **Siapkan perusahaan** (Set 
 
 1. With correct figures, select **Buat perusahaan** (Create company). This prepares the opening journal for review in the approved workflow. The preview instead shows **Prototipe: data tidak disimpan** (Prototype: data is not saved) and opens the demo dashboard.
 2. In **Jurnal** (Journal), find the opening draft by its date and description. Have the reviewer check the company, date, supporting records, account sides and amounts, and any control-account detail before selecting **Posting** (Post). Posting requires an open period. The posted example is `JE-2026-1201`.
-3. In **Buku Besar** (General Ledger) and the opening **Neraca saldo** (Trial balance), compare posted balances to the cut-off. In the example, immediately after opening and before later activity, **Kas** has a Rp 20.000.000 debit balance and **Modal disetor** has a Rp 20.000.000 credit balance. Verify the opening source was posted once. If you discover an error after posting, follow the [journal correction workflow](/docs/user-guide/journals).
+3. In **Buku Besar** (General Ledger) and the opening **Neraca saldo** (Trial balance), compare posted balances to the cut-off. In the example, immediately after opening and before later activity, **Kas** has a Rp 20.000.000 debit balance and **Modal disetor** has a Rp 20.000.000 credit balance. Verify the opening source was posted once. If you discover an error after posting, follow the [journal correction workflow](/docs/en/user-guide/journals).
 
 ```mermaid
 flowchart TD
@@ -94,7 +94,7 @@ Assets and equity both increase by Rp 20.000.000. There is no income, expense, o
 
 ## Related pages [#related]
 
-- [Set up a company](/docs/user-guide/company-setup) and [Read and manage the chart of accounts](/docs/user-guide/chart-of-accounts)
-- [Glossary entries for Debit and Draf](/docs/user-guide/glossary#d), [Kas and Kredit](/docs/user-guide/glossary#k), and [Neraca saldo](/docs/user-guide/glossary#n)
-- [Double entry](/docs/user-guide/how-the-numbers-work#double-entry) and [Posting lifecycle](/docs/user-guide/how-the-numbers-work#posting-lifecycle)
-- [Trace posted entries and check trial balance](/docs/user-guide/ledger-and-trial-balance)
+- [Set up a company](/docs/en/user-guide/company-setup) and [Read and manage the chart of accounts](/docs/en/user-guide/chart-of-accounts)
+- [Glossary entries for Debit and Draf](/docs/en/user-guide/glossary#d), [Kas and Kredit](/docs/en/user-guide/glossary#k), and [Neraca saldo](/docs/en/user-guide/glossary#n)
+- [Double entry](/docs/en/user-guide/how-the-numbers-work#double-entry) and [Posting lifecycle](/docs/en/user-guide/how-the-numbers-work#posting-lifecycle)
+- [Trace posted entries and check trial balance](/docs/en/user-guide/ledger-and-trial-balance)

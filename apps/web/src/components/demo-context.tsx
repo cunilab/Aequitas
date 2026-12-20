@@ -69,7 +69,7 @@ function displayRole(roles: RoleId[], fallback: RoleId): RoleId {
 export function DemoProvider({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const router = useRouter();
-  const { state, refresh } = useSession();
+  const { state, refresh, logout } = useSession();
   const session = state.status === 'live' ? state.session : null;
   const live = session !== null;
   const [companyId, setCompany] = useState(companies[0].id);
@@ -113,16 +113,6 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     }
     if (!live) setCompany(id);
   };
-  const logout = async () => {
-    try {
-      await api('/api/logout', { method: 'POST' });
-    } catch {
-      // Leave the page even when the API is down.
-    }
-    await refresh();
-    router.push('/login');
-  };
-
   const opAllowed: Demo['opAllowed'] = (op) => {
     if (subscription === 'suspended' && !SUSPENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.subscriptionSuspendedMemberChangesOwnership') };
     if (subscription === 'ended' && !ENDED_ALLOWS.includes(op)) return { ok: false, reason: t('demoContext.subscriptionEndedOnlyOwnersExport') };
