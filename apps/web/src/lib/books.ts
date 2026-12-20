@@ -100,6 +100,7 @@ type CustomerAuditEvent = {
   actor_name: string | null;
   action: string;
   target: string;
+  target_label: string;
   reason: string | null;
 };
 
@@ -131,8 +132,8 @@ function periodsChanged<T>(result: T) {
 }
 
 export const books = {
-  audit: (company: string, next: unknown) =>
-    listPage<CustomerAuditEvent>(`${root(company)}/audit`, '', next === null ? null : `before=${encodeURIComponent(String(next))}`),
+  audit: (company: string, next: unknown, locale: string) =>
+    listPage<CustomerAuditEvent>(`${root(company)}/audit`, locale ? `&locale=${encodeURIComponent(locale)}` : '', next === null ? null : `before=${encodeURIComponent(String(next))}`),
   accounts: (company: string, next: unknown) =>
     listPage<Account>(`${root(company)}/accounts`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
   createAccount: (company: string, body: { code: string; name: string; kind: AccountKind; control?: 'none' | 'ar' | 'ap'; parent_id?: string }) =>

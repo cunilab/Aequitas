@@ -14,7 +14,7 @@ import { useStore } from '@/lib/demo-store';
 import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 const FILTERS = ['ALL', 'POSTING', 'DRAFT', 'SETTINGS', 'LOCK', 'ACCESS', 'MEMBERSHIP', 'SUBSCRIPTION', 'HISTORY', 'EXPORT'] as const;
 export default function AuditPage() {
@@ -24,6 +24,7 @@ export default function AuditPage() {
 function LiveAudit({ companyId }: { companyId: string }) {
   const t = useTranslations();
   const fmt = useFormat();
+  const locale = useLocale();
   const labels = new Map([
     ['account_create', t('audit.account_create')],
     ['account_update', t('audit.account_update')],
@@ -45,7 +46,7 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ledger_solo_off', t('audit.ledger_solo_off')],
     ['membership_roles', t('audit.membership_roles')],
   ]);
-  const load = usePaged(companyId, '', books.audit);
+  const load = usePaged(companyId, locale === 'en' ? 'en' : 'id', books.audit);
   return (
     <>
       <PageHeader title={t('audit.auditTrail')} description={t('audit.liveDescription')} />
@@ -72,7 +73,7 @@ function LiveAudit({ companyId }: { companyId: string }) {
                         <TableCell className="num whitespace-nowrap pl-5">{fmt.dateTime(event.at)}</TableCell>
                         <TableCell>{event.actor_name ?? (event.actor_kind === 'system' ? t('audit.system') : t('audit.unknownActor'))}</TableCell>
                         <TableCell>{labels.get(event.action) ?? t('audit.actionUnknown', { action: event.action })}</TableCell>
-                        <TableCell className="break-all">{event.target}</TableCell>
+                        <TableCell className="break-all" title={event.target}>{event.target_label}</TableCell>
                         <TableCell className="whitespace-normal pr-5">{event.reason ?? '—'}</TableCell>
                       </TableRow>
                     ))}
