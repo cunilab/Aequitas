@@ -10,6 +10,7 @@ export type SessionCompany = {
 
 export type SessionMember = {
   membership_id: string;
+  row_version: string;
   email: string;
   name: string;
   status: string;

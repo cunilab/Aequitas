@@ -62,7 +62,7 @@ Separate operator permissions from database, deployment, backup and key privileg
 
 `GET /api/companies/:company/audit` uses the active customer membership and book-read role in the same D1 read batch as the events. Read access uses the subscription policy for audit. The query joins actor names and returns only time, actor, action, target and reason with the row ID. The indexed `(company_id, at, id)` order is descending by time and ID. Send the previous response's `next` as `before` for older rows. The default page size is 50 and the maximum is 100.
 
-The member role editor submits the proposed role set with a reason. The versioned membership write, role changes, and one `membership_roles` customer audit event run together. The event stores the old and new roles and the reason.
+The member role editor submits the proposed role set with a reason and the membership version recorded when the editor opened. It disables the current user’s row. A version mismatch returns 409 and reloads the member list. The versioned membership write, role changes, and one `membership_roles` customer audit event run together. The event stores the old and new roles and the reason.
 
 ## Record versions and audit
 

@@ -46,7 +46,7 @@ A missing or bad pepper returns 503 `unavailable` and stops before the failure c
 
 ## Invitation accept
 
-`POST /api/invitations/accept` loads a pending `invitation` link that has not expired. Both paths validate the invitation roles. The seat claim, role grants, optional credential insert, and link consumption commit in one D1 batch. Migration 0005 rejects direct active inserts and claims above the seat limit. It leaves existing records as they are.
+`POST /api/invitations/accept` loads a pending `invitation` link that has not expired. Both paths validate the invitation roles. The seat claim, role grants, optional credential insert, and link consumption commit in one D1 batch. Migration 0005 rejects direct active inserts and claims above the seat limit. Legacy links without an identity create the identity and active membership in the same batch. A previously provisioned pending membership can also be used when it matches the legacy invitation. Duplicate invitation roles are folded into one grant per role.
 
 ```mermaid
 sequenceDiagram
@@ -173,7 +173,7 @@ The successor must be a different active membership. An empty reason returns 400
 
 ## Login request approval
 
-The owner inserts a pending request. A `platform_owner` lists pending rows and either declines with a reason or fulfills. Fulfillment checks capacity before provisioning the pending membership or issuing an invitation with the requested roles. When capacity is full, it returns 409 `seats_full` and the request stays pending.
+The owner inserts a pending request. A `platform_owner` lists pending rows and either declines with a reason or fulfills. Fulfillment claims the pending request and checks capacity in the first write of a D1 batch. That claim gates the identity, membership and invitation writes. Mail is sent after the batch commits. A failed delivery releases the claim for a retry and the next attempt supersedes the prior link. Claims expire after one minute if a Worker stops. When capacity is full, the request stays pending and returns 409 `seats_full`. Request creation validates roles and stores each role once.
 
 ```mermaid
 sequenceDiagram

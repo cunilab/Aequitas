@@ -85,11 +85,11 @@ function data(output) {
 
 // Every journal write carries an idempotency key; a test that wants a particular key (or none) sets it itself.
 const journalWrite = /\/journals(\/[^/]+\/(save|discard|post|reverse))?$/;
-async function call(method, urlPath, { cookie, body, raw, withOrigin = true } = {}) {
+async function call(method, urlPath, { cookie, body, raw, withOrigin = true, testHeaders } = {}) {
   if (method === 'POST' && journalWrite.test(urlPath) && body && typeof body === 'object' && !('idempotency_key' in body)) {
     body = { ...body, idempotency_key: randomBytes(12).toString('hex') };
   }
-  const headers = {};
+  const headers = { ...testHeaders };
   if (withOrigin) headers.Origin = origin;
   if (cookie) headers.Cookie = `__Host-session=${cookie}`;
   if (body !== undefined || raw !== undefined) headers['content-type'] = 'application/json';
@@ -105,7 +105,7 @@ async function call(method, urlPath, { cookie, body, raw, withOrigin = true } = 
     ? response.headers.getSetCookie()
     : [response.headers.get('set-cookie')].filter(Boolean);
   const session = setCookie.map((line) => line.split(';')[0]).find((line) => line.startsWith('__Host-session='));
-  return { status: response.status, json, cookie: session ? session.slice('__Host-session='.length) : '' };
+  return { status: response.status, json, headers: response.headers, cookie: session ? session.slice('__Host-session='.length) : '' };
 }
 
 async function login(email) {
@@ -169,7 +169,7 @@ try {
   const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
 
-  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', '--env', 'staging', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
+  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', path.join(root, 'scripts/api-test-worker.mjs'), '--config', path.join(apiDir, 'wrangler.jsonc'), '--env', 'staging', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
     cwd: root,
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -291,6 +291,102 @@ try {
   check('operator declines a fresh request and stores its reason', declined.status === 200
     && storedDecline?.status === 'declined' && storedDecline.reason === 'Test deny only this request');
 
+  // A competing activation lands after the optimistic capacity read in the same real local D1.
+  await sql(`UPDATE memberships SET status = 'inactive' WHERE company_id = '${seatCompany}' AND status = 'active'`);
+  const competitors = Array.from({ length: 2 }, () =>
+    ({ member: id('mem'), person: id('id'), email: `${id('racer')}@example.test`, link: pair() }));
+  await sql(competitors.map(({ member, person, email, link }) => `INSERT INTO identities (id, kind, email_normalized, name, status)
+    VALUES ('${person}', 'customer', '${email}', 'Competing member', 'active');
+    INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${member}', '${seatCompany}', '${person}', 'pending');
+    INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at)
+    VALUES ('${id('inv')}', '${seatCompany}', '${email}', '${person}', '${link.hash}', '["preparer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`).join(';'));
+  const raceRequest = id('req');
+  const raceEmail = `${id('request')}@example.test`;
+  const legacyEmail = `${id('legacy')}@example.test`;
+  const legacy = pair();
+  await sql(`INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
+    VALUES ('${raceRequest}', '${seatCompany}', '${raceEmail}', '["preparer"]', 'Seat race', 'pending');
+    INSERT INTO invitations (id, company_id, email_normalized, token_hash, roles_json, kind, status, expires_at)
+    VALUES ('${id('inv')}', '${seatCompany}', '${legacyEmail}', '${legacy.hash}', '["preparer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  const interleave = ({ link }) => ({ 'x-test-competing-invitation': JSON.stringify({ token: link.token, password }) });
+  const fulfillRacer = (testHeaders = { 'x-test-measure': '1' }) => call('POST', `/api/admin/requests/${raceRequest}`, {
+    cookie: second, body: { decision: 'fulfill' }, testHeaders,
+  });
+  const fulfillRace = await fulfillRacer(interleave(competitors[0]));
+  const raceState = data(await sql(`SELECT status,
+    (SELECT count(*) FROM identities WHERE email_normalized = '${raceEmail}') AS people,
+    (SELECT count(*) FROM memberships m JOIN identities i ON i.id = m.identity_id WHERE i.email_normalized = '${raceEmail}') AS memberships,
+    (SELECT count(*) FROM invitations WHERE email_normalized = '${raceEmail}') AS links
+    FROM login_requests WHERE id = '${raceRequest}'`))[0];
+  check('fulfillment loses an interleaved last-seat claim without provisioning or mail',
+    fulfillRace.headers.get('x-test-interleaved') === 'true' && fulfillRace.status === 409
+    && fulfillRace.json?.error === 'seats_full' && raceState?.status === 'pending'
+    && raceState.people === 0 && raceState.memberships === 0 && raceState.links === 0
+    && fulfillRace.headers.get('x-test-mail-attempts') === '0', `${fulfillRace.status} ${JSON.stringify(raceState)}`);
+
+  const freeSeat = ({ member }) => sql(`UPDATE memberships SET status = 'inactive' WHERE id = '${member}'`);
+  await freeSeat(competitors[0]);
+  const failedDelivery = await fulfillRacer();
+  const afterFailure = data(await sql(`SELECT status FROM login_requests WHERE id = '${raceRequest}'`))[0];
+  const fulfilled = await fulfillRacer();
+  const delivered = data(await sql(`SELECT r.status,
+    (SELECT count(*) FROM identities WHERE email_normalized = '${raceEmail}') AS people,
+    (SELECT count(*) FROM memberships m JOIN identities i ON i.id = m.identity_id WHERE i.email_normalized = '${raceEmail}') AS memberships,
+    (SELECT count(*) FROM invitations WHERE email_normalized = '${raceEmail}' AND status = 'pending' AND login_request_id = r.id) AS links,
+    (SELECT count(*) FROM invitations WHERE email_normalized = '${raceEmail}' AND status = 'superseded') AS superseded
+    FROM login_requests r WHERE r.id = '${raceRequest}'`))[0];
+  check('mail failure releases the request for a retry without duplicating provisioning',
+    failedDelivery.status === 502 && failedDelivery.headers.get('x-test-mail-attempts') === '1'
+    && afterFailure?.status === 'pending' && fulfilled.status === 200
+    && fulfilled.headers.get('x-test-mail-attempts') === '1' && delivered?.status === 'fulfilled'
+    && delivered.people === 1 && delivered.memberships === 1 && delivered.links === 1 && delivered.superseded === 1,
+    `${failedDelivery.status} ${fulfilled.status} ${JSON.stringify(delivered)}`);
+
+  const acceptLegacy = (testHeaders) => call('POST', '/api/invitations/accept', {
+    body: { token: legacy.token, password }, testHeaders,
+  });
+  const legacyRace = await acceptLegacy(interleave(competitors[1]));
+  const legacyState = data(await sql(`SELECT status, identity_id,
+    (SELECT count(*) FROM identities WHERE email_normalized = '${legacyEmail}') AS people,
+    (SELECT count(*) FROM memberships m JOIN identities i ON i.id = m.identity_id WHERE i.email_normalized = '${legacyEmail}') AS memberships
+    FROM invitations WHERE email_normalized = '${legacyEmail}'`))[0];
+  await freeSeat(competitors[1]);
+  const legacyRetry = await acceptLegacy();
+  check('legacy NULL identity acceptance rolls back and retries after a seat opens',
+    legacyRace.headers.get('x-test-interleaved') === 'true' && legacyRace.status === 409
+    && legacyRace.json?.error === 'seats_full' && legacyState?.status === 'pending'
+    && legacyState.identity_id === null && legacyState.people === 0 && legacyState.memberships === 0
+    && legacyRetry.status === 200, `${legacyRace.status} ${legacyRetry.status} ${JSON.stringify(legacyState)}`);
+  const acceptedLegacy = data(await sql(`SELECT v.status, m.status AS member_status FROM invitations v
+    JOIN memberships m ON m.company_id = v.company_id AND m.identity_id = v.identity_id
+    WHERE v.email_normalized = '${legacyEmail}'`))[0];
+  check('legacy activation links its identity and active membership', acceptedLegacy?.status === 'accepted' && acceptedLegacy.member_status === 'active');
+
+  const repeated = Array(50).fill('preparer');
+  const repeatedEmail = `${id('repeated')}@example.test`;
+  const requestRepeated = (roles, email) => call('POST', `/api/companies/${ownerA.company}/login-requests`, {
+    cookie: ownerA.cookie, body: { email, roles, purpose: 'Role deduplication' },
+  });
+  const queued = await requestRepeated(repeated, repeatedEmail);
+  const invalidRoles = await requestRepeated(['preparer', 'auditor'], `${id('invalid')}@example.test`);
+  const storedRepeated = data(await sql(`SELECT roles_json FROM login_requests WHERE email_normalized = '${repeatedEmail}'`))[0];
+  check('account requests validate and deduplicate roles before storage', queued.status === 200
+    && invalidRoles.status === 400 && storedRepeated?.roles_json === '["preparer"]');
+  const duplicatedLink = pair();
+  const duplicatedPerson = id('id');
+  const duplicatedMember = id('mem');
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status)
+    VALUES ('${duplicatedPerson}', 'customer', '${repeatedEmail}', 'Duplicate roles', 'active');
+    INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${duplicatedMember}', '${ownerB.company}', '${duplicatedPerson}', 'pending');
+    INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at)
+    VALUES ('${id('inv')}', '${ownerB.company}', '${repeatedEmail}', '${duplicatedPerson}', '${duplicatedLink.hash}', '${JSON.stringify(repeated)}', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  const repeatedAccept = await call('POST', '/api/invitations/accept', {
+    body: { token: duplicatedLink.token, password }, testHeaders: { 'x-test-measure': '1' },
+  });
+  check('50 duplicate legacy roles activate in a four-statement write batch', repeatedAccept.status === 200
+    && Number(repeatedAccept.headers.get('x-test-largest-batch')) === 4,
+    `${repeatedAccept.status}, ${repeatedAccept.headers.get('x-test-largest-batch')} statements`);
+
   const setupRecovery = pair();
   const expiredRecovery = pair();
   const independentEmail = `${id('recover')}@example.test`;
@@ -365,6 +461,23 @@ try {
   const swapRole = (roles) => call('POST', `/api/companies/${ownerA.company}/members/${preparer}`, {
     cookie: ownerA.cookie, body: { roles, reason: 'Separate audit duties' },
   });
+  const memberPath = (member = preparer) => `/api/companies/${ownerA.company}/members/${member}`;
+  const deniedChange = (url, roles, cookie = ownerA.cookie, expected_version) =>
+    call('POST', url, { cookie, body: { roles, reason: 'Change must be denied', expected_version } });
+  const roleBefore = data(await sql(`SELECT company_id, membership_id, role, status FROM membership_roles ORDER BY company_id, membership_id, role;
+    SELECT id, reason FROM customer_audit WHERE action = 'membership_roles' ORDER BY id`));
+  const denials = [
+    await deniedChange(memberPath(managerMember), ['reviewer'], await login(managerEmail)),
+    await deniedChange(memberPath(ownerA.member), ['reviewer'], await login(managerEmail)),
+    await deniedChange(memberPath(), ['owner']),
+    await deniedChange(memberPath(ownerB.member), ['reviewer']),
+    await deniedChange(memberPath(), ['reviewer'], ownerA.cookie, '0'),
+  ];
+  const roleAfter = data(await sql(`SELECT company_id, membership_id, role, status FROM membership_roles ORDER BY company_id, membership_id, role;
+    SELECT id, reason FROM customer_audit WHERE action = 'membership_roles' ORDER BY id`));
+  check('self, owner target, owner grant, foreign member and stale version leave roles and audit unchanged',
+    denials.map(({ status }) => status).join(',') === '403,403,403,404,409'
+    && JSON.stringify(roleBefore) === JSON.stringify(roleAfter), denials.map(({ status }) => status).join(','));
   const swapped = await swapRole(['auditor']);
   const switchedRoles = data(await sql(`SELECT role FROM membership_roles WHERE membership_id = '${preparer}' AND status = 'active'`));
   check('role swap replaces the set atomically', swapped.status === 200 && switchedRoles.map((row) => row.role).join(',') === 'auditor');
@@ -441,7 +554,7 @@ try {
     (id, action_id, at, actor_kind, actor_id, company_id, action, target, reason, request_id)
     VALUES ('${tag}', '${tag}', '${auditAt}', 'customer', '${actor}', '${company}', 'journal_discard', 'draft-1', 'Duplicate draft', '${tag}')`;
   await sql(Array.from({ length: 101 }, (_, i) => insertAudit(ownerA.company, ownerA.person, `test-audit-${String(i).padStart(3, '0')}`)).join('; '));
-  await sql(insertAudit(ownerB.company, ownerB.person, 'test-foreign'));
+  await sql(insertAudit(ownerB.company, ownerB.person, 'test-000-foreign'));
   const auditPath = `/api/companies/${ownerA.company}/audit`;
   const fetchAudit = (suffix = '', cookie = ownerA.cookie) => call('GET', auditPath + suffix, { cookie });
   const auditFirst = await fetchAudit();
@@ -450,6 +563,9 @@ try {
   check('audit defaults to 50 and caps pages at 100', auditFirst.json?.items?.length === 50 && auditMax.json?.items?.length === 100);
   check('audit cursor breaks timestamp ties without overlap', auditFirst.json?.items?.[0]?.id === 'test-audit-100'
     && auditFirst.json?.items?.[49]?.id === 'test-audit-051' && auditSecond.json?.items?.[0]?.id === 'test-audit-050');
+  const foreignCursor = await call('GET', `/api/companies/${ownerB.company}/audit?before=${encodeURIComponent(auditFirst.json?.next)}`, { cookie: ownerB.cookie });
+  check('a valid cursor from another company never exposes its events', auditFirst.json?.next && foreignCursor.status === 200
+    && foreignCursor.json?.items?.map((row) => row.id).join(',') === 'test-000-foreign');
   const auditTail = await fetchAudit(`?before=${encodeURIComponent(auditMax.json?.next)}`);
   check('company audit returns actor name, target, action and reason', auditTail.json?.items?.some((row) =>
     row.id === 'test-audit-000' && row.actor_name === 'Company A owner' && row.action === 'journal_discard'

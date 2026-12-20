@@ -266,7 +266,8 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         ),
         stmt(
             format!(
-                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name
+                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name,
+                        CAST(m.row_version AS TEXT) AS row_version
                  FROM memberships m JOIN identities i ON i.id = m.identity_id
                  WHERE m.company_id = ({active})"
             ),
@@ -352,6 +353,7 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
                     "status": field(item, "status"),
                     "roles": member_roles.get(&(company_id, membership_id.clone())).cloned().unwrap_or_default(),
                     "membership_id": membership_id,
+                    "row_version": field(item, "row_version"),
                 })
             })
             .collect()
@@ -624,6 +626,14 @@ async fn company_member(
     if !roles_compatible(&parsed) {
         return error(400, "invalid_role");
     }
+    let version = field(&member, "version");
+    if body
+        .expected_version
+        .as_ref()
+        .is_some_and(|expected| Some(expected) != version.as_ref())
+    {
+        return error(409, "conflict");
+    }
     if before == after {
         return Response::from_json(&json!({"ok": true}));
     }
@@ -638,7 +648,7 @@ async fn company_member(
                  AND NOT EXISTS (SELECT 1 FROM membership_roles WHERE company_id = ?1 AND membership_id = ?6 AND role = 'owner' AND status = 'active')
                  AND {guard}"),
         vec![company_id.into(), field(&actor, "session_id").into(), field(&actor, "membership_id").into(),
-             now.as_str().into(), identity_id.as_str().into(), membership_id.into(), field(&member, "version").into()],
+             now.as_str().into(), identity_id.as_str().into(), membership_id.into(), version.into()],
     ))?;
     let company = JsValue::from_str(company_id);
     let member = JsValue::from_str(membership_id);
@@ -730,7 +740,6 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
             return error(400, "invalid_role");
         }
     }
-    let email = field(&invite, "email_normalized").unwrap_or_default();
     if !seat_available(&db, &company_id).await? {
         return error(409, "seats_full");
     }
@@ -749,8 +758,7 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
         if session_id.as_deref() != field(&invite, "identity_id").as_deref() {
             return error(401, "sign_in_required");
         }
-        let identity_id = field(&invite, "identity_id").unwrap_or_default();
-        return activate_membership(&db, &invite, &identity_id, &roles, None).await;
+        return activate_membership(&db, &invite, &roles, None).await;
     }
     let Some(password) = body.password else {
         return error(400, "password_required");
@@ -763,43 +771,7 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
         Err(response) => return Ok(response),
     };
     let credential = access::hash_password(&password, &pepper).await?;
-    let identity_id = match field(&invite, "identity_id") {
-        Some(id) => id,
-        None => {
-            let id = new_id().await?;
-            run(
-                &db,
-                "INSERT INTO identities (id, kind, email_normalized, name, status) VALUES (?1, 'customer', ?2, ?3, 'active')",
-                &[JsValue::from_str(&id), JsValue::from_str(&email), JsValue::from_str(&email)],
-            )
-            .await?;
-            run(
-                &db,
-                "INSERT INTO memberships (id, company_id, identity_id, status) VALUES (?1, ?2, ?3, 'pending')",
-                &[
-                    JsValue::from_str(&new_id().await?),
-                    JsValue::from_str(&company_id),
-                    JsValue::from_str(&id),
-                ],
-            )
-            .await?;
-            id
-        }
-    };
-    let credential = db.prepare(
-        "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
-         SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7 WHERE changes() = 1",
-    )
-    .bind(&[
-        JsValue::from_str(&new_id().await?),
-        JsValue::from_str(&identity_id),
-        JsValue::from_str(&credential.password_hash),
-        JsValue::from_str(&credential.salt_hex),
-        JsValue::from_str(credential.algorithm),
-        JsValue::from_str(&credential.params_version),
-        JsValue::from_str(&now),
-    ])?;
-    activate_membership(&db, &invite, &identity_id, &roles, Some(credential)).await
+    activate_membership(&db, &invite, &roles, Some(credential)).await
 }
 
 async fn recovery_start(req: &mut Request, env: &Env) -> Result<Response> {
@@ -1055,6 +1027,10 @@ async fn send_personal_link(
         ],
     )
     .await?;
+    email_link(env, kind, email, &token).await
+}
+
+async fn email_link(env: &Env, kind: &str, email: &str, token: &str) -> Result<()> {
     let path = if kind == "invitation" {
         "invitation"
     } else {
@@ -1078,34 +1054,68 @@ async fn send_personal_link(
         .with_headers(headers)
         .with_body(Some(JsValue::from_str(&payload.to_string())));
     let request = Request::new_with_init("https://api.resend.com/emails", &init)?;
-    let response = Fetch::Request(request).send().await?;
+    let signal = worker::web_sys::AbortSignal::timeout_with_u32(20_000).into();
+    let response = Fetch::Request(request).send_with_signal(&signal).await?;
     if !(200..300).contains(&response.status_code()) {
         return Err(worker::Error::RustError("send failed".into()));
     }
     Ok(())
 }
 
-// Every statement after the claim only runs when the previous one changed a row.
+// Each statement after the first only runs when the previous one changed a row.
 async fn activate_membership(
     db: &D1Database,
     invite: &Value,
-    identity_id: &str,
     roles: &[String],
-    credential: Option<worker::D1PreparedStatement>,
+    credential: Option<access::PasswordCredential>,
 ) -> Result<Response> {
     let company_id = field(invite, "company_id").unwrap_or_default();
     let link_id = field(invite, "id").unwrap_or_default();
-    let membership_id = membership_id(db, &company_id, identity_id).await?;
-    let mut statements = vec![db.prepare(
-        "UPDATE memberships SET status = 'active'
-         WHERE company_id = ?1 AND id = ?2 AND status = 'pending'
-         AND EXISTS (SELECT 1 FROM invitations WHERE id = ?3 AND status = 'pending' AND expires_at > ?4)",
-    ).bind(&[
-        JsValue::from_str(&company_id),
-        JsValue::from_str(&membership_id),
-        JsValue::from_str(&link_id),
-        JsValue::from_str(&now_iso()),
-    ])?];
+    let now = now_iso();
+    let invitation_is_live = "EXISTS (SELECT 1 FROM invitations WHERE id = ?3 AND status = 'pending' AND expires_at > ?4)";
+    let (identity_id, membership_id, mut statements) =
+        if let Some(identity_id) = field(invite, "identity_id") {
+            let membership_id = membership_id(db, &company_id, &identity_id).await?;
+            let claim = db
+                .prepare(format!(
+                    "UPDATE memberships SET status = 'active'
+             WHERE company_id = ?1 AND id = ?2 AND status = 'pending' AND {invitation_is_live}"
+                ))
+                .bind(&[
+                    JsValue::from_str(&company_id),
+                    JsValue::from_str(&membership_id),
+                    JsValue::from_str(&link_id),
+                    JsValue::from_str(&now),
+                ])?;
+            (identity_id, membership_id, vec![claim])
+        } else {
+            let identity_id = new_id().await?;
+            let membership_id = new_id().await?;
+            let email = field(invite, "email_normalized").unwrap_or_default();
+            let identity = db
+                .prepare(format!(
+                    "INSERT INTO identities (id, kind, email_normalized, name, status)
+             SELECT ?1, 'customer', ?2, ?2, 'active' WHERE {invitation_is_live}
+             ON CONFLICT(email_normalized) DO NOTHING"
+                ))
+                .bind(&[
+                    JsValue::from_str(&identity_id),
+                    JsValue::from_str(&email),
+                    JsValue::from_str(&link_id),
+                    JsValue::from_str(&now),
+                ])?;
+            let membership = db
+                .prepare(
+                    "INSERT INTO memberships (id, company_id, identity_id, status)
+             SELECT ?1, ?2, ?3, 'active' WHERE changes() = 1",
+                )
+                .bind(&[
+                    JsValue::from_str(&membership_id),
+                    JsValue::from_str(&company_id),
+                    JsValue::from_str(&identity_id),
+                ])?;
+            (identity_id, membership_id, vec![identity, membership])
+        };
     for role in roles {
         statements.push(
             db.prepare(
@@ -1120,11 +1130,23 @@ async fn activate_membership(
             ])?,
         );
     }
-    statements.extend(credential);
-    statements.push(
-        db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1 AND changes() = 1")
-            .bind(&[JsValue::from_str(&link_id)])?,
-    );
+    if let Some(credential) = credential {
+        statements.push(db.prepare(
+            "INSERT INTO credentials (id, identity_id, password_hash, salt, algorithm, params_version, status, created_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'active', ?7 WHERE changes() = 1",
+        ).bind(&[
+            JsValue::from_str(&new_id().await?),
+            JsValue::from_str(&identity_id),
+            JsValue::from_str(&credential.password_hash),
+            JsValue::from_str(&credential.salt_hex),
+            JsValue::from_str(credential.algorithm),
+            JsValue::from_str(&credential.params_version),
+            JsValue::from_str(&now),
+        ])?);
+    }
+    statements.push(db.prepare(
+        "UPDATE invitations SET status = 'accepted', identity_id = ?2 WHERE id = ?1 AND changes() = 1",
+    ).bind(&[JsValue::from_str(&link_id), JsValue::from_str(&identity_id)])?);
     match db.batch(statements).await {
         Ok(results) => {
             if results[0].meta()?.and_then(|meta| meta.changes) == Some(1) {
@@ -1150,7 +1172,12 @@ async fn seat_available(db: &D1Database, company_id: &str) -> Result<bool> {
 
 /// Known, compatible roles from an invitation. `["owner"]` is a company-setup link. Any other list must not include owner.
 fn parsed_invitation_roles(roles_json: &str) -> Option<Vec<String>> {
-    let names: Vec<String> = serde_json::from_str(roles_json).ok()?;
+    validated_invitation_roles(serde_json::from_str(roles_json).ok()?)
+}
+
+fn validated_invitation_roles(mut names: Vec<String>) -> Option<Vec<String>> {
+    names.sort();
+    names.dedup();
     let mut parsed = Vec::new();
     for name in &names {
         parsed.push(aequitas_core::access::parse_customer_role(name)?);
@@ -1167,9 +1194,14 @@ fn parsed_invitation_roles(roles_json: &str) -> Option<Vec<String>> {
 async fn load_link(db: &D1Database, hash: &str, kind: &str, now: &str) -> Result<Option<Value>> {
     first(
         db,
-        "SELECT id, company_id, email_normalized, identity_id, roles_json, kind
-         FROM invitations
-         WHERE token_hash = ?1 AND kind = ?2 AND status = 'pending' AND expires_at > ?3",
+        "SELECT v.id, v.company_id, v.email_normalized, v.roles_json,
+                COALESCE(v.identity_id, (
+                  SELECT i.id FROM identities i JOIN memberships m ON m.identity_id = i.id
+                  WHERE i.email_normalized = v.email_normalized AND i.kind = 'customer'
+                    AND m.company_id = v.company_id AND m.status = 'pending'
+                )) AS identity_id
+         FROM invitations v
+         WHERE v.token_hash = ?1 AND v.kind = ?2 AND v.status = 'pending' AND v.expires_at > ?3",
         &[
             JsValue::from_str(hash),
             JsValue::from_str(kind),
@@ -1621,10 +1653,10 @@ async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result
     else {
         return error(404, "not_found");
     };
-    if body.purpose.trim().is_empty()
-        || body.roles.is_empty()
-        || body.roles.iter().any(|role| role == "owner")
-    {
+    let Some(roles) = validated_invitation_roles(body.roles) else {
+        return error(400, "invalid_request");
+    };
+    if body.purpose.trim().is_empty() || roles.iter().any(|role| role == "owner") {
         return error(400, "invalid_request");
     }
     let email = routes::normalize_email(&body.email);
@@ -1638,7 +1670,7 @@ async fn login_request(req: &mut Request, env: &Env, company_id: &str) -> Result
         return error(409, "already_pending");
     }
     let id = new_id().await?;
-    let roles_json = serde_json::to_string(&body.roles).unwrap_or_else(|_| "[]".to_string());
+    let roles_json = json!(roles).to_string();
     run(
         &db,
         "INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status)
@@ -1829,6 +1861,7 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     }
     let company_id = field(&row, "company_id").unwrap_or_default();
     let email = field(&row, "email_normalized").unwrap_or_default();
+    let claim_cutoff = shift_ms(-60_000.0);
     if body.decision == "decline" {
         let Some(reason) = body
             .reason
@@ -1837,15 +1870,17 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
         else {
             return error(400, "reason_required");
         };
-        run(
-            &db,
-            "UPDATE login_requests SET status = 'declined', reason = ?2 WHERE id = ?1",
-            &[
-                JsValue::from_str(request_id),
-                JsValue::from_str(reason.trim()),
-            ],
-        )
-        .await?;
+        let changed = db.prepare(
+            "UPDATE login_requests SET status = 'declined', reason = ?2, fulfillment_claim = NULL, fulfillment_claimed_at = NULL
+             WHERE id = ?1 AND status = 'pending' AND (fulfillment_claim IS NULL OR fulfillment_claimed_at <= ?3)",
+        ).bind(&[
+            JsValue::from_str(request_id),
+            JsValue::from_str(reason.trim()),
+            JsValue::from_str(&claim_cutoff),
+        ])?.run().await?;
+        if changed.meta()?.and_then(|meta| meta.changes) != Some(1) {
+            return error(409, "not_pending");
+        }
         return Response::from_json(&json!({"ok": true}));
     }
     if body.decision != "fulfill" {
@@ -1868,39 +1903,6 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     {
         return error(409, "email_in_use");
     }
-    let identity_id = if let Some(existing) = existing {
-        field(&existing, "id").unwrap_or_default()
-    } else {
-        let id = new_id().await?;
-        run(
-            &db,
-            "INSERT INTO identities (id, kind, email_normalized, name, status) VALUES (?1, 'customer', ?2, ?2, 'active')",
-            &[JsValue::from_str(&id), JsValue::from_str(&email)],
-        )
-        .await?;
-        id
-    };
-    let member = first(
-        &db,
-        "SELECT id FROM memberships WHERE company_id = ?1 AND identity_id = ?2",
-        &[
-            JsValue::from_str(&company_id),
-            JsValue::from_str(&identity_id),
-        ],
-    )
-    .await?;
-    if member.is_none() {
-        run(
-            &db,
-            "INSERT INTO memberships (id, company_id, identity_id, status) VALUES (?1, ?2, ?3, 'pending')",
-            &[
-                JsValue::from_str(&new_id().await?),
-                JsValue::from_str(&company_id),
-                JsValue::from_str(&identity_id),
-            ],
-        )
-        .await?;
-    }
     let stored_roles = field(&row, "roles_json").unwrap_or_else(|| "[]".to_string());
     let Some(invite_roles) = parsed_invitation_roles(&stored_roles) else {
         return error(400, "invalid_role");
@@ -1908,28 +1910,74 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     if invite_roles.iter().any(|role| role == "owner") {
         return error(400, "invalid_role");
     }
-    let invite_roles_json =
-        serde_json::to_string(&invite_roles).unwrap_or_else(|_| "[]".to_string());
-    if send_personal_link(
-        env,
-        &db,
-        "invitation",
-        Some(&company_id),
-        &email,
-        Some(&identity_id),
-        &invite_roles_json,
-    )
-    .await
-    .is_err()
+    let link_id = new_id().await?;
+    let raw = access::random_bytes(HASH_LEN).await?;
+    let token_hash = sha256_hex(&raw).await?;
+    let expires = shift_ms((routes::LINK_TTL_SECS as f64) * 1000.0);
+    let request = JsValue::from_str(request_id);
+    let claim = JsValue::from_str(&link_id);
+    let company = JsValue::from_str(&company_id);
+    let address = JsValue::from_str(&email);
+    // The fresh link ID identifies this attempt throughout the transaction and through delivery.
+    let claimed = "EXISTS (SELECT 1 FROM login_requests WHERE id = ?1 AND fulfillment_claim = ?2)";
+    let statements = vec![
+        db.prepare(
+            "UPDATE login_requests SET fulfillment_claim = ?2, fulfillment_claimed_at = ?3
+             WHERE id = ?1 AND status = 'pending' AND (fulfillment_claim IS NULL OR fulfillment_claimed_at <= ?4)
+               AND (SELECT seat_limit FROM companies WHERE id = ?5) >
+                   (SELECT COUNT(*) FROM memberships WHERE company_id = ?5 AND status = 'active')
+               AND NOT EXISTS (SELECT 1 FROM identities WHERE email_normalized = ?6 AND kind = 'operator')",
+        ).bind(&[
+            request.clone(), claim.clone(), JsValue::from_str(&now_iso()), JsValue::from_str(&claim_cutoff),
+            company.clone(), address.clone(),
+        ])?,
+        db.prepare(format!(
+            "INSERT INTO identities (id, kind, email_normalized, name, status)
+             SELECT ?3, 'customer', ?4, ?4, 'active' WHERE {claimed}
+             ON CONFLICT(email_normalized) DO NOTHING",
+        )).bind(&[request.clone(), claim.clone(), JsValue::from_str(&new_id().await?), address.clone()])?,
+        db.prepare(format!(
+            "INSERT INTO memberships (id, company_id, identity_id, status)
+             SELECT ?3, ?4, id, 'pending' FROM identities WHERE email_normalized = ?5 AND {claimed}
+             ON CONFLICT(company_id, identity_id) DO NOTHING",
+        )).bind(&[request.clone(), claim.clone(), JsValue::from_str(&new_id().await?), company.clone(), address.clone()])?,
+        db.prepare(format!(
+            "UPDATE invitations SET status = 'superseded' WHERE company_id = ?3
+             AND email_normalized = ?4 AND kind = 'invitation' AND status = 'pending' AND {claimed}",
+        )).bind(&[request.clone(), claim.clone(), company.clone(), address.clone()])?,
+        db.prepare(format!(
+            "INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at, login_request_id)
+             SELECT ?2, ?3, ?4, id, ?5, ?6, 'invitation', 'pending', ?7, ?1
+             FROM identities WHERE email_normalized = ?4 AND {claimed}",
+        )).bind(&[
+            request.clone(), claim.clone(), company, address, JsValue::from_str(&token_hash),
+            JsValue::from_str(&json!(invite_roles).to_string()), JsValue::from_str(&expires),
+        ])?,
+    ];
+    if db.batch(statements).await?[0]
+        .meta()?
+        .and_then(|meta| meta.changes)
+        != Some(1)
     {
+        return if !seat_available(&db, &company_id).await? {
+            error(409, "seats_full")
+        } else {
+            error(409, "not_pending")
+        };
+    }
+    let sent = email_link(env, "invitation", &email, &password::encode_hex(&raw))
+        .await
+        .is_ok();
+    let result = db.prepare(
+        "UPDATE login_requests SET status = ?3, fulfillment_claim = NULL, fulfillment_claimed_at = NULL
+         WHERE id = ?1 AND fulfillment_claim = ?2 AND status = 'pending'",
+    ).bind(&[request, claim, JsValue::from_str(if sent { "fulfilled" } else { "pending" })])?.run().await?;
+    if !sent {
         return error(502, "send_failed");
     }
-    run(
-        &db,
-        "UPDATE login_requests SET status = 'fulfilled' WHERE id = ?1",
-        &[JsValue::from_str(request_id)],
-    )
-    .await?;
+    if result.meta()?.and_then(|meta| meta.changes) != Some(1) {
+        return error(409, "not_pending");
+    }
     Response::from_json(&json!({"ok": true}))
 }
 
@@ -2392,6 +2440,7 @@ struct MemberChange {
     remove: Option<String>,
     roles: Option<Vec<String>>,
     reason: Option<String>,
+    expected_version: Option<String>,
 }
 
 #[derive(Deserialize)]

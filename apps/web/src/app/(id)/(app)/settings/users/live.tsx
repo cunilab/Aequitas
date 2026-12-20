@@ -94,7 +94,7 @@ export function LiveUsers() {
                   <Button
                     variant="outline"
                     className="h-8"
-                    disabled={owner || !seated || savingRoles}
+                    disabled={owner || member.membership_id === session?.company?.membership_id || !seated || savingRoles}
                     onClick={() => {
                       setEdit(member);
                       setEditReason('');
@@ -157,14 +157,22 @@ export function LiveUsers() {
                   setSavingRoles(true);
                   void api(`/api/companies/${companyId}/members/${edit.membership_id}`, {
                     method: 'POST',
-                    body: JSON.stringify({ roles: editRoles, reason: editReason.trim() }),
+                    body: JSON.stringify({ roles: editRoles, reason: editReason.trim(), expected_version: edit.row_version }),
                   })
                     .then(async () => {
                       setNotice(t('settingsUsersLive.theRoleMembernameUpdated', { memberName: edit.name }));
                       setEdit(null);
                       await refreshSession();
                     })
-                    .catch((err: unknown) => setEditError(message(err)))
+                    .catch(async (err: unknown) => {
+                      if (err instanceof ApiError && err.code === 'conflict') {
+                        setError(message(err));
+                        setEdit(null);
+                        await refreshSession();
+                        return;
+                      }
+                      setEditError(message(err));
+                    })
                     .finally(() => setSavingRoles(false));
                 }}
               >
