@@ -19,13 +19,74 @@ pub(crate) async fn list(req: &Request, env: &Env, company_id: &str) -> Result<R
     } else {
         None
     };
-    let sql = "SELECT a.id, a.at, a.actor_kind, i.name AS actor_name, a.action, a.target, a.reason
+    let english = books::query(req, "locale").as_deref() == Some("en");
+    let months = if english {
+        [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ]
+    } else {
+        [
+            "Januari",
+            "Februari",
+            "Maret",
+            "April",
+            "Mei",
+            "Juni",
+            "Juli",
+            "Agustus",
+            "September",
+            "Oktober",
+            "November",
+            "Desember",
+        ]
+    };
+    let draft = if english { "Draft" } else { "Draf" };
+    let sql = "SELECT a.id, a.at, a.actor_kind, i.name AS actor_name, a.action, a.target, a.reason,
+               COALESCE(CASE
+                 WHEN a.action = 'membership_roles' THEN (
+                   SELECT COALESCE(NULLIF(mi.name, ''), mi.email_normalized)
+                   FROM memberships m JOIN identities mi ON mi.id = m.identity_id
+                   WHERE m.company_id = a.company_id AND m.id = a.target)
+                 WHEN a.action IN ('journal_create', 'journal_save', 'journal_discard', 'journal_reverse', 'journal_post') THEN (
+                   SELECT CASE WHEN je.ledger_seq IS NULL THEN ?4 ELSE 'J-' || printf('%06d', je.ledger_seq) END
+                   FROM journal_entries je
+                   WHERE je.company_id = a.company_id AND je.id = a.target)
+                 WHEN a.action IN ('account_create', 'account_update', 'account_archive', 'account_reactivate') THEN (
+                   SELECT ac.code || ' ' || ac.name_id
+                   FROM accounts ac
+                   WHERE ac.company_id = a.company_id AND ac.id = a.target)
+                 WHEN a.action IN ('contact_create', 'contact_update', 'contact_archive', 'contact_reactivate') THEN (
+                   SELECT ct.name_id
+                   FROM contacts ct
+                   WHERE ct.company_id = a.company_id AND ct.id = a.target)
+                 WHEN a.action IN ('period_create', 'period_lock', 'period_reopen') THEN (
+                   SELECT json_extract(?3, '$[' || (p.period_month - 1) || ']') || ' ' || p.period_year
+                   FROM periods p
+                   WHERE p.company_id = a.company_id
+                     AND printf('%04d-%02d', p.period_year, p.period_month) = a.target)
+               END, substr(a.target, 1, 8)) AS target_label
                FROM customer_audit a LEFT JOIN identities i ON i.id = a.actor_id
                WHERE a.company_id = ?1";
-    let mut params = vec![company_id.into(), ((limit + 1) as i64).into()];
+    let mut params = vec![
+        company_id.into(),
+        ((limit + 1) as i64).into(),
+        json!(months).to_string().into(),
+        draft.into(),
+    ];
     let sql = if let Some((at, id)) = cursor {
         params.extend([at.into(), id.into()]);
-        format!("{sql} AND (a.at, a.id) < (?3, ?4) ORDER BY a.at DESC, a.id DESC LIMIT ?2")
+        format!("{sql} AND (a.at, a.id) < (?5, ?6) ORDER BY a.at DESC, a.id DESC LIMIT ?2")
     } else {
         format!("{sql} ORDER BY a.at DESC, a.id DESC LIMIT ?2")
     };

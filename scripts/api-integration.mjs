@@ -569,8 +569,8 @@ try {
   const auditTail = await fetchAudit(`?before=${encodeURIComponent(auditMax.json?.next)}`);
   check('company audit returns actor name, target, action and reason', auditTail.json?.items?.some((row) =>
     row.id === 'test-audit-000' && row.actor_name === 'Company A owner' && row.action === 'journal_discard'
-    && row.target === 'draft-1' && row.reason === 'Duplicate draft') && auditTail.json?.items?.some((row) =>
-    row.action === 'membership_roles' && row.reason === 'Separate audit duties') && auditTail.json?.next === null);
+    && row.target === 'draft-1' && row.target_label === 'draft-1' && row.reason === 'Duplicate draft') && auditTail.json?.items?.some((row) =>
+    row.action === 'membership_roles' && row.target === preparer && row.target_label === 'Preparer' && row.reason === 'Separate audit duties') && auditTail.json?.next === null);
   check('company audit refuses foreign and operator sessions, and invalid cursor', (await fetchAudit('', ownerB.cookie)).status === 404
     && (await fetchAudit('', second)).status === 404 && (await fetchAudit('?before=invalid')).status === 400);
   const auditManager = await fetchAudit('', await login(managerEmail));
@@ -985,6 +985,18 @@ try {
   check('the posted journal names its poster and number', afterPost.posted_by_name === 'reviewer person' && afterPost.drafted_by_name === 'preparer person' && afterPost.number === 'J-000001' && afterPost.posted_at, JSON.stringify(afterPost));
   check('one receipt, one post audit row, one post version', (await count(`SELECT count(*) AS n FROM post_receipts WHERE company_id = '${JA.company}' AND entry_id = '${item1.id}'`)) === 1 && (await count(`SELECT count(*) AS n FROM customer_audit WHERE company_id = '${JA.company}' AND target = '${item1.id}' AND action = 'journal_post'`)) === 1 && (await count(`SELECT count(*) AS n FROM journal_versions WHERE company_id = '${JA.company}' AND entry_id = '${item1.id}' AND action = 'post'`)) === 1);
   check('the counter is 1', (await counterOf(JA.company)) === '1');
+  const journalAudit = await call('GET', `${J}/audit?limit=100`, { cookie: crew.auditor.cookie });
+  const journalAuditItems = journalAudit.json?.items ?? [];
+  check('audit target labels resolve a posted journal, a draft, a period and an account', journalAudit.status === 200
+    && journalAuditItems.some((row) => row.action === 'journal_post' && row.target === item1.id && row.target_label === 'J-000001')
+    && journalAuditItems.some((row) => row.action === 'journal_discard' && row.target === toDiscard.id && row.target_label === 'Draf')
+    && journalAuditItems.some((row) => row.action === 'period_create' && row.target === '2031-03' && row.target_label === 'Maret 2031')
+    && journalAuditItems.some((row) => row.action === 'account_archive' && row.target === acc.bank && row.target_label === '1-1015 Bank'),
+  JSON.stringify(journalAuditItems.map((row) => [row.action, row.target_label])));
+  const englishAudit = await call('GET', `${J}/audit?limit=100&locale=en`, { cookie: crew.auditor.cookie });
+  check('audit target labels follow the English locale', englishAudit.status === 200
+    && englishAudit.json?.items?.some((row) => row.action === 'period_create' && row.target === '2031-03' && row.target_label === 'March 2031')
+    && englishAudit.json?.items?.some((row) => row.action === 'journal_discard' && row.target === toDiscard.id && row.target_label === 'Draft'));
   const otherDraft = (await draft(crew.preparer)).json.item;
   const reusedKey = await post(crew.reviewer, otherDraft.id, otherDraft.row_version, postKey);
   check('the same key for another journal is 409, not a second number', reusedKey.status === 409 && reusedKey.json?.error === 'idempotency_conflict', JSON.stringify(reusedKey.json));
