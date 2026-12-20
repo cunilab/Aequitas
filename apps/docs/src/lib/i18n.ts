@@ -3,7 +3,8 @@ import { uiTranslations } from 'fumadocs-ui/i18n';
 
 export const i18n = defineI18n({
   languages: ['id', 'en'],
-  defaultLanguage: 'id',
+  // Unmarked source files are English. docsRoute sets the public default.
+  defaultLanguage: 'en',
   hideLocale: 'default-locale',
 });
 
