@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -96,7 +96,9 @@ for (const key of id.keys()) {
 }
 
 let changed = [];
+let guideBase = '';
 try {
+  guideBase = execSync('git merge-base origin/main HEAD', { cwd: root, encoding: 'utf8' }).trim();
   changed = execSync('git diff --name-only origin/main...HEAD -- apps/docs/content/docs', { cwd: root, encoding: 'utf8' })
     .trim().split('\n').filter(Boolean);
 } catch {
@@ -110,7 +112,15 @@ for (const file of docs) {
     if (!pair.has(other)) fail(`Indonesian guide changed without its English pair: ${file}`);
   } else if (file.endsWith('.mdx')) {
     const other = file.replace(/\.mdx$/, '.id.mdx');
-    if (!pair.has(other)) fail(`English guide changed without its Indonesian pair: ${file}`);
+    if (pair.has(other)) continue;
+    // The English URL migration needs no Indonesian wording or link changes.
+    const previous = execFileSync('git', ['ls-tree', guideBase, '--', file], { cwd: root, encoding: 'utf8' });
+    if (previous && execFileSync('git', ['ls-tree', 'HEAD', '--', file], { cwd: root, encoding: 'utf8' })) {
+      const old = execFileSync('git', ['show', `${guideBase}:${file}`], { cwd: root, encoding: 'utf8' });
+      const current = execFileSync('git', ['show', `HEAD:${file}`], { cwd: root, encoding: 'utf8' });
+      if (old.replaceAll('/docs/user-guide', '/docs/en/user-guide') === current) continue;
+    }
+    fail(`English guide changed without its Indonesian pair: ${file}`);
   }
 }
 
