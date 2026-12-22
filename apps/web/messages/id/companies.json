@@ -10,5 +10,6 @@
   "company": "Perusahaan",
   "companiesYouCanOpenEach": "Perusahaan yang bisa Anda buka. Setiap perusahaan punya buku, anggota, peran dan langganan sendiri. Perusahaan baru dibuat oleh tim Aequitas untuk pelanggan berlangganan.",
   "openNow": "Sedang dibuka",
-  "taxStatus": "Status pajak"
+  "taxStatus": "Status pajak",
+  "yourRoles": "Peran Anda"
 }

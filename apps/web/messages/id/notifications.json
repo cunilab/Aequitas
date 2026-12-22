@@ -6,5 +6,7 @@
   "markAllRead": "Tandai semua dibaca",
   "thereAreNoNotifications": "Tidak ada notifikasi",
   "workWaitingYouTaxDeadlines": "Tugas yang menunggu Anda, tenggat pajak, permintaan akses dukungan, status permintaan akun dan langganan perusahaan ini.",
-  "allNotificationsWillMarkedRead": "Semua notifikasi akan ditandai sudah dibaca."
+  "allNotificationsWillMarkedRead": "Semua notifikasi akan ditandai sudah dibaca.",
+  "notAvailableYet": "Notifikasi belum tersedia",
+  "checkThePages": "Aequitas belum mengirim notifikasi di dalam aplikasi. Lihat permintaan akun dan alih kepemilikan di Pengaturan → Pengguna & peran."
 }

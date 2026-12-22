@@ -118,7 +118,7 @@ export function CustomerLive({ id }: { id: string }) {
                   <TableRow key={row.id}>
                     <TableCell className="pl-5 whitespace-normal break-words">{row.member}</TableCell>
                     <TableCell className="num whitespace-nowrap">{fmt.signInAt(row.started_at)}</TableCell>
-                    <TableCell className="min-w-48 whitespace-normal break-words">{row.user_agent || '—'}</TableCell>
+                    <TableCell className="min-w-48 whitespace-normal break-words">{fmt.device(row.user_agent ?? '')}</TableCell>
                     <TableCell>{row.place || '—'}</TableCell>
                     <TableCell className="pr-5 text-right">
                       <ConfirmAction

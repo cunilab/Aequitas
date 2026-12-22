@@ -45,6 +45,8 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ledger_solo_on', t('audit.ledger_solo_on')],
     ['ledger_solo_off', t('audit.ledger_solo_off')],
     ['membership_roles', t('audit.membership_roles')],
+    ['membership_deactivate', t('audit.membership_deactivate')],
+    ['membership_reactivate', t('audit.membership_reactivate')],
     ['session_revoke', t('audit.session_revoke')],
     ['invitation_accept', t('audit.invitation_accept')],
     ['login_request_fulfill', t('audit.login_request_fulfill')],

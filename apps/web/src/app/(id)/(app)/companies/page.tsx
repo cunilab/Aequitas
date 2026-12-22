@@ -8,12 +8,51 @@ import { SubscriptionPill } from '@/components/account-views';
 import { useDemo } from '@/components/demo-context';
 import { useStore } from '@/lib/demo-store';
 import { PageHeader, Pill } from '@/components/kit';
-import { actorById, companies } from '@/lib/demo-data';
+import { actorById, companies, type RoleId, type Subscription } from '@/lib/demo-data';
+import { roleLabel } from '@/i18n/labels';
 import { period } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
+/** A signed-in person's own companies. The company detail page is still sample data, so none links to it. */
+function LiveCompanies() {
+  const t = useTranslations();
+  const { session, setCompanyId } = useDemo();
+  const router = useRouter();
+  const open = session?.company?.id;
+  return (
+    <>
+      <PageHeader title={t('companies.company')} description={t('companies.companiesYouCanOpenEach')} />
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {(session?.companies ?? []).map((c) => (
+          <li key={c.id} className="flex flex-col rounded-lg border bg-card p-5">
+            <div className="flex items-start gap-3">
+              <div className="rounded-md border bg-background p-2"><Building2 className="size-5 text-muted-foreground" aria-hidden /></div>
+              <h2 className="min-w-0 flex-1 font-semibold break-words">{c.name}</h2>
+              {c.id === open && <Pill tone="accent"><Check className="size-3" aria-hidden /> {t('companies.openNow')}</Pill>}
+            </div>
+            <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div><dt className="text-xs text-muted-foreground">{t('companies.subscription')}</dt><dd className="mt-0.5"><SubscriptionPill state={c.status as Subscription} /></dd></div>
+              <div><dt className="text-xs text-muted-foreground">{t('companies.yourRoles')}</dt><dd>{c.roles.map((id) => roleLabel(t, id as RoleId)).join(', ') || t('demoContext.noRole')}</dd></div>
+            </dl>
+            <div className="mt-5">
+              <Button variant={c.id === open ? 'outline' : 'default'} className="h-9" onClick={() => (c.id === open ? router.push('/dashboard') : setCompanyId(c.id))}>
+                {c.id === open ? t('companies.openTheDashboard') : t('companies.switchToThisCompany')}
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export default function CompaniesPage() {
+  const { live } = useDemo();
+  return live ? <LiveCompanies /> : <DemoCompanies />;
+}
+
+function DemoCompanies() {
   const t = useTranslations();
   const fmt = useFormat();
 

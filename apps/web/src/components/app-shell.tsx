@@ -173,9 +173,9 @@ function NotificationBell() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { company } = useDemo();
-  // Notices are still sample data: with no company (or an unknown session) there is nothing to show.
-  const shown = company.name ? notices : [];
+  const { company, live } = useDemo();
+  // Notices are still sample data: a live user, or one with no company yet, has nothing to see.
+  const shown = !live && company.name ? notices : [];
   const unread = shown.filter((n) => !n.read);
   return (
     <DropdownMenu>

@@ -10,5 +10,6 @@
   "company": "Company",
   "companiesYouCanOpenEach": "Companies you can open. Each company has its own books, members, roles and subscription. A new company is created by the Aequitas team for a subscriber.",
   "openNow": "Open now",
-  "taxStatus": "Tax status"
+  "taxStatus": "Tax status",
+  "yourRoles": "Your roles"
 }

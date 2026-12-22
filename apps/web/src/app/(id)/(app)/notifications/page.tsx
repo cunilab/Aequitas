@@ -20,12 +20,22 @@ export default function NotificationsPage() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { company, fakeSave, actorId } = useDemo();
+  const { company, fakeSave, actorId, live } = useDemo();
   // Sign-in alerts go to the identity they concern, never to other members.
   const alerts: Notice[] = useStore().alerts.filter((a) => a.to === actorId).map((a) => ({ ...a, kind: 'access', href: '/profile', read: false }));
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const list = [...alerts, ...(company.hasData ? notices : [])];
   const rows = list.filter((n) => filter === 'all' || !n.read);
+  // Nothing sends in-app notifications yet, so a live user is told that instead of seeing samples.
+  if (live)
+    return (
+      <>
+        <PageHeader title={t('notifications.notifications')} />
+        <div className="rounded-lg border bg-card">
+          <EmptyState icon={BellOff} title={t('notifications.notAvailableYet')}>{t('notifications.checkThePages')}</EmptyState>
+        </div>
+      </>
+    );
   return (
     <>
       <PageHeader

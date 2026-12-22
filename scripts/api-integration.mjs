@@ -1906,6 +1906,193 @@ try {
   const total = await count('companies', '1');
   check('the customer list takes three D1 calls for more than thirty companies', listed.status === 200 && total > 30 && listed.json.companies.length === total && calls >= 1 && calls <= 3, `${listed.status} ${total} companies, ${calls} D1 calls`);
   check('the customer list keeps seats and owner', mine?.seats_used === 2 && mine.owner_name === 'Status Co owner' && mine.owner_email?.startsWith('n2-'), JSON.stringify(mine));
+
+  // ---- Member deactivate and reactivate ----
+  const team = await seedOwner(`${id('team')}@example.test`, 'Team Co', 4);
+  const lead = await seedMember(team.company, 'manager');
+  const clerk = await seedMember(team.company, 'preparer');
+  const side = await seedOwner(`${id('side')}@example.test`, 'Side Co', 5);
+  const sideMember = await join(side.company, clerk.person, 'preparer');
+  const teamBase = `/api/companies/${team.company}`;
+  const setStatus = (cookie, member, body, base = teamBase) => call('POST', `${base}/members/${member}`, { cookie, body: { reason: 'Access change for test', ...body } });
+  const off = (cookie, member, extra) => setStatus(cookie, member, { status: 'inactive', ...extra });
+  const on = (cookie, member, roles, extra) => setStatus(cookie, member, { status: 'active', roles, ...extra });
+  const statusOf = async (member) => (await one(`SELECT status FROM memberships WHERE id = '${member}'`))?.status;
+  const rolesOf = async (member) => data(await sql(`SELECT role FROM membership_roles WHERE membership_id = '${member}' AND status = 'active' ORDER BY role`)).map((row) => row.role).join(',');
+  const trailCount = (action, company = team.company) => count('customer_audit', `company_id = '${company}' AND action = '${action}'`);
+  const snapshot = async () => JSON.stringify(data(await sql(`SELECT m.id, m.status, m.row_version,
+    (SELECT group_concat(role) FROM membership_roles r WHERE r.company_id = m.company_id AND r.membership_id = m.id AND r.status = 'active') AS roles,
+    (SELECT count(*) FROM session_contexts c WHERE c.membership_id = m.id AND c.revoked_at IS NOT NULL) AS revoked,
+    (SELECT count(*) FROM customer_audit a WHERE a.company_id = m.company_id) AS audit
+    FROM memberships m WHERE m.company_id = '${team.company}' ORDER BY m.id`)));
+  const opens = async (cookie, company = team.company) => (await call('GET', `/api/companies/${company}/audit`, { cookie })).status;
+  const choose = (cookie, company = team.company) => call('POST', '/api/session/company', { cookie, body: { company_id: company } });
+
+  let clerkCookie = await login(clerk.email);
+  await choose(clerkCookie);
+  check('the member can open the company before deactivation', await opens(clerkCookie) === 200, String(await opens(clerkCookie)));
+  const untouchedBefore = await snapshot();
+  const refusals = [
+    await off(clerkCookie, lead.member),
+    await off(clerkCookie, clerk.member),
+    await off(lead.cookie, team.member),
+    await off(lead.cookie, lead.member),
+    await off(team.cookie, team.member),
+    await off(side.cookie, clerk.member),
+    await off(team.cookie, sideMember),
+    await off(team.cookie, clerk.member, { reason: '  ' }),
+    await setStatus(team.cookie, clerk.member, { status: 'pending' }),
+    await off(team.cookie, clerk.member, { expected_version: '0' }),
+  ].map(answer);
+  check('who may not deactivate: preparer, self, owner, another company, no reason, stale version', refusals.join() === '403 forbidden,403 forbidden,403 forbidden,403 forbidden,403 forbidden,404 not_found,404 not_found,400 reason_required,400 invalid_change,409 conflict'
+    && await snapshot() === untouchedBefore, refusals.join());
+
+  await sql(`CREATE TRIGGER test_no_status_audit BEFORE INSERT ON customer_audit WHEN NEW.action = 'membership_deactivate' BEGIN SELECT RAISE(ABORT, 'test'); END`);
+  const unrecorded = await off(lead.cookie, clerk.member);
+  await sql('DROP TRIGGER test_no_status_audit');
+  check('a deactivation whose audit row fails changes nothing', unrecorded.status === 500 && await snapshot() === untouchedBefore, String(unrecorded.status));
+
+  const gone = await off(lead.cookie, clerk.member);
+  const goneRow = await one(`SELECT actor_id, target, reason FROM customer_audit WHERE company_id = '${team.company}' AND action = 'membership_deactivate'`);
+  check('a manager deactivates a member and it is audited', gone.status === 200 && await statusOf(clerk.member) === 'inactive'
+    && goneRow?.actor_id === lead.person && goneRow.target === clerk.member && goneRow.reason === 'Access change for test', `${answer(gone)} ${JSON.stringify(goneRow)}`);
+  const afterSession = (await call('GET', '/api/session', { cookie: clerkCookie })).json;
+  const reswitch = await choose(clerkCookie);
+  check('access ends on the next request', await opens(clerkCookie) !== 200 && afterSession?.company === null && !afterSession.companies.some((c) => c.id === team.company) && reswitch.status === 404, `${await opens(clerkCookie)} ${JSON.stringify(afterSession?.company)} ${answer(reswitch)}`);
+  const elsewhere = await choose(clerkCookie, side.company);
+  check('the same person keeps the other company', elsewhere.status === 200 && await opens(clerkCookie, side.company) === 200 && await statusOf(sideMember) === 'active', answer(elsewhere));
+  check('the audit names the deactivated member', (await call('GET', `${teamBase}/audit`, { cookie: team.cookie })).json?.items?.find((row) => row.action === 'membership_deactivate')?.target_label === 'preparer person');
+  const twice = [await off(team.cookie, clerk.member), await setStatus(team.cookie, clerk.member, { roles: ['reviewer'] })].map(answer);
+  check('an inactive member cannot be deactivated again or role-edited', twice.join() === '409 conflict,403 forbidden' && await trailCount('membership_deactivate') === 1, twice.join());
+
+  // A session made while inactive must also sign in again after the reactivation.
+  clerkCookie = await login(clerk.email);
+  const inactiveBefore = await snapshot();
+  const noBring = [
+    await on(team.cookie, clerk.member, []),
+    await setStatus(team.cookie, clerk.member, { status: 'active' }),
+    await on(team.cookie, clerk.member, ['owner']),
+    await on(team.cookie, clerk.member, ['auditor', 'preparer']),
+    await on(team.cookie, clerk.member, ['reviewer'], { reason: 'no' }),
+    await on(clerkCookie, clerk.member, ['reviewer']),
+    await on(side.cookie, clerk.member, ['reviewer']),
+  ].map(answer);
+  check('reactivation needs a permitted actor, a reason and roles without owner', noBring.join() === '400 invalid_role,400 invalid_role,403 forbidden,400 invalid_role,400 reason_required,404 not_found,404 not_found'
+    && await snapshot() === inactiveBefore, noBring.join());
+  const back = await on(lead.cookie, clerk.member, ['reviewer']);
+  const backRow = await one(`SELECT before_json, after_json FROM customer_audit WHERE company_id = '${team.company}' AND action = 'membership_reactivate'`);
+  check('a reactivated member gets exactly the chosen roles, audited', back.status === 200 && await statusOf(clerk.member) === 'active' && await rolesOf(clerk.member) === 'reviewer'
+    && backRow?.before_json === '["preparer"]' && backRow.after_json === '["reviewer"]', `${answer(back)} ${JSON.stringify(backRow)}`);
+  const oldSwitch = await choose(clerkCookie);
+  check('a session from before the reactivation stays shut out', answer(oldSwitch) === '403 access_revoked' && await opens(clerkCookie) !== 200, `${answer(oldSwitch)} ${await opens(clerkCookie)}`);
+  clerkCookie = await login(clerk.email);
+  await choose(clerkCookie);
+  check('a new sign-in opens the company again', await opens(clerkCookie) === 200, String(await opens(clerkCookie)));
+  check('an active member cannot be reactivated', answer(await on(team.cookie, clerk.member, ['closer'])) === '409 conflict' && await rolesOf(clerk.member) === 'reviewer');
+  // The revoked context of a signed-in session stays revoked through a second round (PR #25).
+  await off(team.cookie, clerk.member);
+  await on(team.cookie, clerk.member, ['preparer']);
+  check('a revoked session stays revoked after reactivation', answer(await choose(clerkCookie)) === '403 access_revoked' && await opens(clerkCookie) !== 200);
+
+  const unpaid = id('mem');
+  const waitingPerson = id('id');
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${waitingPerson}', 'customer', '${id('wait')}@example.test', 'Waiting', 'active');
+    INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${unpaid}', '${team.company}', '${waitingPerson}', 'pending')`);
+  const unseated = [await on(team.cookie, unpaid, ['preparer']), await off(team.cookie, unpaid)].map(answer);
+  check('a membership that never took a seat is not reactivated', unseated.join() === '403 forbidden,403 forbidden' && await statusOf(unpaid) === 'pending' && await rolesOf(unpaid) === '', unseated.join());
+
+  // Seats. Team Co: owner, lead, clerk active.
+  const extra = await seedMember(team.company, 'closer');
+  await off(team.cookie, clerk.member);
+  await off(team.cookie, extra.member);
+  const seats = (n) => sql(`UPDATE companies SET seat_limit = ${n} WHERE id = '${team.company}'`);
+  const active = () => count('memberships', `company_id = '${team.company}' AND status = 'active'`);
+  check('deactivation frees the seat at once', (await view(team.company))?.seats_used === 2);
+  await seats(2);
+  const fullBefore = await snapshot();
+  const fullAnswer = answer(await on(team.cookie, clerk.member, ['preparer']));
+  check('reactivation without a free seat writes nothing', fullAnswer === '409 seats_full' && await snapshot() === fullBefore, fullAnswer);
+  await seats(3);
+  const reactivations = await trailCount('membership_reactivate');
+  const twoBack = (await Promise.all([on(team.cookie, clerk.member, ['preparer']), on(lead.cookie, extra.member, ['closer'])])).map(answer).sort();
+  check('two reactivations for the last seat: one wins', twoBack.join() === '200,409 seats_full' && await active() === 3 && await trailCount('membership_reactivate') === reactivations + 1, twoBack.join());
+  for (const who of [clerk, extra]) await off(team.cookie, who.member);
+  const newLink = pair();
+  const newPerson = id('id');
+  const newMember = id('mem');
+  const newEmail = `${id('join')}@example.test`;
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${newPerson}', 'customer', '${newEmail}', 'Joiner', 'active');
+    INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${newMember}', '${team.company}', '${newPerson}', 'pending');
+    INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${team.company}', '${newEmail}', '${newPerson}', '${newLink.hash}', '["preparer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  const mixed = (await Promise.all([on(team.cookie, clerk.member, ['preparer']), acceptLink(newLink.token)])).map(answer).sort();
+  check('a reactivation and an accept for the last seat: one wins', mixed.join() === '200,409 seats_full' && await active() === 3, mixed.join());
+  await seats(10);
+
+  // Restricted subscriptions, as for role edits.
+  const state = (status) => sql(`UPDATE companies SET status = '${status}' WHERE id = '${team.company}'`);
+  await on(team.cookie, clerk.member, ['preparer']);
+  await on(team.cookie, extra.member, ['closer']);
+  await off(team.cookie, extra.member);
+  const restricted = [];
+  for (const status of ['suspended', 'ended']) {
+    await state(status);
+    restricted.push(answer(await off(team.cookie, clerk.member)), answer(await on(team.cookie, extra.member, ['closer'])));
+  }
+  await state('past_due');
+  const pastDue = (days) => sql(`INSERT INTO subscription_events (id, company_id, from_status, to_status, actor_id, reason, effective_at, recorded_at) VALUES ('${id('sub')}', '${team.company}', 'active', 'past_due', '${team.person}', 'test', '${hoursFromNow(-days * 24)}', '${hoursFromNow(0)}')`);
+  await pastDue(8);
+  restricted.push(answer(await off(team.cookie, clerk.member)), answer(await on(team.cookie, extra.member, ['closer'])));
+  check('suspended, ended and past-due day 8 block both', restricted.every((r) => r === '403 forbidden') && await statusOf(clerk.member) === 'active' && await statusOf(extra.member) === 'inactive', restricted.join());
+  await pastDue(1);
+  const grace = [await off(team.cookie, clerk.member), await on(team.cookie, extra.member, ['closer'])].map(answer);
+  check('the past-due grace period allows both', grace.join() === '200,200', grace.join());
+  await state('active');
+
+  // A pending transfer to a deactivated member is cancelled.
+  await call('POST', '/api/step-up', { cookie: team.cookie, body: { password } });
+  const handOver = (member, keep = false) => call('POST', `${teamBase}/transfer`, { cookie: team.cookie, body: { successor_membership_id: member, reason: 'Handing over', keep_outgoing: keep } });
+  const startedFor = await handOver(lead.member);
+  const cancelsBefore = await trailCount('ownership_transfer_cancel');
+  const dropped = await off(team.cookie, lead.member);
+  const lateAccept = await call('POST', `${teamBase}/transfer/accept`, { cookie: lead.cookie, body: { password } });
+  const toInactive = await handOver(lead.member);
+  check('deactivating the named successor cancels the transfer', startedFor.status === 200 && dropped.status === 200 && lateAccept.status !== 200 && toInactive.status === 404
+    && await count('ownership_transfers', `company_id = '${team.company}' AND status = 'pending'`) === 0 && await trailCount('ownership_transfer_cancel') === cancelsBefore + 1
+    && await rolesOf(team.member) === 'owner', `${answer(startedFor)} ${answer(dropped)} ${answer(lateAccept)} ${answer(toInactive)}`);
+
+  // Keep me as a member, or not.
+  await on(team.cookie, lead.member, ['manager']);
+  const heirCookie2 = await login(lead.email);
+  await choose(heirCookie2);
+  const seenBy = async (cookie) => (await call('GET', '/api/session', { cookie })).json?.transfer;
+  const takeOver = (cookie, company = team.company) => call('POST', `/api/companies/${company}/transfer/accept`, { cookie, body: { password } });
+  await call('POST', '/api/step-up', { cookie: team.cookie, body: { password } });
+  await handOver(lead.member, true);
+  const shownKeep = [(await seenBy(team.cookie))?.keep_outgoing, (await seenBy(heirCookie2))?.keep_outgoing];
+  const tookKeep = await takeOver(heirCookie2);
+  const keptView = (await call('GET', '/api/session', { cookie: team.cookie })).json;
+  check('both parties see the keep choice', shownKeep.join() === 'true,true', JSON.stringify(shownKeep));
+  check('a kept outgoing owner stays active with no roles and no books', tookKeep.status === 200 && await statusOf(team.member) === 'active' && await rolesOf(team.member) === ''
+    && keptView?.company?.id === team.company && keptView.company.roles.length === 0 && await opens(team.cookie) === 403, `${answer(tookKeep)} ${JSON.stringify(keptView?.company)}`);
+  const regrant = await setStatus(heirCookie2, team.member, { roles: ['reviewer'] });
+  check('the new owner gives the kept member roles', regrant.status === 200 && await opens(team.cookie) === 200, answer(regrant));
+  await call('POST', '/api/step-up', { cookie: heirCookie2, body: { password } });
+  await call('POST', `${teamBase}/transfer`, { cookie: heirCookie2, body: { successor_membership_id: team.member, reason: 'Handing back', keep_outgoing: false } });
+  const shownLeave = (await seenBy(team.cookie))?.keep_outgoing;
+  const tookBack = await takeOver(team.cookie);
+  check('the default choice deactivates the outgoing owner', shownLeave === false && tookBack.status === 200 && await statusOf(lead.member) === 'inactive' && await rolesOf(team.member) === 'owner', `${shownLeave} ${answer(tookBack)}`);
+  const restored = await on(team.cookie, lead.member, ['manager']);
+  const restoredCookie = await login(lead.email);
+  await choose(restoredCookie);
+  check('the new owner can give the outgoing owner access back', restored.status === 200 && await opens(restoredCookie) === 200, answer(restored));
+
+  // A person without a name shows their email, never a blank.
+  await sql(`UPDATE identities SET name = '' WHERE id = '${lead.person}'`);
+  await off(restoredCookie, extra.member);
+  const namelessTrail = (await call('GET', `${teamBase}/audit`, { cookie: team.cookie })).json?.items?.find((row) => row.action === 'membership_deactivate' && row.target === extra.member);
+  const namelessList = (await call('GET', '/api/session', { cookie: restoredCookie })).json?.members?.find((row) => row.membership_id === lead.member);
+  check('a nameless actor shows as their email in the audit', namelessTrail?.actor_name === lead.email, JSON.stringify(namelessTrail));
+  check('a nameless member shows as their email in the list', namelessList?.name === lead.email, JSON.stringify(namelessList));
   }
 
 } catch (error) {

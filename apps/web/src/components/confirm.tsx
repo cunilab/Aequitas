@@ -32,6 +32,7 @@ export function ConfirmAction({
   onConfirm,
   needReason,
   stepUp,
+  problem,
   children,
   variant = 'default',
   className,
@@ -45,6 +46,8 @@ export function ConfirmAction({
   onConfirm: (reason: string) => void;
   needReason?: boolean;
   stepUp?: boolean;
+  /** Why the dialog's own content cannot be confirmed yet; shown on an attempt. */
+  problem?: string | null;
   /** Extra dialog content (a preview or a diff) shown above the reason. */
   children?: ReactNode;
   variant?: 'default' | 'outline' | 'destructive' | 'secondary';
@@ -66,6 +69,7 @@ export function ConfirmAction({
 
   const confirm = async () => {
     setTried(true);
+    if (problem) return;
     if (missing) return reasonRef.current?.focus();
     if (missingPassword) return passwordRef.current?.focus();
     if (stepUp) {
@@ -96,6 +100,7 @@ export function ConfirmAction({
             <AlertDialogDescription>{description}</AlertDialogDescription>
           </AlertDialogHeader>
           {children}
+          {tried && problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
           {needReason && (
             <div className="space-y-1.5">
               <label htmlFor={`${uid}-reason`} className="text-sm font-medium">{t('confirm.reasonRecordedAuditTrail')}</label>

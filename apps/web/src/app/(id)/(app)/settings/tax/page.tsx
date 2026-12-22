@@ -10,7 +10,7 @@ import { LiveOrDemo } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
 import { Facts, Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { actorById, DEMO_NOW, pkpHistory } from '@/lib/demo-data';
-import { localStateLabel, roleLabel, uiText } from '@/i18n/labels';
+import { localStateLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
 import { currentVersion, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
 import { PhaseLabel } from '@/components/rule-views';
@@ -42,7 +42,7 @@ function DemoTaxSettings() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { can, fakeSave, company, role } = useDemo();
+  const { can, fakeSave, company, roleName } = useDemo();
   const allowed = can('settings');
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<string | null>('non_pkp');
@@ -57,7 +57,7 @@ function DemoTaxSettings() {
     <>
       <PageHeader title={t('settingsTax.settings')} description={t('settingsTax.pkpStatusTaxRulesTake')} />
       <SettingsNav />
-      {!allowed.ok && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t('settingsTax.youAreViewingAs')} {roleLabel(t, role)}{t('settingsTax.adminOnlyPkpSuffix')}</p>}
+      {!allowed.ok && <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">{t('settingsTax.youAreViewingAs')} {roleName}{t('settingsTax.adminOnlyPkpSuffix')}</p>}
       <div className="space-y-6">
         <Panel title={t('settingsTax.pkpStatusHistory')} description={t('settingsTax.filledRegistrationLetterSppkpThere')} action={<GuardedButton variant="outline" className="h-8" allowed={allowed} onClick={() => { setTried(false); setRef(''); setOpen(true); }}>{t('settingsTax.recordAStatusChange')}</GuardedButton>} flush>
           <div className="relative overflow-x-auto">

@@ -6,5 +6,7 @@
   "markAllRead": "Mark all read",
   "thereAreNoNotifications": "There are no notifications",
   "workWaitingYouTaxDeadlines": "Work waiting for you, tax deadlines, support-access requests, account-request status and this company's subscription.",
-  "allNotificationsWillMarkedRead": "All notifications will be marked as read."
+  "allNotificationsWillMarkedRead": "All notifications will be marked as read.",
+  "notAvailableYet": "Notifications are not available yet",
+  "checkThePages": "Aequitas does not send in-app notifications yet. Check account requests and ownership transfers under Settings → Users & roles."
 }

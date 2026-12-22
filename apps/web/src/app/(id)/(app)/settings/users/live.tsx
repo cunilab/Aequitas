@@ -14,6 +14,7 @@ import { api, ApiError, type SessionMember } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { SettingsNav } from '../nav';
 import { useTranslations } from 'next-intl';
+import { useFormat } from '@/i18n/format-hook';
 
 const BOOK: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
@@ -23,10 +24,54 @@ function message(error: unknown) {
   return error instanceof ApiError ? error.message : apiErrorText('unavailable');
 }
 
+function RoleChecks({ value, onChange, legend }: { value: RoleId[]; onChange: (next: RoleId[]) => void; legend?: string }) {
+  const t = useTranslations();
+  return (
+    <fieldset className="space-y-2">
+      {legend && <legend className="text-sm font-medium">{legend}</legend>}
+      {roles.map((item) => (
+        <label key={item.id} className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={value.includes(item.id)} onChange={(event) => onChange(event.target.checked ? [...value, item.id] : value.filter((id) => id !== item.id))} />
+          {roleLabel(t, item.id)}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+/** Give a deactivated member access again: roles, a reason and a free seat. The API checks all three. */
+function Reactivate({ member, used, limit, allowed, onConfirm }: { member: SessionMember; used: number; limit: number; allowed: { ok: boolean; reason?: string }; onConfirm: (reason: string, picked: RoleId[]) => void }) {
+  const t = useTranslations();
+  const [picked, setPicked] = useState<RoleId[]>(() => member.roles.filter((item): item is RoleId => BOOK.includes(item as RoleId) && item !== 'owner'));
+  const auditorMixed = picked.includes('auditor') && picked.length > 1;
+  const problem = used >= limit
+    ? t('settingsUsersLive.seatsFull')
+    : !picked.length
+      ? t('settingsUsersLive.chooseARole')
+      : auditorMixed ? t('settingsUsersLive.auditorAlone') : null;
+  return (
+    <ConfirmAction
+      allowed={allowed}
+      label={t('settingsUsersLive.reactivate')}
+      title={t('settingsUsersLive.confirmReactivate', { memberName: member.name })}
+      description={t('settingsUsersLive.reactivateText', { used, limit })}
+      confirmLabel={t('settingsUsersLive.reactivate')}
+      variant="outline"
+      className="h-8"
+      needReason
+      problem={problem}
+      onConfirm={(why) => onConfirm(why, picked)}
+    >
+      <RoleChecks value={picked} onChange={setPicked} legend={t('settingsUsersLive.roles')} />
+    </ConfirmAction>
+  );
+}
+
 export function LiveUsers() {
   const t = useTranslations();
+  const fmt = useFormat();
 
-  const { session, isOwner, role, refreshSession, company } = useDemo();
+  const { session, isOwner, roleName, refreshSession, company, opAllowed } = useDemo();
   const companyId = session?.company?.id;
   const canManage = isOwner || session?.company?.roles.includes('manager');
   const members = session?.members ?? [];
@@ -40,6 +85,7 @@ export function LiveUsers() {
   const [sessions, setSessions] = useState<CompanySession[]>([]);
   const [successor, setSuccessor] = useState('');
   const [reason, setReason] = useState('');
+  const [keepMe, setKeepMe] = useState(false);
   const [stepPassword, setStepPassword] = useState('');
   const [acceptPassword, setAcceptPassword] = useState('');
   const [edit, setEdit] = useState<SessionMember | null>(null);
@@ -61,12 +107,14 @@ export function LiveUsers() {
     return () => {
       cancel = true;
     };
-  }, [companyId, isOwner]);
+  // Read again when the members change: a deactivated member's sessions are gone.
+  }, [companyId, isOwner, session?.members]);
 
   // Outside the manage check: the successor is often not a Manager.
   const acceptPanel = incoming && (
     <Panel title={t('settingsUsersLive.transferToYou')} description={t('settingsUsersLive.transferFrom', { name: incoming.from_name, companyName: company.name })}>
       {incoming.reason && <p className="mb-3 text-sm text-muted-foreground">{t('settingsUsersLive.transferReason', { reason: incoming.reason })}</p>}
+      <p className="mb-3 text-sm">{t(incoming.keep_outgoing ? 'settingsUsersLive.incomingKeeps' : 'settingsUsersLive.incomingLeaves', { name: incoming.from_name })}</p>
       <form
         className="max-w-sm space-y-3"
         onSubmit={(event) => {
@@ -107,13 +155,27 @@ export function LiveUsers() {
             {acceptPanel}
           </div>
         ) : (
-          <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleLabel(t, role)}.</Denied>
+          <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleName}.</Denied>
         )}
       </>
     );
   }
 
-  const toggle = (current: RoleId[], id: RoleId, on: boolean) => (on ? [...current, id] : current.filter((item) => item !== id));
+  const seatsUsed = members.filter((member) => member.status === 'active').length;
+  const seatLimit = session?.company?.seat_limit ?? 0;
+
+  const changeStatus = (member: SessionMember, status: 'active' | 'inactive', why: string, picked?: RoleId[]) => {
+    setError(null);
+    setNotice(null);
+    setEdit(null);
+    void api(`/api/companies/${companyId}/members/${member.membership_id}`, {
+      method: 'POST',
+      body: JSON.stringify({ status, roles: picked, reason: why, expected_version: member.row_version }),
+    })
+      .then(() => setNotice(t(status === 'active' ? 'settingsUsersLive.memberReactivated' : 'settingsUsersLive.memberDeactivated', { memberName: member.name })))
+      .catch((err: unknown) => setError(message(err)))
+      .finally(() => void refreshSession());
+  };
 
   return (
     <>
@@ -131,9 +193,10 @@ export function LiveUsers() {
                 <li key={member.membership_id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <div>
                     <p className="font-medium">{member.name} {owner && <Pill tone="accent">{t('settingsUsersLive.businessOwner')}</Pill>} {!seated && <Pill tone="warning">{member.status === 'pending' ? t('settingsUsersLive.waitingForASeat') : t('settingsUsersLive.inactive')}</Pill>}</p>
-                    <p className="text-xs text-muted-foreground">{member.email}</p>
+                    {member.name !== member.email && <p className="text-xs text-muted-foreground">{member.email}</p>}
                     <p className="mt-1 flex flex-wrap gap-1">{member.roles.map((item) => <Pill key={item}>{BOOK.includes(item as RoleId) ? roleLabel(t, item as RoleId) : item}</Pill>)}</p>
                   </div>
+                  <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     className="h-8"
@@ -146,6 +209,25 @@ export function LiveUsers() {
                     }}
                   >
                     {t('settingsUsersLive.editRoles')} </Button>
+                    {!owner && member.membership_id !== session?.company?.membership_id && seated && (
+                      <ConfirmAction
+                        allowed={opAllowed('membership')}
+                        label={t('settingsUsersLive.deactivate')}
+                        title={t('settingsUsersLive.confirmDeactivate', { memberName: member.name })}
+                        description={transfer?.to_membership_id === member.membership_id
+                          ? `${t('settingsUsersLive.deactivateText')} ${t('settingsUsersLive.deactivateCancelsTransfer')}`
+                          : t('settingsUsersLive.deactivateText')}
+                        confirmLabel={t('settingsUsersLive.deactivate')}
+                        variant="outline"
+                        className="h-8"
+                        needReason
+                        onConfirm={(why) => changeStatus(member, 'inactive', why)}
+                      />
+                    )}
+                    {!owner && member.status === 'inactive' && (
+                      <Reactivate member={member} used={seatsUsed} limit={seatLimit} allowed={opAllowed('membership')} onConfirm={(why, picked) => changeStatus(member, 'active', why, picked)} />
+                    )}
+                  </div>
                 </li>
               );
             })}
@@ -154,18 +236,7 @@ export function LiveUsers() {
 
         {edit && companyId && (
           <Panel title={t('settingsUsersLive.rolesForMembername', { memberName: edit.name })}>
-            <fieldset className="space-y-2">
-              {roles.map((item) => (
-                <label key={item.id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={editRoles.includes(item.id)}
-                    onChange={(event) => setEditRoles(toggle(editRoles, item.id, event.target.checked))}
-                  />
-                  {roleLabel(t, item.id)}
-                </label>
-              ))}
-            </fieldset>
+            <RoleChecks value={editRoles} onChange={setEditRoles} />
             <div className="mt-4">
               <Field label={t('confirm.reasonRecordedAuditTrail')} htmlFor="live-role-reason">
                 <Textarea
@@ -247,15 +318,7 @@ export function LiveUsers() {
               <Field label={t('settingsUsersLive.workEmail')} htmlFor="request-email">
                 <Input id="request-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} className="h-9 bg-card" />
               </Field>
-              <fieldset className="space-y-2">
-                <legend className="text-sm font-medium">{t('settingsUsersLive.roles')}</legend>
-                {roles.map((item) => (
-                  <label key={item.id} className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={reqRoles.includes(item.id)} onChange={(event) => setReqRoles(toggle(reqRoles, item.id, event.target.checked))} />
-                    {roleLabel(t, item.id)}
-                  </label>
-                ))}
-              </fieldset>
+              <RoleChecks value={reqRoles} onChange={setReqRoles} legend={t('settingsUsersLive.roles')} />
               <Field label={t('settingsUsersLive.purpose')} htmlFor="request-purpose">
                 <Textarea id="request-purpose" rows={2} value={purpose} onChange={(event) => setPurpose(event.target.value)} className="bg-card" />
               </Field>
@@ -271,7 +334,7 @@ export function LiveUsers() {
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                   <span>
                     <span className="font-medium break-all">{item.member}</span> {Boolean(item.current) && <Pill tone="accent">{t('settingsUsersLive.thisSession')}</Pill>}
-                    <span className="block text-xs text-muted-foreground">{item.user_agent || t('settingsUsersLive.device')}{item.place ? `, ${item.place}` : ''}</span>
+                    <span className="block text-xs text-muted-foreground">{fmt.device(item.user_agent ?? '')}{item.place ? `, ${item.place}` : ''}</span>
                   </span>
                   <Button
                     variant="outline"
@@ -299,6 +362,7 @@ export function LiveUsers() {
             {transfer ? (
               <div className="space-y-3">
                 <p className="text-sm">{t('settingsUsersLive.waitingForSuccessor', { name: transfer.to_name })}</p>
+                <p className="text-sm text-muted-foreground">{t(transfer.keep_outgoing ? 'settingsUsersLive.youWillStay' : 'settingsUsersLive.youWillLeave')}</p>
                 <ConfirmAction
                   allowed={{ ok: true }}
                   label={t('settingsUsersLive.cancelTransfer')}
@@ -324,10 +388,11 @@ export function LiveUsers() {
                   void api('/api/step-up', { method: 'POST', body: JSON.stringify({ password: stepPassword }) })
                     .then(() => api(`/api/companies/${companyId}/transfer`, {
                       method: 'POST',
-                      body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: false }),
+                      body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: keepMe }),
                     }))
                     .then(async () => {
                       setStepPassword('');
+                      setKeepMe(false);
                       setNotice(t('settingsUsersLive.ownershipTransferWaiting'));
                       await refreshSession();
                     })
@@ -345,6 +410,18 @@ export function LiveUsers() {
                 <Field label={t('settingsUsersLive.reason')} htmlFor="transfer-reason">
                   <Textarea id="transfer-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-card" />
                 </Field>
+                <fieldset className="space-y-2 text-sm">
+                  <legend className="mb-1 font-medium">{t('settingsUsersLive.afterTheTransfer')}</legend>
+                  {[false, true].map((keep) => (
+                    <label key={String(keep)} className="flex items-start gap-2">
+                      <input type="radio" name="keep-outgoing" className="mt-1" checked={keepMe === keep} onChange={() => setKeepMe(keep)} />
+                      <span>
+                        <span className="font-medium">{t(keep ? 'settingsUsersLive.stayAsMember' : 'settingsUsersLive.leaveTheCompany')}</span>
+                        <span className="block text-muted-foreground">{t(keep ? 'settingsUsersLive.stayAsMemberText' : 'settingsUsersLive.leaveTheCompanyText')}</span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
                 <Field label={t('settingsUsersLive.yourPassword')} htmlFor="step-password">
                   <Input id="step-password" type="password" value={stepPassword} onChange={(event) => setStepPassword(event.target.value)} className="h-9 bg-card" />
                 </Field>

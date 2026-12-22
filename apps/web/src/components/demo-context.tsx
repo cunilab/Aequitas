@@ -33,6 +33,8 @@ interface Demo {
   refreshSession: () => Promise<void>;
   logout: () => Promise<void>;
   role: RoleId;
+  /** The roles to name on screen. A live member can hold none, which `role` cannot express. */
+  roleName: string;
   setRole: (r: RoleId) => void;
   actorId: string;
   actorName: string;
@@ -99,6 +101,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     seats: store.seats[base.id],
   };
   const role: RoleId = live ? displayRole(apiRoles, 'preparer') : roleState;
+  const roleName = !live ? roleLabel(t, role) : apiRoles.length ? apiRoles.map((id) => roleLabel(t, id)).join(', ') : t('demoContext.noRole');
   const actor = role === 'manager' && !ownerView && !live ? actorById('maya') : actors.find((a) => a.role === role) ?? actors[0];
   const isOwner = live ? (session?.company?.roles.includes('owner') ?? false) : actor.id === company.owner;
   const actorName = session ? session.identity.name || session.identity.email : sample ? actor.name : '';
@@ -177,6 +180,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         refreshSession: refresh,
         logout,
         role,
+        roleName,
         setRole,
         actorId: actor.id,
         actorName,
