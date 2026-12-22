@@ -135,17 +135,17 @@ D-33 and `accounts-access-history.md:127-133` are the whole session model.
 
 One active device session per identity, operator and customer, including Auditors. Company memberships and support grants hang off that session as contexts. Signing in creates a new session and marks the previous one `replaced`, with every context on it. The old browser's next request gets **Akun Anda masuk di perangkat lain**. There is no device list and no limit on how often someone may switch devices.
 
-Losing one company, or an owner pressing **Cabut sesi**, revokes that company context only. Other companies on the same session stay. `/profile` shows the signed-in person their own session and recent sign-ins. An owner, on `/settings/users`, sees the device, approximate place, and start time only for contexts in their company. They never see another company's activity. A customer sign-in notice goes to the user and to the owner of the company being entered, when that context is opened. An operator sign-in notice goes to the operator alert contact, never to a customer. Replacing the operator's device session ends any support context bound to it.
+Losing one company, or an owner pressing **Cabut sesi**, revokes that company context only. Other companies on the same session stay. A revoked context stays revoked for that session: switching company never restores it, and only a new sign-in brings the company back. `/profile` shows the signed-in person their own session and recent sign-ins. An owner, on `/settings/users`, sees the device, approximate place, and start time only for contexts in their company. They never see another company's activity. A customer sign-in notice goes to the user and to the owner of the company being entered, when that context is opened. An operator sign-in notice goes to the operator alert contact, never to a customer. Replacing the operator's device session ends any support context bound to it.
 
 **Token.** Opaque 256-bit random value. Cookie name `__Host-session`. Flags: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain`. The `__Host-` prefix makes the browser reject a cookie that sets a domain or drops `Secure`. The public site is one host, `aequitas.andresholivin.tech`, and `/api` is the same host through `worker.mjs`, so the cookie is sent to the API. Store `SHA-256(token)` only. A database copy cannot be replayed as a cookie. A 256-bit value does not need an extra pepper.
 
 Do not use a JWT. Revocation has to win on the next request (D-33). A signed token would need the same database lookup to check that it was replaced, which removes the reason to use a JWT.
 
-**Timeouts.** Idle 2 hours since the last request. Absolute 12 hours from sign-in. Step-up 10 minutes, and the step-up covers one action. Update `last_seen_at` at most once a minute so ordinary reads do not write every time. When either clock expires, mark the session `expired` and require a new password sign-in. A new sign-in still replaces any session that was still active.
+**Timeouts.** Idle 2 hours since the last request. Absolute 12 hours from sign-in. Step-up 10 minutes, and the step-up covers one action. Every route that reads the session applies both limits, operator routes and invitation accept included. Switching company and accepting a transfer also require an `active` session. The open-session lists show only sessions inside both limits. Update `last_seen_at` at most once a minute so ordinary reads do not write every time. When either clock expires, mark the session `expired` and require a new password sign-in. A new sign-in still replaces any session that was still active.
 
 **Rotation.** The token changes when a new device session is created. It does not rotate on every request. Changing roles or deactivating a membership revokes the affected company context (D-33). It does not, by itself, mint a new token for other companies on that session.
 
-**CSRF.** `SameSite=Lax` withholds the cookie on cross-site POSTs from modern browsers. Mutations also require an `Origin` of `https://aequitas.andresholivin.tech` (plus the local dev origin in development). A mutation with no `Origin` is rejected. State-changing routes are POST only. That is the CSRF control. A second CSRF token is extra machinery for a site that does not embed its forms on other origins.
+**CSRF.** `SameSite=Lax` withholds the cookie on cross-site POSTs from modern browsers. Mutations also require an `Origin` equal to that environment's `PUBLIC_ORIGIN`, so production refuses the staging origin although both share a registrable domain. A local run, whose `PUBLIC_ORIGIN` is a `localhost` or `127.0.0.1` address, takes the local origins on ports 3000 and 8787. A mutation with no `Origin`, or a Worker with no `PUBLIC_ORIGIN`, is rejected. State-changing routes are POST only. That is the CSRF control. A second CSRF token is extra machinery for a site that does not embed its forms on other origins.
 
 ### 3. Authorization
 
@@ -288,6 +288,18 @@ Two append-only tables, written in the same batch, sharing one `action_id` when 
 - `platform_audit` holds operator and security events, including failed sign-ins, billing evidence, and the private part of a support case.
 - `customer_audit` is what **Jejak Audit** shows: provisioning, membership, ownership, subscription, support receipts, exports, and session revocation for that company. The text stored there is safe to show the customer.
 
+Each access change writes its audit row in the same batch as the change, and only when the change happened:
+
+| Action | `platform_audit` | `customer_audit` |
+| --- | --- | --- |
+| `session_revoke` | Operator only | Yes |
+| `invitation_accept`, `ownership_transfer_start`, `ownership_transfer_accept` | No | Yes |
+| `login_request_fulfill` (after the mail is sent), `login_request_decline` | Yes | Yes |
+| `setup_link` (when the link is issued) | Yes | One row for each company where the person is an active member |
+| `password_set` (recovery or setup link used) | Yes | No |
+
+Audit rows hold no token, link or password.
+
 Failed passwords and unknown emails stay in `platform_audit` only. They are not a customer-visible event, so a stranger cannot use the audit screen to learn who has an account.
 
 `BEFORE UPDATE` and `BEFORE DELETE` triggers on both tables run `RAISE(ABORT, 'immutable history')`, as `accounts-access-history.md:88` already requires for history tables. Membership and invitation changes do not delete rows. They set a status and write the audit event with the old and new values. That is the version history for access. The generic snapshot table in `accounts-access-history.md:78-80` is for business records and can land with the first ledger save. Access does not need a second copy of the same fact.
@@ -331,7 +343,7 @@ All routes are on the Rust Worker, under `/api`, on the same host. Middleware or
 
 1. Assign `request_id`.
 2. Reject a mutation whose `Origin` is not allow-listed.
-3. Load the session by the cookie's token hash. A `replaced` session returns the "other device" error and clears the cookie. An expired or revoked session is a normal signed-out response.
+3. Load the session by the cookie's token hash. A `replaced` session returns the "other device" error and keeps the cookie, so a reload still shows the reason. An expired or revoked session is a normal signed-out response.
 4. If the route needs a company, load that context and the membership. Ignore any client-supplied company id that disagrees.
 5. Reject the route unless `kind`, the permission, and the subscription all allow it.
 6. Handler. Writes call one `db.batch()` that repeats the membership, seat, entitlement, and `row_version` checks, then writes the business row and the audit row. On Free the batch has to stay inside 50 queries per invocation.
@@ -350,7 +362,7 @@ Proposed routes for phase 1:
 | `POST /api/session/company` | Session | Switches active company context. |
 | `GET /api/profile/sign-ins` | Session | Own recent sign-ins. |
 | `POST /api/profile/name` | Session | Sets own full name (`identities.name`): trimmed, 1 to 100 characters, no control characters, else `422 invalid_name`. The update and the `name_changed` audit row are one batch, and the update rechecks the live session and its identity in SQL (the audit row is written only when a row changed), so a session replaced or signed out after it was read renames nothing and records nothing (`401 other_device` or `signed_out`). An invited member's name starts as their email, so every screen shows the email until a name is set. Only the caller's identity can change. |
-| `POST /api/step-up` | Session | Re-checks the password. One PBKDF2. Sets `step_up_at`. |
+| `POST /api/step-up` | Session | Re-checks the password. One PBKDF2. Sets `step_up_at`. Wrong passwords count toward the sign-in limit of 10 per email per hour, here and when a successor accepts a transfer; at the limit both answer `429 too_many_attempts`. |
 | `POST /api/admin/identities/:id/setup-link` | `platform_owner`, after the out-of-band check | Sends a password setup link. Does not move the `owner` role. Audited. |
 | `POST /api/companies/:id/login-requests` | Owner | Creates **Minta akun baru**. |
 | `POST /api/companies/:id/members/:id` | `membership.manage` | Role change, deactivate, reactivate. Reason required. A manager cannot touch the `owner` role or the owner's membership, and cannot grant a role to their own membership. |
@@ -369,7 +381,7 @@ There is no `POST /api/register`. Phase 2 adds the support-request, grant, revok
 
 **Recovery.**
 
-- Forgotten password: the person asks at `/login`. If that email is a real login, Resend sends one replacement link to the address already on the identity. The link dies when a newer one is issued. Unknown emails get the same response and the same delay. Confirming the link sets a new credential and revokes sessions. That confirm request is the one PBKDF2.
+- Forgotten password: the person asks at `/login`. If that email is a real login, Resend sends one replacement link to the address already on the identity. The link dies when a newer one is issued. Each address, known or not, is limited to 3 requests an hour (counted in `login_failures` under `recovery:<email>`); a request over the limit sends nothing and leaves the last link valid. The answer is always the same, and the lookup and the mail run after it (`ctx.wait_until`), so unknown emails get the same response and the same delay. Confirming the link sets a new credential and revokes sessions. That confirm request is the one PBKDF2.
 - The email link is not enough, or the person cannot open it: an operator sends a setup link to the verified address after checking the person outside the app. That does not change who owns the company. D-26 forbids operator ownership recovery. It does not say a locked-out person can never sign in again.
 - The operator does not accept the invitation and does not choose the password (`platform-administration.md:58`).
 - There are no recovery codes.

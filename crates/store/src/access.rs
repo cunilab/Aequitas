@@ -32,6 +32,63 @@ pub fn rename(
     ]
 }
 
+/// An audit row for a change made earlier in the same batch.
+#[derive(Default)]
+pub struct Event<'a> {
+    pub id: &'a str,
+    pub now: &'a str,
+    pub actor_kind: &'a str,
+    pub actor_id: &'a str,
+    pub company_id: Option<&'a str>,
+    pub action: &'a str,
+    pub target: &'a str,
+    pub reason: Option<&'a str>,
+    pub before_json: Option<&'a str>,
+    pub after_json: Option<&'a str>,
+}
+
+/// Written only when the statement before it in the batch changed one row, so a change that did not
+/// happen is not recorded. Several of these can follow one another. `table` is `platform_audit` or
+/// `customer_audit`.
+pub fn audit_after(table: &'static str, event: &Event) -> crate::batch::Stmt {
+    crate::batch::stmt(
+        format!(
+            "INSERT INTO {table} (id, action_id, at, actor_kind, actor_id, company_id, action, target, before_json, after_json, reason, request_id)
+             SELECT ?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?1 WHERE changes() = 1"
+        ),
+        vec![
+            event.id.into(),
+            event.now.into(),
+            event.actor_kind.into(),
+            event.actor_id.into(),
+            event.company_id.into(),
+            event.action.into(),
+            event.target.into(),
+            event.before_json.into(),
+            event.after_json.into(),
+            event.reason.into(),
+        ],
+    )
+}
+
+/// An operator's action on a person, copied into the trail of each company they are an active member
+/// of (D-30). Follows the `platform_audit` row of the same event, and uses its id as the action id.
+pub fn mirror_to_memberships(event: &Event, identity_id: &str) -> crate::batch::Stmt {
+    crate::batch::stmt(
+        "INSERT INTO customer_audit (id, action_id, at, actor_kind, actor_id, company_id, action, target, request_id)
+         SELECT ?1 || ':' || company_id, ?1, ?2, ?3, ?4, company_id, ?5, id, ?1
+         FROM memberships WHERE identity_id = ?6 AND status = 'active' AND changes() = 1",
+        vec![
+            event.id.into(),
+            event.now.into(),
+            event.actor_kind.into(),
+            event.actor_id.into(),
+            event.action.into(),
+            identity_id.into(),
+        ],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::MIGRATION_SQL;

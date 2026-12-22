@@ -40,6 +40,8 @@ The books, tax invoices, tax files, and official tax terms stay in Indonesian. A
 
 ## One active session per login [#sessions]
 
+A session ends after 2 hours without use, and 12 hours after sign-in. Sign in again to continue.
+
 Every login, including staff, Auditors, managers, owners and operators, has one authenticated device session. Company and support access are contexts of that session. When you sign in on a new device, the previous device is signed out on its next request, including a full page reload, and shows **Akun Anda masuk di perangkat lain** (Your account is signed in on another device). That replacement ends every context on the old device. You can change devices without registering them or reaching a device-change limit.
 
 ![Sign-in page with the banner that this device was signed out](/guide/saas/login-other-device.webp)
@@ -60,10 +62,13 @@ You and the owner of the company you are entering receive **Masuk dari perangkat
 
 3. In the real email flow, use the link in your inbox. Check the address you entered and the spam folder if you are waiting for the message. Select **Kembali ke halaman masuk** (Back to sign-in) when ready to sign in again.
 
+Each address can get up to three recovery links in an hour. Further requests show the same page but send nothing, and the last link stays valid.
+
 Open the link from your email within four hours. After the link is verified, the form asks you to enter and repeat the new password. Use **Request a new link** if the page says the link was used or expired. Choosing **Sign out** takes you to the regular sign-in page. A separate notice appears when a newer sign-in ends your session. Error pages follow your selected language.
 
 ## Common errors [#common-errors]
 
+- After ten wrong passwords for one address within an hour, sign-in and password confirmation show **Too many attempts** until the hour has passed.
 - If your email or password is rejected, check that you're using the address the activation link was issued to. Use password recovery if needed.
 - If the company or roles are unexpected, confirm them with the business owner before accepting.
 - If the company is missing after sign-in, check that your membership was accepted and is active. See the [company's subscription state](/docs/en/user-guide/companies-and-dashboard#subscription) if book access is restricted.

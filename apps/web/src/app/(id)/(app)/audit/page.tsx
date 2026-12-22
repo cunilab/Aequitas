@@ -45,6 +45,13 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ledger_solo_on', t('audit.ledger_solo_on')],
     ['ledger_solo_off', t('audit.ledger_solo_off')],
     ['membership_roles', t('audit.membership_roles')],
+    ['session_revoke', t('audit.session_revoke')],
+    ['invitation_accept', t('audit.invitation_accept')],
+    ['login_request_fulfill', t('audit.login_request_fulfill')],
+    ['login_request_decline', t('audit.login_request_decline')],
+    ['ownership_transfer_start', t('audit.ownership_transfer_start')],
+    ['ownership_transfer_accept', t('audit.ownership_transfer_accept')],
+    ['setup_link', t('audit.setup_link')],
   ]);
   const load = usePaged(companyId, locale === 'en' ? 'en' : 'id', books.audit);
   return (

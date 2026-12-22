@@ -62,7 +62,7 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 
 - Pilih **Nonaktifkan** dan isi alasan untuk menghentikan akses anggota ke perusahaan ini. Hanya konteks perusahaan itu yang berakhir. Atribusi pada catatan lama serta akses ke perusahaan lain tetap ada.
 - Jika akses diperlukan lagi, pilih **Aktifkan kembali**, tetapkan peran, dan isi alasan. Pengaktifan kembali memeriksa bahwa masih ada kursi kosong. Anggota perlu masuk kembali.
-- Pemilik hanya melihat dan dapat mencabut konteks perusahaan ini di `/settings/users`, bukan aktivitas di perusahaan lain. Kolom **Sesi di perusahaan ini** menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Pilih **Cabut sesi** untuk mengakhiri konteks perusahaan itu dan catat alasannya. Pencabutan tercatat di jejak audit. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
+- Pemilik hanya melihat dan dapat mencabut konteks perusahaan ini di `/settings/users`, bukan aktivitas di perusahaan lain. Kolom **Sesi di perusahaan ini** menampilkan perangkat atau peramban, waktu terakhir masuk, perkiraan lokasi, dan status. Daftar itu hanya menampilkan sesi yang masih terbuka: sesi berakhir saat anggota masuk lagi atau keluar, setelah 2 jam tidak dipakai, dan 12 jam sejak masuk. Pilih **Cabut sesi** untuk mengakhiri konteks perusahaan itu. Sesi yang dicabut tidak bisa membuka perusahaan ini lagi; anggota mendapatkannya kembali hanya dengan masuk ulang. Jika kata sandinya mungkin diketahui orang lain, minta anggota menggantinya lewat pemulihan kata sandi. **Jejak Audit** mencatat siapa yang mencabut, sesi milik siapa, dan kapan. Masing-masing pengguna melihat sesi tunggal dan riwayat masuk terbarunya sendiri di `/profile`.
 - Operator platform dapat mengakhiri satu sesi perusahaan yang masih terbuka dari halaman pelanggan itu. Pilih **Cabut**, lalu konfirmasi. Aturan langganan yang sama dengan pencabutan pemilik berlaku, dan baris audit mencatat jenis pelaku operator.
 
 ![Tampilan pemilik atas sesi anggota dengan tindakan cabut sesi terbuka](/guide/saas/users-session-revoke.webp)
@@ -71,7 +71,8 @@ Buka baris anggota di **Anggota**, lalu pilih **Ubah peran**. Beri peran yang se
 
 1. Sebagai pemilik saat ini, buka detail perusahaan di `/companies/[id]` dan pilih **Alihkan kepemilikan**. Pilih anggota aktif sebagai penerus, isi alasan, lalu masukkan kembali kata sandi akun (**Masukkan kata sandi**).
 2. Penerus memilih **Terima kepemilikan** dan mengonfirmasi dengan kata sandinya. Pemilik dapat memilih **Batalkan alih** sebelum itu. Penerus menjadi Admin yang ditetapkan sebagai pemilik. Akses dukungan yang masih berlaku dicabut. Secara bawaan, keanggotaan pemilik lama dinonaktifkan.
-3. Selama belum ada penerus yang menerima pengalihan, satu-satunya pemilik tidak dapat dinonaktifkan atau diturunkan perannya. Pengalihan tanpa persetujuan pemilik saat ini belum didukung. Jika pemilik tidak tersedia atau ada sengketa, penyelesaiannya dilakukan secara manual di luar aplikasi.
+3. **Jejak Audit** mencatat awal pengalihan beserta alasannya, dan penerimaannya. Setelah sepuluh kali salah kata sandi dalam satu jam, langkah kata sandi ditolak sampai jam itu lewat (**Terlalu banyak percobaan**).
+4. Selama belum ada penerus yang menerima pengalihan, satu-satunya pemilik tidak dapat dinonaktifkan atau diturunkan perannya. Pengalihan tanpa persetujuan pemilik saat ini belum didukung. Jika pemilik tidak tersedia atau ada sengketa, penyelesaiannya dilakukan secara manual di luar aplikasi.
 
 ![Konfirmasi alih kepemilikan kepada Budi Santoso](/guide/saas/company-ownership-transfer.webp)
 

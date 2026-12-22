@@ -49,5 +49,12 @@
   "journal_post": "Posting jurnal",
   "ledger_solo_on": "Aktifkan mode satu orang",
   "ledger_solo_off": "Nonaktifkan mode satu orang",
-  "membership_roles": "Ubah peran pengguna"
+  "membership_roles": "Ubah peran pengguna",
+  "session_revoke": "Cabut sesi",
+  "invitation_accept": "Terima undangan",
+  "login_request_fulfill": "Penuhi permintaan akun",
+  "login_request_decline": "Tolak permintaan akun",
+  "ownership_transfer_start": "Mulai alih kepemilikan",
+  "ownership_transfer_accept": "Terima kepemilikan",
+  "setup_link": "Kirim tautan penyiapan"
 }

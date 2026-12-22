@@ -3,24 +3,28 @@
 use crate::access::{self, sha256_hex};
 use aequitas_core::password::{self, HASH_LEN};
 use aequitas_core::routes::{self, ApiRoute, origin_allowed};
+use aequitas_store::access::{Event, audit_after, mirror_to_memberships};
 use aequitas_store::batch::Stmt;
 use js_sys::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wasm_bindgen::JsValue;
-use worker::{D1Database, Env, Fetch, Headers, Method, Request, RequestInit, Response, Result};
+use worker::{
+    Context, D1Database, D1PreparedStatement, D1Result, Env, Fetch, Headers, Method, Request,
+    RequestInit, Response, Result,
+};
 
 const DUMMY_SALT: &str = "00112233445566778899aabbccddeeff";
 const DUMMY_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
-pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
+pub async fn handle(mut req: Request, env: Env, ctx: Context) -> Result<Response> {
     let method = req.method().as_ref().to_string();
     let path = req.path();
     let route = routes::match_route(&method, &path);
     if route == ApiRoute::Health {
         return Response::ok("ok");
     }
-    if method == "POST" && !origin_ok(&req)? {
+    if method == "POST" && !origin_ok(&req, &env)? {
         return error(403, "origin");
     }
     match route {
@@ -30,7 +34,7 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
         ApiRoute::Session => session(&req, &env).await,
         ApiRoute::InvitationPreview => preview(&mut req, &env).await,
         ApiRoute::InvitationAccept => accept(&mut req, &env).await,
-        ApiRoute::RecoveryStart => recovery_start(&mut req, &env).await,
+        ApiRoute::RecoveryStart => recovery_start(&mut req, &env, &ctx).await,
         ApiRoute::RecoveryPreview => recovery_preview(&mut req, &env).await,
         ApiRoute::RecoveryConfirm => recovery_confirm(&mut req, &env).await,
         ApiRoute::CreateCompany => create_company(&mut req, &env).await,
@@ -67,11 +71,15 @@ pub async fn handle(mut req: Request, env: Env) -> Result<Response> {
     }
 }
 
-fn origin_ok(req: &Request) -> Result<bool> {
-    match req.headers().get("Origin")? {
-        Some(origin) => Ok(origin_allowed(&origin)),
-        None => Ok(false),
-    }
+fn origin_ok(req: &Request, env: &Env) -> Result<bool> {
+    let public = env
+        .var("PUBLIC_ORIGIN")
+        .map(|value| value.to_string())
+        .unwrap_or_default();
+    Ok(req
+        .headers()
+        .get("Origin")?
+        .is_some_and(|origin| origin_allowed(&origin, &public)))
 }
 
 async fn login(req: &mut Request, env: &Env) -> Result<Response> {
@@ -472,8 +480,8 @@ async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
     let Some(actor) = load_actor(req, &db).await? else {
         return error(401, "signed_out");
     };
-    if field(&actor, "status").as_deref() == Some("replaced") {
-        return error(401, "other_device");
+    if let Some(code) = ended(&actor) {
+        return error(401, code);
     }
     let membership = first(
         &db,
@@ -489,23 +497,34 @@ async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
     };
     let session_id = field(&actor, "session_id").unwrap_or_default();
     let membership_id = field(&membership, "id").unwrap_or_default();
+    // A revoked context stays revoked for this session; only a new sign-in brings the company back.
+    // The writes hold that rule themselves, because a revoke can land after any read made here.
+    let open = "EXISTS (SELECT 1 FROM sessions WHERE id = ?1 AND status = 'active')
+        AND NOT EXISTS (SELECT 1 FROM session_contexts WHERE session_id = ?1 AND company_id = ?2 AND revoked_at IS NOT NULL)";
     let statements = vec![
-        db.prepare("UPDATE session_contexts SET active = 0 WHERE session_id = ?1")
-            .bind(&[JsValue::from_str(&session_id)])?,
-        db.prepare(
-            "INSERT INTO session_contexts (id, session_id, company_id, membership_id, active)
-             VALUES (?1, ?2, ?3, ?4, 1)
-             ON CONFLICT(session_id, company_id) DO UPDATE SET
-               active = 1, revoked_at = NULL, membership_id = excluded.membership_id",
-        )
+        db.prepare(format!(
+            "UPDATE session_contexts SET active = 0 WHERE session_id = ?1 AND {open}"
+        ))
         .bind(&[
-            JsValue::from_str(&new_id().await?),
             JsValue::from_str(&session_id),
             JsValue::from_str(&body.company_id),
+        ])?,
+        db.prepare(format!(
+            "INSERT INTO session_contexts (id, session_id, company_id, membership_id, active)
+             SELECT ?3, ?1, ?2, ?4, 1 WHERE {open}
+             ON CONFLICT(session_id, company_id) DO UPDATE SET
+               active = 1, membership_id = excluded.membership_id"
+        ))
+        .bind(&[
+            JsValue::from_str(&session_id),
+            JsValue::from_str(&body.company_id),
+            JsValue::from_str(&new_id().await?),
             JsValue::from_str(&membership_id),
         ])?,
     ];
-    db.batch(statements).await?;
+    if !changed_one(&db.batch(statements).await?, 1)? {
+        return error(404, "not_found");
+    }
     Response::from_json(&json!({"company_id": body.company_id}))
 }
 
@@ -774,31 +793,61 @@ async fn accept(req: &mut Request, env: &Env) -> Result<Response> {
     activate_membership(&db, &invite, &roles, Some(credential)).await
 }
 
-async fn recovery_start(req: &mut Request, env: &Env) -> Result<Response> {
+async fn recovery_start(req: &mut Request, env: &Env, ctx: &Context) -> Result<Response> {
     let body: EmailBody = json_body(req).await?;
     let email = routes::normalize_email(&body.email);
+    let db = env.d1("DB")?;
+    // One counter per address, registered or not, so the limit says nothing about who has a login.
+    let requests = record_failure(
+        &db,
+        &format!("recovery:{email}"),
+        &now_iso(),
+        &shift_ms(-3_600_000.0),
+    )
+    .await?;
+    if requests <= routes::RECOVERY_LIMIT {
+        // The lookup and the mail run after the answer: a known address takes no longer than another.
+        let env = env.clone();
+        ctx.wait_until(async move {
+            if send_recovery(&env, &email).await.is_err() {
+                worker::console_log!("a recovery link was not sent");
+            }
+        });
+    }
+    Response::from_json(&json!({"ok": true}))
+}
+
+async fn send_recovery(env: &Env, email: &str) -> Result<()> {
     let db = env.d1("DB")?;
     let row = first(
         &db,
         "SELECT id FROM identities WHERE email_normalized = ?1 AND status = 'active'",
-        &[JsValue::from_str(&email)],
+        &[JsValue::from_str(email)],
     )
     .await?;
-    if let Some(row) = row {
-        let identity_id = field(&row, "id").unwrap_or_default();
-        if let Err(error) =
-            send_personal_link(env, &db, "recovery", None, &email, Some(&identity_id), "[]").await
-        {
-            let _ = error;
-        }
-    }
-    Response::from_json(&json!({"ok": true}))
+    let Some(row) = row else {
+        return Ok(());
+    };
+    let identity_id = field(&row, "id").unwrap_or_default();
+    send_personal_link(
+        env,
+        &db,
+        "recovery",
+        None,
+        email,
+        Some(&identity_id),
+        "[]",
+        Vec::new(),
+    )
+    .await
 }
 
 async fn load_password_link(db: &D1Database, hash: &str, now: &str) -> Result<Option<Value>> {
     first(
         db,
-        "SELECT id, identity_id, kind FROM invitations
+        "SELECT id, identity_id, kind,
+                (SELECT i.kind FROM identities i WHERE i.id = invitations.identity_id) AS identity_kind
+         FROM invitations
          WHERE token_hash = ?1 AND status = 'pending' AND expires_at > ?2 AND kind IN ('recovery', 'setup')",
         &[JsValue::from_str(hash), JsValue::from_str(now)],
     )
@@ -845,6 +894,19 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
         JsValue::from_str(&now),
         JsValue::from_str(&identity_id),
     ];
+    let kind = field(&link, "identity_kind").unwrap_or_else(|| "customer".to_string());
+    let audit = audit_after(
+        "platform_audit",
+        &Event {
+            id: &new_id().await?,
+            now: &now,
+            actor_kind: &kind,
+            actor_id: &identity_id,
+            action: "password_set",
+            target: &identity_id,
+            ..Default::default()
+        },
+    );
     let statements = vec![
         db.prepare(format!("UPDATE credentials SET status = 'retired' WHERE identity_id = ?3 AND status = 'active' AND {valid}")).bind(&binds)?,
         db.prepare(format!(
@@ -861,14 +923,9 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
         ])?,
         db.prepare(format!("UPDATE sessions SET status = 'revoked' WHERE identity_id = ?3 AND status = 'active' AND {valid}")).bind(&binds)?,
         db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1 AND status = 'pending' AND expires_at > ?2").bind(&binds[..2])?,
+        crate::books::prepare(&db, &audit)?,
     ];
-    let results = db.batch(statements).await?;
-    if results
-        .last()
-        .and_then(|result| result.meta().ok().flatten())
-        .and_then(|meta| meta.changes)
-        != Some(1)
-    {
+    if !changed_one(&db.batch(statements).await?, 3)? {
         return error(404, "not_found");
     }
     Response::from_json(&json!({"ok": true}))
@@ -939,6 +996,7 @@ async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
         &email,
         Some(&identity_id),
         "[\"owner\"]",
+        Vec::new(),
     )
     .await;
     audit(
@@ -958,9 +1016,9 @@ async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
 }
 
 async fn setup_link(req: &Request, env: &Env, identity_id: &str) -> Result<Response> {
-    if current_operator(req, env).await?.is_none() {
+    let Some(operator_id) = current_operator(req, env).await? else {
         return error(403, "forbidden");
-    }
+    };
     let db = env.d1("DB")?;
     let row = first(
         &db,
@@ -973,9 +1031,33 @@ async fn setup_link(req: &Request, env: &Env, identity_id: &str) -> Result<Respo
     };
     let email = field(&row, "email_normalized").unwrap_or_default();
     let before = scalar(&db, "SELECT COUNT(*) AS n FROM membership_roles", &[]).await?;
-    if send_personal_link(env, &db, "setup", None, &email, Some(identity_id), "[]")
-        .await
-        .is_err()
+    let now = now_iso();
+    let audit_id = new_id().await?;
+    let event = Event {
+        id: &audit_id,
+        now: &now,
+        actor_kind: "operator",
+        actor_id: &operator_id,
+        action: "setup_link",
+        target: identity_id,
+        ..Default::default()
+    };
+    let audits = vec![
+        crate::books::prepare(&db, &audit_after("platform_audit", &event))?,
+        crate::books::prepare(&db, &mirror_to_memberships(&event, identity_id))?,
+    ];
+    if send_personal_link(
+        env,
+        &db,
+        "setup",
+        None,
+        &email,
+        Some(identity_id),
+        "[]",
+        audits,
+    )
+    .await
+    .is_err()
     {
         return error(502, "send_failed");
     }
@@ -986,6 +1068,7 @@ async fn setup_link(req: &Request, env: &Env, identity_id: &str) -> Result<Respo
     Response::from_json(&json!({"ok": true}))
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn send_personal_link(
     env: &Env,
     db: &D1Database,
@@ -994,28 +1077,29 @@ async fn send_personal_link(
     email: &str,
     identity_id: Option<&str>,
     roles_json: &str,
+    // Run after the new link in the same batch.
+    follow: Vec<D1PreparedStatement>,
 ) -> Result<()> {
-    run(
-        db,
-        "UPDATE invitations SET status = 'superseded'
-         WHERE email_normalized = ?1 AND kind = ?2 AND status = 'pending' AND ifnull(company_id, '') = ?3",
-        &[
-            JsValue::from_str(email),
-            JsValue::from_str(kind),
-            JsValue::from_str(company_id.unwrap_or("")),
-        ],
-    )
-    .await?;
     let raw = access::random_bytes(HASH_LEN).await?;
     let token = password::encode_hex(&raw);
     let token_hash = sha256_hex(&raw).await?;
     let expires = shift_ms((routes::LINK_TTL_SECS as f64) * 1000.0);
-    run(
-        db,
-        "INSERT INTO invitations (
-            id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', ?8)",
-        &[
+    let mut statements = vec![
+        db.prepare(
+            "UPDATE invitations SET status = 'superseded'
+             WHERE email_normalized = ?1 AND kind = ?2 AND status = 'pending' AND ifnull(company_id, '') = ?3",
+        )
+        .bind(&[
+            JsValue::from_str(email),
+            JsValue::from_str(kind),
+            JsValue::from_str(company_id.unwrap_or("")),
+        ])?,
+        db.prepare(
+            "INSERT INTO invitations (
+                id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', ?8)",
+        )
+        .bind(&[
             JsValue::from_str(&new_id().await?),
             company_id.map(|value| JsValue::from_str(value)).unwrap_or(JsValue::NULL),
             JsValue::from_str(email),
@@ -1024,9 +1108,10 @@ async fn send_personal_link(
             JsValue::from_str(roles_json),
             JsValue::from_str(kind),
             JsValue::from_str(&expires),
-        ],
-    )
-    .await?;
+        ])?,
+    ];
+    statements.extend(follow);
+    db.batch(statements).await?;
     email_link(env, kind, email, &token).await
 }
 
@@ -1147,6 +1232,21 @@ async fn activate_membership(
     statements.push(db.prepare(
         "UPDATE invitations SET status = 'accepted', identity_id = ?2 WHERE id = ?1 AND changes() = 1",
     ).bind(&[JsValue::from_str(&link_id), JsValue::from_str(&identity_id)])?);
+    let audit = audit_after(
+        "customer_audit",
+        &Event {
+            id: &new_id().await?,
+            now: &now,
+            actor_kind: "customer",
+            actor_id: &identity_id,
+            company_id: Some(&company_id),
+            action: "invitation_accept",
+            target: &membership_id,
+            after_json: Some(&json!(roles).to_string()),
+            ..Default::default()
+        },
+    );
+    statements.push(crate::books::prepare(db, &audit)?);
     match db.batch(statements).await {
         Ok(results) => {
             if results[0].meta()?.and_then(|meta| meta.changes) == Some(1) {
@@ -1225,22 +1325,19 @@ async fn membership_id(db: &D1Database, company_id: &str, identity_id: &str) -> 
 }
 
 async fn current_identity(req: &Request, db: &D1Database) -> Result<Option<String>> {
-    let Some(hash) = token_hash(req).await? else {
-        return Ok(None);
-    };
-    let row = first(
-        db,
-        "SELECT identity_id, status FROM sessions WHERE token_hash = ?1",
-        &[JsValue::from_str(&hash)],
-    )
-    .await?;
-    Ok(row.and_then(|row| {
-        if field(&row, "status").as_deref() == Some("active") {
-            field(&row, "identity_id")
-        } else {
-            None
-        }
-    }))
+    Ok(load_actor(req, db)
+        .await?
+        .filter(|actor| ended(actor).is_none())
+        .and_then(|actor| field(&actor, "identity_id")))
+}
+
+/// The refusal code for a session that is no longer `active`.
+fn ended(actor: &Value) -> Option<&'static str> {
+    match field(actor, "status").as_deref() {
+        Some("active") => None,
+        Some("replaced") => Some("other_device"),
+        _ => Some("signed_out"),
+    }
 }
 
 async fn current_operator(req: &Request, env: &Env) -> Result<Option<String>> {
@@ -1279,16 +1376,66 @@ async fn failure_count(db: &D1Database, email: &str, hour_ago: &str) -> Result<i
     })
 }
 
-async fn record_failure(db: &D1Database, email: &str, now: &str, hour_ago: &str) -> Result<()> {
-    run(
+/// Counts one more event for `key` in its hour window and returns the count. One statement, so that
+/// parallel requests cannot all get the same number.
+async fn record_failure(db: &D1Database, key: &str, now: &str, hour_ago: &str) -> Result<i64> {
+    let row = first(
         db,
         "INSERT INTO login_failures (email_normalized, window_started_at, failures) VALUES (?1, ?2, 1)
          ON CONFLICT(email_normalized) DO UPDATE SET
            failures = CASE WHEN login_failures.window_started_at > ?3 THEN login_failures.failures + 1 ELSE 1 END,
-           window_started_at = CASE WHEN login_failures.window_started_at > ?3 THEN login_failures.window_started_at ELSE ?2 END",
-        &[JsValue::from_str(email), JsValue::from_str(now), JsValue::from_str(hour_ago)],
+           window_started_at = CASE WHEN login_failures.window_started_at > ?3 THEN login_failures.window_started_at ELSE ?2 END
+         RETURNING failures",
+        &[JsValue::from_str(key), JsValue::from_str(now), JsValue::from_str(hour_ago)],
     )
-    .await
+    .await?;
+    Ok(row
+        .and_then(|row| row.get("failures").and_then(Value::as_i64))
+        .unwrap_or(i64::MAX))
+}
+
+/// Re-check the signed-in person's password. Wrong ones count toward the sign-in limit.
+/// `Some` is the refusal.
+async fn refuse_password(
+    db: &D1Database,
+    env: &Env,
+    actor: &Value,
+    password: &str,
+) -> Result<Option<Response>> {
+    let email = field(actor, "email").unwrap_or_default();
+    let hour_ago = shift_ms(-3_600_000.0);
+    if failure_count(db, &email, &hour_ago).await? >= routes::FAILURE_LIMIT {
+        return error(429, "too_many_attempts").map(Some);
+    }
+    let credential = first(
+        db,
+        "SELECT password_hash, salt, params_version FROM credentials
+         WHERE identity_id = ?1 AND status = 'active'",
+        &[JsValue::from_str(
+            &field(actor, "identity_id").unwrap_or_default(),
+        )],
+    )
+    .await?;
+    let Some(credential) = credential else {
+        return error(401, "invalid_login").map(Some);
+    };
+    let pepper = match load_pepper(env).await? {
+        Ok(value) => value,
+        Err(response) => return Ok(Some(response)),
+    };
+    let matched = access::verify_password(
+        password,
+        &field(&credential, "salt").unwrap_or_default(),
+        &field(&credential, "password_hash").unwrap_or_default(),
+        &field(&credential, "params_version").unwrap_or_default(),
+        &pepper,
+    )
+    .await?;
+    if matched {
+        return Ok(None);
+    }
+    record_failure(db, &email, &now_iso(), &hour_ago).await?;
+    error(401, "invalid_login").map(Some)
 }
 
 async fn audit(
@@ -1502,31 +1649,8 @@ async fn step_up(req: &mut Request, env: &Env) -> Result<Response> {
     if field(&actor, "status").as_deref() != Some("active") {
         return error(401, "signed_out");
     }
-    let identity_id = field(&actor, "identity_id").unwrap_or_default();
-    let credential = first(
-        &db,
-        "SELECT password_hash, salt, params_version FROM credentials
-         WHERE identity_id = ?1 AND status = 'active'",
-        &[JsValue::from_str(&identity_id)],
-    )
-    .await?;
-    let Some(credential) = credential else {
-        return error(401, "invalid_login");
-    };
-    let pepper = match load_pepper(env).await? {
-        Ok(value) => value,
-        Err(response) => return Ok(response),
-    };
-    let matched = access::verify_password(
-        &body.password,
-        &field(&credential, "salt").unwrap_or_default(),
-        &field(&credential, "password_hash").unwrap_or_default(),
-        &field(&credential, "params_version").unwrap_or_default(),
-        &pepper,
-    )
-    .await?;
-    if !matched {
-        return error(401, "invalid_login");
+    if let Some(refusal) = refuse_password(&db, env, &actor, &body.password).await? {
+        return Ok(refusal);
     }
     let now = now_iso();
     run(
@@ -1558,17 +1682,26 @@ async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<
     {
         return error(404, "not_found");
     }
-    let rows = all(
-        &db,
+    Response::from_json(&json!({"sessions": live_sessions(&db, company_id).await?}))
+}
+
+/// The open sessions of a company: not revoked here, still active, and inside both session limits.
+async fn live_sessions(db: &D1Database, company_id: &str) -> Result<Vec<Value>> {
+    all(
+        db,
         "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
          FROM session_contexts c
          JOIN sessions s ON s.id = c.session_id
          LEFT JOIN sign_in_events e ON e.session_id = s.id
-         WHERE c.company_id = ?1 AND c.revoked_at IS NULL",
-        &[JsValue::from_str(company_id)],
+         WHERE c.company_id = ?1 AND c.revoked_at IS NULL
+           AND s.status = 'active' AND s.absolute_expires_at > ?2 AND s.last_seen_at > ?3",
+        &[
+            JsValue::from_str(company_id),
+            JsValue::from_str(&now_iso()),
+            JsValue::from_str(&shift_ms(-(routes::SESSION_IDLE_SECS as f64) * 1000.0)),
+        ],
     )
-    .await?;
-    Response::from_json(&json!({"sessions": rows}))
+    .await
 }
 
 async fn revoke_context(
@@ -1598,16 +1731,6 @@ async fn revoke_context(
     {
         return error(404, "not_found");
     }
-    let context = first(
-        &db,
-        "SELECT id, session_id FROM session_contexts
-         WHERE id = ?1 AND company_id = ?2 AND revoked_at IS NULL",
-        &[JsValue::from_str(context_id), JsValue::from_str(company_id)],
-    )
-    .await?;
-    let Some(context) = context else {
-        return error(404, "not_found");
-    };
     let now = now_iso();
     let (kind, actor_id) = match &owner {
         Some(actor) => (
@@ -1616,27 +1739,42 @@ async fn revoke_context(
         ),
         None => ("operator".to_string(), operator_id.unwrap_or_default()),
     };
-    run(
-        &db,
-        "UPDATE session_contexts SET revoked_at = ?3, active = 0 WHERE id = ?1 AND company_id = ?2",
-        &[
+    let audit_id = new_id().await?;
+    let event = Event {
+        id: &audit_id,
+        now: &now,
+        actor_kind: &kind,
+        actor_id: &actor_id,
+        company_id: Some(company_id),
+        action: "session_revoke",
+        target: context_id,
+        ..Default::default()
+    };
+    let mut statements = vec![
+        db.prepare(
+            "UPDATE session_contexts SET revoked_at = ?3, active = 0
+             WHERE id = ?1 AND company_id = ?2 AND revoked_at IS NULL",
+        )
+        .bind(&[
             JsValue::from_str(context_id),
             JsValue::from_str(company_id),
             JsValue::from_str(&now),
-        ],
-    )
-    .await?;
-    let _ = context;
-    audit(
+        ])?,
+    ];
+    // An operator action is also kept in the platform audit (D-30).
+    if owner.is_none() {
+        statements.push(crate::books::prepare(
+            &db,
+            &audit_after("platform_audit", &event),
+        )?);
+    }
+    statements.push(crate::books::prepare(
         &db,
-        &kind,
-        &actor_id,
-        Some(company_id),
-        "session_revoke",
-        context_id,
-        &now,
-    )
-    .await?;
+        &audit_after("customer_audit", &event),
+    )?);
+    if !changed_one(&db.batch(statements).await?, 0)? {
+        return error(404, "not_found");
+    }
     Response::from_json(&json!({"ok": true}))
 }
 
@@ -1754,16 +1892,7 @@ async fn company_admin(req: &Request, env: &Env, company_id: &str) -> Result<Res
     )
     .await?;
     let owner = company_owner(&db, company_id).await?;
-    let sessions = all(
-        &db,
-        "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
-         FROM session_contexts c
-         JOIN sessions s ON s.id = c.session_id
-         LEFT JOIN sign_in_events e ON e.session_id = s.id
-         WHERE c.company_id = ?1 AND c.revoked_at IS NULL",
-        &[JsValue::from_str(company_id)],
-    )
-    .await?;
+    let sessions = live_sessions(&db, company_id).await?;
     let setup = first(
         &db,
         "SELECT expires_at, kind FROM invitations
@@ -1842,9 +1971,9 @@ async fn list_requests(req: &Request, env: &Env) -> Result<Response> {
 }
 
 async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Result<Response> {
-    if current_operator(req, env).await?.is_none() {
+    let Some(operator_id) = current_operator(req, env).await? else {
         return error(403, "forbidden");
-    }
+    };
     let body: DecideBody = json_body(req).await?;
     let db = env.d1("DB")?;
     let row = first(
@@ -1870,15 +1999,27 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
         else {
             return error(400, "reason_required");
         };
-        let changed = db.prepare(
+        let update = db.prepare(
             "UPDATE login_requests SET status = 'declined', reason = ?2, fulfillment_claim = NULL, fulfillment_claimed_at = NULL
              WHERE id = ?1 AND status = 'pending' AND (fulfillment_claim IS NULL OR fulfillment_claimed_at <= ?3)",
         ).bind(&[
             JsValue::from_str(request_id),
             JsValue::from_str(reason.trim()),
             JsValue::from_str(&claim_cutoff),
-        ])?.run().await?;
-        if changed.meta()?.and_then(|meta| meta.changes) != Some(1) {
+        ])?;
+        let mut statements = vec![update];
+        statements.extend(
+            request_audit(
+                &db,
+                &operator_id,
+                &company_id,
+                request_id,
+                "login_request_decline",
+                Some(reason.trim()),
+            )
+            .await?,
+        );
+        if !changed_one(&db.batch(statements).await?, 0)? {
             return error(409, "not_pending");
         }
         return Response::from_json(&json!({"ok": true}));
@@ -1968,17 +2109,60 @@ async fn decide_request(req: &mut Request, env: &Env, request_id: &str) -> Resul
     let sent = email_link(env, "invitation", &email, &password::encode_hex(&raw))
         .await
         .is_ok();
-    let result = db.prepare(
+    let update = db.prepare(
         "UPDATE login_requests SET status = ?3, fulfillment_claim = NULL, fulfillment_claimed_at = NULL
          WHERE id = ?1 AND fulfillment_claim = ?2 AND status = 'pending'",
-    ).bind(&[request, claim, JsValue::from_str(if sent { "fulfilled" } else { "pending" })])?.run().await?;
+    ).bind(&[request, claim, JsValue::from_str(if sent { "fulfilled" } else { "pending" })])?;
+    let mut statements = vec![update];
+    if sent {
+        statements.extend(
+            request_audit(
+                &db,
+                &operator_id,
+                &company_id,
+                request_id,
+                "login_request_fulfill",
+                None,
+            )
+            .await?,
+        );
+    }
+    let results = db.batch(statements).await?;
     if !sent {
         return error(502, "send_failed");
     }
-    if result.meta()?.and_then(|meta| meta.changes) != Some(1) {
+    if !changed_one(&results, 0)? {
         return error(409, "not_pending");
     }
     Response::from_json(&json!({"ok": true}))
+}
+
+/// The platform row and the customer copy (D-30) of an operator's decision on an account request.
+async fn request_audit(
+    db: &D1Database,
+    operator_id: &str,
+    company_id: &str,
+    request_id: &str,
+    action: &str,
+    reason: Option<&str>,
+) -> Result<[D1PreparedStatement; 2]> {
+    let now = now_iso();
+    let audit_id = new_id().await?;
+    let event = Event {
+        id: &audit_id,
+        now: &now,
+        actor_kind: "operator",
+        actor_id: operator_id,
+        company_id: Some(company_id),
+        action,
+        target: request_id,
+        reason,
+        ..Default::default()
+    };
+    Ok([
+        crate::books::prepare(db, &audit_after("platform_audit", &event))?,
+        crate::books::prepare(db, &audit_after("customer_audit", &event))?,
+    ])
 }
 
 async fn start_transfer(req: &mut Request, env: &Env, company_id: &str) -> Result<Response> {
@@ -2017,22 +2201,40 @@ async fn start_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resul
         return error(404, "not_found");
     }
     let id = new_id().await?;
-    run(
-        &db,
-        "INSERT INTO ownership_transfers (
-            id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at
-         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7)",
-        &[
+    let now = now_iso();
+    let reason = body.reason.trim();
+    let insert = db
+        .prepare(
+            "INSERT INTO ownership_transfers (
+                id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at
+             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7)",
+        )
+        .bind(&[
             JsValue::from_str(&id),
             JsValue::from_str(company_id),
             JsValue::from_str(&from_membership),
             JsValue::from_str(&body.successor_membership_id),
-            JsValue::from_str(body.reason.trim()),
+            JsValue::from_str(reason),
             JsValue::from_f64(if body.keep_outgoing { 1.0 } else { 0.0 }),
-            JsValue::from_str(&now_iso()),
-        ],
-    )
-    .await?;
+            JsValue::from_str(&now),
+        ])?;
+    let audit = audit_after(
+        "customer_audit",
+        &Event {
+            id: &new_id().await?,
+            now: &now,
+            actor_kind: &identity_kind(&actor),
+            actor_id: &field(&actor, "identity_id").unwrap_or_default(),
+            company_id: Some(company_id),
+            action: "ownership_transfer_start",
+            target: &body.successor_membership_id,
+            reason: Some(reason),
+            after_json: Some(&json!({"keep_outgoing": body.keep_outgoing}).to_string()),
+            ..Default::default()
+        },
+    );
+    db.batch(vec![insert, crate::books::prepare(&db, &audit)?])
+        .await?;
     Response::from_json(&json!({"ok": true, "id": id}))
 }
 
@@ -2042,13 +2244,16 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
     let Some(actor) = load_actor(req, &db).await? else {
         return error(401, "signed_out");
     };
+    if let Some(code) = ended(&actor) {
+        return error(401, code);
+    }
     if field(&actor, "company_id").as_deref() != Some(company_id) {
         return error(404, "not_found");
     }
     let membership_id = field(&actor, "membership_id").unwrap_or_default();
     let transfer = first(
         &db,
-        "SELECT id, from_membership_id, to_membership_id, keep_outgoing FROM ownership_transfers
+        "SELECT id, from_membership_id, to_membership_id, keep_outgoing, reason FROM ownership_transfers
          WHERE company_id = ?1 AND to_membership_id = ?2 AND status = 'pending'",
         &[
             JsValue::from_str(company_id),
@@ -2059,30 +2264,8 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
     let Some(transfer) = transfer else {
         return error(404, "not_found");
     };
-    let identity_id = field(&actor, "identity_id").unwrap_or_default();
-    let credential = first(
-        &db,
-        "SELECT password_hash, salt, params_version FROM credentials WHERE identity_id = ?1 AND status = 'active'",
-        &[JsValue::from_str(&identity_id)],
-    )
-    .await?;
-    let Some(credential) = credential else {
-        return error(401, "invalid_login");
-    };
-    let pepper = match load_pepper(env).await? {
-        Ok(value) => value,
-        Err(response) => return Ok(response),
-    };
-    let matched = access::verify_password(
-        &body.password,
-        &field(&credential, "salt").unwrap_or_default(),
-        &field(&credential, "password_hash").unwrap_or_default(),
-        &field(&credential, "params_version").unwrap_or_default(),
-        &pepper,
-    )
-    .await?;
-    if !matched {
-        return error(401, "invalid_login");
+    if let Some(refusal) = refuse_password(&db, env, &actor, &body.password).await? {
+        return Ok(refusal);
     }
     let from_membership = field(&transfer, "from_membership_id").unwrap_or_default();
     let keep = transfer
@@ -2133,12 +2316,33 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
         );
     }
     statements.push(
-        db.prepare("UPDATE ownership_transfers SET status = 'accepted' WHERE id = ?1")
-            .bind(&[JsValue::from_str(
-                &field(&transfer, "id").unwrap_or_default(),
-            )])?,
+        db.prepare(
+            "UPDATE ownership_transfers SET status = 'accepted' WHERE id = ?1 AND status = 'pending'",
+        )
+        .bind(&[JsValue::from_str(
+            &field(&transfer, "id").unwrap_or_default(),
+        )])?,
     );
-    db.batch(statements).await?;
+    let accepted = statements.len() - 1;
+    let audit = audit_after(
+        "customer_audit",
+        &Event {
+            id: &new_id().await?,
+            now: &now,
+            actor_kind: &identity_kind(&actor),
+            actor_id: &field(&actor, "identity_id").unwrap_or_default(),
+            company_id: Some(company_id),
+            action: "ownership_transfer_accept",
+            target: &membership_id,
+            reason: field(&transfer, "reason").as_deref(),
+            before_json: Some(&json!({"owner": from_membership}).to_string()),
+            after_json: Some(&json!({"owner": membership_id, "keep_outgoing": keep}).to_string()),
+        },
+    );
+    statements.push(crate::books::prepare(&db, &audit)?);
+    if !changed_one(&db.batch(statements).await?, accepted)? {
+        return error(409, "not_pending");
+    }
     Response::from_json(&json!({"ok": true}))
 }
 
@@ -2256,6 +2460,14 @@ pub(crate) async fn subscription_open(
         past_due.as_ref(),
         action,
     ))
+}
+
+/// Whether the statement at `index` of a batch changed exactly one row.
+fn changed_one(results: &[D1Result], index: usize) -> Result<bool> {
+    let Some(result) = results.get(index) else {
+        return Ok(false);
+    };
+    Ok(result.meta()?.and_then(|meta| meta.changes) == Some(1))
 }
 
 fn number(row: &Value, name: &str) -> i64 {
