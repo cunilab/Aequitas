@@ -78,5 +78,6 @@
   "withMfaAgain": "With MFA again.",
   "inForce": "In force",
   "replacedByTheOfficialRule": "Replaced by the official rule",
-  "the2027TaxCalendarLibrary": "The 2027 tax calendar from the library covers the same date and scope."
+  "the2027TaxCalendarLibrary": "The 2027 tax calendar from the library covers the same date and scope.",
+  "onlyAuthoringOwnerCanApprove": "Only the business owner who wrote this version can approve it on their own."
 }

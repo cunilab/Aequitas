@@ -20,7 +20,7 @@ export default function FinalTaxPage() {
       <div className="space-y-6">
         <Notice tone="info" icon={Info}>
           {company.name} {t('taxFinalTax.hasNoEligibilityRecordSo')} </Notice>
-        <Panel title={t('taxFinalTax.eligibilityRecord')} flush action={<GuardedButton allowed={{ ok: false, reason: 'Segera hadir di Fase 3.' }}>{t('taxFinalTax.addANote')}</GuardedButton>}>
+        <Panel title={t('taxFinalTax.eligibilityRecord')} flush action={<GuardedButton allowed={{ ok: false, reason: t('taxFinalTax.comingInPhase3') }}>{t('taxFinalTax.addANote')}</GuardedButton>}>
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>

@@ -33,5 +33,7 @@
   "tabCompany": "Perusahaan",
   "tabAccounts": "Bagan akun",
   "tabUsers": "Pengguna & peran",
-  "tabTax": "Pajak & PKP"
+  "tabTax": "Pajak & PKP",
+  "initialCompanySetup": "Pengaturan awal perusahaan",
+  "changedThroughItsForm": "Pengaturan diubah lewat formulirnya dengan tanggal berlaku, bukan dipulihkan dari riwayat."
 }

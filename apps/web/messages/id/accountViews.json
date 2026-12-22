@@ -36,5 +36,11 @@
   "teamCanReadConnector": "(tim Aequitas) dapat membaca",
   "usedLimitSeatsUse": "{used} dari {limit} kursi terpakai",
   "aFullExportWillCreated": "Ekspor lengkap akan dibuat. Tautan unduh berlaku 24 jam.",
-  "theSubscriptionCompanynameHasEnded": "Langganan {companyName} sudah berakhir. Selama masa retensi, hanya pemilik bisnis yang dapat membuka portal ini. Tidak ada yang bisa menulis atau memposting."
+  "theSubscriptionCompanynameHasEnded": "Langganan {companyName} sudah berakhir. Selama masa retensi, hanya pemilik bisnis yang dapat membuka portal ini. Tidak ada yang bisa menulis atau memposting.",
+  "suspendedReason": "Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.",
+  "endedReason": "Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.",
+  "chooseCompanyTitle": "Pilih perusahaan",
+  "chooseCompanyText": "Belum ada perusahaan yang terbuka di sesi ini. Pilih perusahaan untuk melanjutkan.",
+  "noCompanyText": "Akun Anda belum punya perusahaan aktif. Hubungi pemilik bisnis perusahaan Anda.",
+  "openCompany": "Buka {companyName}"
 }

@@ -5,7 +5,7 @@ import { Info } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
-import { HistoryButton, RESTORE_POSTED } from '@/components/history';
+import { HistoryButton, restorePosted } from '@/components/history';
 import { Facts, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { accountByCode, actorById, entryById, invoiceById, partyById, paymentById, simpleHistory, taxDocById } from '@/lib/demo-data';
 import { date, num, rp } from '@/lib/format';
@@ -41,7 +41,7 @@ export function PaymentDetail({ id }: { id: string }) {
                 { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
                 entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('paymentsIdPaymentDetail.posted') } }] : [],
               )}
-              restore={p.status === 'draft' ? can('draft') : RESTORE_POSTED}
+              restore={p.status === 'draft' ? can('draft') : restorePosted(t)}
               onRestore={(m) => fakeSave(undefined, m)}
             />
             {p.status === 'posted' ? <Pill tone="accent">{t('paymentsIdPaymentDetail.posted')}</Pill> : <Pill tone="warning">{t('paymentsIdPaymentDetail.draft')}</Pill>}

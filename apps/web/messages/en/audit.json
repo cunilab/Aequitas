@@ -56,5 +56,7 @@
   "login_request_decline": "Decline account request",
   "ownership_transfer_start": "Start ownership transfer",
   "ownership_transfer_accept": "Accept ownership",
-  "setup_link": "Issue setup link"
+  "setup_link": "Issue setup link",
+  "owner_invitation": "Issue owner invitation",
+  "ownership_transfer_cancel": "Cancel ownership transfer"
 }

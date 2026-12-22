@@ -26,5 +26,6 @@
   "thereNoEarlierVersionRestore": "Belum ada versi lama untuk dipulihkan.",
   "wibColon": "WIB:",
   "confirmRestoreVSourceversionVNextversion": "Pulihkan v{sourceVersion} sebagai v{nextVersion}?",
-  "vSourceversionWillRestoredV": "v{sourceVersion} akan dipulihkan sebagai v{nextVersion}."
+  "vSourceversionWillRestoredV": "v{sourceVersion} akan dipulihkan sebagai v{nextVersion}.",
+  "postedNotRestorable": "Catatan yang sudah diposting tidak bisa dipulihkan; gunakan pembalikan."
 }

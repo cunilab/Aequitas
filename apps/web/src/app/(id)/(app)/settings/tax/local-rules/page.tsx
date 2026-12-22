@@ -62,7 +62,7 @@ export default function LocalRulesPage() {
     ? { ok: false, reason: t('settingsTaxLocalRules.anotherApproverActiveSomeoneElse') }
     : isOwner && isAuthor
       ? { ok: true }
-      : { ok: false, reason: 'Hanya pemilik bisnis yang menyusun versi ini yang dapat mengesahkannya sendiri.' };
+      : { ok: false, reason: t('settingsTaxLocalRules.onlyAuthoringOwnerCanApprove') };
 
   const history = events(state, solo, t).map((e, i) => ({
     v: i + 1,

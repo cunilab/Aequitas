@@ -55,7 +55,7 @@ pub(crate) async fn list(req: &Request, env: &Env, company_id: &str) -> Result<R
     // A customer never receives an Aequitas operator's name: the screen names the team instead.
     let sql = "SELECT a.id, a.at, a.actor_kind, CASE WHEN a.actor_kind = 'operator' THEN NULL ELSE i.name END AS actor_name, a.action, a.target, a.reason,
                COALESCE(CASE
-                 WHEN a.action IN ('membership_roles', 'invitation_accept', 'setup_link', 'ownership_transfer_start', 'ownership_transfer_accept') THEN (
+                 WHEN a.action IN ('membership_roles', 'invitation_accept', 'setup_link', 'ownership_transfer_start', 'ownership_transfer_accept', 'ownership_transfer_cancel', 'owner_invitation') THEN (
                    SELECT COALESCE(NULLIF(mi.name, ''), mi.email_normalized)
                    FROM memberships m JOIN identities mi ON mi.id = m.identity_id
                    WHERE m.company_id = a.company_id AND m.id = a.target)

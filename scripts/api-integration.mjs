@@ -146,6 +146,13 @@ async function seedMember(company, role) {
 
 let server;
 
+const explorer = `${origin}/cdn-cgi/local/explorer/api/local/observability`;
+async function trace(statement) {
+  const response = await fetch(`${explorer}/query`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sql: statement }) });
+  if (!response.ok) throw new Error(`trace query failed: ${response.status}`);
+  return (await response.json()).result.rows;
+}
+
 async function putSecret(name, value) {
   const child = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'secrets-store', 'secret', 'create', storeId, '--name', name, '--scopes', 'workers', '--persist-to', persist, '--cwd', apiDir], {
     cwd: root,
@@ -1345,12 +1352,6 @@ try {
   // is kept out by setting last_seen_at of the three sessions to now just before the store is cleared (a warm-up
   // request can land just under the 60 s mark and cross it inside the window), not by ignoring spans.
   {
-  const explorer = `${origin}/cdn-cgi/local/explorer/api/local/observability`;
-  const trace = async (statement) => {
-    const response = await fetch(`${explorer}/query`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sql: statement }) });
-    if (!response.ok) throw new Error(`trace query failed: ${response.status}`);
-    return (await response.json()).result.rows;
-  };
   const owner = crew.owner;
   await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id IN ('${owner.person}', '${crew.preparer.person}', '${crew.reviewer.person}')`);
   const cleared = await fetch(`${explorer}/clear`, { method: 'POST' });
@@ -1745,6 +1746,166 @@ try {
   await recover(delivered.email);
   await settled(delivered.email, 1);
   check('a delivered recovery link cancels the earlier one', await preview(delivered.earlier) === 404 && await open(delivered.person) === 1, `${await open(delivered.person)}`);
+
+  // ---- Operator pages, the owner invitation and ownership transfer ----
+  const newOwnerless = async (prefix, seats = 3) => {
+    const email = `${id(prefix)}@example.test`;
+    const made = await call('POST', '/api/admin/companies', { cookie: op.cookie, body: { name: `${prefix} company`, owner_email: email, owner_name: `${prefix} owner`, seat_limit: seats } });
+    const row = await one(`SELECT m.company_id AS company, m.id AS member, m.identity_id AS person FROM memberships m JOIN identities i ON i.id = m.identity_id WHERE i.email_normalized = '${email}'`);
+    return { email, made, ...row };
+  };
+  const view = async (company) => (await call('GET', `/api/admin/companies/${company}`, { cookie: op.cookie })).json;
+  const invite = (company, cookie = op.cookie) => call('POST', `/api/admin/companies/${company}/owner-invitation`, { cookie });
+  const ownerLinks = (company, status) => count('invitations', `company_id = '${company}' AND kind = 'invitation' AND roles_json = '["owner"]' AND status = '${status}'`);
+  // A link with a known token, in place of the one that was mailed.
+  const withToken = async (company) => {
+    const link = pair();
+    await sql(`UPDATE invitations SET token_hash = '${link.hash}' WHERE company_id = '${company}' AND status = 'pending' AND roles_json = '["owner"]'`);
+    return link;
+  };
+  const inviteWorks = async (link) => (await call('POST', '/api/invitations/preview', { body: { token: link.token } })).status;
+
+  // S8: a failed first mail saves the company, says so, and can be sent again.
+  const lost = await newOwnerless('request');
+  check('a failed owner mail still reports the saved company', lost.made.status === 200 && lost.made.json?.company_id === lost.company && lost.made.json?.invitation_sent === false, `${lost.made.status} ${JSON.stringify(lost.made.json)}`);
+  const firstLink = await withToken(lost.company);
+  const resent = await invite(lost.company);
+  check('the owner invitation is sent again and supersedes the old one', resent.status === 200 && await inviteWorks(firstLink) === 404
+    && await ownerLinks(lost.company, 'pending') === 1 && await ownerLinks(lost.company, 'superseded') === 1, `${answer(resent)} ${await ownerLinks(lost.company, 'pending')}`);
+  check('sending it again is audited for the platform and the company', await count('platform_audit', `action = 'owner_invitation' AND company_id = '${lost.company}' AND actor_id = '${op.person}' AND target = '${lost.person}'`) === 1
+    && await count('customer_audit', `action = 'owner_invitation' AND company_id = '${lost.company}' AND actor_id = '${op.person}' AND target = '${lost.member}'`) === 1);
+  const expiring = await newOwnerless('request');
+  await sql(`UPDATE invitations SET expires_at = '${hoursFromNow(-1)}' WHERE company_id = '${expiring.company}'`);
+  const expiredView = await view(expiring.company);
+  check('an expired owner invitation is not shown as waiting, and names who to invite again', expiredView?.setup === null && expiredView?.invitee_email === expiring.email, JSON.stringify([expiredView?.setup, expiredView?.invitee_email]));
+  const revived = await invite(expiring.company);
+  const revivedView = await view(expiring.company);
+  check('an expired owner invitation can be sent again', revived.status === 200 && revivedView?.setup?.kind === 'invitation' && Date.parse(revivedView.setup.expires_at) > Date.now(), `${answer(revived)} ${JSON.stringify(revivedView?.setup)}`);
+  const unsendable = await newOwnerless('down');
+  const stillDown = await invite(unsendable.company);
+  check('a resend whose mail fails says so and keeps one live invitation', answer(stillDown) === '502 send_failed' && await ownerLinks(unsendable.company, 'pending') === 1, answer(stillDown));
+  const full = await newOwnerless('request', 1);
+  await seedMember(full.company, 'auditor');
+  const fullLinks = await ownerLinks(full.company, 'pending');
+  const noRoom = await invite(full.company);
+  check('a full company gets no new owner invitation', answer(noRoom) === '409 seats_full' && await ownerLinks(full.company, 'pending') === fullLinks && await ownerLinks(full.company, 'superseded') === 0, answer(noRoom));
+  const owned = await invite(co.company);
+  check('a company with an owner gets no owner invitation', answer(owned) === '409 owner_exists', answer(owned));
+  check('only the operator sends an owner invitation', (await invite(lost.company, co.cookie)).status === 403);
+  const unaudited = await newOwnerless('request');
+  await sql(`CREATE TRIGGER test_no_invite_audit BEFORE INSERT ON platform_audit WHEN NEW.action = 'owner_invitation' BEGIN SELECT RAISE(ABORT, 'test'); END`);
+  const failedInvite = await invite(unaudited.company);
+  await sql('DROP TRIGGER test_no_invite_audit');
+  check('a resend whose audit row fails changes nothing', failedInvite.status === 500 && await ownerLinks(unaudited.company, 'pending') === 1 && await ownerLinks(unaudited.company, 'superseded') === 0, String(failedInvite.status));
+
+  // N2: the status counts only links that work for the right person.
+  const status = await seedOwner(`${id('n2')}@example.test`, 'Status Co', 5);
+  const staff = await seedMember(status.company, 'preparer');
+  const link = (kind, person, company, hours, roles = '[]') => sql(`INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', ${company ? `'${company}'` : 'NULL'}, '${id('x')}@example.test', '${person}', '${pair().hash}', '${roles}', '${kind}', 'pending', '${hoursFromNow(hours)}')`);
+  await link('invitation', staff.person, status.company, 2, '["preparer"]');
+  await link('setup', staff.person, null, 2);
+  await link('invitation', status.person, status.company, 2, '["owner"]');
+  const others = await view(status.company);
+  check('links of other people are not the owner setup link', others?.setup === null, JSON.stringify(others?.setup));
+  await link('setup', status.person, null, -1);
+  check('an expired setup link is not waiting', (await view(status.company))?.setup === null);
+  await link('setup', status.person, null, 2);
+  const waiting = await view(status.company);
+  check('the owner setup link is waiting', waiting?.setup?.kind === 'setup', JSON.stringify(waiting?.setup));
+
+  // Item 9: the session lists say whose each session is.
+  await sql(`UPDATE identities SET name = '' WHERE id = '${staff.person}'`);
+  const ownerList = (await call('GET', `/api/companies/${status.company}/sessions`, { cookie: status.cookie })).json?.sessions ?? [];
+  const operatorList = (await view(status.company))?.sessions ?? [];
+  const who = (list) => list.map((row) => `${row.member}:${Boolean(row.current)}`).sort().join('|');
+  check('the owner list names each member and marks the owner\'s own session', who(ownerList) === [`${staff.email}:false`, 'Status Co owner:true'].sort().join('|'), who(ownerList));
+  check('the operator list names each member', who(operatorList) === [`${staff.email}:false`, 'Status Co owner:false'].sort().join('|'), who(operatorList));
+
+  // S7: failed sign-ins cannot bury real actions, and the list pages by (at, id).
+  await sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 250)
+    INSERT INTO platform_audit (id, action_id, at, actor_kind, actor_id, action, target, request_id)
+    SELECT 'flood-' || i, 'flood-' || i, '2099-01-01T00:00:00.000Z', 'anonymous', 'unknown', 'login_failed', 'nobody' || i || '@example.test', 'flood-' || i FROM n`);
+  const trailPage = async (query) => (await call('GET', `/api/admin/audit${query}`, { cookie: op.cookie })).json;
+  const real = await trailPage('');
+  check('failed sign-ins are hidden by default', (real?.items ?? []).length > 0 && real.items.every((row) => row.action !== 'login_failed') && real.items.some((row) => row.action === 'owner_invitation'), JSON.stringify((real?.items ?? []).slice(0, 3)));
+  const walk = async (failed) => {
+    const seen = [];
+    let next = null;
+    do {
+      const query = new URLSearchParams({ limit: '100', ...(failed ? { failed: '1' } : {}), ...(next ? { before: next } : {}) });
+      const body = await trailPage(`?${query}`);
+      seen.push(...(body?.items ?? []).map((row) => row.id));
+      next = body?.next;
+    } while (next && seen.length < 5000);
+    return seen;
+  };
+  const everything = await walk(true);
+  const actions = await walk(false);
+  check('the operator audit pages through every row once', everything.length === await count('platform_audit', '1') && new Set(everything).size === everything.length
+    && actions.length === await count('platform_audit', "action <> 'login_failed'") && new Set(actions).size === actions.length, `${everything.length} ${actions.length}`);
+  check('a bad operator audit cursor is 400', (await call('GET', '/api/admin/audit?before=nonsense', { cookie: op.cookie })).status === 400);
+  check('platform_audit has an index on its order', await count('sqlite_master', "type = 'index' AND tbl_name = 'platform_audit' AND sql IS NOT NULL") > 0);
+
+  // N9: the rows name their targets.
+  const rows100 = (await trailPage('?limit=100'))?.items ?? [];
+  const labelOf = (action, target) => rows100.find((row) => row.action === action && (!target || row.target === target))?.target_label;
+  check('the operator audit names its targets', labelOf('owner_invitation', lost.person) === 'request owner' && labelOf('company_create', lost.company) === 'request company'
+    && labelOf('login') && !labelOf('login').startsWith('id-'), JSON.stringify([labelOf('owner_invitation', lost.person), labelOf('company_create', lost.company), labelOf('login')]));
+
+  // Item 8: a transfer can be seen, accepted and cancelled.
+  const hand = await seedOwner(`${id('hand')}@example.test`, 'Handover Co', 6);
+  const taker = await seedMember(hand.company, 'manager');
+  const bystander = await seedMember(hand.company, 'preparer');
+  const handBase = `/api/companies/${hand.company}/transfer`;
+  const pendingOf = async (cookie) => (await call('GET', '/api/session', { cookie })).json?.transfer ?? null;
+  const begin = async (to = taker) => {
+    await call('POST', '/api/step-up', { cookie: hand.cookie, body: { password } });
+    return call('POST', handBase, { cookie: hand.cookie, body: { successor_membership_id: to.member, reason: 'Handing the books over', keep_outgoing: false } });
+  };
+  const cancel = (cookie = hand.cookie) => call('POST', `${handBase}/cancel`, { cookie });
+  const take = () => call('POST', `${handBase}/accept`, { cookie: taker.cookie, body: { password } });
+  const trailOf = (action) => count('customer_audit', `company_id = '${hand.company}' AND action = '${action}'`);
+  const pendingCount = () => count('ownership_transfers', `company_id = '${hand.company}' AND status = 'pending'`);
+  const ownerNow = async () => (await one(`SELECT membership_id AS id FROM membership_roles WHERE company_id = '${hand.company}' AND role = 'owner' AND status = 'active'`))?.id;
+  check('no transfer is shown before one starts', await pendingOf(hand.cookie) === null);
+  await begin();
+  const seen = [await pendingOf(hand.cookie), await pendingOf(taker.cookie), await pendingOf(bystander.cookie)];
+  check('the owner and the successor see the pending transfer, nobody else', seen[0]?.to_membership_id === taker.member && seen[1]?.from_membership_id === hand.member && seen[2] === null, JSON.stringify(seen));
+  const notOwner = [await cancel(taker.cookie), await cancel(bystander.cookie), await cancel(co.cookie)].map((r) => r.status);
+  check('only the owner cancels a transfer', notOwner.join() === '404,404,404' && await pendingCount() === 1, notOwner.join());
+  await sql(`CREATE TRIGGER test_no_cancel_audit BEFORE INSERT ON customer_audit WHEN NEW.action = 'ownership_transfer_cancel' BEGIN SELECT RAISE(ABORT, 'test'); END`);
+  const failedCancel = await cancel();
+  await sql('DROP TRIGGER test_no_cancel_audit');
+  check('a cancel whose audit row fails cancels nothing', failedCancel.status === 500 && await pendingCount() === 1, String(failedCancel.status));
+  const cancelled = await cancel();
+  const cancelledTwice = await cancel();
+  const late = await take();
+  check('a cancelled transfer is audited once and cannot be accepted', cancelled.status === 200 && answer(cancelledTwice) === '409 not_pending' && late.status === 404
+    && await trailOf('ownership_transfer_cancel') === 1 && await ownerNow() === hand.member && await pendingOf(taker.cookie) === null, `${answer(cancelled)} ${answer(cancelledTwice)} ${late.status}`);
+  const handTrail = (await call('GET', `/api/companies/${hand.company}/audit`, { cookie: hand.cookie })).json?.items ?? [];
+  check('the company audit names the successor of a cancelled transfer', handTrail.find((row) => row.action === 'ownership_transfer_cancel')?.target_label === 'manager person', JSON.stringify(handTrail.slice(0, 2)));
+  const restarted = await begin();
+  const race = await Promise.all([cancel(), take()]);
+  const owner = await ownerNow();
+  const counts = [await trailOf('ownership_transfer_cancel') - 1, await trailOf('ownership_transfer_accept')];
+  check('a cancel and an accept at once: exactly one wins', restarted.status === 200 && race.filter((r) => r.status === 200).length === 1 && await pendingCount() === 0
+    && (race[0].status === 200 ? owner === hand.member && counts.join() === '1,0' : owner === taker.member && counts.join() === '0,1'), `${race.map(answer)} ${owner} ${counts}`);
+
+  // S9: the customer list costs the same number of queries for any number of companies.
+  await sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30)
+    INSERT INTO companies (id, name, status, seat_limit) SELECT 'bulk-' || i, 'Bulk ' || i, 'active', 3 FROM n`);
+  await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id = '${op.person}'`);
+  await fetch(`${explorer}/clear`, { method: 'POST' });
+  const listed = await call('GET', '/api/admin/companies', { cookie: op.cookie });
+  let calls = 0;
+  for (let i = 0; i < 20 && !calls; i += 1) {
+    await delay(250);
+    calls = (await trace("SELECT count(*) FROM spans WHERE kind = 'd1'"))[0][0];
+  }
+  const mine = listed.json?.companies?.find((row) => row.id === status.company);
+  const total = await count('companies', '1');
+  check('the customer list takes three D1 calls for more than thirty companies', listed.status === 200 && total > 30 && listed.json.companies.length === total && calls >= 1 && calls <= 3, `${listed.status} ${total} companies, ${calls} D1 calls`);
+  check('the customer list keeps seats and owner', mine?.seats_used === 2 && mine.owner_name === 'Status Co owner' && mine.owner_email?.startsWith('n2-'), JSON.stringify(mine));
   }
 
 } catch (error) {

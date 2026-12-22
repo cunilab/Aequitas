@@ -41,5 +41,8 @@
   "appliedByThePaymentDate": "Dipakai menurut tanggal pembayaran.",
   "appliedInvoiceDateDueDate": "Dipakai menurut tanggal faktur; jatuh tempo disalin ke faktur saat terbit.",
   "appliedDateNumberAssignedNumber": "Dipakai menurut tanggal alokasi nomor; nomor yang sudah terbit tidak pernah diubah.",
-  "yes": "Ya"
+  "yes": "Ya",
+  "initialCompanySetup": "Pengaturan awal perusahaan",
+  "bankMovedToBiFast": "Bank memindahkan transfer keluar ke BI-FAST",
+  "newTermsFromFebruary": "Termin baru disepakati dengan pelanggan utama mulai Februari"
 }

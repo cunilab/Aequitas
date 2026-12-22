@@ -123,5 +123,6 @@
   "allOfAreaname": "seluruh {areaName}",
   "onlyBusinessOwnerCanDo": "Hanya pemilik bisnis yang dapat melakukan ini.",
   "readOnlyOneAreaNpwp": "Baca saja, satu area. NPWP dan nomor rekening disamarkan. Tanpa unduhan, ekspor, lampiran, administrasi pengguna, tagihan atau penulisan.",
-  "onlyBusinessOwnerCanGrant": "Hanya pemilik bisnis yang dapat memberi, menjawab atau mencabut akses dukungan."
+  "onlyBusinessOwnerCanGrant": "Hanya pemilik bisnis yang dapat memberi, menjawab atau mencabut akses dukungan.",
+  "chooseSuccessorFirst": "Pilih penerus dulu."
 }

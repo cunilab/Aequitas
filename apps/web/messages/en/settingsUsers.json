@@ -78,5 +78,7 @@
   "onlyBusinessOwnerCanChange": "Only the business owner can change the owner's account.",
   "onlyBusinessOwnerCanRevoke": "Only the business owner can revoke a session.",
   "onlyBusinessOwnerCanGrant": "Only the business owner can grant the Manager role.",
-  "onlyManagerCanSeeManage": "Only a Manager can see and manage users."
+  "onlyManagerCanSeeManage": "Only a Manager can see and manage users.",
+  "helpsDraftAtMonthEnd": "Helps with drafting at month end",
+  "internshipEnded": "The internship contract ended"
 }

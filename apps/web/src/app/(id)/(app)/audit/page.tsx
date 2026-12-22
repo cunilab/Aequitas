@@ -52,6 +52,8 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ownership_transfer_start', t('audit.ownership_transfer_start')],
     ['ownership_transfer_accept', t('audit.ownership_transfer_accept')],
     ['setup_link', t('audit.setup_link')],
+    ['owner_invitation', t('audit.owner_invitation')],
+    ['ownership_transfer_cancel', t('audit.ownership_transfer_cancel')],
   ]);
   const load = usePaged(companyId, locale === 'en' ? 'en' : 'id', books.audit);
   return (
@@ -77,7 +79,7 @@ function LiveAudit({ companyId }: { companyId: string }) {
                   <TableBody>
                     {items.map((event) => (
                       <TableRow key={event.id} className="align-top">
-                        <TableCell className="num whitespace-nowrap pl-5">{fmt.dateTime(event.at)}</TableCell>
+                        <TableCell className="num whitespace-nowrap pl-5">{fmt.signInAt(event.at)}</TableCell>
                         <TableCell>{event.actor_kind === 'operator' ? t('audit.aequitasTeam') : event.actor_name ?? (event.actor_kind === 'system' ? t('audit.system') : t('audit.unknownActor'))}</TableCell>
                         <TableCell>{labels.get(event.action) ?? t('audit.actionUnknown', { action: event.action })}</TableCell>
                         <TableCell className="break-all" title={event.target}>{event.target_label}</TableCell>

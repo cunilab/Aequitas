@@ -136,7 +136,7 @@ Source: `crates/store/migrations/0001_access.sql`
 
 `memberships` is unique on `(company_id, identity_id)`. `membership_roles` allows one `owner` per company. `session_contexts` is unique on `(session_id, company_id)` and one row per session may be `active`. `ownership_transfers` allows one `pending` row per company. `login_requests` allows one `pending` row per company and email. `invitations` also stores `email_normalized`, `roles_json`, and `expires_at`. `companies` also stores `name`, `seat_limit`, and `row_version`.
 
-`0007_session_lists.sql` adds two indexes for the open-session lists: `session_contexts(company_id)` and `sign_in_events(session_id)`. It changes no rows. `login_failures` also counts password-recovery requests, under the key `RECOVERY:<email>`.
+`0007_session_lists.sql` adds two indexes for the open-session lists: `session_contexts(company_id)` and `sign_in_events(session_id)`. It changes no rows. `0008_platform_audit_order.sql` adds two indexes on `platform_audit(at, id)` for the operator audit, one of them partial (`action <> 'login_failed'`) so a flood of failed sign-ins is not read to reach the other rows. It changes no rows. `login_failures` also counts password-recovery requests, under the key `RECOVERY:<email>`.
 
 ## Audit and subscription events
 

@@ -162,10 +162,9 @@ export function numberingPreview(v: Values, from: string) {
   };
 }
 
-const SETUP = { by: 'Andi Pratama', at: '2026-11-30T16:30', reason: 'Pengaturan awal perusahaan' };
-
 export function CompanyDefaults() {
   const t = useTranslations();
+  const SETUP = { by: 'Andi Pratama', at: '2026-11-30T16:30', reason: t('settingsCompanyDefaults.initialCompanySetup') };
 
   return (
     <div className="space-y-6">
@@ -176,7 +175,7 @@ export function CompanyDefaults() {
         fields={[{ key: 'channel', label: t('settingsCompanyDefaults.channel') }, { key: 'fee', label: t('settingsCompanyDefaults.feePerTransaction'), type: 'number', unit: t('login.rpPrefix') }, { key: 'bearer', label: t('settingsCompanyDefaults.borneBy') }]}
         seed={[
           { from: '2026-11-30', values: { channel: 'Transfer online antarbank', fee: '6500', bearer: t('admin.company') }, ...SETUP },
-          { from: '2026-12-15', values: { channel: 'BI-FAST', fee: '2500', bearer: t('admin.company') }, by: 'Maya Kusuma', at: '2026-12-14T10:05', reason: 'Bank memindahkan transfer keluar ke BI-FAST' },
+          { from: '2026-12-15', values: { channel: 'BI-FAST', fee: '2500', bearer: t('admin.company') }, by: 'Maya Kusuma', at: '2026-12-14T10:05', reason: t('settingsCompanyDefaults.bankMovedToBiFast') },
         ]}
       />
       <DatedDefault
@@ -186,7 +185,7 @@ export function CompanyDefaults() {
         fields={[{ key: 'days', label: t('settingsCompanyDefaults.term'), type: 'number', unit: 'hari' }, { key: 'from', label: t('settingsCompanyDefaults.calculatedFrom') }]}
         seed={[
           { from: '2026-11-30', values: { days: '30', from: t('taxInputVat.invoiceDate') }, ...SETUP },
-          { from: '2027-02-01', values: { days: '45', from: t('taxInputVat.invoiceDate') }, by: 'Andi Pratama', at: '2026-12-20T09:15', reason: 'Termin baru disepakati dengan pelanggan utama mulai Februari' },
+          { from: '2027-02-01', values: { days: '45', from: t('taxInputVat.invoiceDate') }, by: 'Andi Pratama', at: '2026-12-20T09:15', reason: t('settingsCompanyDefaults.newTermsFromFebruary') },
         ]}
       />
       <DatedDefault

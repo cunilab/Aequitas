@@ -141,12 +141,12 @@ function CompanySwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         className="flex w-full items-center gap-2.5 rounded-md border bg-card px-2.5 py-2 text-left text-sm hover:bg-muted"
-        aria-label={t('appShell.activeCompanyCompanynameSwitchCompany', { companyName: company.name })}
+        aria-label={t('appShell.activeCompanyCompanynameSwitchCompany', { companyName: company.name || t('appShell.chooseCompany') })}
       >
         <Building2 className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{company.name}</span>
-          {!live && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : t('appShell.nonPkp')}, {company.framework}</span>}
+          <span className="block truncate font-medium">{company.name || (live ? t('appShell.chooseCompany') : '…')}</span>
+          {!live && company.name && <span className="block text-xs text-muted-foreground">{company.pkp.status === 'pkp' ? 'PKP' : t('appShell.nonPkp')}, {company.framework}</span>}
         </span>
         <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
@@ -173,7 +173,10 @@ function NotificationBell() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const unread = notices.filter((n) => !n.read);
+  const { company } = useDemo();
+  // Notices are still sample data: with no company (or an unknown session) there is nothing to show.
+  const shown = company.name ? notices : [];
+  const unread = shown.filter((n) => !n.read);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className="relative rounded-md p-2 hover:bg-muted" aria-label={t('appShell.notificationsUnreadcountUnread', { unreadCount: unread.length })}>
@@ -187,7 +190,7 @@ function NotificationBell() {
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('appShell.notifications')}</DropdownMenuLabel>
-          {notices.slice(0, 4).map((n) => (
+          {shown.slice(0, 4).map((n) => (
             <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
               <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
               <span className="min-w-0">
@@ -369,7 +372,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { state } = useSession();
-  const { live } = useDemo();
+  const { live, company } = useDemo();
   useEffect(() => {
     if (state.status === 'signed_out') {
       goToLogin(router, state.reason);
@@ -410,7 +413,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </header>
         <main id="content" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 sm:px-8 sm:py-8">
-          <StatusBanners />
+          {company.name && <StatusBanners />}
           <AccountGate>{children}</AccountGate>
         </main>
       </div>

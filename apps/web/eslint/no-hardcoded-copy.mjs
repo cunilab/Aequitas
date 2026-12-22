@@ -1,7 +1,7 @@
 /** User-visible template literals and toast/confirm string arguments must go through t(). */
 
 const TOAST_CALLEES = new Set(['toast', 'fakeSave', 'fakeAdminSave', 'setError', 'setNotice']);
-const CONFIRM_PROPS = new Set(['title', 'description', 'confirmLabel', 'message', 'placeholder', 'aria-label']);
+const CONFIRM_PROPS = new Set(['title', 'description', 'confirmLabel', 'message', 'placeholder', 'aria-label', 'reason', 'value']);
 
 function calleeName(node) {
   if (!node) return '';

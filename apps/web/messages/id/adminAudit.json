@@ -6,7 +6,20 @@
   "customer": "Pelanggan",
   "target": "Target",
   "action": "Tindakan",
-  "actionsRecordedPlatformAuditNewest": "Tindakan yang tercatat di platform_audit. Paling baru di atas, sampai 200 baris.",
+  "actionsRecordedPlatformAuditNewest": "Tindakan di platform, dari yang terbaru.",
   "time": "Waktu",
-  "thePlatformAuditCouldNot": "Audit platform tidak dapat dimuat."
+  "showFailedSignIns": "Tampilkan gagal masuk",
+  "unknownVisitor": "Pengunjung tidak dikenal",
+  "unknownActor": "Pelaku tidak dikenal",
+  "actionUnknown": "Tindakan lain ({action})",
+  "login": "Masuk",
+  "login_failed": "Gagal masuk",
+  "locale_changed": "Ganti bahasa",
+  "name_changed": "Ganti nama",
+  "password_set": "Atur kata sandi",
+  "login_request": "Minta akun",
+  "company_create": "Buat pelanggan",
+  "fullName": "Nama lengkap",
+  "languageId": "Bahasa Indonesia",
+  "languageEn": "Bahasa Inggris"
 }

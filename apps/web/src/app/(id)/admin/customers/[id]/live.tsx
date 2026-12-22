@@ -4,17 +4,15 @@ import { useEffect, useState } from 'react';
 import { SubscriptionPill } from '@/components/account-views';
 import { ConfirmAction } from '@/components/confirm';
 import { Facts, Notice, PageHeader, Panel } from '@/components/kit';
-import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { api, ApiError } from '@/lib/api';
 import type { Subscription } from '@/lib/demo-data';
 import { subscriptionLabel } from '@/i18n/labels';
-import { dateTime } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
 type Owner = { identity_id: string; name: string; email: string };
-type SessionRow = { id: string; started_at: string; user_agent: string | null; place: string | null };
+type SessionRow = { id: string; member: string; started_at: string; user_agent: string | null; place: string | null };
 type Detail = {
   id: string;
   name: string;
@@ -22,6 +20,8 @@ type Detail = {
   seat_limit: number;
   seats_used: number;
   owner: Owner | null;
+  /** Who the owner invitation went to, while there is no owner. */
+  invitee_email: string | null;
   sessions: SessionRow[];
   setup: { pending: boolean; kind: string; expires_at: string } | null;
 };
@@ -33,6 +33,7 @@ export function CustomerLive({ id }: { id: string }) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     let cancel = false;
@@ -46,15 +47,18 @@ export function CustomerLive({ id }: { id: string }) {
     return () => {
       cancel = true;
     };
-  }, [id]);
+  }, [id, tick]);
 
-  const sendSetup = () => {
-    const identity = detail?.owner?.identity_id;
-    if (!identity) return;
+  // With an owner this sends a password link; without one, the owner invitation again.
+  const sendLink = () => {
+    if (!detail) return;
+    const owner = detail.owner;
     setNotice(null);
-    api(`/api/admin/identities/${identity}/setup-link`, { method: 'POST' })
-      .then(() => setNotice(t('adminCustomersIdLive.setupLinkSent')))
-      .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : t('adminCustomersIdLive.setupLinkNotSent')));
+    api(owner ? `/api/admin/identities/${owner.identity_id}/setup-link` : `/api/admin/companies/${detail.id}/owner-invitation`, { method: 'POST' })
+      .then(() => setNotice(owner ? t('adminCustomersIdLive.setupLinkSent') : t('adminCustomersIdLive.ownerInvitationSent')))
+      .catch((err: unknown) => setNotice(err instanceof ApiError ? err.message : owner ? t('adminCustomersIdLive.setupLinkNotSent') : t('adminCustomersIdLive.ownerInvitationNotSent')))
+      // The new link is stored even when its mail fails, so the status is read again either way.
+      .finally(() => setTick((value) => value + 1));
   };
 
   if (error) {
@@ -81,20 +85,29 @@ export function CustomerLive({ id }: { id: string }) {
           <Panel>
             <Facts
               items={[
-                { label: t('admin.businessOwner'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : 'Belum ada pemilik aktif' },
+                { label: t('admin.businessOwner'), value: detail.owner ? <>{detail.owner.name}<span className="block text-xs text-muted-foreground">{detail.owner.email}</span></> : t('adminCustomersIdLive.noActiveOwner') },
                 { label: t('companiesIdCompanyDetail.subscriptionStatus'), value: <span className="flex flex-col items-start gap-1"><SubscriptionPill state={detail.status} /><span className="text-xs text-muted-foreground">{subscriptionLabel(t, detail.status)}{t('adminCustomersIdLive.subscriptionChangeUnavailableSuffix')}</span></span> },
-                { label: t('adminCustomersIdLive.setupLink'), value: detail.setup ? <span className="num">{t('adminCustomersIdLive.waitingValidUntil')} {fmt.dateTime(detail.setup.expires_at)}</span> : 'Tidak ada tautan yang menunggu' },
+                { label: t('adminCustomersIdLive.setupLink'), value: detail.setup ? <>{t('adminCustomersIdLive.waitingValidUntil')} <span className="num">{fmt.signInAt(detail.setup.expires_at)}</span></> : t('adminCustomersIdLive.noPendingLink') },
               ]}
             />
             <div className="mt-4">
-              <Button variant="outline" className="h-9" disabled={!detail.owner} onClick={sendSetup}>{t('adminCustomersIdLive.sendTheSetupLink')}</Button>
+              <ConfirmAction
+                allowed={detail.owner || detail.invitee_email ? { ok: true } : { ok: false, reason: t('adminCustomersIdLive.noOwnerInvitation') }}
+                label={detail.owner ? t('adminCustomersIdLive.sendTheSetupLink') : t('adminCustomersIdLive.sendOwnerInvitationAgain')}
+                title={detail.owner ? t('adminCustomersIdLive.confirmSendSetupLink') : t('adminCustomersIdLive.confirmSendOwnerInvitation')}
+                description={detail.owner ? t('adminCustomersIdLive.setupLinkGoesTo', { email: detail.owner.email }) : t('adminCustomersIdLive.ownerInvitationGoesTo', { email: detail.invitee_email ?? '' })}
+                confirmLabel={detail.owner ? t('adminCustomersIdLive.sendTheSetupLink') : t('adminCustomersIdLive.sendOwnerInvitationAgain')}
+                variant="outline"
+                onConfirm={sendLink}
+              />
             </div>
           </Panel>
           <Panel title={t('adminCustomersIdLive.session')} description={t('adminCustomersIdLive.sessionsStillOpenCompany')} flush>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">{t('adminCustomersIdLive.start')}</TableHead>
+                  <TableHead className="pl-5">{t('adminCustomersIdLive.member')}</TableHead>
+                  <TableHead>{t('adminCustomersIdLive.start')}</TableHead>
                   <TableHead>{t('adminCustomersIdLive.device')}</TableHead>
                   <TableHead>{t('adminCustomersIdLive.place')}</TableHead>
                   <TableHead className="pr-5"><span className="sr-only">{t('adminCustomersIdLive.action')}</span></TableHead>
@@ -103,8 +116,9 @@ export function CustomerLive({ id }: { id: string }) {
               <TableBody>
                 {detail.sessions.map((row) => (
                   <TableRow key={row.id}>
-                    <TableCell className="num pl-5 whitespace-nowrap">{fmt.dateTime(row.started_at)}</TableCell>
-                    <TableCell>{row.user_agent || '—'}</TableCell>
+                    <TableCell className="pl-5 whitespace-normal break-words">{row.member}</TableCell>
+                    <TableCell className="num whitespace-nowrap">{fmt.signInAt(row.started_at)}</TableCell>
+                    <TableCell className="min-w-48 whitespace-normal break-words">{row.user_agent || '—'}</TableCell>
                     <TableCell>{row.place || '—'}</TableCell>
                     <TableCell className="pr-5 text-right">
                       <ConfirmAction
@@ -127,7 +141,7 @@ export function CustomerLive({ id }: { id: string }) {
                     </TableCell>
                   </TableRow>
                 ))}
-                {!detail.sessions.length && <TableRow><TableCell colSpan={4} className="py-8 text-center text-sm text-muted-foreground">{t('adminCustomersIdLive.thereAreNoOpenSessions')}</TableCell></TableRow>}
+                {!detail.sessions.length && <TableRow><TableCell colSpan={5} className="py-8 text-center text-sm text-muted-foreground">{t('adminCustomersIdLive.thereAreNoOpenSessions')}</TableCell></TableRow>}
               </TableBody>
             </Table>
           </Panel>

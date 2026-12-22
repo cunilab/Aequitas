@@ -38,5 +38,6 @@
   "theJournalStillDraftPpn": "Jurnal masih draf. PPN-nya belum masuk usulan setoran ini.",
   "ppnRemainsPayableTaxPoint": "PPN tetap terutang sejak titik pajak; unggah ke Coretax paling lambat tanggal 20 bulan berikutnya.",
   "theFakturMustIssuedGoods": "Faktur harus dibuat pada saat penyerahan.",
-  "itStaysOutRemittanceProposal": "Tidak ikut usulan setoran sampai pengkreditan disetujui."
+  "itStaysOutRemittanceProposal": "Tidak ikut usulan setoran sampai pengkreditan disetujui.",
+  "decemberPaymentAlreadyPosted": "Setoran Desember sudah diposting. Penyerahan baru (FK-2026-0002) perlu usulan tambahan setelah jurnalnya diposting."
 }

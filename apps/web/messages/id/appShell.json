@@ -52,5 +52,6 @@
   "notificationsUnreadcountUnread": "Notifikasi, {unreadCount} belum dibaca",
   "periodLockedLower": "terkunci",
   "periodOpenLower": "terbuka",
-  "activePeriodPeriodStatus": "Periode aktif {period}, {status}"
+  "activePeriodPeriodStatus": "Periode aktif {period}, {status}",
+  "chooseCompany": "Pilih perusahaan"
 }

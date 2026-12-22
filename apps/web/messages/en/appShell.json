@@ -52,5 +52,6 @@
   "notificationsUnreadcountUnread": "Notifications, {unreadCount} unread",
   "periodLockedLower": "locked",
   "periodOpenLower": "open",
-  "activePeriodPeriodStatus": "Active period {period}, {status}"
+  "activePeriodPeriodStatus": "Active period {period}, {status}",
+  "chooseCompany": "Choose a company"
 }

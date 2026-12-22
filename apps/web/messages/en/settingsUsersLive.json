@@ -6,7 +6,6 @@
   "cancel": "Cancel",
   "revoke": "Revoke",
   "workEmail": "Work email",
-  "enterYourPasswordIfTransfer": "Enter your password if this transfer is addressed to you.",
   "yourPassword": "Your password",
   "sendRequest": "Send request",
   "confirmYourPasswordSuccessorAccepts": "Confirm your password, then the successor accepts with their own password.",
@@ -26,7 +25,6 @@
   "sessionsAtThisCompany": "Sessions at this company",
   "saveRoles": "Save roles",
   "acceptOwnership": "Accept ownership",
-  "acceptAsSuccessor": "Accept as successor",
   "thereNoOpenSessionsCompany": "There are no open sessions at this company.",
   "theAequitasTeamReviewsRequest": "The Aequitas team reviews the request and then sends an activation link.",
   "purpose": "Purpose",
@@ -39,5 +37,14 @@
   "sessionRevokedAtThisCompany": "The session at this company was revoked.",
   "ownershipTransferWaiting": "The ownership transfer is waiting for the successor.",
   "ownershipAccepted": "Ownership accepted.",
-  "noRoleChanges": "Choose a role change before saving."
+  "noRoleChanges": "Choose a role change before saving.",
+  "thisSession": "This session",
+  "transferToYou": "Ownership transfer to you",
+  "transferFrom": "{name} wants to transfer ownership of {companyName} to you.",
+  "transferReason": "Reason: {reason}",
+  "waitingForSuccessor": "Waiting for {name} to accept the ownership transfer.",
+  "cancelTransfer": "Cancel transfer",
+  "confirmCancelTransfer": "Cancel the ownership transfer?",
+  "cancelTransferText": "{name} can no longer accept it. You remain the business owner.",
+  "transferCancelled": "The ownership transfer was cancelled."
 }

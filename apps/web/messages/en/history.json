@@ -26,5 +26,6 @@
   "thereNoEarlierVersionRestore": "There is no earlier version to restore.",
   "wibColon": "WIB:",
   "confirmRestoreVSourceversionVNextversion": "Restore v{sourceVersion} as v{nextVersion}?",
-  "vSourceversionWillRestoredV": "v{sourceVersion} will be restored as v{nextVersion}."
+  "vSourceversionWillRestoredV": "v{sourceVersion} will be restored as v{nextVersion}.",
+  "postedNotRestorable": "A posted record cannot be restored; use a reversal."
 }

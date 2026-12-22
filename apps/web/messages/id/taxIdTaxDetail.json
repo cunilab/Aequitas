@@ -41,5 +41,6 @@
   "numberCoretaxnumber": "Nomor {coretaxNumber}",
   "sellingPrice": "Harga jual",
   "grossIncome": "Penghasilan bruto",
-  "withholdingBase": "Dasar pemotongan"
+  "withholdingBase": "Dasar pemotongan",
+  "eventsOnlyAppend": "Peristiwa dokumen pajak hanya bisa ditambah; gunakan pembalikan atau penggantian."
 }

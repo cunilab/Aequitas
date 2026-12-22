@@ -41,5 +41,6 @@
   "numberCoretaxnumber": "Number {coretaxNumber}",
   "sellingPrice": "Selling price",
   "grossIncome": "Gross income",
-  "withholdingBase": "Withholding base"
+  "withholdingBase": "Withholding base",
+  "eventsOnlyAppend": "Tax document events can only be added; use a reversal or a replacement."
 }

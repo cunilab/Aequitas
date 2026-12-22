@@ -78,5 +78,7 @@
   "onlyBusinessOwnerCanChange": "Hanya pemilik bisnis yang dapat mengubah akun pemilik.",
   "onlyBusinessOwnerCanRevoke": "Hanya pemilik bisnis yang dapat mencabut sesi.",
   "onlyBusinessOwnerCanGrant": "Hanya pemilik bisnis yang dapat memberi peran Manajer.",
-  "onlyManagerCanSeeManage": "Hanya Manajer yang dapat melihat dan mengelola pengguna."
+  "onlyManagerCanSeeManage": "Hanya Manajer yang dapat melihat dan mengelola pengguna.",
+  "helpsDraftAtMonthEnd": "Membantu menyusun saat akhir bulan",
+  "internshipEnded": "Kontrak magang selesai"
 }

@@ -22,5 +22,16 @@
   "setupLinkNotSent": "The setup link was not sent.",
   "sessionRevokedAtThisCompany": "The session at this company was revoked.",
   "sessionNotRevoked": "The session was not revoked.",
-  "customerCouldNotBeLoaded": "The customer could not be loaded."
+  "customerCouldNotBeLoaded": "The customer could not be loaded.",
+  "noActiveOwner": "No active owner yet",
+  "noPendingLink": "No link is waiting",
+  "sendOwnerInvitationAgain": "Send the owner invitation again",
+  "ownerInvitationSent": "The owner invitation was sent.",
+  "ownerInvitationNotSent": "The owner invitation was not sent.",
+  "noOwnerInvitation": "This company has no owner invitation to send again.",
+  "confirmSendSetupLink": "Send the setup link?",
+  "setupLinkGoesTo": "A link to set a password is sent to {email}. The earlier link stops working.",
+  "confirmSendOwnerInvitation": "Send the owner invitation again?",
+  "ownerInvitationGoesTo": "A new invitation is sent to {email}. The earlier invitation stops working.",
+  "member": "Member"
 }

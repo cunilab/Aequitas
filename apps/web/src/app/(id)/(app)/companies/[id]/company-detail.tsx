@@ -388,7 +388,7 @@ function TransferPanel() {
             </label>
             <ConfirmAction
               variant="outline"
-              allowed={!allowed.ok ? allowed : !successor ? { ok: false, reason: 'Pilih penerus dulu.' } : { ok: true }}
+              allowed={!allowed.ok ? allowed : !successor ? { ok: false, reason: t('companiesIdCompanyDetail.chooseSuccessorFirst') } : { ok: true }}
               label={<><UserRoundCog /> {t('companiesIdCompanyDetail.transferOwnership')}</>}
               title={t('companiesIdCompanyDetail.confirmStartTheOwnershipTransfer')}
               description={t('companiesIdCompanyDetail.successornameMustAcceptMfaUntil', { successorName: successor ? actorById(successor).name : t('companiesIdCompanyDetail.successor'), membershipEffect: deactivateMe ? t('companiesIdCompanyDetail.yourMembershipDeactivatedAfterTransfer') : t('companiesIdCompanyDetail.yourMembershipStaysActiveAdmin') })}

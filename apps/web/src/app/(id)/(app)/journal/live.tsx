@@ -257,12 +257,12 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                   <ol className="space-y-4 text-sm">
                     <li>
                       <div className="font-medium">{t('journalIdEntryDetail.preparedBy')} {journal.drafted_by_name ?? '—'}</div>
-                      <div className="num text-xs text-muted-foreground">{fmt.dateTime(journal.drafted_at)}</div>
+                      <div className="num text-xs text-muted-foreground">{fmt.signInAt(journal.drafted_at)}</div>
                     </li>
                     {journal.posted_by && journal.posted_at && (
                       <li>
                         <div className="font-medium">{t('journalIdEntryDetail.postedBy')} {journal.posted_by_name ?? '—'}</div>
-                        <div className="num text-xs text-muted-foreground">{fmt.dateTime(journal.posted_at)}</div>
+                        <div className="num text-xs text-muted-foreground">{fmt.signInAt(journal.posted_at)}</div>
                         {journal.self_posted && <Pill tone="warning" className="mt-1">{t('booksJournal.selfApproved')}</Pill>}
                       </li>
                     )}

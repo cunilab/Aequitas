@@ -4,7 +4,9 @@ use crate::access::{self, sha256_hex};
 use aequitas_core::password::{self, HASH_LEN};
 use aequitas_core::routes::{self, ApiRoute, origin_allowed};
 use aequitas_store::access::{
-    Event, accept_transfer as accept_transfer_writes, audit_after, mirror_to_memberships,
+    Event, OwnerInvitation, accept_transfer as accept_transfer_writes, audit_after,
+    cancel_transfer as cancel_transfer_writes, mirror_to_memberships,
+    reissue_owner_invitation as reissue_owner_invitation_writes,
     start_transfer as start_transfer_writes,
 };
 use aequitas_store::batch::Stmt;
@@ -57,6 +59,8 @@ pub async fn handle(mut req: Request, env: Env, ctx: Context) -> Result<Response
         ApiRoute::AcceptTransfer { company_id } => {
             accept_transfer(&mut req, &env, &company_id).await
         }
+        ApiRoute::CancelTransfer { company_id } => cancel_transfer(&req, &env, &company_id).await,
+        ApiRoute::OwnerInvitation { company_id } => owner_invitation(&req, &env, &company_id).await,
         ApiRoute::DecideRequest { request_id } => decide_request(&mut req, &env, &request_id).await,
         ApiRoute::ListRequests => list_requests(&req, &env).await,
         ApiRoute::ListCompanies => list_companies(&req, &env).await,
@@ -249,8 +253,9 @@ async fn logout(req: &Request, env: &Env) -> Result<Response> {
     Ok(response)
 }
 
-/// The five reads of the session screen, in one D1 call: the session, the person's companies with their
-/// roles, and the active company's members with their roles. Everything is found from the token hash.
+/// The reads of the session screen, in one D1 call: the session, the person's companies with their
+/// roles, the active company's members with their roles, and its pending ownership transfer when the
+/// person is one of its two parties. Everything is found from the token hash.
 fn session_reads(hash: &str) -> Vec<Stmt> {
     use aequitas_store::batch::stmt;
     let mine = "SELECT identity_id FROM sessions WHERE token_hash = ?1";
@@ -291,6 +296,20 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
             ),
             vec![hash.into()],
         ),
+        stmt(
+            format!(
+                "SELECT t.from_membership_id AS from_membership_id, t.to_membership_id AS to_membership_id, t.reason AS reason,
+                        COALESCE(NULLIF(fi.name, ''), fi.email_normalized) AS from_name,
+                        COALESCE(NULLIF(ti.name, ''), ti.email_normalized) AS to_name
+                 FROM ownership_transfers t
+                 JOIN memberships fm ON fm.company_id = t.company_id AND fm.id = t.from_membership_id
+                 JOIN identities fi ON fi.id = fm.identity_id
+                 JOIN memberships tm ON tm.company_id = t.company_id AND tm.id = t.to_membership_id
+                 JOIN identities ti ON ti.id = tm.identity_id
+                 WHERE t.company_id = ({active}) AND t.status = 'pending' AND ({mine}) IN (fm.identity_id, tm.identity_id)"
+            ),
+            vec![hash.into()],
+        ),
     ]
 }
 
@@ -316,6 +335,7 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     };
     let mut sets = crate::books::read_batch(&db, session_reads(&hash)).await?;
+    let transfer = sets.pop().and_then(|mut rows| rows.pop());
     let member_roles = sets.pop().unwrap_or_default();
     let members = sets.pop().unwrap_or_default();
     let company_roles = sets.pop().unwrap_or_default();
@@ -382,6 +402,7 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         "company": company,
         "companies": companies,
         "members": members,
+        "transfer": transfer,
     }))
 }
 
@@ -1026,10 +1047,10 @@ async fn create_company(req: &mut Request, env: &Env) -> Result<Response> {
         &now,
     )
     .await?;
-    if sent.is_err() {
-        return error(502, "send_failed");
-    }
-    Response::from_json(&json!({"ok": true, "company_id": company_id}))
+    // The company is saved either way: say so, and whether the mail left.
+    Response::from_json(
+        &json!({"ok": true, "company_id": company_id, "invitation_sent": sent.is_ok()}),
+    )
 }
 
 async fn setup_link(req: &Request, env: &Env, identity_id: &str) -> Result<Response> {
@@ -1097,10 +1118,7 @@ async fn send_personal_link(
     // Run after the new link in the same batch.
     follow: Vec<D1PreparedStatement>,
 ) -> Result<()> {
-    let raw = access::random_bytes(HASH_LEN).await?;
-    let token = password::encode_hex(&raw);
-    let token_hash = sha256_hex(&raw).await?;
-    let expires = shift_ms((routes::LINK_TTL_SECS as f64) * 1000.0);
+    let (token, token_hash, expires) = new_link().await?;
     let id = new_id().await?;
     let supersede = "UPDATE invitations SET status = 'superseded'
          WHERE email_normalized = ?1 AND kind = ?2 AND status = 'pending' AND ifnull(company_id, '') = ?3";
@@ -1147,6 +1165,81 @@ async fn send_personal_link(
         .await?;
     }
     Ok(())
+}
+
+/// A link's token, the hash that is stored for it, and when it stops working.
+async fn new_link() -> Result<(String, String, String)> {
+    let raw = access::random_bytes(HASH_LEN).await?;
+    Ok((
+        password::encode_hex(&raw),
+        sha256_hex(&raw).await?,
+        shift_ms((routes::LINK_TTL_SECS as f64) * 1000.0),
+    ))
+}
+
+/// Who the latest owner invitation of a company went to.
+async fn owner_invitee(db: &D1Database, company_id: &str) -> Result<Option<Value>> {
+    first(
+        db,
+        "SELECT v.email_normalized AS email, v.identity_id AS identity_id, m.id AS membership_id
+         FROM invitations v
+         JOIN memberships m ON m.company_id = v.company_id AND m.identity_id = v.identity_id
+         WHERE v.company_id = ?1 AND v.kind = 'invitation' AND v.roles_json = '[\"owner\"]'
+         ORDER BY v.rowid DESC LIMIT 1",
+        &[JsValue::from_str(company_id)],
+    )
+    .await
+}
+
+/// Sends the owner invitation again while nobody has accepted one: the first mail failed or the link
+/// expired. It goes to the same person.
+async fn owner_invitation(req: &Request, env: &Env, company_id: &str) -> Result<Response> {
+    let Some(operator_id) = current_operator(req, env).await? else {
+        return error(403, "forbidden");
+    };
+    let db = env.d1("DB")?;
+    if company_owner(&db, company_id).await?.is_some() {
+        return error(409, "owner_exists");
+    }
+    let Some(invitee) = owner_invitee(&db, company_id).await? else {
+        return error(404, "not_found");
+    };
+    if !seat_available(&db, company_id).await? {
+        return error(409, "seats_full");
+    }
+    let email = field(&invitee, "email").unwrap_or_default();
+    let (token, token_hash, expires) = new_link().await?;
+    let statements = reissue_owner_invitation_writes(
+        &OwnerInvitation {
+            id: &new_id().await?,
+            email: &email,
+            identity_id: &field(&invitee, "identity_id").unwrap_or_default(),
+            membership_id: &field(&invitee, "membership_id").unwrap_or_default(),
+            token_hash: &token_hash,
+            expires_at: &expires,
+        },
+        &Event {
+            id: &new_id().await?,
+            now: &now_iso(),
+            actor_kind: "operator",
+            actor_id: &operator_id,
+            company_id: Some(company_id),
+            action: "owner_invitation",
+            ..Default::default()
+        },
+    );
+    let statements = statements
+        .iter()
+        .map(|statement| crate::books::prepare(&db, statement))
+        .collect::<Result<Vec<_>>>()?;
+    // Statement 1 is the new invitation. An accept or a new member can land after the reads above.
+    if !changed_one(&db.batch(statements).await?, 1)? {
+        return error(409, "conflict");
+    }
+    if email_link(env, "invitation", &email, &token).await.is_err() {
+        return error(502, "send_failed");
+    }
+    Response::from_json(&json!({"ok": true}))
 }
 
 async fn email_link(env: &Env, kind: &str, email: &str, token: &str) -> Result<()> {
@@ -1704,9 +1797,9 @@ async fn step_up(req: &mut Request, env: &Env) -> Result<Response> {
 
 async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<Response> {
     let db = env.d1("DB")?;
-    if owner_company(req, &db, company_id).await?.is_none() {
+    let Some(actor) = owner_company(req, &db, company_id).await? else {
         return error(404, "not_found");
-    }
+    };
     if !subscription_open(
         &db,
         company_id,
@@ -1716,16 +1809,20 @@ async fn company_sessions(req: &Request, env: &Env, company_id: &str) -> Result<
     {
         return error(404, "not_found");
     }
-    Response::from_json(&json!({"sessions": live_sessions(&db, company_id).await?}))
+    let own = field(&actor, "session_id").unwrap_or_default();
+    Response::from_json(&json!({"sessions": live_sessions(&db, company_id, &own).await?}))
 }
 
 /// The open sessions of a company: not revoked here, still active, and inside both session limits.
-async fn live_sessions(db: &D1Database, company_id: &str) -> Result<Vec<Value>> {
+/// Each row names its person, and `current` marks the caller's `own_session`.
+async fn live_sessions(db: &D1Database, company_id: &str, own_session: &str) -> Result<Vec<Value>> {
     all(
         db,
-        "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place
+        "SELECT c.id AS id, s.created_at AS started_at, e.user_agent AS user_agent, e.approximate_place AS place,
+                COALESCE(NULLIF(i.name, ''), i.email_normalized) AS member, s.id = ?4 AS current
          FROM session_contexts c
          JOIN sessions s ON s.id = c.session_id
+         JOIN identities i ON i.id = s.identity_id
          LEFT JOIN sign_in_events e ON e.session_id = s.id
          WHERE c.company_id = ?1 AND c.revoked_at IS NULL
            AND s.status = 'active' AND s.absolute_expires_at > ?2 AND s.last_seen_at > ?3",
@@ -1733,6 +1830,7 @@ async fn live_sessions(db: &D1Database, company_id: &str) -> Result<Vec<Value>> 
             JsValue::from_str(company_id),
             JsValue::from_str(&now_iso()),
             JsValue::from_str(&shift_ms(-(routes::SESSION_IDLE_SECS as f64) * 1000.0)),
+            JsValue::from_str(own_session),
         ],
     )
     .await
@@ -1876,32 +1974,20 @@ async fn list_companies(req: &Request, env: &Env) -> Result<Response> {
         return error(403, "forbidden");
     }
     let db = env.d1("DB")?;
-    let rows = all(
+    // One query for any number of companies: an invocation may make at most 50.
+    let companies = all(
         &db,
-        "SELECT id, name, status, seat_limit FROM companies ORDER BY name",
+        "SELECT c.id AS id, c.name AS name, c.status AS status, c.seat_limit AS seat_limit,
+                (SELECT COUNT(*) FROM memberships s WHERE s.company_id = c.id AND s.status = 'active') AS seats_used,
+                i.name AS owner_name, i.email_normalized AS owner_email
+         FROM companies c
+         LEFT JOIN membership_roles r ON r.company_id = c.id AND r.role = 'owner' AND r.status = 'active'
+         LEFT JOIN memberships m ON m.company_id = r.company_id AND m.id = r.membership_id
+         LEFT JOIN identities i ON i.id = m.identity_id
+         ORDER BY c.name",
         &[],
     )
     .await?;
-    let mut companies = Vec::new();
-    for row in rows {
-        let id = field(&row, "id").unwrap_or_default();
-        let seats_used = scalar(
-            &db,
-            "SELECT COUNT(*) AS n FROM memberships WHERE company_id = ?1 AND status = 'active'",
-            &[JsValue::from_str(&id)],
-        )
-        .await?;
-        let owner = company_owner(&db, &id).await?;
-        companies.push(json!({
-            "id": id,
-            "name": field(&row, "name"),
-            "status": field(&row, "status"),
-            "seat_limit": number(&row, "seat_limit"),
-            "seats_used": seats_used,
-            "owner_name": owner.as_ref().and_then(|item| field(item, "name")),
-            "owner_email": owner.as_ref().and_then(|item| field(item, "email")),
-        }));
-    }
     Response::from_json(&json!({"companies": companies}))
 }
 
@@ -1926,15 +2012,33 @@ async fn company_admin(req: &Request, env: &Env, company_id: &str) -> Result<Res
     )
     .await?;
     let owner = company_owner(&db, company_id).await?;
-    let sessions = live_sessions(&db, company_id).await?;
+    let sessions = live_sessions(&db, company_id, "").await?;
+    let owner_id = owner.as_ref().and_then(|item| field(item, "identity_id"));
+    // Only a link that works for the owner: their own setup link, or an owner invitation while there
+    // is no owner.
     let setup = first(
         &db,
         "SELECT expires_at, kind FROM invitations
-         WHERE company_id = ?1 AND status = 'pending' AND kind IN ('invitation', 'setup')
+         WHERE status = 'pending' AND expires_at > ?3 AND (
+           (kind = 'invitation' AND company_id = ?1 AND roles_json = '[\"owner\"]' AND ?2 IS NULL)
+           OR (kind = 'setup' AND identity_id = ?2))
          ORDER BY expires_at DESC LIMIT 1",
-        &[JsValue::from_str(company_id)],
+        &[
+            JsValue::from_str(company_id),
+            owner_id
+                .as_deref()
+                .map(JsValue::from_str)
+                .unwrap_or(JsValue::NULL),
+            JsValue::from_str(&now_iso()),
+        ],
     )
     .await?;
+    let invitee_email = match owner {
+        Some(_) => None,
+        None => owner_invitee(&db, company_id)
+            .await?
+            .and_then(|row| field(&row, "email")),
+    };
     Response::from_json(&json!({
         "id": field(&company, "id"),
         "name": field(&company, "name"),
@@ -1942,6 +2046,7 @@ async fn company_admin(req: &Request, env: &Env, company_id: &str) -> Result<Res
         "seat_limit": number(&company, "seat_limit"),
         "seats_used": seats_used,
         "owner": owner,
+        "invitee_email": invitee_email,
         "sessions": sessions,
         "setup": setup.as_ref().map(|row| json!({
             "pending": true,
@@ -1951,25 +2056,76 @@ async fn company_admin(req: &Request, env: &Env, company_id: &str) -> Result<Res
     }))
 }
 
+/// The platform trail, newest first by (at, id). Failed sign-ins come only with `failed=1`, so a
+/// flood of them cannot bury what was done.
 async fn list_audit(req: &Request, env: &Env) -> Result<Response> {
     if current_operator(req, env).await?.is_none() {
         return error(403, "forbidden");
     }
     let db = env.d1("DB")?;
+    let limit = crate::books::limit(req);
+    let cursor = match crate::books::query(req, "before") {
+        Some(raw) => match serde_json::from_str::<(String, String)>(&raw) {
+            Ok((at, id)) if !at.is_empty() && !id.is_empty() => Some((at, id)),
+            _ => return error(400, "invalid_cursor"),
+        },
+        None => None,
+    };
+    // Both conditions are written into the text only when they apply, so the indexes serve them.
+    let mut conditions = Vec::new();
+    if crate::books::query(req, "failed").as_deref() != Some("1") {
+        conditions.push("a.action <> 'login_failed'");
+    }
+    let mut params = vec![JsValue::from_f64((limit + 1) as f64)];
+    if let Some((at, id)) = &cursor {
+        conditions.push("(a.at, a.id) < (?2, ?3)");
+        params.extend([JsValue::from_str(at), JsValue::from_str(id)]);
+    }
+    let filter = if conditions.is_empty() {
+        String::new()
+    } else {
+        format!("WHERE {}", conditions.join(" AND "))
+    };
     let rows = all(
         &db,
-        "SELECT a.id AS id, a.at AS at, a.actor_kind AS actor_kind, a.actor_id AS actor_id,
-                i.name AS actor_name, a.company_id AS company_id, c.name AS company_name,
-                a.action AS action, a.target AS target, a.reason AS reason
-         FROM platform_audit a
-         LEFT JOIN identities i ON i.id = a.actor_id
-         LEFT JOIN companies c ON c.id = a.company_id
-         ORDER BY a.at DESC
-         LIMIT 200",
-        &[],
+        &format!(
+            "SELECT a.id AS id, a.at AS at, a.actor_kind AS actor_kind,
+                    COALESCE(NULLIF(i.name, ''), i.email_normalized) AS actor_name,
+                    a.company_id AS company_id, c.name AS company_name,
+                    a.action AS action, a.target AS target, a.reason AS reason,
+                    COALESCE(CASE
+                      WHEN a.action IN ('login', 'password_set', 'setup_link', 'owner_invitation') THEN (
+                        SELECT COALESCE(NULLIF(t.name, ''), t.email_normalized) FROM identities t WHERE t.id = a.target)
+                      WHEN a.action = 'session_revoke' THEN (
+                        SELECT COALESCE(NULLIF(t.name, ''), t.email_normalized)
+                        FROM session_contexts sc
+                        JOIN sessions s ON s.id = sc.session_id
+                        JOIN identities t ON t.id = s.identity_id
+                        WHERE sc.id = a.target)
+                      WHEN a.action IN ('login_request', 'login_request_fulfill', 'login_request_decline') THEN (
+                        SELECT lr.email_normalized FROM login_requests lr WHERE lr.id = a.target)
+                      WHEN a.action = 'company_create' THEN (SELECT t.name FROM companies t WHERE t.id = a.target)
+                      WHEN a.action = 'login_failed' THEN a.target
+                    END, substr(a.target, 1, 8)) AS target_label
+             FROM platform_audit a
+             LEFT JOIN identities i ON i.id = a.actor_id
+             LEFT JOIN companies c ON c.id = a.company_id
+             {filter}
+             ORDER BY a.at DESC, a.id DESC
+             LIMIT ?1"
+        ),
+        &params,
     )
     .await?;
-    Response::from_json(&json!({"events": rows}))
+    let (items, more) = crate::books::page(rows, limit);
+    let next = if more {
+        items
+            .last()
+            .map(|row| json!([row["at"], row["id"]]).to_string())
+    } else {
+        None
+    };
+    Response::from_json(&json!({"items": items, "next": next}))
 }
 
 async fn company_owner(db: &D1Database, company_id: &str) -> Result<Option<Value>> {
@@ -2320,6 +2476,52 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
         .collect::<Result<Vec<_>>>()?;
     // Statement 1 is the owner move.
     if !changed_one(&db.batch(statements).await?, 1)? {
+        return error(409, "not_pending");
+    }
+    Response::from_json(&json!({"ok": true}))
+}
+
+async fn cancel_transfer(req: &Request, env: &Env, company_id: &str) -> Result<Response> {
+    let db = env.d1("DB")?;
+    let Some(actor) = permission_company(
+        req,
+        &db,
+        company_id,
+        aequitas_core::access::Permission::OwnershipTransfer,
+    )
+    .await?
+    else {
+        return error(404, "not_found");
+    };
+    let transfer = first(
+        &db,
+        "SELECT id, to_membership_id FROM ownership_transfers WHERE company_id = ?1 AND status = 'pending'",
+        &[JsValue::from_str(company_id)],
+    )
+    .await?;
+    let Some(transfer) = transfer else {
+        return error(409, "not_pending");
+    };
+    let statements = cancel_transfer_writes(
+        &field(&transfer, "id").unwrap_or_default(),
+        &field(&actor, "membership_id").unwrap_or_default(),
+        &Event {
+            id: &new_id().await?,
+            now: &now_iso(),
+            actor_kind: &identity_kind(&actor),
+            actor_id: &field(&actor, "identity_id").unwrap_or_default(),
+            company_id: Some(company_id),
+            action: "ownership_transfer_cancel",
+            target: &field(&transfer, "to_membership_id").unwrap_or_default(),
+            ..Default::default()
+        },
+    );
+    let statements = statements
+        .iter()
+        .map(|statement| crate::books::prepare(&db, statement))
+        .collect::<Result<Vec<_>>>()?;
+    // An accept that landed after the read wins: nothing is cancelled or recorded.
+    if !changed_one(&db.batch(statements).await?, 0)? {
         return error(409, "not_pending");
     }
     Response::from_json(&json!({"ok": true}))

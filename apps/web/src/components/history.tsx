@@ -163,4 +163,4 @@ export function HistoryButton({ record, versions, restore, onRestore }: { record
 }
 
 /** Restore rules: posted facts are corrected by reversal; access is never regranted from history. */
-export const RESTORE_POSTED = { ok: false, reason: 'Catatan yang sudah diposting tidak bisa dipulihkan; gunakan pembalikan.' };
+export const restorePosted = (t: (key: 'history.postedNotRestorable') => string) => ({ ok: false, reason: t('history.postedNotRestorable') });

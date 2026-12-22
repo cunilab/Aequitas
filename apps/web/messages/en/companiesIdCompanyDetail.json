@@ -123,5 +123,6 @@
   "allOfAreaname": "all of {areaName}",
   "onlyBusinessOwnerCanDo": "Only the business owner can do this.",
   "readOnlyOneAreaNpwp": "Read only, one area. The NPWP and bank account numbers are masked. No downloads, exports, attachments, user administration, billing, or writing.",
-  "onlyBusinessOwnerCanGrant": "Only the business owner can grant, answer, or revoke support access."
+  "onlyBusinessOwnerCanGrant": "Only the business owner can grant, answer, or revoke support access.",
+  "chooseSuccessorFirst": "Choose a successor first."
 }

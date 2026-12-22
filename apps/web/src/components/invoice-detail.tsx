@@ -6,7 +6,7 @@ import { ConfirmAction } from './confirm';
 import { useDemo } from './demo-context';
 import { invoiceStatus, PaymentTable } from './doc-views';
 import { EntryLinesTable } from './entry-views';
-import { HistoryButton, RESTORE_POSTED } from './history';
+import { HistoryButton, restorePosted } from './history';
 import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './kit';
 import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
 import { actorById, entryById, invoiceById, partyById, payments, settledOf, simpleHistory, taxDocById } from '@/lib/demo-data';
@@ -56,7 +56,7 @@ export function InvoiceDetail({ id }: { id: string }) {
                   ...(status === 'voided' ? [{ at: '2026-12-19T09:15', by: 'Budi Santoso', action: 'Dibatalkan', reason: inv.voidReason, set: { Status: t('invoiceDetail.voidedReversedByReversedbyid', { reversedById: inv.reversedBy ?? '' }) } }] : []),
                 ],
               )}
-              restore={inv.status === 'draft' ? can('draft') : RESTORE_POSTED}
+              restore={inv.status === 'draft' ? can('draft') : restorePosted(t)}
               onRestore={(m) => fakeSave(undefined, m)}
             />
             <DocStatusPill status={status} />

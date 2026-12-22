@@ -89,7 +89,7 @@ const TRACK_LABEL = { review: t('tax.review'), djp: t('tax.coretax'), credit: t(
               { at: doc.events[0].at, by: actorById(doc.events[0].by).name, action: doc.events[0].label },
               doc.events.slice(1).map((e) => ({ at: e.at, by: actorById(e.by).name, action: e.label, set: { 'Status terakhir': e.label, Catatan: e.note ?? '—' } })),
             )}
-            restore={{ ok: false, reason: 'Peristiwa dokumen pajak hanya bisa ditambah; gunakan pembalikan atau penggantian.' }}
+            restore={{ ok: false, reason: t('taxIdTaxDetail.eventsOnlyAppend') }}
             onRestore={(m) => fakeSave(undefined, m)}
           />
           </>
