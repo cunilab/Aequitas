@@ -1513,11 +1513,11 @@ try {
     const revoked = await revoke();
     const back = await switchTo(co.company, cookie);
     const books = await call('GET', `${base}/accounts`, { cookie });
-    check(`${who} revoke: the same session cannot reopen the company`, revoked.status === 200 && answer(back) === '404 not_found' && books.status === 404, `${answer(revoked)} / ${answer(back)} / ${books.status}`);
+    check(`${who} revoke: the same session cannot reopen the company`, revoked.status === 200 && answer(back) === '403 access_revoked' && books.status === 404, `${answer(revoked)} / ${answer(back)} / ${books.status}`);
     const elsewhere = await switchTo(two.company, cookie);
     const again = await switchTo(co.company, cookie);
     const view = await call('GET', '/api/session', { cookie });
-    check(`${who} revoke: another company still opens and a refused switch keeps it`, elsewhere.status === 200 && again.status === 404 && view.json?.company?.id === two.company, `${elsewhere.status} ${again.status} ${view.json?.company?.id}`);
+    check(`${who} revoke: another company still opens and a refused switch keeps it`, elsewhere.status === 200 && again.status === 403 && view.json?.company?.id === two.company, `${elsewhere.status} ${again.status} ${view.json?.company?.id}`);
     const fresh = await login(member.email);
     await switchTo(co.company, fresh);
     const reopened = await call('GET', `${base}/accounts`, { cookie: fresh });
@@ -1663,6 +1663,10 @@ try {
     .map((action) => [action, trail.find((row) => row.action === action)]);
   check('the company audit names the person behind each access event', labelled.every(([, row]) => row && row.target_label !== row.target.slice(0, 8) && !row.target.startsWith(row.target_label)), JSON.stringify(labelled.map(([action, row]) => [action, row?.target_label])));
   const requests = (await call('GET', `/api/companies/${two.company}/audit?limit=100`, { cookie: two.cookie })).json?.items ?? [];
+  const byOperator = trail.filter((row) => row.actor_kind === 'operator');
+  const shown = JSON.stringify(trail);
+  check('the company audit never sends an operator name or address', byOperator.length > 0 && byOperator.every((row) => row.actor_name === null)
+    && !shown.includes('Second Operator') && !shown.includes(op.email) && trail.some((row) => row.actor_kind === 'customer' && row.actor_name), JSON.stringify(byOperator.map((row) => row.actor_name)));
   check('the company audit names the requested address', ['login_request_fulfill', 'login_request_decline'].every((action) => requests.find((row) => row.action === action)?.target_label?.endsWith('@example.test')), JSON.stringify(requests.map((row) => [row.action, row.target_label])));
 
   // Password re-checks share the sign-in failure limit.
@@ -1711,6 +1715,36 @@ try {
   await recover(slow);
   const took = Date.now() - startedAt;
   check('recovery does not wait for the mail service', took < 2000 && await settled(slow, 1) === 1, `${took} ms`);
+
+  // The mock accepts mail for "sent-" addresses and refuses the others used here.
+  const someone = async (prefix) => {
+    const person = id('id');
+    const email = `${id(prefix)}@example.test`;
+    await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${person}', 'customer', '${email}', 'Recovering person', 'active')`);
+    const earlier = pair();
+    await sql(`INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${email}', '${person}', '${earlier.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(2)}')`);
+    return { person, email, earlier };
+  };
+  const preview = async (link) => (await call('POST', '/api/recovery/password/preview', { body: { token: link.token } })).status;
+  const open = (person) => count('invitations', `identity_id = '${person}' AND kind = 'recovery' AND status = 'pending'`);
+
+  // Sign-in cannot use up a person's recovery allowance.
+  const target = await someone('target');
+  for (let i = 0; i < 3; i += 1) await call('POST', '/api/login', { body: { email: `recovery:${target.email}`, password: 'wrong-password-here' } });
+  await recover(target.email);
+  check('failed sign-ins cannot use up password recovery', await settled(target.email, 1) === 1, String(await attempts(target.email)));
+
+  const undelivered = await someone('down');
+  await recover(undelivered.email);
+  await settled(undelivered.email, 1);
+  const stillWorks = await preview(undelivered.earlier);
+  check('a recovery mail that fails leaves the earlier link working', stillWorks === 200, String(stillWorks));
+  const used = await call('POST', '/api/recovery/password/confirm', { body: { token: undelivered.earlier.token, password } });
+  check('a new password ends every other recovery link', used.status === 200 && await open(undelivered.person) === 0, `${used.status} ${await open(undelivered.person)}`);
+  const delivered = await someone('sent');
+  await recover(delivered.email);
+  await settled(delivered.email, 1);
+  check('a delivered recovery link cancels the earlier one', await preview(delivered.earlier) === 404 && await open(delivered.person) === 1, `${await open(delivered.person)}`);
   }
 
 } catch (error) {

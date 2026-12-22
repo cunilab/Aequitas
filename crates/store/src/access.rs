@@ -89,6 +89,108 @@ pub fn mirror_to_memberships(event: &Event, identity_id: &str) -> crate::batch::
     )
 }
 
+/// Start of an ownership transfer and its audit row. `event.target` is the successor's membership.
+/// The row is inserted only while the sender still holds the active owner role, because the check made
+/// before this batch can be stale. Statement 0 changes no row otherwise.
+pub fn start_transfer(
+    id: &str,
+    from_membership: &str,
+    keep_outgoing: bool,
+    event: &Event,
+) -> [crate::batch::Stmt; 2] {
+    use crate::batch::stmt;
+    [
+        stmt(
+            "INSERT INTO ownership_transfers (id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at)
+             SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7 WHERE EXISTS (
+               SELECT 1 FROM membership_roles
+               WHERE company_id = ?2 AND membership_id = ?3 AND role = 'owner' AND status = 'active')",
+            vec![
+                id.into(),
+                event.company_id.into(),
+                from_membership.into(),
+                event.target.into(),
+                event.reason.into(),
+                i64::from(keep_outgoing).into(),
+                event.now.into(),
+            ],
+        ),
+        audit_after("customer_audit", event),
+    ]
+}
+
+/// Acceptance of a pending transfer by `event.target`. Statement 1 moves the owner role and decides
+/// the whole batch: when the transfer is no longer pending, or the sender no longer holds the role,
+/// nothing is written.
+pub fn accept_transfer(
+    transfer_id: &str,
+    from_membership: &str,
+    keep_outgoing: bool,
+    event: &Event,
+) -> Vec<crate::batch::Stmt> {
+    use crate::batch::stmt;
+    let company = event.company_id;
+    let successor = event.target;
+    let pending = "EXISTS (SELECT 1 FROM ownership_transfers WHERE id = ?4 AND status = 'pending')";
+    let mut statements = vec![
+        // The successor gives up their other roles first: the owner role is held alone.
+        stmt(
+            format!(
+                "UPDATE membership_roles SET status = 'inactive'
+                 WHERE company_id = ?1 AND membership_id = ?2 AND role <> 'owner' AND {pending}
+                   AND EXISTS (SELECT 1 FROM membership_roles o
+                     WHERE o.company_id = ?1 AND o.membership_id = ?3 AND o.role = 'owner' AND o.status = 'active')"
+            ),
+            vec![
+                company.into(),
+                successor.into(),
+                from_membership.into(),
+                transfer_id.into(),
+            ],
+        ),
+        stmt(
+            format!(
+                "UPDATE membership_roles SET membership_id = ?2
+                 WHERE company_id = ?1 AND membership_id = ?3 AND role = 'owner' AND status = 'active' AND {pending}"
+            ),
+            vec![
+                company.into(),
+                successor.into(),
+                from_membership.into(),
+                transfer_id.into(),
+            ],
+        ),
+        stmt(
+            "UPDATE ownership_transfers SET status = 'accepted'
+             WHERE id = ?1 AND status = 'pending' AND changes() = 1",
+            vec![transfer_id.into()],
+        ),
+        audit_after("customer_audit", event),
+    ];
+    if !keep_outgoing {
+        // Only after this batch accepted the transfer, which its audit row shows.
+        let accepted = "EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)";
+        statements.push(stmt(
+            format!(
+                "UPDATE memberships SET status = 'inactive' WHERE company_id = ?1 AND id = ?2 AND {accepted}"
+            ),
+            vec![company.into(), from_membership.into(), event.id.into()],
+        ));
+        statements.push(stmt(
+            "UPDATE session_contexts SET revoked_at = ?3, active = 0
+             WHERE company_id = ?1 AND membership_id = ?2 AND revoked_at IS NULL
+               AND EXISTS (SELECT 1 FROM customer_audit WHERE id = ?4)",
+            vec![
+                company.into(),
+                from_membership.into(),
+                event.now.into(),
+                event.id.into(),
+            ],
+        ));
+    }
+    statements
+}
+
 #[cfg(test)]
 mod tests {
     use super::MIGRATION_SQL;
@@ -586,5 +688,155 @@ mod tests {
                 "{status} at {at}"
             );
         }
+    }
+
+    /// Company "co" with an owner, a manager and a preparer.
+    fn three() -> (Connection, [crate::testkit::Member; 3]) {
+        let connection = crate::testkit::open();
+        crate::testkit::company(&connection, "co", "active");
+        let members = ["owner", "manager", "preparer"]
+            .map(|role| crate::testkit::member(&connection, "co", role));
+        (connection, members)
+    }
+
+    fn event<'a>(
+        id: &'a str,
+        action: &'a str,
+        actor: &'a str,
+        target: &'a str,
+    ) -> super::Event<'a> {
+        super::Event {
+            id,
+            now: "2026-12-22T00:00:00.000Z",
+            actor_kind: "customer",
+            actor_id: actor,
+            company_id: Some("co"),
+            action,
+            target,
+            reason: Some("Handover"),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_transfer_starts_only_while_the_sender_is_the_owner() {
+        use crate::testkit::{count, run};
+        let (db, [owner, manager, preparer]) = three();
+        let start = |id: &str, from: &crate::testkit::Member, to: &crate::testkit::Member| {
+            let audit = format!("a-{id}");
+            let event = event(
+                &audit,
+                "ownership_transfer_start",
+                &from.identity,
+                &to.membership,
+            );
+            run(
+                &db,
+                &super::start_transfer(id, &from.membership, true, &event),
+            )
+            .expect("batch")
+        };
+        assert_eq!(start("t1", &manager, &preparer), 0);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM ownership_transfers"), 0);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM customer_audit"), 0);
+        assert_eq!(start("t2", &owner, &manager), 1);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM customer_audit"), 1);
+    }
+
+    /// Accepts a transfer from `from` to the preparer, who does not keep the sender on.
+    fn accept(db: &Connection, from: &crate::testkit::Member, to: &crate::testkit::Member) {
+        db.execute(
+            "INSERT INTO ownership_transfers (id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at)
+             VALUES ('t', 'co', ?1, ?2, 'Handover', 0, 'pending', '2026-12-22T00:00:00.000Z')",
+            [&from.membership, &to.membership],
+        )
+        .expect("transfer");
+        let event = event(
+            "a",
+            "ownership_transfer_accept",
+            &to.identity,
+            &to.membership,
+        );
+        crate::testkit::run(
+            db,
+            &super::accept_transfer("t", &from.membership, false, &event),
+        )
+        .expect("batch");
+    }
+
+    #[test]
+    fn accepting_a_transfer_moves_the_owner_role() {
+        use crate::testkit::{count, text};
+        let (db, [owner, _, preparer]) = three();
+        accept(&db, &owner, &preparer);
+        assert_eq!(
+            text(
+                &db,
+                "SELECT membership_id FROM membership_roles WHERE role = 'owner'"
+            ),
+            preparer.membership
+        );
+        assert_eq!(
+            text(&db, "SELECT status FROM ownership_transfers"),
+            "accepted"
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM customer_audit"), 1);
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM memberships WHERE status = 'inactive'"
+            ),
+            1
+        );
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM session_contexts WHERE revoked_at IS NOT NULL"
+            ),
+            1
+        );
+    }
+
+    #[test]
+    fn a_stale_acceptance_changes_nothing() {
+        use crate::testkit::{count, text};
+        let (db, [owner, manager, preparer]) = three();
+        // The owner role moved to the manager after this transfer was started.
+        db.execute(
+            "UPDATE membership_roles SET status = 'inactive' WHERE membership_id = ?1",
+            [&manager.membership],
+        )
+        .expect("free the manager");
+        db.execute(
+            "UPDATE membership_roles SET membership_id = ?1 WHERE role = 'owner'",
+            [&manager.membership],
+        )
+        .expect("move owner");
+        accept(&db, &owner, &preparer);
+        assert_eq!(
+            text(
+                &db,
+                "SELECT membership_id FROM membership_roles WHERE role = 'owner'"
+            ),
+            manager.membership
+        );
+        assert_eq!(
+            text(&db, "SELECT status FROM ownership_transfers"),
+            "pending"
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM customer_audit"), 0);
+        for sql in [
+            "SELECT COUNT(*) FROM memberships WHERE status <> 'active'",
+            "SELECT COUNT(*) FROM session_contexts WHERE revoked_at IS NOT NULL",
+        ] {
+            assert_eq!(count(&db, sql), 0, "{sql}");
+        }
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM membership_roles WHERE role = 'preparer' AND status = 'active'"
+            ),
+            1
+        );
     }
 }

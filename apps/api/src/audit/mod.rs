@@ -52,7 +52,8 @@ pub(crate) async fn list(req: &Request, env: &Env, company_id: &str) -> Result<R
         ]
     };
     let draft = if english { "Draft" } else { "Draf" };
-    let sql = "SELECT a.id, a.at, a.actor_kind, i.name AS actor_name, a.action, a.target, a.reason,
+    // A customer never receives an Aequitas operator's name: the screen names the team instead.
+    let sql = "SELECT a.id, a.at, a.actor_kind, CASE WHEN a.actor_kind = 'operator' THEN NULL ELSE i.name END AS actor_name, a.action, a.target, a.reason,
                COALESCE(CASE
                  WHEN a.action IN ('membership_roles', 'invitation_accept', 'setup_link', 'ownership_transfer_start', 'ownership_transfer_accept') THEN (
                    SELECT COALESCE(NULLIF(mi.name, ''), mi.email_normalized)

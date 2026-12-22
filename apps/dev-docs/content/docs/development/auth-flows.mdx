@@ -78,7 +78,7 @@ A person who already has a credential and is not signed in as that identity gets
 
 ## Forgot password and setup link
 
-Forgot-password always answers 200. It sends mail only when an active identity exists, and a Resend error is ignored after the row is inserted. The operator setup link uses the same insert with `kind` `setup`, and a send failure returns 502. Confirm retires the old credential, stores the new one, revokes active sessions, and marks the link accepted.
+Forgot-password always answers 200. It takes three requests an hour for one address, and sends mail only when an active identity exists, after the answer. Earlier recovery links are superseded only once the new mail was sent, so a Resend error leaves them working. The operator setup link uses the same insert with `kind` `setup`, supersedes earlier setup links first, and a send failure returns 502. Confirm retires the old credential, stores the new one, revokes active sessions, marks the link accepted and supersedes other recovery links.
 
 ```mermaid
 sequenceDiagram
@@ -92,9 +92,9 @@ sequenceDiagram
     Person->>API: email
     API->>D1: active identity
     opt identity exists
-      API->>D1: supersede link
       API->>D1: insert recovery
       API->>Resend: send mail
+      API->>D1: supersede older links, if sent
     end
     API-->>Person: 200
   else setup link

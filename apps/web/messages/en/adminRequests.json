@@ -5,6 +5,7 @@
   "waiting": "Waiting",
   "businessOwner": "(business owner),",
   "theBusinessOwnerSeesStatus": "The business owner sees the status Declined with this reason.",
+  "theCompanySeesThisReason": "The company sees this reason in its audit trail.",
   "fulfill": "Fulfill",
   "fulfillActivationLinkDeclineReason": "Fulfill with an activation link, or decline with a reason.",
   "fulfillOnlyRequestComesRecorded": "Fulfill only when the request comes from the recorded business owner and a seat is free. Sending the link again cancels the old link. Do not tell the requester about accounts at another company.",

@@ -3,7 +3,10 @@
 use crate::access::{self, sha256_hex};
 use aequitas_core::password::{self, HASH_LEN};
 use aequitas_core::routes::{self, ApiRoute, origin_allowed};
-use aequitas_store::access::{Event, audit_after, mirror_to_memberships};
+use aequitas_store::access::{
+    Event, accept_transfer as accept_transfer_writes, audit_after, mirror_to_memberships,
+    start_transfer as start_transfer_writes,
+};
 use aequitas_store::batch::Stmt;
 use js_sys::Date;
 use serde::Deserialize;
@@ -523,7 +526,19 @@ async fn switch_company(req: &mut Request, env: &Env) -> Result<Response> {
         ])?,
     ];
     if !changed_one(&db.batch(statements).await?, 1)? {
-        return error(404, "not_found");
+        let revoked = first(
+            &db,
+            "SELECT id FROM session_contexts WHERE session_id = ?1 AND company_id = ?2 AND revoked_at IS NOT NULL",
+            &[
+                JsValue::from_str(&session_id),
+                JsValue::from_str(&body.company_id),
+            ],
+        )
+        .await?;
+        return match revoked {
+            Some(_) => error(403, "access_revoked"),
+            None => error(404, "not_found"),
+        };
     }
     Response::from_json(&json!({"company_id": body.company_id}))
 }
@@ -798,9 +813,10 @@ async fn recovery_start(req: &mut Request, env: &Env, ctx: &Context) -> Result<R
     let email = routes::normalize_email(&body.email);
     let db = env.d1("DB")?;
     // One counter per address, registered or not, so the limit says nothing about who has a login.
+    // Sign-in lowercases what it counts, so no sign-in can reach the uppercase key.
     let requests = record_failure(
         &db,
-        &format!("recovery:{email}"),
+        &format!("RECOVERY:{email}"),
         &now_iso(),
         &shift_ms(-3_600_000.0),
     )
@@ -922,10 +938,11 @@ async fn recovery_confirm(req: &mut Request, env: &Env) -> Result<Response> {
             JsValue::from_str(&credential.params_version),
         ])?,
         db.prepare(format!("UPDATE sessions SET status = 'revoked' WHERE identity_id = ?3 AND status = 'active' AND {valid}")).bind(&binds)?,
+        db.prepare(format!("UPDATE invitations SET status = 'superseded' WHERE identity_id = ?3 AND kind = 'recovery' AND status = 'pending' AND id <> ?1 AND {valid}")).bind(&binds)?,
         db.prepare("UPDATE invitations SET status = 'accepted' WHERE id = ?1 AND status = 'pending' AND expires_at > ?2").bind(&binds[..2])?,
         crate::books::prepare(&db, &audit)?,
     ];
-    if !changed_one(&db.batch(statements).await?, 3)? {
+    if !changed_one(&db.batch(statements).await?, 4)? {
         return error(404, "not_found");
     }
     Response::from_json(&json!({"ok": true}))
@@ -1084,23 +1101,29 @@ async fn send_personal_link(
     let token = password::encode_hex(&raw);
     let token_hash = sha256_hex(&raw).await?;
     let expires = shift_ms((routes::LINK_TTL_SECS as f64) * 1000.0);
-    let mut statements = vec![
-        db.prepare(
-            "UPDATE invitations SET status = 'superseded'
-             WHERE email_normalized = ?1 AND kind = ?2 AND status = 'pending' AND ifnull(company_id, '') = ?3",
-        )
-        .bind(&[
-            JsValue::from_str(email),
-            JsValue::from_str(kind),
-            JsValue::from_str(company_id.unwrap_or("")),
-        ])?,
+    let id = new_id().await?;
+    let supersede = "UPDATE invitations SET status = 'superseded'
+         WHERE email_normalized = ?1 AND kind = ?2 AND status = 'pending' AND ifnull(company_id, '') = ?3";
+    let older = [
+        JsValue::from_str(email),
+        JsValue::from_str(kind),
+        JsValue::from_str(company_id.unwrap_or("")),
+    ];
+    // A recovery link is asked for by someone who may hold a working one, so the older links are
+    // cancelled only after the new mail was sent.
+    let after_send = kind == "recovery";
+    let mut statements = Vec::new();
+    if !after_send {
+        statements.push(db.prepare(supersede).bind(&older)?);
+    }
+    statements.push(
         db.prepare(
             "INSERT INTO invitations (
                 id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at
             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pending', ?8)",
         )
         .bind(&[
-            JsValue::from_str(&new_id().await?),
+            JsValue::from_str(&id),
             company_id.map(|value| JsValue::from_str(value)).unwrap_or(JsValue::NULL),
             JsValue::from_str(email),
             identity_id.map(|value| JsValue::from_str(value)).unwrap_or(JsValue::NULL),
@@ -1109,10 +1132,21 @@ async fn send_personal_link(
             JsValue::from_str(kind),
             JsValue::from_str(&expires),
         ])?,
-    ];
+    );
     statements.extend(follow);
     db.batch(statements).await?;
-    email_link(env, kind, email, &token).await
+    email_link(env, kind, email, &token).await?;
+    if after_send {
+        // Older ones only: two requests at once must not cancel each other's link.
+        let [email, kind, company] = older;
+        run(
+            db,
+            &format!("{supersede} AND rowid < (SELECT rowid FROM invitations WHERE id = ?4)"),
+            &[email, kind, company, JsValue::from_str(&id)],
+        )
+        .await?;
+    }
+    Ok(())
 }
 
 async fn email_link(env: &Env, kind: &str, email: &str, token: &str) -> Result<()> {
@@ -2201,40 +2235,30 @@ async fn start_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resul
         return error(404, "not_found");
     }
     let id = new_id().await?;
-    let now = now_iso();
-    let reason = body.reason.trim();
-    let insert = db
-        .prepare(
-            "INSERT INTO ownership_transfers (
-                id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7)",
-        )
-        .bind(&[
-            JsValue::from_str(&id),
-            JsValue::from_str(company_id),
-            JsValue::from_str(&from_membership),
-            JsValue::from_str(&body.successor_membership_id),
-            JsValue::from_str(reason),
-            JsValue::from_f64(if body.keep_outgoing { 1.0 } else { 0.0 }),
-            JsValue::from_str(&now),
-        ])?;
-    let audit = audit_after(
-        "customer_audit",
+    let statements = start_transfer_writes(
+        &id,
+        &from_membership,
+        body.keep_outgoing,
         &Event {
             id: &new_id().await?,
-            now: &now,
+            now: &now_iso(),
             actor_kind: &identity_kind(&actor),
             actor_id: &field(&actor, "identity_id").unwrap_or_default(),
             company_id: Some(company_id),
             action: "ownership_transfer_start",
             target: &body.successor_membership_id,
-            reason: Some(reason),
+            reason: Some(body.reason.trim()),
             after_json: Some(&json!({"keep_outgoing": body.keep_outgoing}).to_string()),
             ..Default::default()
         },
     );
-    db.batch(vec![insert, crate::books::prepare(&db, &audit)?])
-        .await?;
+    let statements = statements
+        .iter()
+        .map(|statement| crate::books::prepare(&db, statement))
+        .collect::<Result<Vec<_>>>()?;
+    if !changed_one(&db.batch(statements).await?, 0)? {
+        return error(409, "not_owner");
+    }
     Response::from_json(&json!({"ok": true, "id": id}))
 }
 
@@ -2273,62 +2297,13 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
         .and_then(Value::as_i64)
         .unwrap_or(0)
         == 1;
-    let now = now_iso();
-    let mut statements = vec![
-        db.prepare(
-            "UPDATE membership_roles SET status = 'inactive'
-             WHERE company_id = ?1 AND membership_id = ?2 AND role <> 'owner'",
-        )
-        .bind(&[
-            JsValue::from_str(company_id),
-            JsValue::from_str(&membership_id),
-        ])?,
-        db.prepare(
-            "UPDATE membership_roles SET membership_id = ?2
-             WHERE company_id = ?1 AND membership_id = ?3 AND role = 'owner' AND status = 'active'",
-        )
-        .bind(&[
-            JsValue::from_str(company_id),
-            JsValue::from_str(&membership_id),
-            JsValue::from_str(&from_membership),
-        ])?,
-    ];
-    if !keep {
-        statements.push(
-            db.prepare(
-                "UPDATE memberships SET status = 'inactive' WHERE company_id = ?1 AND id = ?2",
-            )
-            .bind(&[
-                JsValue::from_str(company_id),
-                JsValue::from_str(&from_membership),
-            ])?,
-        );
-        statements.push(
-            db.prepare(
-                "UPDATE session_contexts SET revoked_at = ?3, active = 0
-                 WHERE company_id = ?1 AND membership_id = ?2 AND revoked_at IS NULL",
-            )
-            .bind(&[
-                JsValue::from_str(company_id),
-                JsValue::from_str(&from_membership),
-                JsValue::from_str(&now),
-            ])?,
-        );
-    }
-    statements.push(
-        db.prepare(
-            "UPDATE ownership_transfers SET status = 'accepted' WHERE id = ?1 AND status = 'pending'",
-        )
-        .bind(&[JsValue::from_str(
-            &field(&transfer, "id").unwrap_or_default(),
-        )])?,
-    );
-    let accepted = statements.len() - 1;
-    let audit = audit_after(
-        "customer_audit",
+    let statements = accept_transfer_writes(
+        &field(&transfer, "id").unwrap_or_default(),
+        &from_membership,
+        keep,
         &Event {
             id: &new_id().await?,
-            now: &now,
+            now: &now_iso(),
             actor_kind: &identity_kind(&actor),
             actor_id: &field(&actor, "identity_id").unwrap_or_default(),
             company_id: Some(company_id),
@@ -2339,8 +2314,12 @@ async fn accept_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resu
             after_json: Some(&json!({"owner": membership_id, "keep_outgoing": keep}).to_string()),
         },
     );
-    statements.push(crate::books::prepare(&db, &audit)?);
-    if !changed_one(&db.batch(statements).await?, accepted)? {
+    let statements = statements
+        .iter()
+        .map(|statement| crate::books::prepare(&db, statement))
+        .collect::<Result<Vec<_>>>()?;
+    // Statement 1 is the owner move.
+    if !changed_one(&db.batch(statements).await?, 1)? {
         return error(409, "not_pending");
     }
     Response::from_json(&json!({"ok": true}))

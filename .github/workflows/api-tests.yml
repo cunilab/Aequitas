@@ -38,6 +38,9 @@ jobs:
           rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
           cargo install worker-build --version 0.8.7 --locked
 
+      - name: Rust unit tests
+        run: cargo test -p aequitas-core -p aequitas-store --locked
+
       - name: API integration tests
         run: pnpm test:api
 

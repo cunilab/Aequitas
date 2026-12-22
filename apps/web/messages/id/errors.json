@@ -1,4 +1,5 @@
 {
+  "access_revoked": "Akses dari sesi ini sudah dicabut. Masuk lagi.",
   "account_in_use": "Akun ini sudah dipakai jurnal yang diposting, jadi kodenya tetap dan tidak bisa diberi akun turunan.",
   "account_inactive": "Akun yang diarsipkan tidak bisa dipakai di jurnal.",
   "account_is_group": "Akun induk tidak bisa dipakai di jurnal. Pilih akun di bawahnya.",
@@ -41,6 +42,7 @@
   "maker_checker": "Anda yang menyusun draf ini, jadi orang lain yang harus memostingnya. Nyalakan mode satu orang di Pengaturan bila Anda bekerja sendiri.",
   "not_author": "Hanya penyusun draf yang bisa mengubah atau membuangnya.",
   "not_found": "Data tidak ditemukan.",
+  "not_owner": "Anda bukan lagi pemilik perusahaan ini.",
   "not_pending": "Permintaan ini sudah diputuskan.",
   "offline": "Tidak dapat menghubungi server.",
   "origin": "Permintaan ditolak.",

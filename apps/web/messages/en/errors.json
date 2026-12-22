@@ -1,4 +1,5 @@
 {
+  "access_revoked": "Access from this session was revoked. Sign in again.",
   "account_in_use": "A posted journal already uses this account, so its code stays and it cannot get child accounts.",
   "account_inactive": "An archived account cannot be used in a journal.",
   "account_is_group": "A parent account cannot be used in a journal. Choose an account under it.",
@@ -41,6 +42,7 @@
   "maker_checker": "You prepared this draft, so someone else must post it. Turn on single-person mode in Settings if you work alone.",
   "not_author": "Only the person who prepared a draft can change or discard it.",
   "not_found": "That record was not found.",
+  "not_owner": "You are no longer the owner of this company.",
   "not_pending": "This request has already been decided.",
   "offline": "The server could not be reached.",
   "origin": "The request was rejected.",
