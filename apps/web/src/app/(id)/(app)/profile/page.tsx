@@ -14,17 +14,9 @@ import type { RoleId } from '@/lib/demo-data';
 import { appendTrail, update, useStore } from '@/lib/demo-store';
 import { api, ApiError } from '@/lib/api';
 import { errorText } from '@/lib/use-load';
-import { deviceParts } from '@/lib/device-label';
 import { LocaleSwitch } from '@/components/locale-switch';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
-
-function signInDevice(userAgent: string, onOs: (browser: string, os: string) => string, unknown: string) {
-  const parts = deviceParts(userAgent);
-  if (!parts) return unknown;
-  if (parts.browser && parts.os) return onOs(parts.browser, parts.os);
-  return parts.browser || parts.os;
-}
 
 const ROLES = ['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor'] as const;
 
@@ -255,11 +247,7 @@ function LiveProfile() {
           <ul className="divide-y text-sm">
             {signIns.map((item) => {
               const place = signInPlace(item.approximate_place);
-              const device = signInDevice(
-                item.user_agent,
-                (browser, os) => t('profile.browserOnOs', { browser, os }),
-                t('profile.unknownDevice'),
-              );
+              const device = fmt.device(item.user_agent);
               return (
                 <li key={item.id} className="flex flex-wrap justify-between gap-2 px-5 py-3">
                   <span>{place ? `${device}, ${place}` : device}</span>

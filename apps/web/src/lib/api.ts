@@ -6,6 +6,7 @@ export type SessionCompany = {
   status: string;
   membership_id: string;
   roles: string[];
+  seat_limit: number;
 };
 
 export type SessionMember = {
@@ -29,6 +30,7 @@ export type Session = {
     from_name: string;
     to_name: string;
     reason: string | null;
+    keep_outgoing: boolean;
   } | null;
 };
 

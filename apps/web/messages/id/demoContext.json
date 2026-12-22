@@ -12,5 +12,6 @@
   "thisSessionHasNoRole": "Sesi ini tidak memiliki peran di perusahaan.",
   "december2026LockedPostingRefused": "Periode Desember 2026 terkunci. Posting ditolak sampai dibuka kembali.",
   "youPreparedDraftSomeoneElse": "Anda menyusun draf ini. Draf harus diposting oleh orang lain (persetujuan sendiri nonaktif).",
-  "onlyPreparerCanDiscardDraft": "Hanya Penyusun yang dapat membuang draf buatannya."
+  "onlyPreparerCanDiscardDraft": "Hanya Penyusun yang dapat membuang draf buatannya.",
+  "noRole": "belum ada peran"
 }

@@ -4,9 +4,9 @@ use crate::access::{self, sha256_hex};
 use aequitas_core::password::{self, HASH_LEN};
 use aequitas_core::routes::{self, ApiRoute, origin_allowed};
 use aequitas_store::access::{
-    Event, OwnerInvitation, accept_transfer as accept_transfer_writes, audit_after,
-    cancel_transfer as cancel_transfer_writes, mirror_to_memberships,
-    reissue_owner_invitation as reissue_owner_invitation_writes,
+    Event, MemberWrite, OwnerInvitation, accept_transfer as accept_transfer_writes, audit_after,
+    cancel_transfer as cancel_transfer_writes, deactivate_member, mirror_to_memberships,
+    reactivate_member, reissue_owner_invitation as reissue_owner_invitation_writes,
     start_transfer as start_transfer_writes,
 };
 use aequitas_store::batch::Stmt;
@@ -266,7 +266,7 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         actor_stmt(hash),
         stmt(
             format!(
-                "SELECT m.id AS membership_id, m.company_id AS id, c.name AS name, c.status AS status
+                "SELECT m.id AS membership_id, m.company_id AS id, c.name AS name, c.status AS status, c.seat_limit AS seat_limit
                  FROM memberships m JOIN companies c ON c.id = m.company_id
                  WHERE m.identity_id = ({mine}) AND m.status = 'active'"
             ),
@@ -282,7 +282,8 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         ),
         stmt(
             format!(
-                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email, i.name AS name,
+                "SELECT m.company_id AS company_id, m.id AS membership_id, m.status AS status, i.email_normalized AS email,
+                        COALESCE(NULLIF(i.name, ''), i.email_normalized) AS name,
                         CAST(m.row_version AS TEXT) AS row_version
                  FROM memberships m JOIN identities i ON i.id = m.identity_id
                  WHERE m.company_id = ({active})"
@@ -299,6 +300,7 @@ fn session_reads(hash: &str) -> Vec<Stmt> {
         stmt(
             format!(
                 "SELECT t.from_membership_id AS from_membership_id, t.to_membership_id AS to_membership_id, t.reason AS reason,
+                        t.keep_outgoing AS keep_outgoing,
                         COALESCE(NULLIF(fi.name, ''), fi.email_normalized) AS from_name,
                         COALESCE(NULLIF(ti.name, ''), ti.email_normalized) AS to_name
                  FROM ownership_transfers t
@@ -335,7 +337,10 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
         return error(401, "signed_out");
     };
     let mut sets = crate::books::read_batch(&db, session_reads(&hash)).await?;
-    let transfer = sets.pop().and_then(|mut rows| rows.pop());
+    let mut transfer = sets.pop().and_then(|mut rows| rows.pop());
+    if let Some(row) = transfer.as_mut() {
+        row["keep_outgoing"] = (number(row, "keep_outgoing") == 1).into();
+    }
     let member_roles = sets.pop().unwrap_or_default();
     let members = sets.pop().unwrap_or_default();
     let company_roles = sets.pop().unwrap_or_default();
@@ -362,6 +367,7 @@ async fn session(req: &Request, env: &Env) -> Result<Response> {
                 "id": company_id,
                 "name": field(item, "name"),
                 "status": field(item, "status"),
+                "seat_limit": number(item, "seat_limit"),
                 "roles": company_roles.get(&(company_id.clone(), membership_id.clone())).cloned().unwrap_or_default(),
                 "membership_id": membership_id,
             })
@@ -644,8 +650,13 @@ async fn company_member(
     ).await?.iter().filter_map(|row| field(row, "role")).collect();
     if before.iter().any(|name| name == "owner")
         || field(&actor, "membership_id").as_deref() == Some(membership_id)
-        || field(&member, "status").as_deref() != Some("active")
     {
+        return error(403, "forbidden");
+    }
+    if let Some(status) = body.status.as_deref() {
+        return member_status(&db, &actor, &member, status, &body, &before, &reason).await;
+    }
+    if field(&member, "status").as_deref() != Some("active") {
         return error(403, "forbidden");
     }
     let mut after = match (body.roles, body.assign, body.remove) {
@@ -744,6 +755,98 @@ async fn company_member(
         return error(409, "conflict");
     }
     Response::from_json(&json!({"ok": true}))
+}
+
+/// Deactivate (`inactive`) or reactivate (`active`) a membership. The caller has checked the session,
+/// the permission, the subscription, the reason, and that the target is neither the owner nor the actor.
+async fn member_status(
+    db: &D1Database,
+    actor: &Value,
+    member: &Value,
+    status: &str,
+    body: &MemberChange,
+    before: &[String],
+    reason: &str,
+) -> Result<Response> {
+    let from = match status {
+        "inactive" => "active",
+        "active" => "inactive",
+        _ => return error(400, "invalid_change"),
+    };
+    let current = field(member, "status");
+    // A membership that never took a seat is activated by its invitation only.
+    if current.as_deref() == Some("pending") {
+        return error(403, "forbidden");
+    }
+    let mut roles = body.roles.clone().unwrap_or_default();
+    if status == "active" {
+        if roles.iter().any(|role| role == "owner") {
+            return error(403, "forbidden");
+        }
+        let Some(valid) = validated_invitation_roles(roles) else {
+            return error(400, "invalid_role");
+        };
+        roles = valid;
+    }
+    let version = field(member, "version").unwrap_or_default();
+    if current.as_deref() != Some(from)
+        || body
+            .expected_version
+            .as_ref()
+            .is_some_and(|expected| *expected != version)
+    {
+        return error(409, "conflict");
+    }
+    let membership_id = field(member, "id").unwrap_or_default();
+    let identity_id = field(actor, "identity_id").unwrap_or_default();
+    let now = now_iso();
+    let write = MemberWrite {
+        actor: &aequitas_store::batch::Actor {
+            company_id: &field(actor, "company_id").unwrap_or_default(),
+            session_id: &field(actor, "session_id").unwrap_or_default(),
+            membership_id: &field(actor, "membership_id").unwrap_or_default(),
+            identity_id: &identity_id,
+            now: &now,
+            roles: &["owner", "manager"],
+        },
+        membership_id: &membership_id,
+        version: &version,
+    };
+    let before_json = json!(before).to_string();
+    let after_json = (status == "active").then(|| json!(roles).to_string());
+    let event = Event {
+        id: &new_id().await?,
+        now: &now,
+        actor_kind: &identity_kind(actor),
+        actor_id: &identity_id,
+        company_id: Some(write.actor.company_id),
+        action: if status == "active" {
+            "membership_reactivate"
+        } else {
+            "membership_deactivate"
+        },
+        target: &membership_id,
+        reason: Some(reason),
+        before_json: Some(&before_json),
+        after_json: after_json.as_deref(),
+    };
+    let statements = if status == "active" {
+        reactivate_member(&write, &roles, &event)
+    } else {
+        deactivate_member(&write, &event, &new_id().await?)
+    };
+    let statements = statements
+        .iter()
+        .map(|statement| crate::books::prepare(db, statement))
+        .collect::<Result<Vec<_>>>()?;
+    match db.batch(statements).await {
+        Ok(results) if changed_one(&results, 0)? => Response::from_json(&json!({"ok": true})),
+        Ok(_) => error(409, "conflict"),
+        Err(failure) if failure.to_string().contains("company seats full") => {
+            error(409, "seats_full")
+        }
+        Err(failure) => Err(failure),
+    }
 }
 
 async fn preview(req: &mut Request, env: &Env) -> Result<Response> {
@@ -2413,7 +2516,11 @@ async fn start_transfer(req: &mut Request, env: &Env, company_id: &str) -> Resul
         .map(|statement| crate::books::prepare(&db, statement))
         .collect::<Result<Vec<_>>>()?;
     if !changed_one(&db.batch(statements).await?, 0)? {
-        return error(409, "not_owner");
+        // Lost the owner role, or the successor was deactivated, since the reads above.
+        return match owner_company(req, &db, company_id).await? {
+            Some(_) => error(404, "not_found"),
+            None => error(409, "not_owner"),
+        };
     }
     Response::from_json(&json!({"ok": true, "id": id}))
 }
@@ -2829,6 +2936,7 @@ struct LocaleBody {
 
 #[derive(Deserialize)]
 struct MemberChange {
+    status: Option<String>,
     assign: Option<String>,
     remove: Option<String>,
     roles: Option<Vec<String>>,

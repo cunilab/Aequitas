@@ -7,7 +7,6 @@ import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
 import { Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { simpleHistory } from '@/lib/demo-data';
-import { roleLabel } from '@/i18n/labels';
 import { date } from '@/lib/format';
 import { CompanyDefaults } from './company-defaults';
 import { LedgerSettingsPanel } from './ledger-settings';
@@ -19,7 +18,7 @@ export default function SettingsPage() {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { company, can, fakeSave, role, live, session } = useDemo();
+  const { company, can, fakeSave, roleName, live, session } = useDemo();
   const liveCompanyId = live ? session?.company?.id : undefined;
   const allowed = can('settings');
   const [framework] = useState('emkm');
@@ -49,7 +48,7 @@ export default function SettingsPage() {
       <SettingsNav />
       {!allowed.ok && (
         <p className="mb-6 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
-          {t('settings.youAreViewingSettingsAs')} {roleLabel(t, role)}{t('settings.adminOnlySuffix')} </p>
+          {t('settings.youAreViewingSettingsAs')} {roleName}{t('settings.adminOnlySuffix')} </p>
       )}
       <form
         className="space-y-6"

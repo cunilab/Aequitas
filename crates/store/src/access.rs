@@ -89,9 +89,137 @@ pub fn mirror_to_memberships(event: &Event, identity_id: &str) -> crate::batch::
     )
 }
 
+/// The person whose access changes, and who changes it. The caller has checked that the two differ.
+pub struct MemberWrite<'a> {
+    pub actor: &'a crate::batch::Actor<'a>,
+    pub membership_id: &'a str,
+    pub version: &'a str,
+}
+
+/// Statement 0 of both status changes: it decides the whole batch, and rechecks the actor's session,
+/// role and subscription, the version and the status inside the write. The seat limit is enforced by
+/// the `memberships` triggers, which abort the batch with `company seats full`.
+fn set_member_status(write: &MemberWrite, from: &str, to: &str) -> crate::batch::Stmt {
+    let actor = write.actor;
+    crate::batch::stmt(
+        format!(
+            "UPDATE memberships SET status = '{to}', row_version = row_version + 1
+             WHERE company_id = ?1 AND id = ?6 AND status = '{from}' AND row_version = CAST(?7 AS INTEGER)
+               AND NOT EXISTS (SELECT 1 FROM membership_roles
+                 WHERE company_id = ?1 AND membership_id = ?6 AND role = 'owner' AND status = 'active')
+               AND {guard}",
+            guard = crate::batch::guard(actor.roles),
+        ),
+        vec![
+            actor.company_id.into(),
+            actor.session_id.into(),
+            actor.membership_id.into(),
+            actor.now.into(),
+            actor.identity_id.into(),
+            write.membership_id.into(),
+            write.version.into(),
+        ],
+    )
+}
+
+/// Deactivation: the membership, its audit row, the company's session contexts, and a pending transfer
+/// to the member with its audit row. `event.target` is the member, `cancel_id` the second audit row.
+pub fn deactivate_member(
+    write: &MemberWrite,
+    event: &Event,
+    cancel_id: &str,
+) -> Vec<crate::batch::Stmt> {
+    use crate::batch::stmt;
+    let company = write.actor.company_id;
+    let done = "EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)";
+    vec![
+        set_member_status(write, "active", "inactive"),
+        audit_after("customer_audit", event),
+        stmt(
+            "UPDATE session_contexts SET revoked_at = ?4, active = 0
+             WHERE company_id = ?1 AND membership_id = ?2 AND revoked_at IS NULL
+               AND EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)",
+            vec![
+                company.into(),
+                write.membership_id.into(),
+                event.id.into(),
+                event.now.into(),
+            ],
+        ),
+        stmt(
+            format!(
+                "UPDATE ownership_transfers SET status = 'cancelled'
+                 WHERE company_id = ?1 AND to_membership_id = ?2 AND status = 'pending' AND {done}"
+            ),
+            vec![company.into(), write.membership_id.into(), event.id.into()],
+        ),
+        audit_after(
+            "customer_audit",
+            &Event {
+                id: cancel_id,
+                action: "ownership_transfer_cancel",
+                before_json: None,
+                ..*event
+            },
+        ),
+    ]
+}
+
+/// Reactivation with exactly `roles`. Every session the person has open now is shut out of the company,
+/// so access comes back only with a new sign-in.
+pub fn reactivate_member(
+    write: &MemberWrite,
+    roles: &[String],
+    event: &Event,
+) -> Vec<crate::batch::Stmt> {
+    use crate::batch::stmt;
+    let company = write.actor.company_id;
+    let member = write.membership_id;
+    let mut statements = vec![
+        set_member_status(write, "inactive", "active"),
+        audit_after("customer_audit", event),
+        stmt(
+            "UPDATE membership_roles SET status = 'inactive'
+             WHERE company_id = ?1 AND membership_id = ?2 AND status = 'active'
+               AND EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)",
+            vec![company.into(), member.into(), event.id.into()],
+        ),
+    ];
+    statements.extend(roles.iter().map(|role| {
+        stmt(
+            "INSERT INTO membership_roles (company_id, membership_id, role, status)
+             SELECT ?1, ?2, ?4, 'active' WHERE EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)
+             ON CONFLICT(company_id, membership_id, role) DO UPDATE SET status = 'active'",
+            vec![
+                company.into(),
+                member.into(),
+                event.id.into(),
+                role.as_str().into(),
+            ],
+        )
+    }));
+    statements.push(stmt(
+        "INSERT INTO session_contexts (id, session_id, company_id, membership_id, active, revoked_at)
+         SELECT lower(hex(randomblob(16))), s.id, ?1, ?2, 0, ?4
+         FROM sessions s JOIN memberships m ON m.identity_id = s.identity_id
+         WHERE m.company_id = ?1 AND m.id = ?2 AND s.status = 'active'
+           AND EXISTS (SELECT 1 FROM customer_audit WHERE id = ?3)
+         ON CONFLICT(session_id, company_id) DO UPDATE SET
+           active = 0, revoked_at = COALESCE(session_contexts.revoked_at, excluded.revoked_at)",
+        vec![
+            company.into(),
+            member.into(),
+            event.id.into(),
+            event.now.into(),
+        ],
+    ));
+    statements
+}
+
 /// Start of an ownership transfer and its audit row. `event.target` is the successor's membership.
-/// The row is inserted only while the sender still holds the active owner role, because the check made
-/// before this batch can be stale. Statement 0 changes no row otherwise.
+/// The row is inserted only while the sender still holds the active owner role and the successor is
+/// still active, because the checks made before this batch can be stale. Statement 0 changes no row
+/// otherwise.
 pub fn start_transfer(
     id: &str,
     from_membership: &str,
@@ -104,7 +232,8 @@ pub fn start_transfer(
             "INSERT INTO ownership_transfers (id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at)
              SELECT ?1, ?2, ?3, ?4, ?5, ?6, 'pending', ?7 WHERE EXISTS (
                SELECT 1 FROM membership_roles
-               WHERE company_id = ?2 AND membership_id = ?3 AND role = 'owner' AND status = 'active')",
+               WHERE company_id = ?2 AND membership_id = ?3 AND role = 'owner' AND status = 'active')
+               AND EXISTS (SELECT 1 FROM memberships WHERE company_id = ?2 AND id = ?4 AND status = 'active')",
             vec![
                 id.into(),
                 event.company_id.into(),

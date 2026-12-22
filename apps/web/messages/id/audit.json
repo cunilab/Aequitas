@@ -58,5 +58,7 @@
   "ownership_transfer_accept": "Terima kepemilikan",
   "setup_link": "Terbitkan tautan penyiapan",
   "owner_invitation": "Terbitkan undangan pemilik",
-  "ownership_transfer_cancel": "Batalkan alih kepemilikan"
+  "ownership_transfer_cancel": "Batalkan alih kepemilikan",
+  "membership_deactivate": "Nonaktifkan anggota",
+  "membership_reactivate": "Aktifkan kembali anggota"
 }

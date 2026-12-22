@@ -12,5 +12,6 @@
   "thisSessionHasNoRole": "This session has no role in the company.",
   "december2026LockedPostingRefused": "December 2026 is locked. Posting is refused until it is reopened.",
   "youPreparedDraftSomeoneElse": "You prepared this draft. Someone else must post it (self-approval is off).",
-  "onlyPreparerCanDiscardDraft": "Only a Preparer can discard a draft they created."
+  "onlyPreparerCanDiscardDraft": "Only a Preparer can discard a draft they created.",
+  "noRole": "no role yet"
 }
