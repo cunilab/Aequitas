@@ -3,25 +3,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { api, ApiError } from '@/lib/api';
+import { toast } from 'sonner';
+import { api } from '@/lib/api';
+import { errorText } from '@/lib/use-load';
+import { persistLocale } from '@/i18n/persist-locale';
 import { useSession } from '@/components/session-context';
 import type { Locale } from '@/i18n/locale-shared';
-
-export async function persistLocale(next: Locale, signedIn: boolean) {
-  if (signedIn) {
-    try {
-      await api('/api/profile/locale', { method: 'POST', body: JSON.stringify({ locale: next }) });
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.code !== 'offline') throw error;
-    }
-  }
-  const response = await fetch('/locale', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ locale: next }),
-  });
-  if (!response.ok) throw new Error('locale');
-}
 
 /** Bahasa Indonesia and English, shown in their own names. */
 export function LocaleSwitch({ className = '' }: { className?: string }) {
@@ -33,13 +20,14 @@ export function LocaleSwitch({ className = '' }: { className?: string }) {
   const choose = (next: Locale) => {
     if (next === locale || pending) return;
     setPending(true);
-    void persistLocale(next, state.status === 'live')
+    void persistLocale(next, state.status === 'live', api)
       .then(() => {
         if (state.status === 'live') {
           adopt({ ...state.session, identity: { ...state.session.identity, locale: next } });
         }
         router.refresh();
       })
+      .catch((error: unknown) => toast.error(errorText(error)))
       .finally(() => setPending(false));
   };
   return (

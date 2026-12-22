@@ -7,21 +7,36 @@ The signed-in app and the operator area use `next-intl`. The URL does not change
 
 ## Which language is shown
 
-The server reads the language in this order:
+The server reads the language in this order, and makes no API call to do so:
 
 1. The landing path. `/` is Indonesian and `/en` is English.
-2. The signed-in person's `identities.locale`, from `GET /api/session`.
-3. The `aequitas_locale` cookie, set by the switch on the sign-in, recovery, and invitation pages.
-4. Indonesian (`id`).
+2. The `aequitas_locale` cookie.
+3. Indonesian (`id`).
 
-After sign-in, the profile value wins. Changing it does not require a new sign-in. `POST /api/profile/locale` stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
+The signed-in person's `identities.locale` reaches the screen through that cookie. After sign-in, and on each document load, `SessionProvider` compares the profile value from `GET /api/session` with the page language. When they differ it writes the cookie and refreshes, so the profile value wins. A new device therefore shows its cookie language (Indonesian without one) until the session answers.
+
+The switch on the sign-in, recovery, and invitation pages writes the cookie. When signed in, the switch first calls `POST /api/profile/locale`, which stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. If either write fails, the page keeps its language and shows the error toast. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
+
+## Prerendered landing pages
+
+`/` and `/en` each have their own root layout (`app/(landing)` and `app/en`) that names its language with `setRequestLocale`, so Next prerenders them. `open-next.config.ts` serves them from the static assets, and `build:worker` copies the cache there with `populateCache local`. `worker.mjs` makes the browser revalidate them, because an older copy names assets a newer deploy no longer has. `/login` and the app pages stay dynamic: one address serves both languages, chosen by the cookie.
 
 ## Catalogs
 
-Messages live in `apps/web/messages/id` and `apps/web/messages/en`, one JSON file per feature. The Indonesian files are the typed source (`apps/web/global.ts`). In development a missing key throws. In production the screen shows the Indonesian string and the key is logged.
+Messages live in `apps/web/messages/id` and `apps/web/messages/en`, one JSON file per feature. The Indonesian files are the typed source (`apps/web/global.ts`). In development a missing key throws. In production a server-rendered screen shows the Indonesian string and the key is logged.
 
 The books, faktur, tax files, official tax terms, and sample ledger data stay Indonesian in both languages. English translates the screen chrome: navigation, buttons, labels, errors, empty states, dialogs, and toasts.
 
+## Messages sent to the browser
+
+A page carries only the namespaces its client components name, not the whole catalog. Each `app/` segment has a `layout.tsx` that adds its own list with `messagesLayout`, on top of what the layouts above it sent. The lists are in `src/i18n/client-namespaces.json`, which is generated from the import graph:
+
+```sh
+node scripts/check-i18n.mjs --write
+```
+
+Run it after a client component starts using another namespace. Write keys as literals (`'journal.title'`, or a template that starts with the namespace), so the script can find them.
+
 ## Checks
 
-`pnpm check:i18n` fails when a key is missing in either language, a key is unused, an ICU placeholder differs, or the English and Indonesian strings are identical and the key is not on the allow-list or made only of glossary terms. ESLint rejects a new hard-coded user-visible JSX string in `apps/web/src/app` and `apps/web/src/components`. The same command checks that a user-guide page and its `.id.mdx` pair change together. `content/docs/development/` is not part of that pair check.
+`pnpm check:i18n` fails when a key is missing in either language, a key is unused, an ICU placeholder differs, or the English and Indonesian strings are identical and the key is not on the allow-list or made only of glossary terms. It also fails when `client-namespaces.json` does not match the imports, so a namespace cannot go missing on screen. It tests the language choice and the switch's failure path. ESLint rejects a new hard-coded user-visible JSX string in `apps/web/src/app` and `apps/web/src/components`. The same command checks that a user-guide page and its `.id.mdx` pair change together. `content/docs/development/` is not part of that pair check.

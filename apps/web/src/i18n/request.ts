@@ -1,5 +1,5 @@
 import { getRequestConfig } from 'next-intl/server';
-import { resolveLocale, type Locale } from './locale';
+import { parseLocale, resolveLocale, type Locale } from './locale';
 import idMessages from '../../messages/id';
 
 async function messagesFor(locale: Locale) {
@@ -13,8 +13,9 @@ function indonesian(namespace: string | undefined, key: string) {
   return typeof value === 'string' ? value : key;
 }
 
-export default getRequestConfig(async () => {
-  const locale = await resolveLocale();
+export default getRequestConfig(async ({ requestLocale }) => {
+  // A prerendered page names its language with setRequestLocale; reading the cookie would make it dynamic.
+  const locale = parseLocale(await requestLocale) ?? (await resolveLocale());
   return {
     locale,
     messages: await messagesFor(locale),
