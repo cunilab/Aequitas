@@ -10,7 +10,7 @@ const plex = IBM_Plex_Sans({
   variable: '--font-plex',
 });
 
-/** Shared <html> shell for the two root layouts: (id) for Indonesian routes, en for English. */
+/** Shared <html> shell for the root layouts: (id) for the app, (landing) and en for the public landing. */
 export function RootHtml({ lang, children }: { lang: 'id' | 'en'; children: ReactNode }) {
   return (
     <html lang={lang} className={plex.variable}>

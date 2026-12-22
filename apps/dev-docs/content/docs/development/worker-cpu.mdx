@@ -35,3 +35,17 @@ Source: `apps/dev-docs/content/docs/development/auth-architecture.md`
 The web worker spends the CPU. Every HTML path is OpenNext rendering the page, and the cheapest of those samples is still 38 ms. The web worker's `/api/*` rows are the proxy hop in `apps/web/worker.mjs`. The API worker's session read stays near the cap and did not 1102.
 
 A code change that trims one page will not put document renders under 10 ms. Moving the web worker to Workers Paid, or replacing OpenNext server rendering, is the change that would. Neither is in this fix. Login PBKDF2 on the API worker is the separate measurement on the access architecture page.
+
+## Page loads on staging, 2026-12-23, before the page-cost change
+
+`wrangler tail aequitas-web-staging --format json`, wrangler 4.170.0. Six anonymous GETs per page; the tail kept 22 of the 30. All `ok`.
+
+| Path | n | CPU min | CPU median | CPU max |
+| --- | --- | --- | --- | --- |
+| `/` | 4 | 106 ms | 198 ms | 877 ms |
+| `/en` | 4 | 66 ms | 217 ms | 250 ms |
+| `/login` | 6 | 68 ms | 247 ms | 440 ms |
+| `/dashboard` | 3 | 47 ms | 102 ms | 478 ms |
+| `/journal` | 5 | 36 ms | 41 ms | 664 ms |
+
+After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. The staging CPU after that change has not been measured yet.
