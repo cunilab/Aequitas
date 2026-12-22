@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { PageHeader, Panel, Pill } from '@/components/kit';
-import { date } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { HOLIDAYS_2026, rollDeadline, weekday } from '@/lib/tax-rules';
 import { TaxRulesNav } from '../nav';

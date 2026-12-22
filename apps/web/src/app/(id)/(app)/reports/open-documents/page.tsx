@@ -5,7 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { invoiceStatus } from '@/components/doc-views';
 import { NoDataYet, PageHeader, Panel, SubNav } from '@/components/kit';
 import { balanceOf, invoices, partyById, settledOf, type Invoice } from '@/lib/demo-data';
-import { date, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { ExportButtons, Framework } from '../report-frame';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

@@ -84,8 +84,11 @@ if [[ -z $suffix ]]; then
   check_web "$web"
   [[ $(get "$docs/") == *'Open Documentation'* ]]
   check_docs "$docs"
+  expect_missing "$public/dev-docs"
+  expect_missing "$public/dev-docs/development/auth-architecture"
   printf 'Smoke checks passed for %s and all three workers.dev endpoints\n' "$public"
 else
   expect_access_login "$public/dev-docs"
+  expect_access_login "$public/dev-docs/development/auth-architecture"
   printf 'Smoke checks passed for %s\n' "$public"
 fi

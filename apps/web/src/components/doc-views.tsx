@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { partyById, settledOf, type Invoice, type Payment } from '@/lib/demo-data';
-import { date, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { DocStatusPill, Pill } from './kit';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, EntryStatus, LinkButton, NoDataYet, PageHeader } from '@/components/kit';
 import { entries, entryTotal, partyById } from '@/lib/demo-data';
-import { date, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

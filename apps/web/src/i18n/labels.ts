@@ -92,23 +92,22 @@ const GROUP = {
   'Pembukuan dan pelaporan': 'labels.groupBooks',
 } as const satisfies Record<RuleFamily['group'], string>;
 
-const CAP_KEYS = [
-  'labels.capAuto',
-  'labels.capAutoPositive',
-  'labels.capManual',
-  'labels.capReviewTrigger',
-  'labels.capDeadlinePenalty',
-  'labels.capSlipNoRate',
-  'labels.capRecordedNotCalculated',
-  'labels.capEligibility',
-  'labels.capAssessment',
-  'labels.capDeadline',
-  'labels.capReference',
-  'labels.capPolicy',
-  'labels.capUnavailable',
-] as const;
+type CapKey =
+  | 'labels.capAuto'
+  | 'labels.capAutoPositive'
+  | 'labels.capManual'
+  | 'labels.capReviewTrigger'
+  | 'labels.capDeadlinePenalty'
+  | 'labels.capSlipNoRate'
+  | 'labels.capRecordedNotCalculated'
+  | 'labels.capEligibility'
+  | 'labels.capAssessment'
+  | 'labels.capDeadline'
+  | 'labels.capReference'
+  | 'labels.capPolicy'
+  | 'labels.capUnavailable';
 
-const CAPABILITY: Record<string, (typeof CAP_KEYS)[number]> = {
+const CAPABILITY: Record<string, CapKey> = {
   'Dihitung otomatis': 'labels.capAuto',
   'Dihitung otomatis, satu baris positif': 'labels.capAutoPositive',
   'Perlu tinjauan manual': 'labels.capManual',
@@ -143,7 +142,7 @@ const COPY = {
   'Permintaan akun dipenuhi': 'labels.noticeFulfilledTitle',
   'Tim Aequitas mengirim tautan aktivasi ke fajar@nusantarasolusi.co.id (Penyusun). Akun aktif setelah tautan dipakai.': 'labels.noticeFulfilledBody',
   'Permintaan akun ditolak': 'labels.noticeDeclinedTitle',
-  'Tim Aequitas menolak akun untuk tono.keuangan@gmail.com: gunakan email kerja perusahaan.': 'labels.noticeDeclinedBody',
+  'Tim Aequitas menolak akun untuk tono.keuangan@example.com: gunakan email kerja perusahaan.': 'labels.noticeDeclinedBody',
   'Bukti potong PPh 23 diunggah': 'labels.noticeSlipTitle',
   'BP-2026-0001 menunggu persetujuan di Coretax. Setor Rp 48.000 paling lambat 15 Jan 2027.': 'labels.noticeSlipBody',
   'Masuk dari perangkat baru': 'labels.noticeDeviceTitle',
@@ -245,7 +244,7 @@ export function groupLabel(t: Say<(typeof GROUP)[RuleFamily['group']]>, group: R
   return t(GROUP[group]);
 }
 
-export function capabilityLabel(t: Say<(typeof CAP_KEYS)[number]>, capability: string) {
+export function capabilityLabel(t: Say<CapKey>, capability: string) {
   const key = CAPABILITY[capability];
   return key ? t(key) : capability;
 }

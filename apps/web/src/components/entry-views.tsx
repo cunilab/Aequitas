@@ -5,7 +5,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { buttonVariants } from '@/components/ui/button';
 import { accountByCode, actorById, entryTotal, partyById, type JournalEntry } from '@/lib/demo-data';
-import { date, dateTime, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { EntryStatus, Facts } from './kit';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

@@ -666,7 +666,7 @@ export type LoginRequestStatus = 'pending' | 'fulfilled' | 'declined' | 'withdra
 export const loginRequests: { company: string; email: string; roles: RoleId[]; purpose: string; at: string; status: LoginRequestStatus; note?: string }[] = [
   { company: 'nsp', email: 'lina@nusantarasolusi.co.id', roles: ['reviewer'], purpose: 'Peninjau kedua selama Budi cuti', at: '2026-12-31T10:30', status: 'pending' },
   { company: 'nsp', email: 'fajar@nusantarasolusi.co.id', roles: ['preparer'], purpose: 'Staf keuangan baru mulai Januari', at: '2026-12-28T09:10', status: 'fulfilled', note: 'Tautan aktivasi dikirim 29 Des 2026; belum diterima' },
-  { company: 'nsp', email: 'tono.keuangan@gmail.com', roles: ['preparer'], purpose: 'Bantuan input akhir tahun', at: '2026-12-20T15:00', status: 'declined', note: 'Gunakan email kerja perusahaan' },
+  { company: 'nsp', email: 'tono.keuangan@example.com', roles: ['preparer'], purpose: 'Bantuan input akhir tahun', at: '2026-12-20T15:00', status: 'declined', note: 'Gunakan email kerja perusahaan' },
   { company: 'nsp', email: 'magang@nusantarasolusi.co.id', roles: ['auditor'], purpose: 'Akses baca untuk magang', at: '2026-12-12T10:00', status: 'withdrawn' },
 ];
 
@@ -777,7 +777,7 @@ export const notices: Notice[] = ([
   { id: 'n6', at: '2026-12-31T14:30', kind: 'access', title: 'Permintaan akses dukungan', body: 'Rizky Hidayat (tim Aequitas) meminta akses baca ke Jurnal selama 1 jam untuk tiket #1042. Setujui, persempit atau tolak di halaman perusahaan; tanpa jawaban, permintaan berakhir dalam 48 jam.', href: '/companies/nsp', read: false },
   { id: 'n7', at: '2026-12-31T00:05', kind: 'subscription', title: 'Tagihan langganan jatuh tempo 1 Jan 2027', body: 'Bila belum dibayar, status menjadi Lewat jatuh tempo dengan masa tenggang 7 hari sampai 8 Jan 2027. Setelah itu perusahaan ditangguhkan dan buku hanya bisa dibaca.', href: '/companies/nsp', read: false },
   { id: 'n4', at: '2026-12-29T10:00', kind: 'system', title: 'Permintaan akun dipenuhi', body: 'Tim Aequitas mengirim tautan aktivasi ke fajar@nusantarasolusi.co.id (Penyusun). Akun aktif setelah tautan dipakai.', href: '/settings/users', read: true },
-  { id: 'n8', at: '2026-12-21T09:00', kind: 'system', title: 'Permintaan akun ditolak', body: 'Tim Aequitas menolak akun untuk tono.keuangan@gmail.com: gunakan email kerja perusahaan.', href: '/settings/users', read: true },
+  { id: 'n8', at: '2026-12-21T09:00', kind: 'system', title: 'Permintaan akun ditolak', body: 'Tim Aequitas menolak akun untuk tono.keuangan@example.com: gunakan email kerja perusahaan.', href: '/settings/users', read: true },
   { id: 'n5', at: '2026-12-16T10:30', kind: 'tax', title: 'Bukti potong PPh 23 diunggah', body: 'BP-2026-0001 menunggu persetujuan di Coretax. Setor Rp 48.000 paling lambat 15 Jan 2027.', href: '/tax/BP-2026-0001', read: true },
   { id: 'n9', at: '2026-12-31T08:02', kind: 'access', title: 'Masuk dari perangkat baru', body: 'Akun Anda masuk dari Chrome di macOS, sekitar Jakarta, 31 Des 2026 pukul 08.02. Sesi di Safari di iPhone diakhiri. Bukan Anda? Ganti kata sandi lalu beri tahu pemilik bisnis.', href: '/profile', read: true },
 ] satisfies Notice[]).sort((a, b) => b.at.localeCompare(a.at));
@@ -950,22 +950,6 @@ export const accountRequests = [
 ];
 
 export type PlatformEvent = { id: number; at: string; operator: string; customer?: string; kind: 'customer' | 'login' | 'subscription' | 'support' | 'request'; summary: string; reason?: string };
-export const PLATFORM_KIND_LABEL: Record<PlatformEvent['kind'], string> = { customer: 'Pelanggan', login: 'Akun', subscription: 'Langganan', support: 'Akses dukungan', request: 'Permintaan akun' };
-
-export const platformAudit: PlatformEvent[] = [
-  { id: 12, at: '2026-12-31T14:30', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'support', summary: 'Minta akses dukungan: Jurnal, 1 jam', reason: 'Tiket #1042' },
-  { id: 11, at: '2026-12-31T00:05', operator: 'Sistem', customer: 'nsp', kind: 'subscription', summary: 'Tagihan Januari 2027 diterbitkan' },
-  { id: 10, at: '2026-12-30T11:24', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'support', summary: 'Masuk sesi dukungan; 2 tanda terima tampilan ditulis ke jejak audit pelanggan' },
-  { id: 9, at: '2026-12-29T10:00', operator: 'Nadia Putri', customer: 'nsp', kind: 'request', summary: 'REQ-0005 dipenuhi: tautan aktivasi untuk fajar@nusantarasolusi.co.id' },
-  { id: 8, at: '2026-12-21T09:00', operator: 'Nadia Putri', customer: 'nsp', kind: 'request', summary: 'REQ-0004 ditolak', reason: 'Gunakan email kerja perusahaan' },
-  { id: 7, at: '2026-12-15T00:00', operator: 'Sistem', customer: 'bumi', kind: 'subscription', summary: 'Lewat jatuh tempo → Ditangguhkan (masa tenggang berakhir)' },
-  { id: 6, at: '2026-12-08T00:00', operator: 'Sistem', customer: 'bumi', kind: 'subscription', summary: 'Aktif → Lewat jatuh tempo' },
-  { id: 5, at: '2026-12-29T00:00', operator: 'Sistem', customer: 'smj', kind: 'subscription', summary: 'Aktif → Lewat jatuh tempo' },
-  { id: 4, at: '2026-12-01T09:00', operator: 'Nadia Putri', customer: 'smj', kind: 'customer', summary: 'Pelanggan dibuat; tautan aktivasi pemilik dikirim', reason: 'Pembayaran diterima' },
-  { id: 3, at: '2026-11-30T16:05', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'login', summary: 'Akun pemilik bisnis dibuat untuk andi@nusantarasolusi.co.id' },
-  { id: 2, at: '2026-11-30T16:00', operator: 'Rizky Hidayat', customer: 'nsp', kind: 'customer', summary: 'Pelanggan dibuat dengan status Aktif', reason: 'Pembayaran kontrak 12 bulan diterima' },
-  { id: 1, at: '2026-11-30T23:59', operator: 'Sistem', customer: 'tirta', kind: 'subscription', summary: 'Pembatalan berlaku: Aktif → Berakhir', reason: 'Permintaan pemilik 15 Nov 2026' },
-];
 
 /** One committed revision of a record: a full snapshot, so "before" is the previous version. */
 export interface Version {

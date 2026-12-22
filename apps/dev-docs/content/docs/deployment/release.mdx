@@ -23,7 +23,7 @@ flowchart TD
 
 Source: `.github/workflows/staging.yml`, `scripts/smoke-workers.sh`
 
-Deploy order is the API, the public docs, the private docs, then the web Worker. The web Worker binds the other public Workers, so they exist first. Smoke sets `SMOKE_BASE_URL` to `https://aequitas.staging.andresholivin.tech` and `SMOKE_WORKER_SUFFIX`, which skips the `workers.dev` checks. It calls the staging host directly. `/dev-docs` must answer `302` to `andresholivin.cloudflareaccess.com`. The rest of the host is public, so the script sends no Access token.
+Deploy order is the API, the public docs, the private docs, then the web Worker. The web Worker binds the other public Workers, so they exist first. Smoke sets `SMOKE_BASE_URL` to `https://aequitas.staging.andresholivin.tech` and `SMOKE_WORKER_SUFFIX`, which skips the `workers.dev` checks. It calls the staging host directly. `/dev-docs` and a page below it must answer `302` to `andresholivin.cloudflareaccess.com`. The rest of the host is public, so the script sends no Access token.
 
 `aequitas-dev-docs` is not a separate manual workflow. The staging job deploys `aequitas-dev-docs-staging`.
 
@@ -45,9 +45,26 @@ flowchart TD
 
 Source: `.github/workflows/release.yml`, `scripts/smoke-workers.sh`
 
-The job installs Node, pnpm, and `worker-build` 0.8.7 before the build step. The dry-run step also fails the job when `git diff` is not empty. Smoke uses the production defaults: `https://aequitas.andresholivin.tech` and the unsuffixed `workers.dev` names. It receives `CLOUDFLARE_WORKERS_SUBDOMAIN`.
+The job installs Node, pnpm, and `worker-build` 0.8.7 before the build step. The dry-run step also fails the job when `git diff` is not empty. Smoke uses the production defaults: `https://aequitas.andresholivin.tech` and the unsuffixed `workers.dev` names. It receives `CLOUDFLARE_WORKERS_SUBDOMAIN`. On production, `/dev-docs` and a page below it must answer `404`.
 
 The release job does not deploy `aequitas-dev-docs`. Private docs stay on staging.
+
+## Which version is live
+
+The releases page lists what was published, not what runs: a rollback leaves it unchanged. Ask Cloudflare. In the dashboard, open **Workers & Pages**, the Worker, then **Deployments**: the version that takes 100% of traffic is live, and its message is `release-<commit>` or the note given at rollback. From a checkout, for each of `aequitas-api`, `aequitas-docs`, and `aequitas-web`:
+
+```sh
+pnpm --filter @aequitas/web exec wrangler deployments status --name aequitas-web
+```
+
+### v0.4.0, deployed and rolled back on 2026-12-09
+
+| Time (UTC) | What happened |
+| --- | --- |
+| 11:44 | The release workflow deployed v0.4.0, commit `ecc3570`, to `aequitas-api`, `aequitas-docs`, and `aequitas-web`. |
+| 11:47 | All three Workers were rolled back to v0.2.1, commit `a023850`. |
+
+The `v0.4.0` tag and release were removed, so GitHub shows v0.2.1 as the latest release. v0.2.1 is older than the production D1 database, and its API Worker has no database binding.
 
 ## API tests
 

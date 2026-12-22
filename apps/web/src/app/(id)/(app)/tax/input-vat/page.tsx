@@ -6,7 +6,7 @@ import { Inbox } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, GuardedButton, NoDataYet, PageHeader, Panel, Segmented } from '@/components/kit';
 import { partyById, taxDocuments, type CreditTrack } from '@/lib/demo-data';
-import { date, num, period } from '@/lib/format';
+import { num } from '@/lib/format';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { TaxNav } from '../nav';
 import { CreditBadge, DjpBadge } from '../tracks';

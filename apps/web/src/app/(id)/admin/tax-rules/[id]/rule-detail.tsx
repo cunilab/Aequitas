@@ -13,7 +13,6 @@ import { Facts, Field, Notice, PageHeader, Panel, Pill } from '@/components/kit'
 import { CapabilityLabel, ParamEditor, ParamList, paramProblem, PhaseLabel, VersionHistory } from '@/components/rule-views';
 import { DEMO_NOW } from '@/lib/demo-data';
 import { plusHours } from '@/lib/demo-store';
-import { date, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { addDays, currentVersion, paramText, ruleById, type Param, type RuleVersion } from '@/lib/tax-rules';
 import { useFormat } from '@/i18n/format-hook';

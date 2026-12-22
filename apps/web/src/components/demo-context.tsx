@@ -101,7 +101,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     seats: store.seats[base.id],
   };
   const role: RoleId = live ? displayRole(apiRoles, 'preparer') : roleState;
-  const roleName = !live ? roleLabel(t, role) : apiRoles.length ? apiRoles.map((id) => roleLabel(t, id)).join(', ') : t('demoContext.noRole');
+  const roleName = !live ? roleLabel(t, role) : apiRoles.length ? apiRoles.map((id) => roleLabel(t, id)).join(', ') : t('demoContext.memberWithoutRole');
   const actor = role === 'manager' && !ownerView && !live ? actorById('maya') : actors.find((a) => a.role === role) ?? actors[0];
   const isOwner = live ? (session?.company?.roles.includes('owner') ?? false) : actor.id === company.owner;
   const actorName = session ? session.identity.name || session.identity.email : sample ? actor.name : '';

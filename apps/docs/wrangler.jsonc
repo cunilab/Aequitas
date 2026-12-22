@@ -4,6 +4,7 @@
   "main": ".open-next/worker.js",
   "keep_names": false,
   "compatibility_date": "2026-10-30",
+  "upload_source_maps": true,
   "workers_dev": true,
   "preview_urls": false,
   "compatibility_flags": ["nodejs_compat"],

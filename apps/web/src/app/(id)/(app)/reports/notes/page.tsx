@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useDemo } from '@/components/demo-context';
-import { GuardedButton, NoDataYet, PageHeader, Panel, SubNav } from '@/components/kit';
+import { GuardedButton, NoDataYet, PageHeader, SubNav } from '@/components/kit';
 import { balanceOf } from '@/lib/demo-data';
 import { rp } from '@/lib/format';
 import { ExportButtons, Framework } from '../report-frame';

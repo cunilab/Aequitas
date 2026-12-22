@@ -41,7 +41,6 @@ import {
 import { cn } from '@/lib/utils';
 import { notices, roles, SUBSCRIPTIONS, type RoleId, type Subscription } from '@/lib/demo-data';
 import { roleCan, roleLabel, subscriptionLabel, uiText } from '@/i18n/labels';
-import { dateTime, period } from '@/lib/format';
 import { demoOffline, demoSwitcher } from '@/lib/demo-flag';
 import { books, PERIODS_CHANGED } from '@/lib/books';
 import { useJakartaMonth } from '@/lib/current-month';

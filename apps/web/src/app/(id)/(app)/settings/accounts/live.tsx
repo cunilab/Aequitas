@@ -29,11 +29,11 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
   const save = useSave(load.reload);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
 
   const submit = async () => {
     if (!draft) return;
-    setBusy(true);
+    setSaving(true);
     setProblem(null);
     const { account } = draft;
     const body = { code: draft.code.trim(), name: draft.name.trim() };
@@ -43,7 +43,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
         : books.createAccount(companyId, { ...body, kind: draft.kind, ...(draft.parent !== NO_PARENT ? { parent_id: draft.parent } : {}) })),
       t('booksAccounts.saved'),
     );
-    setBusy(false);
+    setSaving(false);
     if (ok) setDraft(null);
   };
 
@@ -99,7 +99,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                               <TableCell className="pr-5">
                                 <div className="flex flex-wrap items-start justify-end gap-2">
                                   <LiveHistory path={historyPath(companyId, 'accounts', account.id)} record={`${account.code} ${account.name}`} />
-                                  <Button variant="outline" size="sm" disabled={!allowed.ok} onClick={() => setDraft({ account, code: account.code, name: account.name, kind: account.kind, parent: account.parent_id ?? NO_PARENT })}>
+                                  <Button variant="outline" className="h-9 px-3.5" disabled={!allowed.ok} onClick={() => setDraft({ account, code: account.code, name: account.name, kind: account.kind, parent: account.parent_id ?? NO_PARENT })}>
                                     {t('booksAccounts.edit')}
                                   </Button>
                                   <ConfirmAction
@@ -176,7 +176,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                     {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
                     <DialogFooter>
                       <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t('confirm.cancel')}</Button>
-                      <Button type="submit" disabled={busy}>{t('contactsContactForm.saveChanges')}</Button>
+                      <Button type="submit" disabled={saving}>{t('contactsContactForm.saveChanges')}</Button>
                     </DialogFooter>
                   </form>
                 )}

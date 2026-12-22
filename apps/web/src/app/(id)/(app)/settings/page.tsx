@@ -7,7 +7,6 @@ import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
 import { Field, GuardedButton, PageHeader, Panel, Pill } from '@/components/kit';
 import { simpleHistory } from '@/lib/demo-data';
-import { date } from '@/lib/format';
 import { CompanyDefaults } from './company-defaults';
 import { LedgerSettingsPanel } from './ledger-settings';
 import { SettingsNav } from './nav';

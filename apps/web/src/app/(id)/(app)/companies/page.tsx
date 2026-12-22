@@ -10,7 +10,6 @@ import { useStore } from '@/lib/demo-store';
 import { PageHeader, Pill } from '@/components/kit';
 import { actorById, companies, type RoleId, type Subscription } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
-import { period } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 

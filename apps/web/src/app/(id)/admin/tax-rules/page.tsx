@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { PageHeader, Segmented } from '@/components/kit';
 import { CapabilityLabel, PhaseLabel } from '@/components/rule-views';
-import { date } from '@/lib/format';
 import { currentVersion, ruleFamilies, type RuleFamily } from '@/lib/tax-rules';
 import { TaxRulesNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';

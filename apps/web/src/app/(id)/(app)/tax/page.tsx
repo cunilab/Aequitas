@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState, NoDataYet, PageHeader, Panel } from '@/components/kit';
 import { TaxNav } from './nav';
 import { partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
-import { date, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { CreditBadge, DjpBadge, ReportBadge, ReviewBadge } from './tracks';
 import { taxKindLabel, uiText } from '@/i18n/labels';

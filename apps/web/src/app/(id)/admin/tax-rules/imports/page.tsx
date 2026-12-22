@@ -5,7 +5,6 @@ import { FileSpreadsheet, Upload } from 'lucide-react';
 import { fakeAdminSave } from '@/components/admin-shell';
 import { Button } from '@/components/ui/button';
 import { Facts, Notice, PageHeader, Panel, Pill } from '@/components/kit';
-import { date, dateTime } from '@/lib/format';
 import { djpImport as d, importHistory } from '@/lib/tax-rules';
 import { TaxRulesNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';

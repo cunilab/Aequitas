@@ -14,7 +14,6 @@ import { localStateLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
 import { currentVersion, reconciliationItems, ruleFamilies } from '@/lib/tax-rules';
 import { PhaseLabel } from '@/components/rule-views';
-import { date, dateTime, period as formatPeriod } from '@/lib/format';
 import { SettingsNav } from '../nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

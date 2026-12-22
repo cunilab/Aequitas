@@ -11,7 +11,7 @@ import { EntrySheet } from '@/components/entry-views';
 import { EmptyState, NoDataYet, PageHeader } from '@/components/kit';
 import { ExportButtons } from '@/app/(id)/(app)/reports/report-frame';
 import { accounts, ledgerLines, partyById, type JournalEntry } from '@/lib/demo-data';
-import { date, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { LedgerNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

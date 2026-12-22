@@ -27,7 +27,6 @@ import { Denied, Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@
 import { actorById, loginRequests, roles, simpleHistory, type Member, type RoleId } from '@/lib/demo-data';
 import { loginRequestLabel, roleCan, roleLabel, uiText } from '@/i18n/labels';
 import { appendTrail, revokeContext, seatFree, seatsUsed, setMember, useStore } from '@/lib/demo-store';
-import { dateTime } from '@/lib/format';
 import { SettingsNav } from '../nav';
 import { LiveUsers } from './live';
 import { useFormat } from '@/i18n/format-hook';

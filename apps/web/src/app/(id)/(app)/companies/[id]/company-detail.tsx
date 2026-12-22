@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { useState } from 'react';
 import { Crown, Eye, FileDown, KeyRound, ShieldCheck, UserRoundCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,6 @@ import {
   type Grant,
   type GrantForm,
 } from '@/lib/demo-store';
-import { date, dateTime } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -413,12 +413,15 @@ export function CompanyDetail({ id }: { id: string }) {
   const t = useTranslations();
   const fmt = useFormat();
 
-  const { company, setCompanyId, subscription, isOwner, actorId, fakeSave, opAllowed } = useDemo();
+  const { live, company, setCompanyId, subscription, isOwner, actorId, fakeSave, opAllowed } = useDemo();
   const s = useStore();
   const c = companies.find((x) => x.id === id)!;
   const cancelAt = s.cancelAt[c.id];
   const ownerOnly = isOwner ? { ok: true } : { ok: false, reason: t('companiesIdCompanyDetail.onlyBusinessOwnerCanDo') };
   const exportAllowed = !ownerOnly.ok ? ownerOnly : opAllowed('export');
+
+  // This page shows a sample company; a signed-in user's company must never look like it.
+  if (live) notFound();
 
   if (c.id !== company.id)
     return (

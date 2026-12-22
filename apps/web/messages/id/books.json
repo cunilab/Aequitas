@@ -8,6 +8,8 @@
   "historyOlder": "Tampilkan yang lebih lama",
   "version": "Versi {version}",
   "system": "Sistem",
+  "reasonCompanyCreated": "Perusahaan dibuat",
+  "reasonStarterChart": "Bagan akun awal",
   "actionCreate": "Dibuat",
   "actionUpdate": "Diubah",
   "actionArchive": "Diarsipkan",

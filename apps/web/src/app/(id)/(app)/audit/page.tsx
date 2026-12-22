@@ -11,7 +11,6 @@ import { NoDataYet, PageHeader, Pill, Segmented } from '@/components/kit';
 import { actorById, auditEvents, type AuditEvent } from '@/lib/demo-data';
 import { roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
-import { dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useLocale, useTranslations } from 'next-intl';

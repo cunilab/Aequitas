@@ -10,7 +10,7 @@ import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
 import { Facts, Field, GuardedButton, PageHeader, Panel } from '@/components/kit';
 import { actorById, companies, partyById, simpleHistory, taxDocById } from '@/lib/demo-data';
-import { date, dateTime, period, rp } from '@/lib/format';
+import { rp } from '@/lib/format';
 import { basisOf, CalculationBasis, localBasis, LocalRuleBadge } from '@/components/rule-views';
 import { useStore } from '@/lib/demo-store';
 import { localRule, localRuleUsed } from '@/lib/tax-rules';

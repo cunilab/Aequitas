@@ -83,7 +83,7 @@
   "noticeFulfilledTitle": "Permintaan akun dipenuhi",
   "noticeFulfilledBody": "Tim Aequitas mengirim tautan aktivasi ke fajar@nusantarasolusi.co.id (Penyusun). Akun aktif setelah tautan dipakai.",
   "noticeDeclinedTitle": "Permintaan akun ditolak",
-  "noticeDeclinedBody": "Tim Aequitas menolak akun untuk tono.keuangan@gmail.com: gunakan email kerja perusahaan.",
+  "noticeDeclinedBody": "Tim Aequitas menolak akun untuk tono.keuangan@example.com: gunakan email kerja perusahaan.",
   "noticeSlipTitle": "Bukti potong PPh 23 diunggah",
   "noticeSlipBody": "BP-2026-0001 menunggu persetujuan di Coretax. Setor Rp 48.000 paling lambat 15 Jan 2027.",
   "noticeDeviceTitle": "Masuk dari perangkat baru",

@@ -3,6 +3,12 @@ import tseslint from 'typescript-eslint';
 import noHardcodedCopy from './eslint/no-hardcoded-copy.mjs';
 
 export default tseslint.config({
+  files: ['src/**/*.{ts,tsx}'],
+  plugins: { '@typescript-eslint': tseslint.plugin },
+  languageOptions: { parser: tseslint.parser },
+  // No unused imports (or other unused names). Arguments are left alone.
+  rules: { '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }] },
+}, {
   files: ['src/app/**/*.{ts,tsx}', 'src/components/**/*.{ts,tsx}'],
   plugins: { i18next, aequitas: { rules: { 'no-hardcoded-copy': noHardcodedCopy } } },
   languageOptions: {
