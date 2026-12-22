@@ -6,6 +6,8 @@ pub const SESSION_IDLE_SECS: u64 = 2 * 60 * 60;
 pub const STEP_UP_SECS: u64 = 10 * 60;
 pub const LAST_SEEN_WRITE_SECS: u64 = 60;
 pub const FAILURE_LIMIT: i64 = 10;
+/// Password-recovery requests taken per email address per hour.
+pub const RECOVERY_LIMIT: i64 = 3;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ApiRoute {
@@ -314,16 +316,21 @@ fn setup_link(path: &str) -> Option<ApiRoute> {
     })
 }
 
-pub fn origin_allowed(origin: &str) -> bool {
-    matches!(
-        origin,
-        "https://aequitas.andresholivin.tech"
-            | "https://aequitas.staging.andresholivin.tech"
-            | "http://127.0.0.1:8787"
-            | "http://localhost:8787"
-            | "http://127.0.0.1:3000"
-            | "http://localhost:3000"
-    )
+const LOCAL_ORIGINS: [&str; 4] = [
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "http://127.0.0.1:3000",
+    "http://localhost:3000",
+];
+
+/// Writes are taken from the environment's own origin, `PUBLIC_ORIGIN`. Only a local run, whose own
+/// origin is a local one, also takes the other local origins. An empty `public_origin` refuses all.
+pub fn origin_allowed(origin: &str, public_origin: &str) -> bool {
+    if LOCAL_ORIGINS.contains(&public_origin) {
+        LOCAL_ORIGINS.contains(&origin)
+    } else {
+        !public_origin.is_empty() && origin == public_origin
+    }
 }
 
 /// The longest full name a person can give themselves.
@@ -639,13 +646,27 @@ mod tests {
     }
 
     #[test]
-    fn origin_list() {
-        assert!(origin_allowed("https://aequitas.andresholivin.tech"));
-        assert!(origin_allowed(
-            "https://aequitas.staging.andresholivin.tech"
-        ));
-        assert!(origin_allowed("http://127.0.0.1:8787"));
-        assert!(!origin_allowed("https://evil.example"));
-        assert!(!origin_allowed(""));
+    fn writes_come_from_this_environment_only() {
+        let production = "https://aequitas.andresholivin.tech";
+        let staging = "https://aequitas.staging.andresholivin.tech";
+        assert!(origin_allowed(production, production));
+        assert!(origin_allowed(staging, staging));
+        for other in [
+            staging,
+            "http://localhost:3000",
+            "http://127.0.0.1:8787",
+            "https://evil.example",
+            "",
+        ] {
+            assert!(!origin_allowed(other, production), "{other}");
+        }
+        assert!(!origin_allowed(production, staging));
+        for local in LOCAL_ORIGINS {
+            assert!(origin_allowed(local, "http://localhost:3000"), "{local}");
+        }
+        assert!(!origin_allowed(production, "http://localhost:3000"));
+        // A Worker without PUBLIC_ORIGIN refuses every write.
+        assert!(!origin_allowed(production, ""));
+        assert!(!origin_allowed("", ""));
     }
 }

@@ -45,6 +45,13 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ledger_solo_on', t('audit.ledger_solo_on')],
     ['ledger_solo_off', t('audit.ledger_solo_off')],
     ['membership_roles', t('audit.membership_roles')],
+    ['session_revoke', t('audit.session_revoke')],
+    ['invitation_accept', t('audit.invitation_accept')],
+    ['login_request_fulfill', t('audit.login_request_fulfill')],
+    ['login_request_decline', t('audit.login_request_decline')],
+    ['ownership_transfer_start', t('audit.ownership_transfer_start')],
+    ['ownership_transfer_accept', t('audit.ownership_transfer_accept')],
+    ['setup_link', t('audit.setup_link')],
   ]);
   const load = usePaged(companyId, locale === 'en' ? 'en' : 'id', books.audit);
   return (
@@ -71,7 +78,7 @@ function LiveAudit({ companyId }: { companyId: string }) {
                     {items.map((event) => (
                       <TableRow key={event.id} className="align-top">
                         <TableCell className="num whitespace-nowrap pl-5">{fmt.dateTime(event.at)}</TableCell>
-                        <TableCell>{event.actor_name ?? (event.actor_kind === 'system' ? t('audit.system') : t('audit.unknownActor'))}</TableCell>
+                        <TableCell>{event.actor_kind === 'operator' ? t('audit.aequitasTeam') : event.actor_name ?? (event.actor_kind === 'system' ? t('audit.system') : t('audit.unknownActor'))}</TableCell>
                         <TableCell>{labels.get(event.action) ?? t('audit.actionUnknown', { action: event.action })}</TableCell>
                         <TableCell className="break-all" title={event.target}>{event.target_label}</TableCell>
                         <TableCell className="whitespace-normal pr-5">{event.reason ?? '—'}</TableCell>

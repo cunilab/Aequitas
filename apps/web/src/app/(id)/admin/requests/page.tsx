@@ -60,7 +60,7 @@ function LiveRequests() {
                   allowed={{ ok: true }}
                   label={t('adminRequests.decline')}
                   title={t('adminRequests.confirmRejectRequestid', { requestId: row.id })}
-                  description={row.email}
+                  description={`${row.email}. ${t('adminRequests.theCompanySeesThisReason')}`}
                   confirmLabel={t('adminRequests.decline')}
                   needReason
                   onConfirm={(reason) => decide(row.id, 'decline', reason)}

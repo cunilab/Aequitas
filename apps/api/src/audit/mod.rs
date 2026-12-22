@@ -52,12 +52,22 @@ pub(crate) async fn list(req: &Request, env: &Env, company_id: &str) -> Result<R
         ]
     };
     let draft = if english { "Draft" } else { "Draf" };
-    let sql = "SELECT a.id, a.at, a.actor_kind, i.name AS actor_name, a.action, a.target, a.reason,
+    // A customer never receives an Aequitas operator's name: the screen names the team instead.
+    let sql = "SELECT a.id, a.at, a.actor_kind, CASE WHEN a.actor_kind = 'operator' THEN NULL ELSE i.name END AS actor_name, a.action, a.target, a.reason,
                COALESCE(CASE
-                 WHEN a.action = 'membership_roles' THEN (
+                 WHEN a.action IN ('membership_roles', 'invitation_accept', 'setup_link', 'ownership_transfer_start', 'ownership_transfer_accept') THEN (
                    SELECT COALESCE(NULLIF(mi.name, ''), mi.email_normalized)
                    FROM memberships m JOIN identities mi ON mi.id = m.identity_id
                    WHERE m.company_id = a.company_id AND m.id = a.target)
+                 WHEN a.action = 'session_revoke' THEN (
+                   SELECT COALESCE(NULLIF(mi.name, ''), mi.email_normalized)
+                   FROM session_contexts sc
+                   JOIN memberships m ON m.company_id = sc.company_id AND m.id = sc.membership_id
+                   JOIN identities mi ON mi.id = m.identity_id
+                   WHERE sc.company_id = a.company_id AND sc.id = a.target)
+                 WHEN a.action IN ('login_request_fulfill', 'login_request_decline') THEN (
+                   SELECT lr.email_normalized FROM login_requests lr
+                   WHERE lr.company_id = a.company_id AND lr.id = a.target)
                  WHEN a.action IN ('journal_create', 'journal_save', 'journal_discard', 'journal_reverse', 'journal_post') THEN (
                    SELECT CASE WHEN je.ledger_seq IS NULL THEN ?4 ELSE 'J-' || printf('%06d', je.ledger_seq) END
                    FROM journal_entries je

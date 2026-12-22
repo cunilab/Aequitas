@@ -57,7 +57,8 @@ The API test workflow runs on a pull request and on a push to `main`. The job is
 flowchart TD
   accTitle: API tests workflow
   event["pull_request or push to main"] --> job["job api"]
-  job --> test["pnpm test:api"]
+  job --> unit["cargo test: core and store"]
+  unit --> test["pnpm test:api"]
 ```
 
 Source: `.github/workflows/api-tests.yml`

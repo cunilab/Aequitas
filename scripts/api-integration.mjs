@@ -169,7 +169,7 @@ try {
   const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
 
-  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', path.join(root, 'scripts/api-test-worker.mjs'), '--config', path.join(apiDir, 'wrangler.jsonc'), '--env', 'staging', '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
+  server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', path.join(root, 'scripts/api-test-worker.mjs'), '--config', path.join(apiDir, 'wrangler.jsonc'), '--env', 'staging', '--var', `PUBLIC_ORIGIN:${origin}`, '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
     cwd: root,
     env: { ...process.env, WRANGLER_SEND_METRICS: 'false', CI: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -383,8 +383,8 @@ try {
   const repeatedAccept = await call('POST', '/api/invitations/accept', {
     body: { token: duplicatedLink.token, password }, testHeaders: { 'x-test-measure': '1' },
   });
-  check('50 duplicate legacy roles activate in a four-statement write batch', repeatedAccept.status === 200
-    && Number(repeatedAccept.headers.get('x-test-largest-batch')) === 4,
+  check('50 duplicate legacy roles activate in a five-statement write batch', repeatedAccept.status === 200
+    && Number(repeatedAccept.headers.get('x-test-largest-batch')) === 5,
     `${repeatedAccept.status}, ${repeatedAccept.headers.get('x-test-largest-batch')} statements`);
 
   const setupRecovery = pair();
@@ -564,8 +564,9 @@ try {
   check('audit cursor breaks timestamp ties without overlap', auditFirst.json?.items?.[0]?.id === 'test-audit-100'
     && auditFirst.json?.items?.[49]?.id === 'test-audit-051' && auditSecond.json?.items?.[0]?.id === 'test-audit-050');
   const foreignCursor = await call('GET', `/api/companies/${ownerB.company}/audit?before=${encodeURIComponent(auditFirst.json?.next)}`, { cookie: ownerB.cookie });
+  const ownRows = new Set(data(await sql(`SELECT id FROM customer_audit WHERE company_id = '${ownerB.company}'`)).map((row) => row.id));
   check('a valid cursor from another company never exposes its events', auditFirst.json?.next && foreignCursor.status === 200
-    && foreignCursor.json?.items?.map((row) => row.id).join(',') === 'test-000-foreign');
+    && foreignCursor.json?.items?.[0]?.id === 'test-000-foreign' && foreignCursor.json.items.every((row) => ownRows.has(row.id)));
   const auditTail = await fetchAudit(`?before=${encodeURIComponent(auditMax.json?.next)}`);
   check('company audit returns actor name, target, action and reason', auditTail.json?.items?.some((row) =>
     row.id === 'test-audit-000' && row.actor_name === 'Company A owner' && row.action === 'journal_discard'
@@ -1465,6 +1466,285 @@ try {
     && ownDraft.status === 201 && asPreparer.status === 403 && asPreparer.json?.error !== 'maker_checker' && backInA.json?.company?.id === JA.company && JSON.stringify(backInA.json?.company?.roles) === '["owner"]',
   JSON.stringify([rolesOf(inA, JA.company), rolesOf(inA, JB.company), switched.status, rolesOf(inB, JB.company), rolesOf(inB, JA.company), mine(inB), mine(inA), ownDraft.status, asPreparer.status, asPreparer.json, backInA.json?.company?.roles]));
   }
+  }
+
+  // ---- Login and session security ----
+  {
+  const one = async (statement) => data(await sql(statement))[0];
+  const count = async (table, where) => (await one(`SELECT count(*) AS n FROM ${table} WHERE ${where}`))?.n;
+  const seedOperator = async () => {
+    const person = id('id');
+    const email = `${id('op')}@example.test`;
+    const link = pair();
+    await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${person}', 'operator', '${email}', 'Second Operator', 'active');
+      INSERT INTO operator_roles (identity_id, role) VALUES ('${person}', 'platform_owner');
+      INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${email}', '${person}', '${link.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(2)}')`);
+    await call('POST', '/api/recovery/password/confirm', { body: { token: link.token, password } });
+    return { person, email, cookie: await login(email) };
+  };
+  // The newest session of a person, made active again with its two clocks set as given.
+  const age = (person, { seen = 0, ends = 6 } = {}) => sql(`UPDATE sessions SET status = 'active', last_seen_at = '${hoursFromNow(-seen)}', absolute_expires_at = '${hoursFromNow(ends)}'
+    WHERE id = (SELECT id FROM sessions WHERE identity_id = '${person}' ORDER BY rowid DESC LIMIT 1)`);
+  const clocks = [['idle', { seen: 3 }], ['absolute', { ends: -1 }]];
+  const contextOf = async (person, company) => (await one(`SELECT c.id AS id FROM session_contexts c JOIN sessions s ON s.id = c.session_id
+    WHERE s.identity_id = '${person}' AND s.status = 'active' AND c.company_id = '${company}'`))?.id;
+  const join = async (company, person, role) => {
+    const member = id('mem');
+    await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${member}', '${company}', '${person}', 'active');
+      INSERT INTO membership_roles (company_id, membership_id, role, status) VALUES ('${company}', '${member}', '${role}', 'active')`);
+    return member;
+  };
+  const answer = (r) => `${r.status} ${r.json?.error ?? ''}`.trim();
+
+  const op = await seedOperator();
+  const co = await seedOwner(`${id('sec')}@example.test`, 'Secure Co', 10);
+  const two = await seedOwner(`${id('sec')}@example.test`, 'Second Co', 10);
+  const base = `/api/companies/${co.company}`;
+  const member = await seedMember(co.company, 'preparer');
+  await join(two.company, member.person, 'preparer');
+  const switchTo = (company, cookie) => call('POST', '/api/session/company', { cookie, body: { company_id: company } });
+
+  // A revoked session does not get its company back.
+  for (const [who, revoker, actorKind] of [['owner', co.cookie, 'customer'], ['operator', op.cookie, 'operator']]) {
+    const cookie = await login(member.email);
+    await switchTo(co.company, cookie);
+    const ctx = await contextOf(member.person, co.company);
+    const revoke = () => call('POST', `${base}/sessions/${ctx}/revoke`, { cookie: revoker });
+    const revoked = await revoke();
+    const back = await switchTo(co.company, cookie);
+    const books = await call('GET', `${base}/accounts`, { cookie });
+    check(`${who} revoke: the same session cannot reopen the company`, revoked.status === 200 && answer(back) === '403 access_revoked' && books.status === 404, `${answer(revoked)} / ${answer(back)} / ${books.status}`);
+    const elsewhere = await switchTo(two.company, cookie);
+    const again = await switchTo(co.company, cookie);
+    const view = await call('GET', '/api/session', { cookie });
+    check(`${who} revoke: another company still opens and a refused switch keeps it`, elsewhere.status === 200 && again.status === 403 && view.json?.company?.id === two.company, `${elsewhere.status} ${again.status} ${view.json?.company?.id}`);
+    const fresh = await login(member.email);
+    await switchTo(co.company, fresh);
+    const reopened = await call('GET', `${base}/accounts`, { cookie: fresh });
+    check(`${who} revoke: a new sign-in opens the company`, reopened.status === 200, String(reopened.status));
+    const repeated = await revoke();
+    const owned = data(await sql(`SELECT actor_kind FROM customer_audit WHERE action = 'session_revoke' AND target = '${ctx}'`));
+    const platform = await count('platform_audit', `action = 'session_revoke' AND target = '${ctx}'`);
+    check(`${who} revoke is audited once, where the owner reads it`, repeated.status === 404 && owned.length === 1 && owned[0].actor_kind === actorKind && platform === (who === 'operator' ? 1 : 0), `${repeated.status} ${JSON.stringify(owned)} ${platform}`);
+  }
+  const atomicCookie = await login(member.email);
+  const atomicCtx = await contextOf(member.person, co.company);
+  await sql(`CREATE TRIGGER test_no_revoke_audit BEFORE INSERT ON customer_audit WHEN NEW.action = 'session_revoke' BEGIN SELECT RAISE(ABORT, 'test'); END`);
+  const failedRevoke = await call('POST', `${base}/sessions/${atomicCtx}/revoke`, { cookie: co.cookie });
+  await sql('DROP TRIGGER test_no_revoke_audit');
+  check('a revoke whose audit row fails revokes nothing', atomicCookie && failedRevoke.status === 500 && await count('session_contexts', `id = '${atomicCtx}' AND revoked_at IS NULL`) === 1, String(failedRevoke.status));
+
+  // The idle and absolute limits hold on every operator route and on accept.
+  const operatorRoutes = [
+    ['GET', '/api/admin/companies', 403],
+    ['GET', `/api/admin/companies/${co.company}`, 403],
+    ['GET', '/api/admin/requests', 403],
+    ['GET', '/api/admin/audit', 403],
+    ['POST', '/api/admin/companies', 403, { name: 'x', owner_email: 'x@example.test', owner_name: 'x', seat_limit: 1 }],
+    ['POST', '/api/admin/requests/none', 403, { decision: 'fulfill' }],
+    ['POST', '/api/admin/identities/none/setup-link', 403],
+    ['POST', `${base}/sessions/none/revoke`, 404],
+  ];
+  const limits = await seedOperator();
+  await age(limits.person, { seen: 1 });
+  const within = await call('GET', '/api/admin/companies', { cookie: limits.cookie });
+  check('an operator session inside both limits works', within.status === 200, String(within.status));
+  for (const [clock, times] of clocks) {
+    const got = [];
+    for (const [method, url, , body] of operatorRoutes) {
+      await age(limits.person, times);
+      got.push((await call(method, url, { cookie: limits.cookie, body })).status);
+    }
+    check(`${clock} expiry closes every operator route`, got.join() === operatorRoutes.map((route) => route[2]).join(), got.join());
+  }
+  const joiner = await seedMember(two.company, 'preparer');
+  const pendingMember = id('mem');
+  const joinLink = pair();
+  await sql(`INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('${pendingMember}', '${co.company}', '${joiner.person}', 'pending');
+    INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${co.company}', '${joiner.email}', '${joiner.person}', '${joinLink.hash}', '["reviewer"]', 'invitation', 'pending', '${hoursFromNow(2)}')`);
+  const accept = (cookie) => call('POST', '/api/invitations/accept', { cookie, body: { token: joinLink.token } });
+  for (const [clock, times] of clocks) {
+    await age(joiner.person, times);
+    const refused = await accept(joiner.cookie);
+    check(`${clock} expiry blocks accepting an invitation`, answer(refused) === '401 sign_in_required' && await count('memberships', `id = '${pendingMember}' AND status = 'pending'`) === 1, answer(refused));
+  }
+  const joined = await accept(await login(joiner.email));
+  const replayed = await accept(await login(joiner.email));
+  check('accepting an invitation is audited once', joined.status === 200 && replayed.status === 404
+    && await count('customer_audit', `company_id = '${co.company}' AND action = 'invitation_accept' AND actor_id = '${joiner.person}' AND target = '${pendingMember}'`) === 1, `${answer(joined)} / ${replayed.status}`);
+
+  // Writes are accepted from this environment's origin only.
+  const from = (url) => call('POST', '/api/logout', { withOrigin: false, testHeaders: { Origin: url } });
+  const origins = [];
+  for (const url of ['https://aequitas.andresholivin.tech', 'https://aequitas.staging.andresholivin.tech', 'http://localhost:3000']) origins.push((await from(url)).status);
+  check('a local run refuses the deployed origins and takes a local one', origins.join() === '403,403,200', origins.join());
+
+  // The session lists show live sessions only.
+  const list = await seedOwner(`${id('list')}@example.test`, 'List Co', 5);
+  const lister = await seedMember(list.company, 'preparer');
+  await login(lister.email);
+  const listerCookie = await login(lister.email);
+  const lengths = async () => [
+    (await call('GET', `/api/companies/${list.company}/sessions`, { cookie: list.cookie })).json?.sessions?.length,
+    (await call('GET', `/api/admin/companies/${list.company}`, { cookie: op.cookie })).json?.sessions?.length,
+  ].join();
+  check('replaced sessions are not listed', await lengths() === '2,2', await lengths());
+  await call('POST', '/api/logout', { cookie: listerCookie });
+  check('a signed-out session is not listed', await lengths() === '1,1', await lengths());
+  await login(lister.email);
+  for (const [clock, times] of clocks) {
+    await age(lister.person, times);
+    check(`a session past the ${clock} limit is not listed`, await lengths() === '1,1', await lengths());
+  }
+
+  // A signed-out or replaced session cannot switch company or accept ownership.
+  const heir = await seedMember(co.company, 'manager');
+  const transferId = id('tr');
+  const acceptTransfer = (cookie, pass = password, company = co.company) => call('POST', `/api/companies/${company}/transfer/accept`, { cookie, body: { password: pass } });
+  await sql(`INSERT INTO ownership_transfers (id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at) VALUES ('${transferId}', '${co.company}', '${co.member}', '${heir.member}', 'N1 test', 1, 'pending', '${hoursFromNow(0)}')`);
+  const signedOutCookie = await login(heir.email);
+  await call('POST', '/api/logout', { cookie: signedOutCookie });
+  const replacedCookie = await login(heir.email);
+  await login(heir.email);
+  const stale = [await switchTo(co.company, signedOutCookie), await acceptTransfer(signedOutCookie), await switchTo(co.company, replacedCookie), await acceptTransfer(replacedCookie)].map(answer);
+  check('a signed-out or replaced session cannot switch or accept ownership', stale.join() === '401 signed_out,401 signed_out,401 other_device,401 other_device' && await count('ownership_transfers', `id = '${transferId}' AND status = 'pending'`) === 1, stale.join());
+  await sql(`UPDATE ownership_transfers SET status = 'cancelled' WHERE id = '${transferId}'`);
+
+  // Start and accept of a transfer are audited once each.
+  const heirCookie = await login(heir.email);
+  await call('POST', '/api/step-up', { cookie: co.cookie, body: { password } });
+  const startTransfer = () => call('POST', `${base}/transfer`, { cookie: co.cookie, body: { successor_membership_id: heir.member, reason: 'Handover to the manager', keep_outgoing: true } });
+  const started = await startTransfer();
+  const startedTwice = await startTransfer();
+  const accepted = await acceptTransfer(heirCookie);
+  const acceptedTwice = await acceptTransfer(heirCookie);
+  check('starting a transfer is audited once with its reason', started.status === 200 && startedTwice.status !== 200
+    && await count('customer_audit', `company_id = '${co.company}' AND action = 'ownership_transfer_start' AND actor_id = '${co.person}' AND target = '${heir.member}' AND reason = 'Handover to the manager'`) === 1, `${started.status} ${startedTwice.status}`);
+  check('accepting a transfer is audited once', accepted.status === 200 && acceptedTwice.status === 404
+    && await count('customer_audit', `company_id = '${co.company}' AND action = 'ownership_transfer_accept' AND actor_id = '${heir.person}' AND target = '${heir.member}'`) === 1, `${accepted.status} ${acceptedTwice.status}`);
+
+  // Setup links, account requests and new passwords are audited, and only when they happen.
+  const linkFor = (person) => call('POST', `/api/admin/identities/${person}/setup-link`, { cookie: op.cookie });
+  await linkFor(member.person);
+  const noIdentity = await linkFor('none');
+  check('a setup link is audited for the platform and for each company of the person', noIdentity.status === 404
+    && await count('platform_audit', `action = 'setup_link' AND actor_id = '${op.person}' AND target = '${member.person}'`) === 1
+    && await count('customer_audit', `action = 'setup_link' AND actor_id = '${op.person}' AND company_id IN ('${co.company}', '${two.company}')`) === 2, String(noIdentity.status));
+  const request = async (email) => {
+    const requestId = id('req');
+    await sql(`INSERT INTO login_requests (id, company_id, email_normalized, roles_json, purpose, status) VALUES ('${requestId}', '${two.company}', '${email}', '["preparer"]', 'audit test', 'pending')`);
+    return { requestId, decide: (body) => call('POST', `/api/admin/requests/${requestId}`, { cookie: op.cookie, body }) };
+  };
+  const audited = async (action, target) => [
+    await count('platform_audit', `action = '${action}' AND target = '${target}' AND actor_kind = 'operator'`),
+    await count('customer_audit', `action = '${action}' AND target = '${target}' AND company_id = '${two.company}'`),
+  ].join();
+  const declining = await request(`${id('no')}@example.test`);
+  await declining.decide({ decision: 'decline', reason: 'Not on the contract' });
+  const declinedTwice = await declining.decide({ decision: 'decline', reason: 'Not on the contract' });
+  check('a declined request is audited once', declinedTwice.status === 409 && await audited('login_request_decline', declining.requestId) === '1,1', await audited('login_request_decline', declining.requestId));
+  const fulfilling = await request(`${id('request')}@example.test`);
+  const unsent = await fulfilling.decide({ decision: 'fulfill' });
+  const afterUnsent = await audited('login_request_fulfill', fulfilling.requestId);
+  const sentNow = await fulfilling.decide({ decision: 'fulfill' });
+  check('a request is audited as fulfilled only when the invitation was sent', unsent.status === 502 && afterUnsent === '0,0' && sentNow.status === 200 && await audited('login_request_fulfill', fulfilling.requestId) === '1,1', `${unsent.status} ${afterUnsent} ${sentNow.status}`);
+  const reset = pair();
+  await sql(`INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${member.email}', '${member.person}', '${reset.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(2)}')`);
+  const before = await count('platform_audit', `action = 'password_set' AND target = '${member.person}'`);
+  const confirm = () => call('POST', '/api/recovery/password/confirm', { body: { token: reset.token, password } });
+  const set = await confirm();
+  const setTwice = await confirm();
+  check('a new password is audited once', set.status === 200 && setTwice.status === 404 && await count('platform_audit', `action = 'password_set' AND target = '${member.person}'`) === before + 1, `${set.status} ${setTwice.status} ${before}`);
+  const secrets = [joinLink.token, joinLink.hash, reset.token, reset.hash, password];
+  const written = JSON.stringify([data(await sql('SELECT * FROM customer_audit')), data(await sql('SELECT * FROM platform_audit'))]);
+  check('audit rows hold no token, hash or password', !secrets.some((secret) => written.includes(secret)));
+  const trail = (await call('GET', `${base}/audit?limit=100`, { cookie: heirCookie })).json?.items ?? [];
+  const labelled = ['session_revoke', 'invitation_accept', 'ownership_transfer_start', 'ownership_transfer_accept', 'setup_link']
+    .map((action) => [action, trail.find((row) => row.action === action)]);
+  check('the company audit names the person behind each access event', labelled.every(([, row]) => row && row.target_label !== row.target.slice(0, 8) && !row.target.startsWith(row.target_label)), JSON.stringify(labelled.map(([action, row]) => [action, row?.target_label])));
+  const requests = (await call('GET', `/api/companies/${two.company}/audit?limit=100`, { cookie: two.cookie })).json?.items ?? [];
+  const byOperator = trail.filter((row) => row.actor_kind === 'operator');
+  const shown = JSON.stringify(trail);
+  check('the company audit never sends an operator name or address', byOperator.length > 0 && byOperator.every((row) => row.actor_name === null)
+    && !shown.includes('Second Operator') && !shown.includes(op.email) && trail.some((row) => row.actor_kind === 'customer' && row.actor_name), JSON.stringify(byOperator.map((row) => row.actor_name)));
+  check('the company audit names the requested address', ['login_request_fulfill', 'login_request_decline'].every((action) => requests.find((row) => row.action === action)?.target_label?.endsWith('@example.test')), JSON.stringify(requests.map((row) => [row.action, row.target_label])));
+
+  // Password re-checks share the sign-in failure limit.
+  const guess = await seedOwner(`${id('guess')}@example.test`, 'Guess Co', 5);
+  const stepUp = (pass) => call('POST', '/api/step-up', { cookie: guess.cookie, body: { password: pass } });
+  const tries = [];
+  for (let i = 0; i < 10; i += 1) tries.push((await stepUp('wrong-password-here')).status);
+  const locked = await stepUp(password);
+  check('step-up stops after ten wrong passwords', tries.every((status) => status === 401) && answer(locked) === '429 too_many_attempts'
+    && await count('sessions', `identity_id = '${guess.person}' AND step_up_at IS NOT NULL`) === 0, `${tries.join()} ${answer(locked)}`);
+  const guessHeir = await seedMember(guess.company, 'manager');
+  const guessTransfer = id('tr');
+  await sql(`INSERT INTO ownership_transfers (id, company_id, from_membership_id, to_membership_id, reason, keep_outgoing, status, created_at) VALUES ('${guessTransfer}', '${guess.company}', '${guess.member}', '${guessHeir.member}', 'S5 test', 1, 'pending', '${hoursFromNow(0)}')`);
+  const heirTries = [];
+  for (let i = 0; i < 10; i += 1) heirTries.push((await acceptTransfer(guessHeir.cookie, 'wrong-password-here', guess.company)).status);
+  const heirLocked = await acceptTransfer(guessHeir.cookie, password, guess.company);
+  check('accepting a transfer stops after ten wrong passwords', heirTries.every((status) => status === 401) && answer(heirLocked) === '429 too_many_attempts'
+    && await count('ownership_transfers', `id = '${guessTransfer}' AND status = 'pending'`) === 1, `${heirTries.join()} ${answer(heirLocked)}`);
+
+  // Password recovery: limited per address, the same answer for any address, and the mail is sent after the answer.
+  const attempts = async (email) => (await call('GET', `/__test/mail?email=${encodeURIComponent(email)}`)).json.attempts;
+  const settled = async (email, n) => {
+    for (let i = 0; i < 40 && await attempts(email) < n; i += 1) await delay(100);
+    await delay(500);
+    return attempts(email);
+  };
+  const recover = (email) => call('POST', '/api/recovery/password', { body: { email } });
+  const known = guessHeir.email;
+  const unknown = `${id('nobody')}@example.test`;
+  const answers = [];
+  for (let i = 0; i < 3; i += 1) {
+    answers.push(await recover(known), await recover(unknown));
+    await settled(known, i + 1);
+  }
+  const kept = pair();
+  await sql(`UPDATE invitations SET status = 'superseded' WHERE email_normalized = '${known}' AND kind = 'recovery' AND status = 'pending';
+    INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${known}', '${guessHeir.person}', '${kept.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(2)}')`);
+  answers.push(await recover(known), await recover(unknown));
+  const sent = await settled(known, 4);
+  const stillValid = await call('POST', '/api/recovery/password/preview', { body: { token: kept.token } });
+  check('recovery sends at most three links an hour and keeps the last one', sent === 3 && stillValid.status === 200, `${sent} ${stillValid.status}`);
+  check('recovery answers every request the same way', new Set(answers.map((r) => `${r.status} ${JSON.stringify(r.json)}`)).size === 1 && await attempts(unknown) === 0, JSON.stringify(answers.map((r) => r.status)));
+  const slow = `slow-${id('r')}@example.test`;
+  await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${id('id')}', 'customer', '${slow}', 'Slow mail', 'active')`);
+  const startedAt = Date.now();
+  await recover(slow);
+  const took = Date.now() - startedAt;
+  check('recovery does not wait for the mail service', took < 2000 && await settled(slow, 1) === 1, `${took} ms`);
+
+  // The mock accepts mail for "sent-" addresses and refuses the others used here.
+  const someone = async (prefix) => {
+    const person = id('id');
+    const email = `${id(prefix)}@example.test`;
+    await sql(`INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('${person}', 'customer', '${email}', 'Recovering person', 'active')`);
+    const earlier = pair();
+    await sql(`INSERT INTO invitations (id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at) VALUES ('${id('inv')}', '${email}', '${person}', '${earlier.hash}', '[]', 'recovery', 'pending', '${hoursFromNow(2)}')`);
+    return { person, email, earlier };
+  };
+  const preview = async (link) => (await call('POST', '/api/recovery/password/preview', { body: { token: link.token } })).status;
+  const open = (person) => count('invitations', `identity_id = '${person}' AND kind = 'recovery' AND status = 'pending'`);
+
+  // Sign-in cannot use up a person's recovery allowance.
+  const target = await someone('target');
+  for (let i = 0; i < 3; i += 1) await call('POST', '/api/login', { body: { email: `recovery:${target.email}`, password: 'wrong-password-here' } });
+  await recover(target.email);
+  check('failed sign-ins cannot use up password recovery', await settled(target.email, 1) === 1, String(await attempts(target.email)));
+
+  const undelivered = await someone('down');
+  await recover(undelivered.email);
+  await settled(undelivered.email, 1);
+  const stillWorks = await preview(undelivered.earlier);
+  check('a recovery mail that fails leaves the earlier link working', stillWorks === 200, String(stillWorks));
+  const used = await call('POST', '/api/recovery/password/confirm', { body: { token: undelivered.earlier.token, password } });
+  check('a new password ends every other recovery link', used.status === 200 && await open(undelivered.person) === 0, `${used.status} ${await open(undelivered.person)}`);
+  const delivered = await someone('sent');
+  await recover(delivered.email);
+  await settled(delivered.email, 1);
+  check('a delivered recovery link cancels the earlier one', await preview(delivered.earlier) === 404 && await open(delivered.person) === 1, `${await open(delivered.person)}`);
   }
 
 } catch (error) {

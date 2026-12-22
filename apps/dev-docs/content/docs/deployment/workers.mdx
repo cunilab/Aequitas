@@ -47,11 +47,11 @@ From the repository root, in two terminals:
 
 ```sh
 pnpm --filter @aequitas/web exec wrangler d1 migrations apply aequitas-prod --local --cwd ../api
-pnpm --filter @aequitas/web exec wrangler dev --cwd ../api --port 8787 --local
+pnpm --filter @aequitas/web exec wrangler dev --cwd ../api --port 8787 --local --var PUBLIC_ORIGIN:http://localhost:3000
 pnpm --filter @aequitas/web dev
 ```
 
-Open `http://localhost:3000`. The browser stays on port 3000, and Next forwards `/api` to the API Worker. Mail is sent as `Aequitas <noreply@andresholivin.tech>`. The public site stays `aequitas.andresholivin.tech`.
+Open `http://localhost:3000`. The browser stays on port 3000, and Next forwards `/api` to the API Worker. The API accepts writes only from its `PUBLIC_ORIGIN`, so a local run must set a local one as shown; with the deployed value every `POST` answers `403 origin`. Mail is sent as `Aequitas <noreply@andresholivin.tech>`. The public site stays `aequitas.andresholivin.tech`.
 
 The production Secrets Store `default_secrets_store` already has `AEQUITAS_PASSWORD_PEPPER` and `AEQUITAS_RESEND_API_KEY` (scope `workers`, active). The API Worker keeps the binding names `PASSWORD_PEPPER` and `RESEND_API_KEY` and reads those bindings. `wrangler dev` does not read the remote store. For a local run, create local test secrets with those same secret names. Do not copy the production values into the local store or into git.
 

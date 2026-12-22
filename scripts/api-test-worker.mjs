@@ -10,7 +10,9 @@ globalThis.fetch = async (request, init) => {
   const { to: [email] } = await request.json();
   const attempts = (sentTo.get(email) ?? 0) + 1;
   sentTo.set(email, attempts);
-  return new Response(null, { status: email.startsWith('request-') && attempts > 1 ? 200 : 401 });
+  if (email.startsWith('slow-')) await new Promise((resolve) => setTimeout(resolve, 3000));
+  const accepted = email.startsWith('sent-') || (email.startsWith('request-') && attempts > 1);
+  return new Response(null, { status: accepted ? 200 : 401 });
 };
 
 // Run a real, competing D1 write just after the handler reads available seats.
@@ -47,6 +49,8 @@ function testDatabase(db, compete, stats) {
 
 export default class extends Api {
   async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname === '/__test/mail') return Response.json({ attempts: sentTo.get(url.searchParams.get('email')) ?? 0 });
     const competingInvitation = request.headers.get('x-test-competing-invitation');
     const measure = request.headers.has('x-test-measure') || competingInvitation;
     if (!measure) return super.fetch(request);

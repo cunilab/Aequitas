@@ -5,6 +5,7 @@
   "waiting": "Menunggu",
   "businessOwner": "(pemilik bisnis),",
   "theBusinessOwnerSeesStatus": "Pemilik bisnis melihat status Ditolak beserta alasan ini.",
+  "theCompanySeesThisReason": "Perusahaan melihat alasan ini di jejak auditnya.",
   "fulfill": "Penuhi",
   "fulfillActivationLinkDeclineReason": "Penuhi dengan tautan aktivasi, atau tolak dengan alasan.",
   "fulfillOnlyRequestComesRecorded": "Penuhi hanya bila permintaan datang dari pemilik bisnis yang tercatat dan kursinya cukup. Mengirim ulang tautan membatalkan tautan lama. Jangan memberi tahu pemohon tentang akun di perusahaan lain.",
