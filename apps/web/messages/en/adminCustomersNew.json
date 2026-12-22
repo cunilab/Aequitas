@@ -17,5 +17,8 @@
   "companynameActiveOwnerAccountWaiting": "{companyName} is active. The owner account is waiting to be activated.",
   "enterCompanyNameDeed": "Enter the company name as in the deed.",
   "enterTheBusinessOwnersName": "Enter the business owner's name.",
-  "enterAValidOwnerEmail": "Enter a valid owner email."
+  "enterAValidOwnerEmail": "Enter a valid owner email.",
+  "invitationNotSentTitle": "Customer saved, email not sent",
+  "invitationNotSent": "{companyName} is saved, but the invitation email to {email} could not be sent. Do not create the customer again; send the invitation again from the customer page.",
+  "openTheCustomer": "Open the customer page"
 }

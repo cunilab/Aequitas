@@ -186,8 +186,8 @@ export default function UsersPage() {
                                 { Email: m.email, Peran: (m.actor === 'budi' ? ['reviewer'] as RoleId[] : m.roles).map((id) => roleLabel(t, id)).join(', '), Status: t('settingsUsers.active') },
                                 { at: '2026-12-01T09:00', by: m.actor === ownerId ? t('audit.aequitasTeam') : 'Tim Aequitas, atas permintaan Andi Pratama', action: 'Akun dibuat' },
                                 [
-                                  ...(m.actor === 'budi' ? [{ at: '2026-12-10T09:00', by: 'Andi Pratama', action: 'Peran diubah', reason: 'Membantu menyusun saat akhir bulan', set: { Peran: 'Peninjau, Penyusun' } }] : []),
-                                  ...(!m.active ? [{ at: '2026-12-30T08:40', by: 'Andi Pratama', action: 'Dinonaktifkan', reason: 'Kontrak magang selesai', set: { Status: t('settingsUsers.inactive') } }] : []),
+                                  ...(m.actor === 'budi' ? [{ at: '2026-12-10T09:00', by: 'Andi Pratama', action: 'Peran diubah', reason: t('settingsUsers.helpsDraftAtMonthEnd'), set: { Peran: 'Peninjau, Penyusun' } }] : []),
+                                  ...(!m.active ? [{ at: '2026-12-30T08:40', by: 'Andi Pratama', action: 'Dinonaktifkan', reason: t('settingsUsers.internshipEnded'), set: { Status: t('settingsUsers.inactive') } }] : []),
                                 ],
                               )}
                               restore={{ ok: false, reason: t('settingsUsers.accessNotRestoredHistoryUse') }}

@@ -130,7 +130,7 @@ const checks = [
             description={t('taxVat.draftedPostedCloserSettlementidPosted', { settlementId: settlement.id, postedAt: fmt.dateTime(settlement.postedAt!) })}
             action={
               <ConfirmAction
-                allowed={can('lock').ok ? { ok: false, reason: 'Setoran Desember sudah diposting. Penyerahan baru (FK-2026-0002) perlu usulan tambahan setelah jurnalnya diposting.' } : can('lock')}
+                allowed={can('lock').ok ? { ok: false, reason: t('taxVat.decemberPaymentAlreadyPosted') } : can('lock')}
                 label={t('taxVat.postTheProposedPayment')}
                 title={t('taxVat.confirmPostTheProposedPpnPayment')}
                 description={t('taxVat.thisPeriodsOutputPpnInput')}

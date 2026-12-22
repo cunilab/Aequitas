@@ -38,5 +38,6 @@
   "theJournalStillDraftPpn": "The journal is still a draft. Its PPN is not in this remittance proposal yet.",
   "ppnRemainsPayableTaxPoint": "PPN remains payable from the tax point. Upload it to Coretax by the 20th of the following month.",
   "theFakturMustIssuedGoods": "The faktur must be issued when the goods or services are delivered.",
-  "itStaysOutRemittanceProposal": "It stays out of the remittance proposal until the credit is approved."
+  "itStaysOutRemittanceProposal": "It stays out of the remittance proposal until the credit is approved.",
+  "decemberPaymentAlreadyPosted": "December's payment is already posted. The new supply (FK-2026-0002) needs an additional proposal after its journal is posted."
 }

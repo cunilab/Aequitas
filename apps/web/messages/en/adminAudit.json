@@ -6,7 +6,20 @@
   "customer": "Customer",
   "target": "Target",
   "action": "Action",
-  "actionsRecordedPlatformAuditNewest": "Actions recorded in platform_audit. Newest first, up to 200 rows.",
+  "actionsRecordedPlatformAuditNewest": "Platform actions, newest first.",
   "time": "Time",
-  "thePlatformAuditCouldNot": "The platform audit could not be loaded."
+  "showFailedSignIns": "Show failed sign-ins",
+  "unknownVisitor": "Unknown visitor",
+  "unknownActor": "Unknown actor",
+  "actionUnknown": "Other action ({action})",
+  "login": "Sign in",
+  "login_failed": "Failed sign-in",
+  "locale_changed": "Change language",
+  "name_changed": "Change name",
+  "password_set": "Set password",
+  "login_request": "Request account",
+  "company_create": "Create customer",
+  "fullName": "Full name",
+  "languageId": "Indonesian",
+  "languageEn": "English"
 }

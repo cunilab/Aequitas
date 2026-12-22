@@ -5,7 +5,7 @@ import { Undo2 } from 'lucide-react';
 import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
 import { ConfirmAction } from '@/components/confirm';
-import { HistoryButton, RESTORE_POSTED } from '@/components/history';
+import { HistoryButton, restorePosted } from '@/components/history';
 import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
 import { actorById, auditEvents, entries, entryById, entryTotal, partyById, simpleHistory } from '@/lib/demo-data';
 import { roleLabel, uiText } from '@/i18n/labels';
@@ -43,7 +43,7 @@ export function EntryDetail({ id }: { id: string }) {
                 { at: entry.draftedAt, by: actorById(entry.draftedBy).name, action: 'Draf dibuat' },
                 entry.postedBy ? [{ at: entry.postedAt!, by: actorById(entry.postedBy).name, action: 'Diposting', set: { Status: t('docViews.posted') } }] : [],
               )}
-              restore={entry.status === 'posted' ? RESTORE_POSTED : can('draft')}
+              restore={entry.status === 'posted' ? restorePosted(t) : can('draft')}
               onRestore={(m) => fakeSave(undefined, m)}
             />
             <EntryStatus status={entry.status} />

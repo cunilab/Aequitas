@@ -17,5 +17,8 @@
   "companynameActiveOwnerAccountWaiting": "{companyName} berstatus Aktif. Akun pemilik menunggu aktivasi.",
   "enterCompanyNameDeed": "Isi nama perusahaan sesuai akta.",
   "enterTheBusinessOwnersName": "Isi nama pemilik bisnis.",
-  "enterAValidOwnerEmail": "Masukkan email pemilik yang valid."
+  "enterAValidOwnerEmail": "Masukkan email pemilik yang valid.",
+  "invitationNotSentTitle": "Pelanggan tersimpan, email belum terkirim",
+  "invitationNotSent": "{companyName} sudah tersimpan, tetapi email undangan ke {email} gagal dikirim. Jangan buat ulang pelanggan ini; kirim ulang undangannya dari halaman pelanggan.",
+  "openTheCustomer": "Buka halaman pelanggan"
 }

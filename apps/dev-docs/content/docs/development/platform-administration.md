@@ -3,7 +3,7 @@ title: Platform administration
 description: Internal operator workflows for accounts, subscriptions, support and tax rule releases.
 ---
 
-Where this page requires MFA, or treats Admin as the customer role, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred. Step-up is the account password. The customer list, company detail and platform audit read the API. Company detail shows seats, subscription state, sessions and the setup link. Changing the subscription or the seat limit is not available in the app yet.
+Where this page requires MFA, or treats Admin as the customer role, the [access architecture](/dev-docs/development/auth-architecture) (2026-12-09) wins: owner is its own role, admin is manager, and MFA is deferred. Step-up is the account password. The customer list, company detail and platform audit read the API. Company detail shows seats, subscription state, sessions (each with its member) and the owner's link: a setup link, or while there is no owner the owner invitation, which the operator can send again. Sending a link and revoking a session ask for confirmation. The platform audit leaves failed sign-ins out unless asked and pages through everything. Changing the subscription or the seat limit is not available in the app yet.
 
 Use a named operator account with MFA. Each operator login has one authenticated device session. Support is a context of that login. Signing in on another device replaces the previous session and its contexts. An operator sign-in alert goes to the operator/security contact. `/profile` shows the current session and recent sign-ins. At `/admin`, **Pelanggan** (Customers) lists companies and subscription state. The customer detail at `/admin/customers/[id]` shows service metadata and login metadata. The [accounts, support access and record history spec](/dev-docs/development/accounts-access-history) defines the permissions and audit rules.
 
@@ -11,7 +11,7 @@ Use a named operator account with MFA. Each operator login has one authenticated
 
 1. Verify payment, company details and the business owner's work email. Select **Buat pelanggan** (Create customer) at `/admin/customers/new` and enter the company and owner email. Save the company as **Aktif** (Active) with its pending owner assignment and activation link.
 2. Issue the single-use, expiring link to the verified address. The recipient opens **Aktifkan akun** (Activate account) at `/invitation`, verifies the company and either sets their own credentials or signs in with their existing identity and accepts the membership. Owner and Admin access requires MFA. The company can then complete accounting setup at `/onboarding`.
-3. For a lost or expired link, verify the destination before reissuing. The previous link becomes invalid. Keep delivery and acceptance status distinct.
+3. For a lost or expired link, verify the destination before reissuing: on customer detail choose **Kirim ulang undangan pemilik** (Send the owner invitation again) and confirm. The previous link becomes invalid and the action is audited. Keep delivery and acceptance status distinct. If creating the customer reports that the email was not sent, the company is already saved: do not create it again, send the invitation from its page.
 
 ## Handle additional login requests
 

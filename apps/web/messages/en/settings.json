@@ -33,5 +33,7 @@
   "tabCompany": "Company",
   "tabAccounts": "Chart of accounts",
   "tabUsers": "Users & roles",
-  "tabTax": "Tax & PKP"
+  "tabTax": "Tax & PKP",
+  "initialCompanySetup": "Initial company setup",
+  "changedThroughItsForm": "A setting is changed through its form with an effective date, not restored from history."
 }

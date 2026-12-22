@@ -22,6 +22,14 @@ export type Session = {
   company: SessionCompany | null;
   companies: SessionCompany[];
   members: SessionMember[];
+  /** A pending ownership transfer, sent only to its owner and its named successor. */
+  transfer?: {
+    from_membership_id: string;
+    to_membership_id: string;
+    from_name: string;
+    to_name: string;
+    reason: string | null;
+  } | null;
 };
 
 export class ApiError extends Error {

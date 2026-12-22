@@ -4,13 +4,17 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { Archive, CalendarClock, Eye, FileDown, ShieldOff } from 'lucide-react';
+import { Loading } from './books-kit';
 import { ConfirmAction } from './confirm';
+import { Button } from './ui/button';
 import { useDemo } from './demo-context';
 import { Denied, Notice, PageHeader, Panel, Pill } from './kit';
 import type { Subscription } from '@/lib/demo-data';
 import { subscriptionLabel, supportAreaLabel } from '@/i18n/labels';
 import { operatorName, useGrant, useStore, type Grant, type GrantStatus } from '@/lib/demo-store';
+import { demoOffline } from '@/lib/demo-flag';
 import { date, dateTime } from '@/lib/format';
+import { useSession } from './session-context';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -101,18 +105,47 @@ const SUSPENDED_READ_PAGES = ['/settings/accounts', '/contacts', '/period-close'
 export function AccountGate({ children }: { children: ReactNode }) {
   const t = useTranslations();
 
-  const { subscription, isOwner, role, company, live } = useDemo();
+  const { subscription, isOwner, role, company, live, session } = useDemo();
+  const { state } = useSession();
   const pathname = usePathname();
+  // The demo pages are the offline prototype. Until the session is known they would show sample data to a live user.
+  if (!live && !(state.status === 'offline' && demoOffline)) return <Loading />;
+  // No active company, for example after a revoke: nothing below this has data of its own to show.
+  if (session && !session.company && pathname !== '/profile') return <ChooseCompany />;
   const otherCompany = pathname.startsWith('/companies/') && pathname !== `/companies/${company.id}`;
   if (pathname === '/companies' || pathname === '/profile' || otherCompany) return <>{children}</>;
   const booksRead = live && SUSPENDED_READ_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
   if (subscription === 'suspended' && !isOwner && role !== 'auditor' && !booksRead)
-    return <Denied reason="Langganan perusahaan ini ditangguhkan. Hanya pemilik bisnis dan Auditor yang dapat masuk.">{live ? t('accountViews.contactBusinessOwnerIfYou') : t('accountViews.chooseAnotherCompanyCompaniesPage')}</Denied>;
+    return <Denied reason={t('accountViews.suspendedReason')}>{live ? t('accountViews.contactBusinessOwnerIfYou') : t('accountViews.chooseAnotherCompanyCompaniesPage')}</Denied>;
   if (subscription === 'ended') {
-    if (!isOwner) return <Denied reason="Langganan perusahaan ini berakhir. Hanya pemilik bisnis yang dapat membuka portal ekspor.">{live ? t('accountViews.onlyBusinessOwnerCanOpen') : t('accountViews.switchDemoRoleAdminBusiness')}</Denied>;
+    if (!isOwner) return <Denied reason={t('accountViews.endedReason')}>{live ? t('accountViews.onlyBusinessOwnerCanOpen') : t('accountViews.switchDemoRoleAdminBusiness')}</Denied>;
     if (pathname !== '/audit') return <ExportPortal />;
   }
   return <>{children}</>;
+}
+
+function ChooseCompany() {
+  const t = useTranslations();
+  const { session, setCompanyId } = useDemo();
+  const companies = session?.companies ?? [];
+  return (
+    <>
+      <PageHeader title={t('accountViews.chooseCompanyTitle')} />
+      <Panel className="max-w-xl">
+        <p className="text-sm text-muted-foreground">{companies.length ? t('accountViews.chooseCompanyText') : t('accountViews.noCompanyText')}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {companies.map((item) => (
+            <Button key={item.id} variant="outline" className="h-9" onClick={() => setCompanyId(item.id)}>
+              {t('accountViews.openCompany', { companyName: item.name })}
+            </Button>
+          ))}
+          {session?.identity.kind === 'operator' && (
+            <Link href="/admin" className="self-center text-sm font-medium underline underline-offset-2">{t('appShell.openTheOperatorArea')}</Link>
+          )}
+        </div>
+      </Panel>
+    </>
+  );
 }
 
 function ExportPortal() {

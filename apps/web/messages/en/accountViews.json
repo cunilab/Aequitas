@@ -36,5 +36,11 @@
   "teamCanReadConnector": "(the Aequitas team) can read",
   "usedLimitSeatsUse": "{used} of {limit} seats in use",
   "aFullExportWillCreated": "A full export will be created. The download link lasts 24 hours.",
-  "theSubscriptionCompanynameHasEnded": "The subscription for {companyName} has ended. During the retention period, only the business owner can open this portal. Nobody can write or post."
+  "theSubscriptionCompanynameHasEnded": "The subscription for {companyName} has ended. During the retention period, only the business owner can open this portal. Nobody can write or post.",
+  "suspendedReason": "This company's subscription is suspended. Only the business owner and the Auditor can enter.",
+  "endedReason": "This company's subscription has ended. Only the business owner can open the export portal.",
+  "chooseCompanyTitle": "Choose a company",
+  "chooseCompanyText": "No company is open in this session. Choose one to continue.",
+  "noCompanyText": "Your account has no active company. Contact your company's business owner.",
+  "openCompany": "Open {companyName}"
 }

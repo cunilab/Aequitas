@@ -15,7 +15,7 @@ export default function NewCustomerPage() {
 
   const [f, setF] = useState({ name: '', npwp: '', owner: '', email: '', seats: '5' });
   const [tried, setTried] = useState(false);
-  const [link, setLink] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ company_id: string; invitation_sent: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const problem = f.name.trim().length < 3
     ? t('adminCustomersNew.enterCompanyNameDeed')
@@ -29,15 +29,22 @@ export default function NewCustomerPage() {
             ? t('adminCustomersNew.seatLimitMin1')
             : null;
 
-  if (link)
+  if (saved && !saved.invitation_sent)
+    return (
+      <>
+        <PageHeader back={{ href: '/admin', label: t('admin.customers') }} title={t('adminCustomersNew.invitationNotSentTitle')} />
+        <Notice className="max-w-2xl">{t('adminCustomersNew.invitationNotSent', { companyName: f.name, email: f.email })}</Notice>
+        <div className="mt-5 flex gap-2">
+          <LinkButton href={`/admin/customers/${saved.company_id}`}>{t('adminCustomersNew.openTheCustomer')}</LinkButton>
+        </div>
+      </>
+    );
+  if (saved)
     return (
       <>
         <PageHeader back={{ href: '/admin', label: t('admin.customers') }} title={t('adminCustomersNew.customerCreated')} description={t('adminCustomersNew.companynameActiveOwnerAccountWaiting', { companyName: f.name })} />
         <Panel title={t('adminCustomersNew.ownerActivationLink')} className="max-w-2xl">
           <p className="mb-3 text-sm text-muted-foreground">{t('adminCustomersNew.anActivationLinkRequested')} {f.email}{t('adminCustomersNew.linkValiditySuffix')}</p>
-          {link !== 'sent' && (
-            <code className="num block rounded-md border bg-background px-3 py-2 text-sm break-all">{link}</code>
-          )}
           <div className="mt-5 flex gap-2">
             <LinkButton href="/admin">{t('adminCustomersNew.backToCustomers')}</LinkButton>
           </div>
@@ -57,7 +64,7 @@ export default function NewCustomerPage() {
             setTried(true);
             if (problem) return;
             setError(null);
-            void api('/api/admin/companies', {
+            void api<{ company_id: string; invitation_sent: boolean }>('/api/admin/companies', {
               method: 'POST',
               body: JSON.stringify({
                 name: f.name.trim(),
@@ -66,7 +73,7 @@ export default function NewCustomerPage() {
                 seat_limit: Number(f.seats),
               }),
             })
-              .then(() => setLink('sent'))
+              .then(setSaved)
               .catch((err: unknown) => setError(err instanceof ApiError ? err.message : t('errors.fallback')));
           }}
         >

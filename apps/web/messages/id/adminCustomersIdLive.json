@@ -22,5 +22,16 @@
   "setupLinkNotSent": "Tautan belum terkirim.",
   "sessionRevokedAtThisCompany": "Sesi di perusahaan ini dicabut.",
   "sessionNotRevoked": "Sesi belum dicabut.",
-  "customerCouldNotBeLoaded": "Pelanggan tidak dapat dimuat."
+  "customerCouldNotBeLoaded": "Pelanggan tidak dapat dimuat.",
+  "noActiveOwner": "Belum ada pemilik aktif",
+  "noPendingLink": "Tidak ada tautan yang menunggu",
+  "sendOwnerInvitationAgain": "Kirim ulang undangan pemilik",
+  "ownerInvitationSent": "Undangan pemilik dikirim.",
+  "ownerInvitationNotSent": "Undangan pemilik tidak terkirim.",
+  "noOwnerInvitation": "Perusahaan ini belum punya undangan pemilik untuk dikirim ulang.",
+  "confirmSendSetupLink": "Kirim tautan penyiapan?",
+  "setupLinkGoesTo": "Tautan untuk mengatur kata sandi dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi.",
+  "confirmSendOwnerInvitation": "Kirim ulang undangan pemilik?",
+  "ownerInvitationGoesTo": "Undangan baru dikirim ke {email}. Undangan sebelumnya tidak berlaku lagi.",
+  "member": "Anggota"
 }

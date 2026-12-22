@@ -5,6 +5,7 @@ import { AlertCircle, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { Denied, Field, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { roles, type RoleId } from '@/lib/demo-data';
@@ -16,7 +17,7 @@ import { useTranslations } from 'next-intl';
 
 const BOOK: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
 
-type CompanySession = { id: string; started_at: string; user_agent: string | null; place: string | null };
+type CompanySession = { id: string; member: string; current: number; started_at: string; user_agent: string | null; place: string | null };
 
 function message(error: unknown) {
   return error instanceof ApiError ? error.message : apiErrorText('unavailable');
@@ -29,6 +30,8 @@ export function LiveUsers() {
   const companyId = session?.company?.id;
   const canManage = isOwner || session?.company?.roles.includes('manager');
   const members = session?.members ?? [];
+  const transfer = session?.transfer ?? null;
+  const incoming = transfer && transfer.to_membership_id === session?.company?.membership_id ? transfer : null;
   const [email, setEmail] = useState('');
   const [purpose, setPurpose] = useState('');
   const [reqRoles, setReqRoles] = useState<RoleId[]>(['preparer']);
@@ -60,12 +63,52 @@ export function LiveUsers() {
     };
   }, [companyId, isOwner]);
 
+  // Outside the manage check: the successor is often not a Manager.
+  const acceptPanel = incoming && (
+    <Panel title={t('settingsUsersLive.transferToYou')} description={t('settingsUsersLive.transferFrom', { name: incoming.from_name, companyName: company.name })}>
+      {incoming.reason && <p className="mb-3 text-sm text-muted-foreground">{t('settingsUsersLive.transferReason', { reason: incoming.reason })}</p>}
+      <form
+        className="max-w-sm space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError(null);
+          void api(`/api/companies/${companyId}/transfer/accept`, { method: 'POST', body: JSON.stringify({ password: acceptPassword }) })
+            .then(() => setNotice(t('settingsUsersLive.ownershipAccepted')))
+            .catch((err: unknown) => setError(message(err)))
+            // A refusal can mean the owner cancelled it, so the panel is read again either way.
+            .finally(() => {
+              setAcceptPassword('');
+              void refreshSession();
+            });
+        }}
+      >
+        <Field label={t('settingsUsersLive.yourPassword')} htmlFor="accept-password">
+          <Input id="accept-password" type="password" autoComplete="current-password" required value={acceptPassword} onChange={(event) => setAcceptPassword(event.target.value)} className="h-9 bg-card" />
+        </Field>
+        <Button type="submit" className="h-9">{t('settingsUsersLive.acceptOwnership')}</Button>
+      </form>
+    </Panel>
+  );
+  const status = (
+    <>
+      {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
+      {notice && <Notice>{notice}</Notice>}
+    </>
+  );
+
   if (!canManage) {
     return (
       <>
         <PageHeader title={t('settingsUsersLive.settings')} description={t('settingsUsersLive.membersRolesSessionsCompany')} />
         <SettingsNav />
-        <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleLabel(t, role)}.</Denied>
+        {incoming || notice || error ? (
+          <div className="space-y-6">
+            {status}
+            {acceptPanel}
+          </div>
+        ) : (
+          <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleLabel(t, role)}.</Denied>
+        )}
       </>
     );
   }
@@ -77,8 +120,8 @@ export function LiveUsers() {
       <PageHeader title={t('settingsUsersLive.settings')} description={t('settingsUsersLive.membersCompanynameRoleSessionAccount', { companyName: company.name })} />
       <SettingsNav />
       <div className="space-y-6">
-        {error && <p role="alert" className="flex items-center gap-2 text-sm text-destructive"><AlertCircle className="size-4" aria-hidden />{error}</p>}
-        {notice && <Notice>{notice}</Notice>}
+        {status}
+        {acceptPanel}
         <Panel title={t('settingsUsersLive.members')} description={t('settingsUsersLive.theOwnerCannotChangedHere')} flush>
           <ul className="divide-y text-sm">
             {members.map((member) => {
@@ -226,7 +269,10 @@ export function LiveUsers() {
             <ul className="divide-y text-sm">
               {sessions.map((item) => (
                 <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-                  <span>{item.user_agent || t('settingsUsersLive.device')}{item.place ? `, ${item.place}` : ''}</span>
+                  <span>
+                    <span className="font-medium break-all">{item.member}</span> {Boolean(item.current) && <Pill tone="accent">{t('settingsUsersLive.thisSession')}</Pill>}
+                    <span className="block text-xs text-muted-foreground">{item.user_agent || t('settingsUsersLive.device')}{item.place ? `, ${item.place}` : ''}</span>
+                  </span>
                   <Button
                     variant="outline"
                     className="h-8"
@@ -250,53 +296,61 @@ export function LiveUsers() {
 
         {isOwner && companyId && (
           <Panel title={t('settingsUsersLive.transferOwnership')} description={t('settingsUsersLive.confirmYourPasswordSuccessorAccepts')}>
-            <form
-              className="space-y-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setError(null);
-                void api('/api/step-up', { method: 'POST', body: JSON.stringify({ password: stepPassword }) })
-                  .then(() => api(`/api/companies/${companyId}/transfer`, {
-                    method: 'POST',
-                    body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: false }),
-                  }))
-                  .then(() => setNotice(t('settingsUsersLive.ownershipTransferWaiting')))
-                  .catch((err: unknown) => setError(message(err)));
-              }}
-            >
-              <Field label={t('settingsUsersLive.successor')} htmlFor="successor">
-                <select id="successor" className="h-9 w-full rounded-md border bg-card px-2 text-sm" value={successor} onChange={(event) => setSuccessor(event.target.value)}>
-                  <option value="">{t('settingsUsersLive.chooseAMember')}</option>
-                  {members.filter((member) => member.membership_id !== session?.company?.membership_id && member.status === 'active').map((member) => (
-                    <option key={member.membership_id} value={member.membership_id}>{member.name}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t('settingsUsersLive.reason')} htmlFor="transfer-reason">
-                <Textarea id="transfer-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-card" />
-              </Field>
-              <Field label={t('settingsUsersLive.yourPassword')} htmlFor="step-password">
-                <Input id="step-password" type="password" value={stepPassword} onChange={(event) => setStepPassword(event.target.value)} className="h-9 bg-card" />
-              </Field>
-              <Button type="submit" className="h-9">{t('settingsUsersLive.startTheOwnershipTransfer')}</Button>
-            </form>
-            <form
-              className="mt-6 space-y-3 border-t pt-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void api(`/api/companies/${companyId}/transfer/accept`, { method: 'POST', body: JSON.stringify({ password: acceptPassword }) })
-                  .then(async () => {
-                    setNotice(t('settingsUsersLive.ownershipAccepted'));
-                    await refreshSession();
-                  })
-                  .catch((err: unknown) => setError(message(err)));
-              }}
-            >
-              <Field label={t('settingsUsersLive.acceptAsSuccessor')} htmlFor="accept-password" hint={t('settingsUsersLive.enterYourPasswordIfTransfer')}>
-                <Input id="accept-password" type="password" value={acceptPassword} onChange={(event) => setAcceptPassword(event.target.value)} className="h-9 bg-card" />
-              </Field>
-              <Button type="submit" variant="outline" className="h-9">{t('settingsUsersLive.acceptOwnership')}</Button>
-            </form>
+            {transfer ? (
+              <div className="space-y-3">
+                <p className="text-sm">{t('settingsUsersLive.waitingForSuccessor', { name: transfer.to_name })}</p>
+                <ConfirmAction
+                  allowed={{ ok: true }}
+                  label={t('settingsUsersLive.cancelTransfer')}
+                  title={t('settingsUsersLive.confirmCancelTransfer')}
+                  description={t('settingsUsersLive.cancelTransferText', { name: transfer.to_name })}
+                  confirmLabel={t('settingsUsersLive.cancelTransfer')}
+                  variant="outline"
+                  onConfirm={() => {
+                    setError(null);
+                    void api(`/api/companies/${companyId}/transfer/cancel`, { method: 'POST' })
+                      .then(() => setNotice(t('settingsUsersLive.transferCancelled')))
+                      .catch((err: unknown) => setError(message(err)))
+                      .finally(() => void refreshSession());
+                  }}
+                />
+              </div>
+            ) : (
+              <form
+                className="space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setError(null);
+                  void api('/api/step-up', { method: 'POST', body: JSON.stringify({ password: stepPassword }) })
+                    .then(() => api(`/api/companies/${companyId}/transfer`, {
+                      method: 'POST',
+                      body: JSON.stringify({ successor_membership_id: successor, reason, keep_outgoing: false }),
+                    }))
+                    .then(async () => {
+                      setStepPassword('');
+                      setNotice(t('settingsUsersLive.ownershipTransferWaiting'));
+                      await refreshSession();
+                    })
+                    .catch((err: unknown) => setError(message(err)));
+                }}
+              >
+                <Field label={t('settingsUsersLive.successor')} htmlFor="successor">
+                  <select id="successor" className="h-9 w-full rounded-md border bg-card px-2 text-sm" value={successor} onChange={(event) => setSuccessor(event.target.value)}>
+                    <option value="">{t('settingsUsersLive.chooseAMember')}</option>
+                    {members.filter((member) => member.membership_id !== session?.company?.membership_id && member.status === 'active').map((member) => (
+                      <option key={member.membership_id} value={member.membership_id}>{member.name || member.email}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t('settingsUsersLive.reason')} htmlFor="transfer-reason">
+                  <Textarea id="transfer-reason" rows={2} value={reason} onChange={(event) => setReason(event.target.value)} className="bg-card" />
+                </Field>
+                <Field label={t('settingsUsersLive.yourPassword')} htmlFor="step-password">
+                  <Input id="step-password" type="password" value={stepPassword} onChange={(event) => setStepPassword(event.target.value)} className="h-9 bg-card" />
+                </Field>
+                <Button type="submit" className="h-9">{t('settingsUsersLive.startTheOwnershipTransfer')}</Button>
+              </form>
+            )}
           </Panel>
         )}
       </div>

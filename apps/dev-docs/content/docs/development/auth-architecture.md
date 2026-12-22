@@ -293,7 +293,8 @@ Each access change writes its audit row in the same batch as the change, and onl
 | Action | `platform_audit` | `customer_audit` |
 | --- | --- | --- |
 | `session_revoke` | Operator only | Yes |
-| `invitation_accept`, `ownership_transfer_start`, `ownership_transfer_accept` | No | Yes |
+| `invitation_accept`, `ownership_transfer_start`, `ownership_transfer_accept`, `ownership_transfer_cancel` | No | Yes |
+| `owner_invitation` (the owner invitation is issued again) | Yes | Yes |
 | `login_request_fulfill` (after the mail is sent), `login_request_decline` | Yes | Yes |
 | `setup_link` (when the link is issued) | Yes | One row for each company where the person is an active member |
 | `password_set` (recovery or setup link used) | Yes | No |
@@ -360,7 +361,7 @@ Proposed routes for phase 1:
 | `POST /api/recovery/password/confirm` | Token in the body | Sets a new credential and revokes sessions. Runs the same KDF. |
 | `POST /api/invitations/preview` | Token in the body | Company name and email only. |
 | `POST /api/invitations/accept` | Token in the body | Creates the identity or requires the existing session. Seat check in the batch. New identities set the password here. |
-| `GET /api/session` | Session | Own session, own companies, own roles. |
+| `GET /api/session` | Session | Own session, own companies, own roles. `transfer` is the active company's pending ownership transfer, sent only to its owner and its named successor, in the same D1 call. |
 | `POST /api/session/company` | Session | Switches active company context. |
 | `GET /api/profile/sign-ins` | Session | Own recent sign-ins. |
 | `POST /api/profile/name` | Session | Sets own full name (`identities.name`): trimmed, 1 to 100 characters, no control characters, else `422 invalid_name`. The update and the `name_changed` audit row are one batch, and the update rechecks the live session and its identity in SQL (the audit row is written only when a row changed), so a session replaced or signed out after it was read renames nothing and records nothing (`401 other_device` or `signed_out`). An invited member's name starts as their email, so every screen shows the email until a name is set. Only the caller's identity can change. |
@@ -370,7 +371,12 @@ Proposed routes for phase 1:
 | `POST /api/companies/:id/members/:id` | `membership.manage` | Role change, deactivate, reactivate. Reason required. A manager cannot touch the `owner` role or the owner's membership, and cannot grant a role to their own membership. |
 | `POST /api/companies/:id/sessions/:id/revoke` | Owner | Revokes that company context. |
 | `POST /api/companies/:id/transfer` | Owner, step-up | Starts transfer. Successor accepts on a second route after re-entering their password. |
-| `POST /api/admin/companies` | Operator | Creates the company, owner membership, and invitation after payment. |
+| `POST /api/companies/:id/transfer/accept` | The named successor, with their password | Moves the `owner` role. `409 not_pending` when the transfer was decided meanwhile. |
+| `POST /api/companies/:id/transfer/cancel` | Owner | Sets the pending transfer to `cancelled` and records it in one batch. The update rechecks the pending status and the owner role, so against a simultaneous accept only one applies (`409 not_pending`). |
+| `POST /api/admin/companies/:id/owner-invitation` | `platform_owner` | Issues the owner invitation again, to the person it went to, while the company has no active owner and a free seat (`409 owner_exists`, `409 seats_full`). The older ones are superseded and both audit rows are written in the same batch. `502 send_failed` when only the mail failed. |
+| `GET /api/admin/companies` | `platform_owner` | Customers with seats and owner, in one query. |
+| `GET /api/admin/audit` | `platform_owner` | `{items, next}` newest first by `(at, id)`, `limit` and `before` as on the company audit. Failed sign-ins are left out unless `failed=1`. Each row has a `target_label`. |
+| `POST /api/admin/companies` | Operator | Creates the company, owner membership, and invitation after payment. Answers `200` with `invitation_sent: false` when the company was saved and only the mail failed. |
 | `POST /api/admin/requests/:id` | Operator | Fulfill or decline. |
 | `POST /api/admin/companies/:id/subscription` | Operator | State change with reason and effective time. |
 | `POST /api/admin/companies/:id/seats` | Operator | Seat limit with reason. |

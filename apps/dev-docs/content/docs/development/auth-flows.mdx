@@ -141,7 +141,7 @@ No session returns 401 `signed_out`. A bad password returns 401 `invalid_login`.
 
 ## Ownership transfer
 
-The owner starts a pending transfer after a fresh step-up. The successor accepts by sending their password on the accept route. That accept verifies the password again. It does not read `step_up_at`.
+The owner starts a pending transfer after a fresh step-up. The successor accepts by sending their password on the accept route. That accept verifies the password again. It does not read `step_up_at`. While it is pending, the owner can cancel it. Cancel and accept each recheck the pending status inside their batch, so only one of them applies.
 
 ```mermaid
 sequenceDiagram
@@ -165,9 +165,14 @@ sequenceDiagram
   end
   API->>D1: status accepted
   API-->>Next: 200
+  opt the owner cancels first
+    Owner->>API: POST cancel
+    API->>D1: status cancelled and audit row
+    API-->>Owner: 200
+  end
 ```
 
-Source: `apps/api/src/http.rs`, `crates/core/src/access.rs`
+Source: `apps/api/src/http.rs`, `crates/store/src/access.rs`
 
 The successor must be a different active membership. An empty reason returns 400 `reason_required`. Accept first marks the successor's other roles inactive, then moves the `owner` row.
 

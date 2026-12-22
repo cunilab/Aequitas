@@ -37,11 +37,11 @@ export default function SettingsPage() {
               { Nama: company.name, NPWP: company.npwp, [t('settings.startOfTheFinancialYear')]: company.fiscalYearStart, Kerangka: t('settings.notChosen'), [t('settings.pkpStatus')]: t('onboarding.notPkpYet') },
               { at: '2026-12-01T08:20', by: 'Andi Pratama', action: 'Dibuat saat penyiapan' },
               [
-                { at: '2026-12-01T08:30', by: 'Andi Pratama', action: 'Kerangka ditetapkan', reason: 'Pengaturan awal perusahaan', set: { Kerangka: 'SAK EMKM, berlaku 1 Des 2026' } },
+                { at: '2026-12-01T08:30', by: 'Andi Pratama', action: 'Kerangka ditetapkan', reason: t('settings.initialCompanySetup'), set: { Kerangka: 'SAK EMKM, berlaku 1 Des 2026' } },
                 ...(company.pkp.status === 'pkp' ? [{ at: '2026-12-01T08:34', by: 'Andi Pratama', action: 'Status PKP dicatat', reason: t('settings.perTheSppkpSppkpnumber', { sppkpNumber: company.pkp.sppkp ?? '' }), set: { [t('settings.pkpStatus')]: 'PKP sejak masa Desember 2026' } }] : []),
               ],
             )}
-            restore={{ ok: false, reason: 'Pengaturan diubah lewat formulirnya dengan tanggal berlaku, bukan dipulihkan dari riwayat.' }}
+            restore={{ ok: false, reason: t('settings.changedThroughItsForm') }}
             onRestore={(m) => fakeSave(undefined, m)}
           />
         }

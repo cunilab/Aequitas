@@ -17,7 +17,7 @@ import { useSession } from './session-context';
 
 type Loaded<T> = { status: 'loading' | 'error' | 'ready'; data?: T; error?: string; reload: () => void };
 
-function Loading() {
+export function Loading() {
   const t = useTranslations();
   return (
     <div role="status" className="rounded-lg border bg-card px-5 py-10 text-center text-sm text-muted-foreground">
@@ -171,7 +171,7 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
                     <span className="font-medium">
                       {t('books.version', { version: item.version })} · {item.action in ACTION ? t(ACTION[item.action as keyof typeof ACTION]) : item.action}
                     </span>
-                    <time dateTime={item.at} className="text-xs text-muted-foreground">{fmt.dateTime(item.at)}</time>
+                    <time dateTime={item.at} className="text-xs text-muted-foreground">{fmt.signInAt(item.at)}</time>
                   </div>
                   <p className="text-xs text-muted-foreground">{item.actor_name ?? t('books.system')}</p>
                   {item.reason && <p className="mt-1.5">{item.reason}</p>}

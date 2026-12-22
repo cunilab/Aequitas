@@ -11,5 +11,6 @@
   "finalPph05IsNotCalculated": "Final PPh 0.5% is not calculated without an eligibility record",
   "regime": "Regime",
   "addANote": "Add a note",
-  "hasNoEligibilityRecordSo": "has no eligibility record, so Aequitas does not calculate the 0.5% final PPh. The PP 20/2026 articles by legal form are not loaded yet; this feature follows in phase 3."
+  "hasNoEligibilityRecordSo": "has no eligibility record, so Aequitas does not calculate the 0.5% final PPh. The PP 20/2026 articles by legal form are not loaded yet; this feature follows in phase 3.",
+  "comingInPhase3": "Coming in Phase 3."
 }

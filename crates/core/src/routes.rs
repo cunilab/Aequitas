@@ -41,6 +41,12 @@ pub enum ApiRoute {
     AcceptTransfer {
         company_id: String,
     },
+    CancelTransfer {
+        company_id: String,
+    },
+    OwnerInvitation {
+        company_id: String,
+    },
     DecideRequest {
         request_id: String,
     },
@@ -132,7 +138,7 @@ pub fn match_route(method: &str, path: &str) -> ApiRoute {
             .or_else(|| company_session(method, path))
             .or_else(|| {
                 if method == "POST" {
-                    setup_link(path)
+                    setup_link(path).or_else(|| owner_invitation(path))
                 } else {
                     None
                 }
@@ -190,6 +196,9 @@ fn company_session(method: &str, path: &str) -> Option<ApiRoute> {
                 company_id: company_id.to_string(),
             }),
             Some("accept") if parts.next().is_none() => Some(ApiRoute::AcceptTransfer {
+                company_id: company_id.to_string(),
+            }),
+            Some("cancel") if parts.next().is_none() => Some(ApiRoute::CancelTransfer {
                 company_id: company_id.to_string(),
             }),
             _ => None,
@@ -313,6 +322,17 @@ fn setup_link(path: &str) -> Option<ApiRoute> {
     }
     Some(ApiRoute::SetupLink {
         identity_id: identity_id.to_string(),
+    })
+}
+
+fn owner_invitation(path: &str) -> Option<ApiRoute> {
+    let rest = path.strip_prefix("/api/admin/companies/")?;
+    let company_id = rest.strip_suffix("/owner-invitation")?;
+    if company_id.is_empty() || company_id.contains('/') {
+        return None;
+    }
+    Some(ApiRoute::OwnerInvitation {
+        company_id: company_id.to_string(),
     })
 }
 
@@ -634,6 +654,33 @@ mod tests {
                 identity_id: "person-1".to_string(),
             }
         );
+    }
+
+    #[test]
+    fn owner_invitation_and_transfer_cancel_are_posts_only() {
+        assert_eq!(
+            match_route("POST", "/api/admin/companies/co-1/owner-invitation"),
+            ApiRoute::OwnerInvitation {
+                company_id: "co-1".to_string(),
+            }
+        );
+        assert_eq!(
+            match_route("POST", "/api/companies/co-1/transfer/cancel"),
+            ApiRoute::CancelTransfer {
+                company_id: "co-1".to_string(),
+            }
+        );
+        for (method, path) in [
+            ("GET", "/api/admin/companies/co-1/owner-invitation"),
+            ("POST", "/api/admin/companies//owner-invitation"),
+            ("POST", "/api/companies/co-1/transfer/cancel/x"),
+        ] {
+            assert_eq!(
+                match_route(method, path),
+                ApiRoute::NotFound,
+                "{method} {path}"
+            );
+        }
     }
 
     #[test]

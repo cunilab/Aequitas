@@ -11,6 +11,7 @@ import { rp } from '@/lib/format';
 import { api, ApiError, type Session } from '@/lib/api';
 import { apiErrorText } from '@/lib/api-errors';
 import { useSession } from './session-context';
+import { demoOffline } from '@/lib/demo-flag';
 import { useTranslations } from 'next-intl';
 
 const KNOWN_ROLES: RoleId[] = ['owner', 'preparer', 'reviewer', 'closer', 'manager', 'auditor'];
@@ -72,6 +73,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const { state, refresh, logout } = useSession();
   const session = state.status === 'live' ? state.session : null;
   const live = session !== null;
+  // Demo names belong to the offline prototype only, never to a live or a not yet known session.
+  const sample = state.status === 'offline' && demoOffline;
   const [companyId, setCompany] = useState(companies[0].id);
   const [roleState, setRole] = useState<RoleId>('reviewer');
   const [selfApproval, setSelfApproval] = useState(false);
@@ -90,7 +93,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         : store.sub[base.id];
   const company: Company = {
     ...base,
-    name: session?.company?.name || base.name,
+    name: session?.company?.name || (sample ? base.name : ''),
     subscription,
     owner: store.owner[base.id],
     seats: store.seats[base.id],
@@ -98,7 +101,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const role: RoleId = live ? displayRole(apiRoles, 'preparer') : roleState;
   const actor = role === 'manager' && !ownerView && !live ? actorById('maya') : actors.find((a) => a.role === role) ?? actors[0];
   const isOwner = live ? (session?.company?.roles.includes('owner') ?? false) : actor.id === company.owner;
-  const actorName = session?.identity.name || actor.name;
+  const actorName = session ? session.identity.name || session.identity.email : sample ? actor.name : '';
 
   // The demo switch changes the active company's state; grants end on suspension or exit (D-27, D-28).
   const setSubscription = (s: Subscription) => storeSubscription(company.id, s, undefined, 'demo');
@@ -166,7 +169,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         activeCompanyId: session?.company?.id ?? company.id,
         switchCompanies: session
           ? session.companies.map((item) => ({ id: item.id, name: item.name }))
-          : companies.map((item) => ({ id: item.id, name: item.name })),
+          : sample
+            ? companies.map((item) => ({ id: item.id, name: item.name }))
+            : [],
         live,
         session,
         refreshSession: refresh,

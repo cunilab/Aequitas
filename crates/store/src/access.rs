@@ -191,6 +191,91 @@ pub fn accept_transfer(
     statements
 }
 
+/// Cancellation of a pending transfer and its audit row. `event.target` is the successor's membership.
+/// Statement 0 changes no row when the transfer was already decided or `owner_membership` no longer
+/// holds the owner role, so an accept that wins leaves no cancellation behind.
+pub fn cancel_transfer(
+    transfer_id: &str,
+    owner_membership: &str,
+    event: &Event,
+) -> [crate::batch::Stmt; 2] {
+    [
+        crate::batch::stmt(
+            "UPDATE ownership_transfers SET status = 'cancelled'
+             WHERE id = ?1 AND company_id = ?2 AND status = 'pending' AND EXISTS (
+               SELECT 1 FROM membership_roles
+               WHERE company_id = ?2 AND membership_id = ?3 AND role = 'owner' AND status = 'active')",
+            vec![
+                transfer_id.into(),
+                event.company_id.into(),
+                owner_membership.into(),
+            ],
+        ),
+        audit_after("customer_audit", event),
+    ]
+}
+
+/// A new owner invitation, in place of the ones sent before.
+pub struct OwnerInvitation<'a> {
+    pub id: &'a str,
+    pub email: &'a str,
+    pub identity_id: &'a str,
+    pub membership_id: &'a str,
+    pub token_hash: &'a str,
+    pub expires_at: &'a str,
+}
+
+/// Statement 0 supersedes the older owner invitations and statement 1 inserts the new one, both only
+/// while the company has no active owner and a free seat. The audit rows follow the insert:
+/// `platform_audit` names the person, `customer_audit` their membership (D-30).
+pub fn reissue_owner_invitation(
+    invite: &OwnerInvitation,
+    event: &Event,
+) -> [crate::batch::Stmt; 4] {
+    use crate::batch::stmt;
+    let company = event.company_id;
+    let open = "NOT EXISTS (SELECT 1 FROM membership_roles WHERE company_id = ?1 AND role = 'owner' AND status = 'active')
+        AND (SELECT COUNT(*) FROM memberships WHERE company_id = ?1 AND status = 'active')
+          < (SELECT seat_limit FROM companies WHERE id = ?1)";
+    [
+        stmt(
+            format!(
+                "UPDATE invitations SET status = 'superseded'
+                 WHERE company_id = ?1 AND kind = 'invitation' AND roles_json = '[\"owner\"]' AND status = 'pending' AND {open}"
+            ),
+            vec![company.into()],
+        ),
+        stmt(
+            format!(
+                "INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at)
+                 SELECT ?2, ?1, ?3, ?4, ?5, '[\"owner\"]', 'invitation', 'pending', ?6 WHERE {open}"
+            ),
+            vec![
+                company.into(),
+                invite.id.into(),
+                invite.email.into(),
+                invite.identity_id.into(),
+                invite.token_hash.into(),
+                invite.expires_at.into(),
+            ],
+        ),
+        audit_after(
+            "platform_audit",
+            &Event {
+                target: invite.identity_id,
+                ..*event
+            },
+        ),
+        audit_after(
+            "customer_audit",
+            &Event {
+                target: invite.membership_id,
+                ..*event
+            },
+        ),
+    ]
+}
+
 #[cfg(test)]
 mod tests {
     use super::MIGRATION_SQL;
@@ -838,5 +923,120 @@ mod tests {
             ),
             1
         );
+    }
+
+    #[test]
+    fn a_cancel_and_an_accept_never_both_apply() {
+        use crate::testkit::{count, run, text};
+        let (db, [owner, manager, preparer]) = three();
+        let start = event(
+            "s",
+            "ownership_transfer_start",
+            &owner.identity,
+            &preparer.membership,
+        );
+        run(
+            &db,
+            &super::start_transfer("t", &owner.membership, false, &start),
+        )
+        .expect("batch");
+        let cancel = |audit: &str, by: &crate::testkit::Member| {
+            let event = event(
+                audit,
+                "ownership_transfer_cancel",
+                &by.identity,
+                &preparer.membership,
+            );
+            run(&db, &super::cancel_transfer("t", &by.membership, &event)).expect("batch")
+        };
+        let cancels =
+            "SELECT COUNT(*) FROM customer_audit WHERE action = 'ownership_transfer_cancel'";
+        assert_eq!(cancel("c1", &manager), 0);
+        assert_eq!(count(&db, cancels), 0);
+        assert_eq!(cancel("c2", &owner), 1);
+        assert_eq!(cancel("c3", &owner), 0);
+        assert_eq!(count(&db, cancels), 1);
+        // The accept of a cancelled transfer moves nothing.
+        let accepted = event(
+            "a",
+            "ownership_transfer_accept",
+            &preparer.identity,
+            &preparer.membership,
+        );
+        run(
+            &db,
+            &super::accept_transfer("t", &owner.membership, false, &accepted),
+        )
+        .expect("batch");
+        assert_eq!(
+            text(
+                &db,
+                "SELECT membership_id FROM membership_roles WHERE role = 'owner'"
+            ),
+            owner.membership
+        );
+        assert_eq!(
+            text(&db, "SELECT status FROM ownership_transfers"),
+            "cancelled"
+        );
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM customer_audit"), 2);
+    }
+
+    #[test]
+    fn an_owner_invitation_is_reissued_only_without_an_owner_and_with_a_free_seat() {
+        use crate::testkit::{count, run};
+        let db = crate::testkit::open();
+        crate::testkit::company(&db, "co", "active");
+        db.execute_batch(
+            "INSERT INTO identities (id, kind, email_normalized, name, status) VALUES ('p', 'customer', 'p@example.test', 'P', 'active');
+             INSERT INTO memberships (id, company_id, identity_id, status) VALUES ('m', 'co', 'p', 'pending');
+             INSERT INTO invitations (id, company_id, email_normalized, identity_id, token_hash, roles_json, kind, status, expires_at)
+             VALUES ('old', 'co', 'p@example.test', 'p', 'h0', '[\"owner\"]', 'invitation', 'pending', '2000-01-01T00:00:00.000Z');",
+        )
+        .expect("rows");
+        let reissue = |n: &str| {
+            let (id, hash) = (format!("i{n}"), format!("h{n}"));
+            let audit = format!("a{n}");
+            let invite = super::OwnerInvitation {
+                id: &id,
+                email: "p@example.test",
+                identity_id: "p",
+                membership_id: "m",
+                token_hash: &hash,
+                expires_at: "2099-01-01T00:00:00.000Z",
+            };
+            let event = event(&audit, "owner_invitation", "operator", "");
+            run(&db, &super::reissue_owner_invitation(&invite, &event)).expect("batch");
+            count(&db, "SELECT COUNT(*) FROM invitations")
+        };
+        let pending = "SELECT COUNT(*) FROM invitations WHERE status = 'pending'";
+        assert_eq!(reissue("1"), 2);
+        assert_eq!(count(&db, pending), 1);
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM platform_audit WHERE target = 'p'"
+            ),
+            1
+        );
+        assert_eq!(
+            count(
+                &db,
+                "SELECT COUNT(*) FROM customer_audit WHERE target = 'm'"
+            ),
+            1
+        );
+        // No free seat: nothing is superseded, added or recorded.
+        db.execute("UPDATE companies SET seat_limit = 0", [])
+            .expect("limit");
+        assert_eq!(reissue("2"), 2);
+        assert_eq!(count(&db, pending), 1);
+        // An owner: the same.
+        db.execute("UPDATE companies SET seat_limit = 5", [])
+            .expect("limit");
+        crate::testkit::member(&db, "co", "owner");
+        assert_eq!(reissue("3"), 2);
+        assert_eq!(count(&db, pending), 1);
+        assert_eq!(count(&db, "SELECT COUNT(*) FROM platform_audit"), 1);
     }
 }

@@ -41,5 +41,8 @@
   "appliedByThePaymentDate": "Applied by the payment date.",
   "appliedInvoiceDateDueDate": "Applied by the invoice date; the due date is copied onto the invoice when it is issued.",
   "appliedDateNumberAssignedNumber": "Applied by the date the number is assigned; a number already issued is never changed.",
-  "yes": "Yes"
+  "yes": "Yes",
+  "initialCompanySetup": "Initial company setup",
+  "bankMovedToBiFast": "The bank moved outgoing transfers to BI-FAST",
+  "newTermsFromFebruary": "New terms agreed with the main customer from February"
 }
