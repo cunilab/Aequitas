@@ -5,7 +5,6 @@ import { Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { date } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { LocalRuleState } from '@/lib/demo-store';
 import { addDays, currentVersion, interval, localRule, paramText, ruleById, type Param, type Phase, type RuleFamily, type RuleVersion } from '@/lib/tax-rules';

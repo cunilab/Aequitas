@@ -8,7 +8,7 @@ import { EntryLinesTable } from '@/components/entry-views';
 import { HistoryButton, restorePosted } from '@/components/history';
 import { Facts, Notice, PageHeader, Panel, Pill } from '@/components/kit';
 import { accountByCode, actorById, entryById, invoiceById, partyById, paymentById, simpleHistory, taxDocById } from '@/lib/demo-data';
-import { date, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { DjpBadge } from '../../tax/tracks';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

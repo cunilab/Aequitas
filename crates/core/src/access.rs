@@ -35,28 +35,6 @@ pub enum Permission {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OperatorRole {
-    PlatformOwner,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OperatorPermission {
-    CompanyProvision,
-    LoginRequestDecide,
-    SubscriptionManage,
-    SeatLimitManage,
-    SetupLink,
-    PlatformAuditRead,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MembershipStatus {
-    Pending,
-    Active,
-    Inactive,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SubscriptionState {
     Active,
     PastDue,
@@ -72,12 +50,6 @@ pub enum CompanyAction {
     SessionRevoke,
     /// Reading the books: chart, contacts, periods. An ended subscription cannot.
     BooksRead,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum MembershipChange {
-    Assign(CustomerRole),
-    Remove(CustomerRole),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -142,15 +114,6 @@ const OWNER: &[Permission] = &[
     Permission::SessionRevokeCompany,
 ];
 
-const OPERATOR: &[OperatorPermission] = &[
-    OperatorPermission::CompanyProvision,
-    OperatorPermission::LoginRequestDecide,
-    OperatorPermission::SubscriptionManage,
-    OperatorPermission::SeatLimitManage,
-    OperatorPermission::SetupLink,
-    OperatorPermission::PlatformAuditRead,
-];
-
 pub fn role_permissions(role: CustomerRole) -> &'static [Permission] {
     match role {
         CustomerRole::Preparer => PREPARER,
@@ -208,38 +171,6 @@ pub fn check_post(roles: &[CustomerRole], is_creator: bool, solo_override: bool)
     PostDecision {
         allowed: true,
         self_posted: false,
-    }
-}
-
-pub fn membership_change_allowed(
-    actor_is_target: bool,
-    target_is_owner: bool,
-    change: MembershipChange,
-) -> bool {
-    if actor_is_target || target_is_owner {
-        return false;
-    }
-    !matches!(
-        change,
-        MembershipChange::Assign(CustomerRole::Owner)
-            | MembershipChange::Remove(CustomerRole::Owner)
-    )
-}
-
-pub fn owner_role_allowed(status: MembershipStatus, company_has_active_owner: bool) -> bool {
-    status == MembershipStatus::Active && !company_has_active_owner
-}
-
-pub fn parse_operator_role(name: &str) -> Option<OperatorRole> {
-    match name {
-        "platform_owner" => Some(OperatorRole::PlatformOwner),
-        _ => None,
-    }
-}
-
-pub fn has_operator_permission(role: OperatorRole, permission: OperatorPermission) -> bool {
-    match role {
-        OperatorRole::PlatformOwner => OPERATOR.contains(&permission),
     }
 }
 
@@ -334,10 +265,6 @@ pub fn parse_subscription_state(name: &str) -> Option<SubscriptionState> {
         "ended" => Some(SubscriptionState::Ended),
         _ => None,
     }
-}
-
-pub fn counts_toward_seat(status: MembershipStatus) -> bool {
-    status == MembershipStatus::Active
 }
 
 pub fn support_grant_allowed(duration: Duration, areas: usize) -> bool {
@@ -455,59 +382,6 @@ mod tests {
     }
 
     #[test]
-    fn manager_cannot_touch_owner_or_self() {
-        assert!(!membership_change_allowed(
-            false,
-            false,
-            MembershipChange::Assign(CustomerRole::Owner)
-        ));
-        assert!(!membership_change_allowed(
-            false,
-            true,
-            MembershipChange::Remove(CustomerRole::Owner)
-        ));
-        assert!(!membership_change_allowed(
-            false,
-            true,
-            MembershipChange::Assign(CustomerRole::Reviewer)
-        ));
-        assert!(!membership_change_allowed(
-            true,
-            false,
-            MembershipChange::Assign(CustomerRole::Preparer)
-        ));
-        assert!(membership_change_allowed(
-            false,
-            false,
-            MembershipChange::Assign(CustomerRole::Reviewer)
-        ));
-    }
-
-    #[test]
-    fn one_active_owner() {
-        assert!(!owner_role_allowed(MembershipStatus::Active, true));
-        assert!(!owner_role_allowed(MembershipStatus::Inactive, false));
-        assert!(!owner_role_allowed(MembershipStatus::Pending, false));
-        assert!(owner_role_allowed(MembershipStatus::Active, false));
-    }
-
-    #[test]
-    fn only_platform_owner_exists() {
-        assert_eq!(
-            parse_operator_role("platform_owner"),
-            Some(OperatorRole::PlatformOwner)
-        );
-        assert_eq!(parse_operator_role("support"), None);
-        assert_eq!(parse_operator_role("admin"), None);
-        for permission in OPERATOR {
-            assert!(has_operator_permission(
-                OperatorRole::PlatformOwner,
-                *permission
-            ));
-        }
-    }
-
-    #[test]
     fn subscription_gates() {
         assert!(!subscription_allows(
             SubscriptionState::Suspended,
@@ -605,13 +479,6 @@ mod tests {
             ),
             AccessDecision::Allow,
         );
-    }
-
-    #[test]
-    fn seats_count_active_memberships() {
-        assert!(counts_toward_seat(MembershipStatus::Active));
-        assert!(!counts_toward_seat(MembershipStatus::Inactive));
-        assert!(!counts_toward_seat(MembershipStatus::Pending));
     }
 
     #[test]

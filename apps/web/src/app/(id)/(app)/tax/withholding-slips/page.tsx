@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { FileSearch } from 'lucide-react';
 import { EmptyState, NoDataYet, PageHeader, Segmented } from '@/components/kit';
 import { partyById, taxDocuments } from '@/lib/demo-data';
-import { num, period } from '@/lib/format';
+import { num } from '@/lib/format';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { TaxNav } from '../nav';
 import { DjpBadge, ReviewBadge } from '../tracks';

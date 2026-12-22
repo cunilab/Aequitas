@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, NoDataYet, PageHeader, Pill } from '@/components/kit';
-import { date, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { basisOf, CalculationBasis, localBasis } from '@/components/rule-views';
 import { useStore } from '@/lib/demo-store';
 import { localRuleUsed } from '@/lib/tax-rules';

@@ -7,7 +7,7 @@ import { useDemo } from '@/components/demo-context';
 import { EntryLinesTable } from '@/components/entry-views';
 import { NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { entryById, entries, partyById, taxDocuments, type TaxDocument } from '@/lib/demo-data';
-import { date, dateTime, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { basisOf, CalculationBasis } from '@/components/rule-views';
 import { TaxNav } from '../nav';

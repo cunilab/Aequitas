@@ -20,6 +20,7 @@
   "settings": "Pengaturan",
   "roles": "Peran",
   "yourRolesCompany": "Peran Anda di perusahaan ini adalah",
+  "youHaveNoRole": "Anda belum punya peran di perusahaan ini.",
   "chooseAMember": "Pilih anggota",
   "sessionsAtThisCompany": "Sesi di perusahaan ini",
   "saveRoles": "Simpan peran",

@@ -10,7 +10,7 @@ import { HistoryButton, restorePosted } from './history';
 import { DocStatusPill, Facts, LinkButton, Notice, PageHeader, Panel } from './kit';
 import { CreditBadge, DjpBadge } from '@/app/(id)/(app)/tax/tracks';
 import { actorById, entryById, invoiceById, partyById, payments, settledOf, simpleHistory, taxDocById } from '@/lib/demo-data';
-import { date, num, period, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { uiText } from '@/i18n/labels';
 import { useTranslations } from 'next-intl';

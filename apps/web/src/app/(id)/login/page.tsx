@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { entries, accountByCode, customers, operators } from '@/lib/demo-data';
 import { getStore, signInHere, update, useStore } from '@/lib/demo-store';
-import { dateTime, num } from '@/lib/format';
+import { num } from '@/lib/format';
 import { api, ApiError, type Session } from '@/lib/api';
 import { demoSwitcher } from '@/lib/demo-flag';
 import { useSession } from '@/components/session-context';

@@ -11,7 +11,6 @@ import { ParamList } from '@/components/rule-views';
 import { actorById } from '@/lib/demo-data';
 import { localStateLabel, roleLabel, uiText } from '@/i18n/labels';
 import { appendTrail, update, useStore, type LocalRuleState } from '@/lib/demo-store';
-import { date } from '@/lib/format';
 import { LOCAL_STATES, localRule as r, reconciliationItems } from '@/lib/tax-rules';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

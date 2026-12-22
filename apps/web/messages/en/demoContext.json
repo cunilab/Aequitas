@@ -13,5 +13,6 @@
   "december2026LockedPostingRefused": "December 2026 is locked. Posting is refused until it is reopened.",
   "youPreparedDraftSomeoneElse": "You prepared this draft. Someone else must post it (self-approval is off).",
   "onlyPreparerCanDiscardDraft": "Only a Preparer can discard a draft they created.",
-  "noRole": "no role yet"
+  "noRole": "no role yet",
+  "memberWithoutRole": "a member with no role"
 }

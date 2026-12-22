@@ -20,6 +20,7 @@
   "settings": "Settings",
   "roles": "Roles",
   "yourRolesCompany": "Your roles at this company are",
+  "youHaveNoRole": "You do not have a role at this company yet.",
   "chooseAMember": "Choose a member",
   "sessionsAtThisCompany": "Sessions at this company",
   "saveRoles": "Save roles",

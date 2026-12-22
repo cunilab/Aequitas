@@ -8,6 +8,8 @@
   "historyOlder": "Show older",
   "version": "Version {version}",
   "system": "System",
+  "reasonCompanyCreated": "Company created",
+  "reasonStarterChart": "Starter chart",
   "actionCreate": "Created",
   "actionUpdate": "Changed",
   "actionArchive": "Archived",

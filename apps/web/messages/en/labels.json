@@ -83,7 +83,7 @@
   "noticeFulfilledTitle": "Account request fulfilled",
   "noticeFulfilledBody": "The Aequitas team sent an activation link to fajar@nusantarasolusi.co.id (Preparer). The account is active after the link is used.",
   "noticeDeclinedTitle": "Account request declined",
-  "noticeDeclinedBody": "The Aequitas team declined the account for tono.keuangan@gmail.com: use a company work email.",
+  "noticeDeclinedBody": "The Aequitas team declined the account for tono.keuangan@example.com: use a company work email.",
   "noticeSlipTitle": "PPh 23 withholding slip uploaded",
   "noticeSlipBody": "BP-2026-0001 is waiting for approval in Coretax. Remit Rp 48.000 by 15 Jan 2027.",
   "noticeDeviceTitle": "Sign-in from a new device",

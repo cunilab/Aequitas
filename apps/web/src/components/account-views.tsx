@@ -13,7 +13,6 @@ import type { Subscription } from '@/lib/demo-data';
 import { subscriptionLabel, supportAreaLabel } from '@/i18n/labels';
 import { operatorName, useGrant, useStore, type Grant, type GrantStatus } from '@/lib/demo-store';
 import { demoOffline } from '@/lib/demo-flag';
-import { date, dateTime } from '@/lib/format';
 import { useSession } from './session-context';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';

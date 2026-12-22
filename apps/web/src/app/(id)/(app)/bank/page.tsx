@@ -5,7 +5,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { NoDataYet, PageHeader, Panel, Pill } from '@/components/kit';
 import { balanceOf, bankStatement } from '@/lib/demo-data';
-import { date, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { BankNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

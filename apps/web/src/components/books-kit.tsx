@@ -71,6 +71,12 @@ const ACTION = {
   discard: 'books.actionDiscard',
 } as const;
 
+// Reasons written by the database triggers; stored in English, so translated on screen.
+const SYSTEM_REASON = {
+  'company created': 'books.reasonCompanyCreated',
+  'starter chart': 'books.reasonStarterChart',
+} as const;
+
 const FIELD = {
   code: 'books.fieldCode',
   name: 'books.fieldName',
@@ -152,7 +158,7 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => { setOpen(true); setItems([]); fetchPage(null); }}>
+      <Button variant="outline" className="h-9 px-3.5" onClick={() => { setOpen(true); setItems([]); fetchPage(null); }}>
         <History /> {t('books.history')}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -174,7 +180,7 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
                     <time dateTime={item.at} className="text-xs text-muted-foreground">{fmt.signInAt(item.at)}</time>
                   </div>
                   <p className="text-xs text-muted-foreground">{item.actor_name ?? t('books.system')}</p>
-                  {item.reason && <p className="mt-1.5">{item.reason}</p>}
+                  {item.reason && <p className="mt-1.5">{item.actor_id === 'system' && item.reason in SYSTEM_REASON ? t(SYSTEM_REASON[item.reason as keyof typeof SYSTEM_REASON]) : item.reason}</p>}
                   <dl className="mt-2 space-y-1">
                     {Object.entries(item.snapshot ?? {}).filter(([key]) => isField(key)).map(([key, value]) => (
                       <div key={key} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-2">

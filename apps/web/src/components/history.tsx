@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { DEMO_NOW, type Version } from '@/lib/demo-data';
-import { date, dateTime } from '@/lib/format';
 import { Choice } from './choice';
 import { ConfirmAction } from './confirm';
 import { Pill } from './kit';

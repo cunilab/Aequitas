@@ -10,7 +10,7 @@ import { EntryStatus, Facts, PageHeader, Panel } from '@/components/kit';
 import { actorById, auditEvents, entries, entryById, entryTotal, partyById, simpleHistory } from '@/lib/demo-data';
 import { roleLabel, uiText } from '@/i18n/labels';
 import { useStore } from '@/lib/demo-store';
-import { date, dateTime, rp } from '@/lib/format';
+import { rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 

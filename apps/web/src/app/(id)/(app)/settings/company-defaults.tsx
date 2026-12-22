@@ -9,7 +9,7 @@ import { useDemo } from '@/components/demo-context';
 import { HistoryButton } from '@/components/history';
 import { Field, GuardedButton, Panel, Pill } from '@/components/kit';
 import { DEMO_NOW, invoices } from '@/lib/demo-data';
-import { date, dateTime, rp } from '@/lib/format';
+import { date, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { addDays } from '@/lib/tax-rules';
 import { useFormat } from '@/i18n/format-hook';

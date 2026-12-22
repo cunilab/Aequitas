@@ -155,7 +155,7 @@ export function LiveUsers() {
             {acceptPanel}
           </div>
         ) : (
-          <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{t('settingsUsersLive.yourRolesCompany')} {roleName}.</Denied>
+          <Denied reason={t('settingsUsersLive.onlyManagerBusinessOwnerCan')}>{session?.company?.roles.length ? `${t('settingsUsersLive.yourRolesCompany')} ${roleName}.` : t('settingsUsersLive.youHaveNoRole')}</Denied>
         )}
       </>
     );

@@ -11,7 +11,7 @@ import { useDemo } from '@/components/demo-context';
 import { invoiceStatus } from '@/components/doc-views';
 import { Field, GuardedButton, Notice, PageHeader, Panel } from '@/components/kit';
 import { invoices, parties, settledOf, taxRules } from '@/lib/demo-data';
-import { date, num, rp } from '@/lib/format';
+import { num, rp } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';

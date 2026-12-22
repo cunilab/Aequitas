@@ -10,7 +10,7 @@ import { EntrySheet } from '@/components/entry-views';
 import { LinkButton, NoDataYet, Notice, PageHeader, Panel } from '@/components/kit';
 import { actorById, balanceOf, drafts, entryTotal, posted, ruleChangeNotice, statements, type JournalEntry } from '@/lib/demo-data';
 import { uiText } from '@/i18n/labels';
-import { date, rp } from '@/lib/format';
+import { rp } from '@/lib/format';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 

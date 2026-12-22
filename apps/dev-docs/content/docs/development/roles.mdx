@@ -7,7 +7,7 @@ Call sites ask `has_permission` for a permission name. The arrays below are the 
 
 ## Who holds which permission
 
-`owner` repeats every `manager` permission and adds five more. `auditor` is only the two read permissions. `platform_owner` is the only operator role, and only an identity with `kind` `operator` can hold it.
+`owner` repeats every `manager` permission and adds five more. `auditor` is only the two read permissions. `platform_owner` is the only operator role. It has no permission array: the operator routes admit an active identity with `kind` `operator` that holds it in `operator_roles`.
 
 ```mermaid
 flowchart TB
@@ -61,20 +61,11 @@ flowchart TB
     o5["ExportFull"]
     o6["SessionRevokeCompany"]
   end
-  subgraph gOp [platform_owner]
-    direction LR
-    p1["CompanyProvision"]
-    p2["LoginRequestDecide"]
-    p3["SubscriptionManage"]
-    p4["SeatLimitManage"]
-    p5["SetupLink"]
-    p6["PlatformAuditRead"]
-  end
 ```
 
 Source: `crates/core/src/access.rs`, `crates/store/migrations/0001_access.sql`
 
-`roles_compatible` rejects `auditor` combined with any other role. It also rejects `owner` combined with `manager`, `preparer`, `reviewer`, or `closer`. The migration triggers reject the same stacks on insert. `membership_change_allowed` refuses a change when the actor is the target, when the target holds `owner`, and when the change assigns or removes `owner`.
+`roles_compatible` rejects `auditor` combined with any other role. It also rejects `owner` combined with `manager`, `preparer`, `reviewer`, or `closer`. The migration triggers reject the same stacks on insert. The member route (`PATCH` on a company member) refuses a change when the actor is the target, when the target holds `owner`, and when the new roles include `owner`.
 
 ## Maker-checker
 
