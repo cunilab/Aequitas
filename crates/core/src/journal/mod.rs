@@ -11,6 +11,7 @@ use crate::ledger::{Invalid, text};
 pub const LINES_MAX: usize = 100;
 pub const MEMO_MAX: usize = 300;
 pub const LINE_MEMO_MAX: usize = 200;
+pub const DOCUMENT_REF_MAX: usize = 60;
 pub const KEY_MIN: usize = 16;
 pub const KEY_MAX: usize = 64;
 
@@ -63,6 +64,9 @@ pub struct Line {
     pub debit: i64,
     pub credit: i64,
     pub memo: String,
+    /// The document an opening receivable or payable line stands for.
+    pub document_ref: Option<String>,
+    pub document_date: Option<String>,
 }
 
 /// A line as the caller sends it. Amounts are decimal strings.
@@ -73,6 +77,8 @@ pub struct LineInput {
     pub debit: String,
     pub credit: String,
     pub memo: Option<String>,
+    pub document_ref: Option<String>,
+    pub document_date: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,38 +112,144 @@ pub fn header(
 
 /// Lines of a draft. A draft may be unbalanced or short, but every stored line has exactly one
 /// positive side, so the caller leaves out empty rows. Totals are summed in `i128` and must fit `i64`.
-pub fn lines(inputs: &[LineInput]) -> Result<Vec<Line>, Invalid> {
+/// An error carries the number (from 1) of the line that has it, when one line does.
+pub fn lines(inputs: &[LineInput]) -> Result<Vec<Line>, (Invalid, Option<usize>)> {
     if inputs.len() > LINES_MAX {
-        return Err(Invalid("too_many_lines"));
+        return Err((Invalid("too_many_lines"), None));
     }
     let mut found = Vec::with_capacity(inputs.len());
-    for input in inputs {
-        let (debit, credit) = (amount(&input.debit)?, amount(&input.credit)?);
-        if (debit > 0) == (credit > 0) {
-            return Err(Invalid("line_one_side"));
-        }
-        if input.account_id.is_empty() || input.account_id.len() > 64 {
-            return Err(Invalid("invalid_account"));
-        }
-        let contact_id = input.contact_id.clone().filter(|id| !id.is_empty());
-        if contact_id.as_ref().is_some_and(|id| id.len() > 64) {
-            return Err(Invalid("invalid_contact"));
-        }
-        found.push(Line {
-            account_id: input.account_id.clone(),
-            contact_id,
-            debit,
-            credit,
-            memo: text(
-                input.memo.as_deref().unwrap_or(""),
-                0,
-                LINE_MEMO_MAX,
-                "invalid_memo",
-            )?,
-        });
+    for (index, input) in inputs.iter().enumerate() {
+        found.push(line(input).map_err(|rule| (rule, Some(index + 1)))?);
     }
-    totals(&found)?;
+    totals(&found).map_err(|rule| (rule, None))?;
     Ok(found)
+}
+
+fn line(input: &LineInput) -> Result<Line, Invalid> {
+    let (debit, credit) = (amount(&input.debit)?, amount(&input.credit)?);
+    if (debit > 0) == (credit > 0) {
+        return Err(Invalid("line_one_side"));
+    }
+    if input.account_id.is_empty() || input.account_id.len() > 64 {
+        return Err(Invalid("invalid_account"));
+    }
+    let contact_id = input.contact_id.clone().filter(|id| !id.is_empty());
+    if contact_id.as_ref().is_some_and(|id| id.len() > 64) {
+        return Err(Invalid("invalid_contact"));
+    }
+    let memo = text(
+        input.memo.as_deref().unwrap_or(""),
+        0,
+        LINE_MEMO_MAX,
+        "invalid_memo",
+    )?;
+    let document_ref = text(
+        input.document_ref.as_deref().unwrap_or(""),
+        0,
+        DOCUMENT_REF_MAX,
+        "invalid_document",
+    )?;
+    let document_date = match input.document_date.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(raw) => {
+            civil_date(raw).map_err(|_| Invalid("invalid_document"))?;
+            Some(raw.to_string())
+        }
+    };
+    Ok(Line {
+        account_id: input.account_id.clone(),
+        contact_id,
+        debit,
+        credit,
+        memo,
+        document_ref: Some(document_ref).filter(|text| !text.is_empty()),
+        document_date,
+    })
+}
+
+/// What the account of a line allows. `control` is `none`, `ar` or `ap`; `cut_off` is the date of an
+/// opening set and `None` for a manual journal. Only an opening line on a receivable or payable control
+/// account names a document, and there it must, with a contact.
+pub fn line_fits(line: &Line, control: &str, cut_off: Option<&str>) -> Result<(), Invalid> {
+    let document = line.document_ref.is_some() || line.document_date.is_some();
+    let Some(cut_off) = cut_off else {
+        // Receivable and payable control accounts are filled by documents, not by hand.
+        if control != "none" {
+            return Err(Invalid("control_account"));
+        }
+        return if document {
+            Err(Invalid("document_not_allowed"))
+        } else {
+            Ok(())
+        };
+    };
+    if control == "none" {
+        return if document || line.contact_id.is_some() {
+            Err(Invalid("document_not_allowed"))
+        } else {
+            Ok(())
+        };
+    }
+    if line.contact_id.is_none() {
+        return Err(Invalid("contact_required"));
+    }
+    match (&line.document_ref, &line.document_date) {
+        (Some(_), Some(date)) if date.as_str() <= cut_off => Ok(()),
+        (Some(_), Some(_)) => Err(Invalid("document_after_cutoff")),
+        _ => Err(Invalid("document_required")),
+    }
+}
+
+/// The memo of an opening set that was given none: "Saldo awal per 30 November 2026".
+pub fn opening_memo((year, month, day): (i32, u32, u32)) -> String {
+    const MONTHS: [&str; 12] = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+    ];
+    let month = MONTHS[(month as usize - 1) % 12];
+    format!("Saldo awal per {day} {month} {year}")
+}
+
+/// The parts of a create or save request that its digest covers: the header and each line's content.
+/// An opening set, or a request that names a document, adds them after the last line, so the text of a
+/// manual journal never changes.
+pub fn request_parts(header: &Header, lines: &[Line], opening: bool) -> Vec<String> {
+    let mut parts = vec![
+        header.entry_date.clone(),
+        header.document_date.clone().unwrap_or_default(),
+        header.memo.clone(),
+    ];
+    for line in lines {
+        parts.push(line.account_id.clone());
+        parts.push(line.contact_id.clone().unwrap_or_default());
+        parts.push(line.debit.to_string());
+        parts.push(line.credit.to_string());
+        parts.push(line.memo.clone());
+    }
+    let documents = lines
+        .iter()
+        .any(|line| line.document_ref.is_some() || line.document_date.is_some());
+    if opening || documents {
+        parts.push("documents".to_string());
+        // A save does not say what the draft is: its entry id already does.
+        parts.push(if opening { "opening" } else { "" }.to_string());
+        for (index, line) in lines.iter().enumerate() {
+            parts.push((index + 1).to_string());
+            parts.push(line.document_ref.clone().unwrap_or_default());
+            parts.push(line.document_date.clone().unwrap_or_default());
+        }
+    }
+    parts
 }
 
 /// Total debits and total credits. Either one past `i64` is a numeric-range error.
@@ -257,6 +369,8 @@ pub struct StoredLine<'a> {
     pub account_code: &'a str,
     pub account_name: &'a str,
     pub contact_name: Option<&'a str>,
+    pub document_ref: Option<&'a str>,
+    pub document_date: Option<&'a str>,
 }
 
 pub struct StoredEntry<'a> {
@@ -301,6 +415,20 @@ pub fn post_canonical(company_id: &str, version: &str, entry: &StoredEntry) -> S
         put(line.account_code);
         put(line.account_name);
         put(line.contact_name.unwrap_or(""));
+    }
+    // Only an opening set and its reversal add their documents, so a manual journal reads as before.
+    let documents = entry
+        .lines
+        .iter()
+        .any(|line| line.document_ref.is_some() || line.document_date.is_some());
+    if entry.source_type == "opening" || documents {
+        put("documents");
+        put(entry.source_type);
+        for line in &entry.lines {
+            put(&line.line_no.to_string());
+            put(line.document_ref.unwrap_or(""));
+            put(line.document_date.unwrap_or(""));
+        }
     }
     out
 }
@@ -372,6 +500,8 @@ pub fn snapshot(status: &str, entry: &StoredEntry, posted: Option<&Posted>) -> S
             ("contact_name", line.contact_name),
             ("debit", Some(line.debit)),
             ("credit", Some(line.credit)),
+            ("document_ref", line.document_ref),
+            ("document_date", line.document_date),
         ] {
             json_string(&mut out, name);
             out.push(':');
@@ -397,6 +527,8 @@ mod tests {
             debit: debit.to_string(),
             credit: credit.to_string(),
             memo: None,
+            document_ref: None,
+            document_date: None,
         }
     }
 
@@ -503,8 +635,8 @@ mod tests {
             assert!(lines(&[input("a", d, c)]).is_err(), "{d} {c}");
         }
         assert_eq!(
-            lines(&[input("", "5", "0")]),
-            Err(Invalid("invalid_account"))
+            lines(&[input("a", "5", "0"), input("", "5", "0")]),
+            Err((Invalid("invalid_account"), Some(2)))
         );
     }
 
@@ -517,10 +649,10 @@ mod tests {
         // Two lines that are each valid but add up past i64.
         assert_eq!(
             lines(&[input("a", &max, "0"), input("b", "1", "0")]),
-            Err(Invalid("amount_overflow"))
+            Err((Invalid("amount_overflow"), None))
         );
         let many: Vec<LineInput> = (0..=LINES_MAX).map(|_| input("a", "1", "0")).collect();
-        assert_eq!(lines(&many), Err(Invalid("too_many_lines")));
+        assert_eq!(lines(&many), Err((Invalid("too_many_lines"), None)));
         assert!(lines(&many[..LINES_MAX]).is_ok());
     }
 
@@ -644,6 +776,8 @@ mod tests {
                 account_code: "1-1010",
                 account_name: "Kas",
                 contact_name: None,
+                document_ref: None,
+                document_date: None,
             }],
         }
     }
@@ -656,6 +790,108 @@ mod tests {
         assert_ne!(base, post_canonical("c1", "4", &stored("m", "5")));
         assert_ne!(base, post_canonical("c1", "3", &stored("n", "5")));
         assert_ne!(base, post_canonical("c1", "3", &stored("m", "6")));
+    }
+
+    /// A retry that is in flight while a new Worker deploys carries the digest of this text.
+    #[test]
+    fn the_post_text_of_a_manual_journal_is_byte_for_byte_what_it_was() {
+        assert_eq!(
+            post_canonical("c1", "3", &stored("m", "5")),
+            "12:journal_post|2:c1|2:e1|1:3|10:2026-12-31|0:|1:m|6:manual|0:|0:|1:1|1:a|0:|1:5|1:0|0:|6:1-1010|3:Kas|0:|"
+        );
+    }
+
+    fn document(control: &str, reference: &str, date: &str, cut_off: Option<&str>) -> String {
+        let mut raw = input("a", "5", "0");
+        raw.contact_id = Some("p1".into());
+        raw.document_ref = Some(reference.into());
+        raw.document_date = Some(date.into());
+        match lines(&[raw]) {
+            Err((rule, line)) => format!("{} {line:?}", rule.0),
+            Ok(found) => line_fits(&found[0], control, cut_off)
+                .map_or_else(|rule| rule.0.to_string(), |()| "ok".to_string()),
+        }
+    }
+
+    #[test]
+    fn documents_go_on_opening_receivable_and_payable_lines_only() {
+        let cut = Some("2026-11-30");
+        assert_eq!(document("ar", "INV-1", "2026-11-30", cut), "ok");
+        assert_eq!(document("ap", " B-55 ", "2026-01-02", cut), "ok");
+        assert_eq!(
+            document("ar", "INV-1", "2026-12-01", cut),
+            "document_after_cutoff"
+        );
+        assert_eq!(document("ar", " ", "2026-11-30", cut), "document_required");
+        assert_eq!(document("ar", "INV-1", "", cut), "document_required");
+        for (reference, date) in [("a\nb", ""), (&"x".repeat(61), ""), ("A", "2026-02-30")] {
+            assert_eq!(
+                document("ar", reference, date, cut),
+                "invalid_document Some(1)"
+            );
+        }
+        assert_eq!(document("none", "", "", cut), "document_not_allowed"); // the contact
+        assert_eq!(document("none", "", "", None), "ok");
+        assert_eq!(document("none", "INV-1", "", None), "document_not_allowed");
+        assert_eq!(document("ar", "", "", None), "control_account");
+
+        let mut line = lines(&[input("a", "5", "0")]).unwrap().remove(0);
+        assert_eq!(
+            line_fits(&line, "ar", cut),
+            Err(Invalid("contact_required"))
+        );
+        assert_eq!(line_fits(&line, "none", cut), Ok(()));
+        line.document_date = Some("2026-11-01".into());
+        assert_eq!(
+            line_fits(&line, "none", cut),
+            Err(Invalid("document_not_allowed"))
+        );
+    }
+
+    #[test]
+    fn an_opening_or_a_document_adds_to_the_texts_and_nothing_else_does() {
+        let header = header("2026-11-30", None, Some("m")).unwrap();
+        let plain = lines(&[input("a", "5", "0")]).unwrap();
+        assert_eq!(
+            request_parts(&header, &plain, false),
+            ["2026-11-30", "", "m", "a", "", "5", "0", ""]
+        );
+        assert_eq!(
+            request_parts(&header, &plain, true)[8..],
+            ["documents", "opening", "1", "", ""]
+        );
+        let mut named = plain.clone();
+        named[0].document_ref = Some("INV-1".into());
+        assert_eq!(
+            request_parts(&header, &named, false)[8..],
+            ["documents", "", "1", "INV-1", ""]
+        );
+
+        let mut entry = stored("m", "5");
+        let manual = post_canonical("c1", "3", &entry);
+        entry.source_type = "opening";
+        let opening = post_canonical("c1", "3", &entry);
+        assert!(
+            opening.ends_with("9:documents|7:opening|1:1|0:|0:|"),
+            "{opening}"
+        );
+        assert!(!manual.contains("documents"));
+        entry.lines[0].document_ref = Some("INV-1");
+        assert_ne!(post_canonical("c1", "3", &entry), opening);
+        let text = snapshot("draft", &entry, None);
+        assert!(
+            text.contains("\"document_ref\":\"INV-1\",\"document_date\":null,"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn an_opening_memo_names_its_cut_off() {
+        assert_eq!(
+            opening_memo((2026, 11, 30)),
+            "Saldo awal per 30 November 2026"
+        );
+        assert_eq!(opening_memo((2027, 1, 1)), "Saldo awal per 1 Januari 2027");
     }
 
     #[test]

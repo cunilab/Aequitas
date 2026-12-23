@@ -262,6 +262,9 @@ pub async fn handle(
     if matches!(route.resource, Resource::TrialBalance | Resource::Ledger) {
         return crate::reporting::handle(req, &db, company_id, route.resource).await;
     }
+    if route.resource == Resource::Opening {
+        return crate::journals::openings(req, &db, company_id).await;
+    }
     let permission = ledger::route_permission(&route);
     let reading = matches!(route.verb, Verb::List | Verb::Get | Verb::History);
     let action = if reading {

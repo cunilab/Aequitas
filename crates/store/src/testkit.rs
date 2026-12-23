@@ -11,8 +11,17 @@ pub fn open() -> Connection {
     connection
 }
 
-/// Every migration up to 0004, for a test of what 0009 does to a database that already has books.
+/// Every migration but 0009, for a test of what it does to a database that already has books.
 pub fn open_before_reporting() -> Connection {
+    let connection = open_before_opening();
+    connection
+        .execute_batch(crate::journal::OPENING_MIGRATION_SQL)
+        .expect("migration applies");
+    connection
+}
+
+/// Every migration up to 0004, for a test of what 0010 does to a database that already has books.
+pub fn open_before_opening() -> Connection {
     let connection = Connection::open_in_memory().expect("memory db");
     connection
         .execute_batch("PRAGMA foreign_keys = ON")

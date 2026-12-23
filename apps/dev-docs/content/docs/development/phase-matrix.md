@@ -16,6 +16,7 @@ Each row is a feature; each column quotes what that document says about its phas
 | EMKM three statements (with comparative column, Saldo laba / Laba tahun berjalan split, and structured notes) | "Phase 1" prd.md:742 | "Months 1–3: SAK EP and EMKM packs" brd.md:180 | "SAK and tax rules" architecture.md:18 | "SAK EMKM (3)" ui-spec.md:46 | No |
 | multi-role memberships across the five roles | "Phase 1" prd.md:742 | "multi-role maker-checker controls" brd.md:127 | "Auth, RBAC" architecture.md:18 | "Preparer, Reviewer, Closer, Admin, Auditor" ui-spec.md:28 | No |
 | append-only audit | "Phase 1" prd.md:742 | "tamper-evident audit trail" brd.md:92 | "no update or delete helpers" architecture.md:103 | "Filterable append-only audit feed" ui-spec.md:48 | No |
+| cut-off opening balances (Saldo Awal) | 1, built as one `opening` journal (D-11, D-41, D-53) | "Chart of Accounts, Parties, and Cut-Off Opening Balances" brd.md:169 | not mentioned | not mentioned | No |
 | monthly period lock/reopen | "Phase 1" prd.md:742 | "period-lock cycle" brd.md:176 | "prior periods are reopened" architecture.md:181 | "Closer period lock/reopen button" ui-spec.md:47 | No |
 | permanent no-delete on posted records | "Phase 1" prd.md:742 | "forbid editing or deleting any posted transaction" brd.md:130 | "BEFORE UPDATE/DELETE triggers raise abort" architecture.md:209 | not mentioned | No |
 | customer invoice | "Phase 1" prd.md:742 | "Numbering prefixes (Invoices, Bills, Vouchers, Journals)" brd.md:63 | "Invoices" architecture.md:209 | "PKP Sales Invoice (PMK 131)" ui-spec.md:44 | No |
@@ -62,7 +63,6 @@ Each row is a feature; each column quotes what that document says about its phas
 - Inventory / Retail Scope Creep — brd.md:170
 - Monthly Locked Company Periods (north star) — brd.md:176
 - Settings Engine — brd.md:180
-- Cut-Off Saldo Awal — brd.md:180
 - 30-day self-serve trial — brd.md:181
 - Ordo Core billing — brd.md:181
 - PP 33/2026 DPA compliance pack — brd.md:181

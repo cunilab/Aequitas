@@ -31,11 +31,14 @@ pub(crate) fn snap(db: &Connection, entry_date: &str, lines: &str) -> String {
                'lines', json((SELECT json_group_array(json_object('line_no', line_no,
                  'account_id', account_id, 'account_code', code, 'account_name', name,
                  'contact_id', contact_id, 'contact_name', contact_name,
-                 'debit', debit, 'credit', credit, 'memo', memo))
+                 'debit', debit, 'credit', credit, 'memo', memo,
+                 'document_ref', document_ref, 'document_date', document_date))
                FROM (SELECT CAST(j.key AS INTEGER) + 1 AS line_no, a.id AS account_id, a.code AS code, a.name_id AS name,
                        p.id AS contact_id, p.name_id AS contact_name,
                        json_extract(j.value, '$.debit') AS debit, json_extract(j.value, '$.credit') AS credit,
-                       COALESCE(json_extract(j.value, '$.memo'), '') AS memo
+                       COALESCE(json_extract(j.value, '$.memo'), '') AS memo,
+                       json_extract(j.value, '$.document_ref') AS document_ref,
+                       json_extract(j.value, '$.document_date') AS document_date
                      FROM json_each('{lines}') j
                      JOIN accounts a ON a.company_id = 'co1' AND a.id = json_extract(j.value, '$.account_id')
                      LEFT JOIN contacts p ON p.company_id = 'co1' AND p.id = json_extract(j.value, '$.contact_id')
@@ -54,7 +57,8 @@ fn snap_reversal(db: &Connection, original: &str, entry_date: &str, memo: &str) 
                'lines', json((SELECT json_group_array(json_object('line_no', line_no, 'account_id', account_id,
                  'account_code', account_code_snapshot, 'account_name', account_name_snapshot,
                  'contact_id', contact_id, 'contact_name', contact_name_snapshot,
-                 'debit', CAST(credit_idr AS TEXT), 'credit', CAST(debit_idr AS TEXT), 'memo', memo))
+                 'debit', CAST(credit_idr AS TEXT), 'credit', CAST(debit_idr AS TEXT), 'memo', memo,
+                 'document_ref', document_ref, 'document_date', document_date))
                FROM (SELECT * FROM journal_lines WHERE company_id = 'co1' AND journal_entry_id = '{original}' ORDER BY line_no))))"
         ),
     )
@@ -127,7 +131,7 @@ fn counter(db: &Connection) -> i64 {
     )
 }
 
-fn header(date: &str) -> Header<'_> {
+pub(crate) fn header(date: &str) -> Header<'_> {
     Header {
         entry_date: date,
         document_date: None,
@@ -247,7 +251,7 @@ fn failed_guard(error: rusqlite::Error) -> String {
     })
 }
 
-fn expect_guard(result: rusqlite::Result<Vec<Vec<String>>>, name: &str) {
+pub(crate) fn expect_guard(result: rusqlite::Result<Vec<Vec<String>>>, name: &str) {
     match result {
         Ok(rows) => panic!("expected guard {name}, got {rows:?}"),
         Err(error) => assert_eq!(failed_guard(error), name),
@@ -1123,6 +1127,15 @@ fn post_one(w: &World, id: &str) -> i64 {
 }
 
 pub(crate) fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<Vec<Vec<String>>> {
+    reverse_on(w, original, id, "2026-12-12")
+}
+
+pub(crate) fn reverse_on(
+    w: &World,
+    original: &str,
+    id: &str,
+    date: &str,
+) -> rusqlite::Result<Vec<Vec<String>>> {
     let rows = roles(Permission::DraftCreate);
     let ids = Ids {
         command: &format!("rev-{id}"),
@@ -1135,13 +1148,13 @@ pub(crate) fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<V
             &ids,
             &NewReversal {
                 original,
-                entry_date: "2026-12-12",
-                period_year: 2026,
-                period_month: 12,
+                entry_date: date,
+                period_year: date[0..4].parse().unwrap(),
+                period_month: date[5..7].parse().unwrap(),
                 memo: "Pembalikan",
             },
             &keyed(
-                &snap_reversal(&w.db, original, "2026-12-12", "Pembalikan"),
+                &snap_reversal(&w.db, original, date, "Pembalikan"),
                 &format!("reverse-{id}-0123456789abcdef"),
             ),
         ),
@@ -1565,7 +1578,7 @@ fn table_checks_reject_bad_shapes() {
 }
 
 /// Promotion by direct SQL with the number after the last posted one.
-fn promote_next(w: &World, id: &str) -> rusqlite::Result<usize> {
+pub(crate) fn promote_next(w: &World, id: &str) -> rusqlite::Result<usize> {
     let next = counter(&w.db) + 1;
     promote_directly(w, id, next, &w.review)
 }
@@ -1905,6 +1918,8 @@ fn reads_return_text_amounts_names_and_reversal_links() {
         "reversal_id",
         "reversal_status",
         "reversal_seq",
+        "original_source_type",
+        "original_entry_date",
     ];
     assert_eq!(rows[0].len(), columns.len());
     assert_eq!(rows[0][16], "1");

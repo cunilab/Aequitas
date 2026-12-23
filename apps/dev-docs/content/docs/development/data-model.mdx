@@ -278,7 +278,7 @@ erDiagram
     string status "draft, posted, discarded"
     string entry_date
     int ledger_seq "null until posted"
-    string source_type "manual or reversal"
+    string source_type "manual, opening or reversal"
     string reversal_of_entry_id
     string drafted_by
     string posted_by
@@ -293,6 +293,8 @@ erDiagram
     int debit_idr
     int credit_idr
     string account_code_snapshot
+    string document_ref "opening receivable and payable lines"
+    string document_date
   }
   post_receipts {
     string company_id PK
@@ -321,7 +323,7 @@ Source: `crates/store/migrations/0004_journals.sql`
 - **Reversal.** A reversal is a draft with `source_type = 'reversal'` and `reversal_of_entry_id`. It is created with the lines of the original, debits and credits swapped. Its trigger requires the original to be a posted non-reversal and the lines to be the exact swap. At most one draft or posted reversal exists per original (partial unique index). Posting the reversal takes its own number and does not touch the original.
 - **Account freezes.** An account used by a posted line keeps its `code`, and no child can be added under it (a used leaf stays a leaf). `kind`, `control_subledger` and `parent_id` were already fixed in 0003.
 - **Periods.** Posting requires a `periods` row for the month with status `open`; a missing row refuses the post (`period_locked`), like a locked one. A month row comes into existence open the first time a draft, a save or a reversal draft names that month: the same batch inserts it, writes its `period_versions` row and a `period_create` audit row, all conditional on the insert. The post never creates a row, so a draft cannot open its own month at post time. A locked month still takes drafts. Creating a month that already has a row is a skipped insert and the API answers `period_exists`.
-- **Manual control accounts.** A manual journal cannot use a receivable or payable control account. They wait for the document workflows. The trigger and the draft-time check both refuse.
+- **Manual control accounts.** A manual journal cannot use a receivable or payable control account. They wait for the document workflows, and only an [opening balance set](#opening-balances) fills them before that. The trigger and the draft-time check both refuse.
 
 ### Guarded post
 
@@ -335,6 +337,7 @@ A post is one D1 `batch()`. Statements, in order: an insert into `posting_assert
 4. `maker`: the actor did not draft it, or solo mode is on at the settings version the Worker read, and the actor also holds a drafting role.
 5. `balance`: at least two lines and debits equal credits.
 6. `references`: every line's account and contact are active and at the version recorded on the line.
+6a. `opening`, `opening-date` and `cutoff`: the [opening balance rules](#opening-balances).
 7. The entry `UPDATE` to `posted` with `ledger_seq` set to the counter plus one, then the counter `UPDATE`, the `post_receipts` row, the `journal_versions` row (with the number written as text), the `customer_audit` row, and the cleanup of the guard rows. Each write is followed by a `changes() = 1` assertion.
 8. A last `SELECT` returns the entry.
 
@@ -351,17 +354,56 @@ Same rules as the reference routes: the company in the URL must be the session's
 | Route | Who | Notes |
 | --- | --- | --- |
 | `GET journals`, `journals/:id`, `journals/:id/history` | any member with books access | List takes `status` (`posted` default, `draft`, `discarded`) and the cursor `after_date` and `after_id`. Items carry `number`, `ledger_seq` and `row_version` as text. Reads work while the company is suspended. |
-| `POST journals` | owner, manager, preparer | `entry_date`, optional `document_date`, `memo`, `lines` of `account_id`, `debit`, `credit` (text, digits only), optional `contact_id` and line `memo`, and `idempotency_key`. Creates a draft and opens its month if needed. |
+| `POST journals` | owner, manager, preparer | `entry_date`, optional `document_date`, `memo`, `lines` of `account_id`, `debit`, `credit` (text, digits only), optional `contact_id` and line `memo`, and `idempotency_key`. Creates a draft and opens its month if needed. Optional `source_type` is `manual` (the default) or `opening`; a line may carry `document_ref` and `document_date`. |
 | `POST journals/:id/save` | the author of the draft | Same fields plus `expected_version` (a digit string). A reversal draft sends no `lines`. Omitting `document_date` clears it. |
 | `POST journals/:id/discard` | the author of the draft | `expected_version`, a `reason` and `idempotency_key`. |
 | `POST journals/:id/post` | owner, manager, reviewer | `expected_version` and `idempotency_key`. Returns the minimal result above. |
 | `POST journals/:id/reverse` | owner, manager, preparer | `entry_date`, optional `memo` and `idempotency_key`. Creates the reversal draft of a posted journal. |
+| `GET opening-balances` | any member with books access | The opening sets, see [Opening balances](#opening-balances). |
 
 A version in a body is a JSON string of digits that fits i64; a JSON number, a fraction or a value above the maximum is `400 invalid_request`. The `before` cursor of history is digits only too. History of a missing or another company's journal is `404`, with or without a cursor; an existing journal with an empty page is `200`.
 
-Error codes: `forbidden` and `not_author` (403), `maker_checker` (403, you drafted it), `conflict` (409, stale version or changed status), `already_reversed` (409), `idempotency_conflict` (409), `account_in_use` (409, the freeze triggers on the account routes), `period_locked`, `unbalanced`, `reference_changed`, `version_exhausted` and `ledger_exhausted` (422, a row version or the company's number sequence is at the i64 maximum), `server_error` (500, a batch failed for a reason no guard names; nothing was saved), `cannot_reverse`, `cannot_reverse_reversal`, `control_account`, `account_inactive`, `account_is_group`, `contact_inactive`, `reversal_lines_fixed` and the content codes `invalid_amount`, `amount_overflow`, `line_one_side`, `too_many_lines`, `invalid_date`, `invalid_memo`, `invalid_key` (422), `invalid_request` (400), `body_too_large` (413).
+Error codes: `forbidden` and `not_author` (403), `maker_checker` (403, you drafted it), `conflict` (409, stale version or changed status), `already_reversed` (409), `idempotency_conflict` (409), `account_in_use` (409, the freeze triggers on the account routes), `period_locked`, `unbalanced`, `reference_changed`, `version_exhausted` and `ledger_exhausted` (422, a row version or the company's number sequence is at the i64 maximum), `server_error` (500, a batch failed for a reason no guard names; nothing was saved), `cannot_reverse`, `cannot_reverse_reversal`, `control_account`, `account_inactive`, `account_is_group`, `contact_inactive`, `reversal_lines_fixed` and the content codes `invalid_amount`, `amount_overflow`, `line_one_side`, `too_many_lines`, `invalid_date`, `invalid_memo`, `invalid_key` (422), `invalid_request` (400), `body_too_large` (413). An opening set adds the codes [below](#opening-balances). An error that belongs to one line of the request names it, counted from 1: `{"error": "account_inactive", "line": 7}`, for manual journals too (`not_found`, the account and contact codes, the document codes, `invalid_amount`, `line_one_side`, `invalid_memo`).
 
-D1 round trips per request, counted in the handlers and held by `scripts/api-integration.mjs`, which reads the number of D1 spans of each route from wrangler's local trace store: the authorization is one batch (session, roles, company status, past-due event), and a journal action adds what it reads to that same batch, so the caller and the data come from one snapshot. A list, a journal with its lines, a refused request and a replay are 1 call. Create, save, discard, reverse and post are 2: that read batch and the write batch. A refused write adds 2 (the key's result and the guard check; 1 batch for a post). History is 2 (3 when an empty page with a cursor needs the first-revision probe), and `GET /api/session` is 1 (the session, the person's companies and their roles, the active company's members and their roles; a membership is keyed by company and id together, so the same id in two companies never shares roles). Before this the session check alone cost 4 and a journal action 5 or 6; each call costs Worker CPU for the binding and about 100 ms on the network, which is why the count is guarded. A post does not read the lines: it reads the header, the line count and the debit and credit totals (one row from `line_totals`), because the Worker only needs those to answer `too_few_lines` or `unbalanced` early. Reading and parsing 100 lines was the largest Worker cost of a post; the guards of the write batch (balance, references, saved revision, and for a reversal the exact swap and one posted reversal) still run in SQL and are unchanged. A request that is malformed is parsed and validated before any database call and answered only once the caller is known to be allowed. The guard counts every D1 span of the request and requires each request to be traced: a missing, late or extra trace fails it, and it sets `last_seen_at` of the three sessions it uses to now just before it clears the trace store, so the once-a-minute last-seen update never lands inside it. It counts calls, not CPU time. A write batch is 20 to 27 statements (a post is 21), under the 50 of the free plan. The two report routes are 1 call each (see the report section below). The worst case (100 lines with 100 distinct accounts and contacts, the longest names, a body near 128 KiB) is part of `scripts/api-integration.mjs`, which prints its timings on local D1; the real Worker CPU per request is read from `wrangler tail` on staging after merge, not here.
+D1 round trips per request, counted in the handlers and held by `scripts/api-integration.mjs`, which reads the number of D1 spans of each route from wrangler's local trace store: the authorization is one batch (session, roles, company status, past-due event), and a journal action adds what it reads to that same batch, so the caller and the data come from one snapshot. A list, a journal with its lines, a refused request and a replay are 1 call. Create, save, discard, reverse and post are 2: that read batch and the write batch. A refused write adds 2 (the key's result and the guard check; 1 batch for a post). History is 2 (3 when an empty page with a cursor needs the first-revision probe), and `GET /api/session` is 1 (the session, the person's companies and their roles, the active company's members and their roles; a membership is keyed by company and id together, so the same id in two companies never shares roles). Before this the session check alone cost 4 and a journal action 5 or 6; each call costs Worker CPU for the binding and about 100 ms on the network, which is why the count is guarded. A post does not read the lines: it reads the header, the line count and the debit and credit totals (one row from `line_totals`), because the Worker only needs those to answer `too_few_lines` or `unbalanced` early. Reading and parsing 100 lines was the largest Worker cost of a post; the guards of the write batch (balance, references, saved revision, and for a reversal the exact swap and one posted reversal) still run in SQL and are unchanged. A request that is malformed is parsed and validated before any database call and answered only once the caller is known to be allowed. The guard counts every D1 span of the request and requires each request to be traced: a missing, late or extra trace fails it, and it sets `last_seen_at` of the three sessions it uses to now just before it clears the trace store, so the once-a-minute last-seen update never lands inside it. It counts calls, not CPU time. A write batch is 20 to 27 statements (a post is 24), under the 50 of the free plan. The two report routes are 1 call each (see the report section below). The worst case (100 lines with 100 distinct accounts and contacts, the longest names, a body near 128 KiB) is part of `scripts/api-integration.mjs`, which prints its timings on local D1; the real Worker CPU per request is read from `wrangler tail` on staging after merge, not here.
+
+## Opening balances
+
+The books of a company that moves to Aequitas start with one set of balances on a **cut-off date**. The set is a journal with `source_type` `opening`, dated on the cut-off, with `source_id` its own id. There is no second ledger: it is drafted, saved, discarded, posted, reversed, audited and reported like every journal, with the same roles, maker-checker, period lock and number. `0010_opening_balances.sql` adds `journal_lines.document_ref` (1 to 60 characters) and `document_date`, three guards of the post batch and one promotion trigger that repeats them for direct SQL.
+
+The **active set** is the posted opening entry without a posted reversal. Its date is the cut-off.
+
+| Rule | Code | Where |
+| --- | --- | --- |
+| At most one active set | `opening_exists` (409) | guard `opening` |
+| A set posts only when no posted journal is dated on or before its date. Reversed opening sets do not count, and a journal with its posted reversal does not count only when both are dated on or before the date | `opening_date` (422) | guard `opening-date` |
+| With an active set, an ordinary journal posts only when dated after the cut-off. Saving it as a draft is allowed | `before_cutoff` (422) | guard `cutoff` |
+| The reversal of a set carries the cut-off date, so the pair nets to zero on every day | `opening_reversal_date` (422) | reverse, save and trigger |
+| A line on a receivable or payable control account needs a contact, a document number and a document date not after the cut-off | `contact_required`, `document_required`, `invalid_document`, `document_after_cutoff` (422) | create, save and trigger |
+| No other line takes a contact or a document, and a manual journal takes no document | `document_not_allowed` (422) | create, save and trigger |
+| A set holds each document of a contact once, and each other account once | `document_duplicate`, `account_duplicate` (422) | create and save |
+
+`unbalanced`, `period_locked` (the month of the cut-off must be open) and `maker_checker` apply as for any journal. A set has at most 100 lines, one per unpaid invoice or bill and one per other account. A memo left empty at create becomes `Saldo awal per 30 November 2026`.
+
+- **Companies that already posted journals.** Nothing is moved or rewritten. The cut-off has to be a date before the first posted journal, or those journals have to be reversed with both halves dated on or before it. `first_entry_date` in the list is the first date the cut-off cannot reach, as a hint for the form; the guard decides.
+- **Replacing a set.** Reverse the active set on its own date, post the reversal, then post the new set. In between there is no cut-off and the pair nets to zero.
+- **Races.** Two sets, or a set and an older journal, posted at the same time: each post is one batch with the guards inside it, so one wins and the other gets the code of its rule.
+- **Year-to-date figures.** Income and expense of the months before the cut-off are entered as one total each. That cannot rebuild monthly turnover for tax: the old books, turnover records and payment proof are kept (D-53).
+- **Digests.** The text that a create, save or post hashes adds the source type and the documents only for an opening set or a line that names a document, so the text of a manual journal is unchanged.
+
+`GET opening-balances` is one D1 call:
+
+```json
+{
+  "active_id": "…",
+  "first_entry_date": "2026-12-05",
+  "items": [{ "id": "…", "status": "posted", "number": "J-000001", "entry_date": "2026-11-30",
+              "source_type": "opening", "total": "81000000", "line_count": 10,
+              "reversal_id": null, "reversal_status": null }]
+}
+```
+
+`items` holds up to 20 drafts and posted sets, posted ones first, newest first, with the header fields of a journal (no lines); `reversal_number` is added once the reversal is posted. `active_id` and `first_entry_date` are `null` when there is none.
 
 ## Reports: month totals, trial balance, general ledger
 
@@ -382,7 +424,7 @@ erDiagram
 
 Source: `crates/store/migrations/0009_account_month_totals.sql`
 
-- **One writer.** The trigger `journal_entries_month_totals` runs after a journal turns from `draft` to `posted`, inside the post's own batch. A post that fails leaves no totals. A posted line never changes, a reversal is one more post, and a lock or a reopen moves no amount. A post is the same 21 statements and 2 D1 calls as before; it writes one extra row for each distinct account.
+- **One writer.** The trigger `journal_entries_month_totals` runs after a journal turns from `draft` to `posted`, inside the post's own batch. A post that fails leaves no totals. A posted line never changes, a reversal is one more post, and a lock or a reopen moves no amount. It adds no statement to a post and no D1 call; it writes one extra row for each distinct account.
 - **Limit.** An account's month above 9223372036854775807 rupiah refuses the post with `server_error`: the sum becomes `REAL`, which the `STRICT` table will not store.
 - **Backfill.** The migration creates the trigger first and then recomputes every row from the posted journals with `INSERT OR REPLACE`, so a journal posted by the old Worker between those statements is counted once.
 
@@ -432,7 +474,7 @@ Amounts, ledger numbers and balances are decimal strings. Sums are `i128` in the
 
 ```json
 {
-  "from": "2027-01-01", "to": "2027-01-31", "fiscal_year_start": "2027-01-01",
+  "from": "2027-01-01", "to": "2027-01-31", "fiscal_year_start": "2027-01-01", "opening_cut_off": "2026-11-30",
   "rows": [{
     "account_id": "cash", "code": "1-1010", "name": "Kas", "kind": "asset",
     "control_subledger": "none", "status": "active",
@@ -452,6 +494,7 @@ Amounts, ledger numbers and balances are decimal strings. Sums are `i128` in the
 - `opening` and `closing` are one net figure, on the debit or the credit side. `movement` is the posted debits and credits from `from` to `to`, both sides.
 - An account with no opening, movement or closing is left out. An archived account with a figure stays, with `status` `archived`.
 - Revenue and expense restart each fiscal year (D-52). `prior_earnings` is the result of all earlier fiscal years, computed for this report: a profit is a credit, a loss a debit, `null` when zero. It has no journal and does not include `3-2010`. Its opening and closing are this figure and its movement is zero; `totals` include it.
+- `opening_cut_off` (both reports) is the date of the active [opening set](#opening-balances), or `null`. Figures up to it are one opening total, not monthly activity.
 - The three pairs of `totals` are equal. If one is not, the answer is `500 server_error` with no figures, and the private log says `report refused`. Rebuild the month totals and check.
 
 `GET ledger`:
@@ -460,7 +503,7 @@ Amounts, ledger numbers and balances are decimal strings. Sums are `i128` in the
 {
   "account": { "id": "cash", "code": "1-1010", "name": "Kas", "kind": "asset", "parent_id": null,
                "control_subledger": "none", "status": "active", "row_version": "1" },
-  "from": "2026-12-01", "to": "2026-12-31", "fiscal_year_start": "2026-01-01",
+  "from": "2026-12-01", "to": "2026-12-31", "fiscal_year_start": "2026-01-01", "opening_cut_off": "2026-11-30",
   "opening": "12000000", "closing": "15000000", "posted_seq": "3",
   "items": [{
     "entry_id": "…", "number": "J-000002", "ledger_seq": "2", "entry_date": "2026-12-05",

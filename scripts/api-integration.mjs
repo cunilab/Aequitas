@@ -1335,12 +1335,12 @@ try {
   await writeFile(restoreFile, guardTriggers.map((trigger) => `${trigger.sql};`).join('\n'));
   const guardsBack = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', restoreFile]);
   if (guardsBack.code !== 0) throw new Error(`could not restore the guard triggers: ${guardsBack.err || guardsBack.out}`);
-  check('without any guard text, a failed post is still named: locked month, edited lines, changed account, stale version, missing role', juneMonth.status === 200 && guardTriggers.length === 13
+  check('without any guard text, a failed post is still named: locked month, edited lines, changed account, stale version, missing role', juneMonth.status === 200 && guardTriggers.length === 16
     && strippedLocked.status === 422 && strippedLocked.json?.error === 'period_locked' && strippedMaker.status === 403 && strippedMaker.json?.error === 'maker_checker'
     && strippedStale.status === 409 && strippedStale.json?.error === 'conflict' && strippedEdit.status === 409 && strippedEdit.json?.error === 'conflict' && strippedRef.status === 422 && strippedRef.json?.error === 'reference_changed' && strippedSave.status === 409 && strippedRole.status === 403 && (await counterOf(JA.company)) === counterStripped,
   JSON.stringify([guardTriggers.length, strippedLocked.status, strippedLocked.json, strippedMaker.status, strippedMaker.json, strippedStale.status, strippedEdit.status, strippedRef.status, strippedSave.status, strippedRole.status]));
   const triggersBack = await count(`SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'posting_assertions_%'`);
-  check('the guard triggers are back', triggersBack === 13, String(triggersBack));
+  check('the guard triggers are back', triggersBack === 16, String(triggersBack));
 
   // ---- CPU guard: D1 round trips per route ----
   // Every D1 call costs Worker CPU (binding, marshalling) and about 100 ms on the real network. The session,
@@ -1375,20 +1375,25 @@ try {
   const firstPage = await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1`, { cookie: owner.cookie });
   const after = new URLSearchParams(firstPage.json?.next ?? {});
   await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1&${after}`, { cookie: owner.cookie });
+  // An opening set is drafted and posted like any journal, within the same budgets.
+  const set = (await draft(owner, 1000, { source_type: 'opening', entry_date: '2030-12-31' })).json?.item;
+  const setPosted = await post(crew.reviewer, set?.id, set?.row_version);
+  const sets = await call('GET', `${J}/opening-balances`, { cookie: owner.cookie });
   // How many requests of each kind were made above, and the most D1 calls each may use.
   const expected = {
     'GET /api/session 200': { n: 1, most: 1 },
     'GET /journals 200': { n: 1, most: 1 },
     'GET /audit 200': { n: 1, most: 1 },
     'GET /journals/:id 200': { n: 1, most: 1 },
-    'POST /journals 201': { n: 3, most: 2 },
+    'POST /journals 201': { n: 4, most: 2 },
     'POST /journals/:id/save 200': { n: 1, most: 2 },
     'POST /journals/:id/discard 200': { n: 1, most: 2 },
     'POST /journals/:id/post 403': { n: 1, most: 1 },
-    'POST /journals/:id/post 200': { n: 1, most: 2 },
+    'POST /journals/:id/post 200': { n: 2, most: 2 },
     'POST /journals/:id/reverse 201': { n: 1, most: 2 },
     'GET /trial-balance 200': { n: 1, most: 1 },
     'GET /ledger 200': { n: 2, most: 1 },
+    'GET /opening-balances 200': { n: 1, most: 1 },
   };
   const total = Object.values(expected).reduce((sum, item) => sum + item.n, 0);
   // One joined snapshot: each request span with its own D1 span count. A trace that is still being written
@@ -1415,7 +1420,7 @@ try {
     for (const calls of got) if (!(calls >= 1 && calls <= most)) problems.push(`${route}: ${calls} D1 calls, allowed 1 to ${most}`);
   }
   for (const route of Object.keys(seen.samples)) if (!(route in expected)) problems.push(`${route}: unexpected request`);
-  check('journal, report and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
+  check('journal, report and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && setPosted.status === 200 && sets.json?.active_id === set.id && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
   }
 
   // ---- A member sets their full name; the journal screens show it ----
@@ -1638,6 +1643,244 @@ try {
   await sql(totalsMigration.slice(totalsMigration.indexOf('\nINSERT OR REPLACE')));
   const rebuilt = await trial('2026-12-01', '2026-12-31');
   check('the rebuild restores the totals', rebuilt.status === 200 && JSON.stringify(await stored()) === JSON.stringify(built), `${rebuilt.status}`);
+  }
+
+  // ---- Opening balances (PR3C) ----
+  // The cut-off is 30 November 2026 and the books of December follow. Figures are the plan's shared ones.
+  {
+  const OA = await seedOwner(`${id('oa')}@example.test`, 'Opening A', 12);
+  const OB = await seedOwner(`${id('ob')}@example.test`, 'Opening B', 5);
+  const OC = await seedOwner(`${id('oc')}@example.test`, 'Opening C', 5);
+  const O = `/api/companies/${OA.company}`;
+  const crew = {};
+  for (const role of ['preparer', 'reviewer', 'manager', 'closer', 'auditor']) crew[role] = await seedMember(OA.company, role);
+  crew.owner = OA;
+  const key = () => randomBytes(12).toString('hex');
+  const count = async (query) => data(await sql(query))[0]?.n;
+  // What one company's lines are made of: its chart by code, and its contacts.
+  const booksOf = async (owner) => {
+    const base = `/api/companies/${owner.company}`;
+    const chart = (await call('GET', `${base}/accounts?limit=100`, { cookie: owner.cookie })).json.items;
+    const contact = async (name, kind) => (await call('POST', `${base}/contacts`, { cookie: owner.cookie, body: { name, kind } })).json.item.id;
+    const of = (code) => chart.find((row) => row.code === code).id;
+    const maju = await contact('PT Maju', 'customer');
+    const karya = await contact('CV Karya', 'customer');
+    const sumber = await contact('UD Sumber', 'supplier');
+    const line = (code, debit, credit, extra = {}) => ({ account_id: of(code), debit: String(debit), credit: String(credit), ...extra });
+    const doc = (contact_id, document_ref, document_date) => ({ contact_id, document_ref, document_date });
+    // Kas, Bank, two receivables, one payable, capital, earnings, income and expense of January to November.
+    const set = (second = 5000000, earnings = 10000000) => [
+      line('1-1010', 12000000, 0),
+      line('1-1015', 30000000, 0),
+      line('1-1020', 8000000, 0, doc(maju, 'INV-101', '2026-11-12')),
+      line('1-1020', second, 0, doc(karya, 'INV-107', '2026-11-20')),
+      line('2-1010', 0, 6000000, doc(sumber, 'B-55', '2026-11-25')),
+      line('3-1010', 0, 25000000),
+      line('3-2010', 0, earnings),
+      line('4-1010', 0, 40000000),
+      line('5-1010', 25500000, 0),
+      line('5-1030', 500000, 0),
+    ];
+    return { base, of, line, doc, maju, set };
+  };
+  const A = await booksOf(OA);
+  const B = await booksOf(OB);
+  const C = await booksOf(OC);
+  const cutOff = '2026-11-30';
+  const opening = (who, lines, extra = {}, base = O) => call('POST', `${base}/journals`, { cookie: who.cookie, body: { source_type: 'opening', entry_date: cutOff, lines, ...extra } });
+  const manual = (who, date, lines, base = O) => call('POST', `${base}/journals`, { cookie: who.cookie, body: { entry_date: date, memo: `Uji ${date}`, lines } });
+  const postIt = (who, entry, idempotency_key = key(), base = O) => call('POST', `${base}/journals/${entry?.id}/post`, { cookie: who.cookie, body: { expected_version: entry?.row_version, idempotency_key } });
+  const getIt = async (entry, base = O, cookie = crew.auditor.cookie) => (await call('GET', `${base}/journals/${entry}`, { cookie })).json?.item;
+  const list = (cookie = crew.auditor.cookie, base = O) => call('GET', `${base}/opening-balances`, { cookie });
+  const trial = (from, to) => call('GET', `${O}/trial-balance?from=${from}&to=${to}`, { cookie: crew.auditor.cookie });
+  const ledger = (code, from, to, extra = '') => call('GET', `${O}/ledger?account=${A.of(code)}&from=${from}&to=${to}${extra}`, { cookie: crew.auditor.cookie });
+  const pairOf = (sides) => `${sides?.debit}/${sides?.credit}`;
+  const totalsOf = (report) => [report.json?.totals?.opening, report.json?.totals?.movement, report.json?.totals?.closing].map(pairOf).join(' ');
+  const closingOf = (report, code) => pairOf(report.json?.rows?.find((row) => row.code === code)?.closing);
+  const answer = (r) => `${r.status}:${r.json?.error}${r.json?.line === undefined ? '' : `@${r.json.line}`}`;
+
+  const readers = await Promise.all(Object.values(crew).map((who) => list(who.cookie)));
+  check('every role reads the opening sets; without one there is no active set and no date', readers.every((r) => r.status === 200 && JSON.stringify(r.json) === '{"active_id":null,"first_entry_date":null,"items":[]}'), JSON.stringify(readers.map((r) => [r.status, r.json])));
+  const beforeSet = await Promise.all([trial('2026-12-01', '2026-12-31'), ledger('1-1010', '2026-12-01', '2026-12-31')]);
+  check('the reports carry a null opening cut-off without a set', beforeSet.every((r) => r.status === 200 && r.json.opening_cut_off === null), JSON.stringify(beforeSet.map((r) => r.json)));
+  const drafted = {};
+  for (const role of ['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor']) drafted[role] = (await opening(crew[role], A.set())).status;
+  check('only owner, manager and preparer draft an opening set', JSON.stringify(drafted) === JSON.stringify({ owner: 201, manager: 201, preparer: 201, reviewer: 403, closer: 403, auditor: 403 }), JSON.stringify(drafted));
+
+  // The draft: its own source, a default memo, documents on the receivable and payable lines.
+  const createKey = key();
+  const first = await opening(crew.preparer, A.set(), { idempotency_key: createKey });
+  const again = await opening(crew.preparer, A.set(), { idempotency_key: createKey });
+  const asManual = await call('POST', `${O}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: cutOff, lines: A.set(), idempotency_key: createKey } });
+  check('a retried create returns the first set; the same key as a manual journal conflicts', first.status === 201 && again.status === 201 && again.json.item.id === first.json.item.id && answer(asManual) === '409:idempotency_conflict', `${first.status} ${again.status} ${answer(asManual)}`);
+  const stored = await getIt(first.json.item.id);
+  check('an opening draft is its own source, defaults its memo and keeps the documents', stored?.source_type === 'opening' && stored.source_id === stored.id && stored.memo === 'Saldo awal per 30 November 2026' && stored.entry_date === cutOff && stored.total === '81000000'
+    && stored.lines[2].document_ref === 'INV-101' && stored.lines[2].document_date === '2026-11-12' && stored.lines[2].contact_name === 'PT Maju' && stored.lines[0].document_ref === null && stored.original_source_type === null, JSON.stringify(stored));
+  const otherType = await call('POST', `${O}/journals`, { cookie: crew.preparer.cookie, body: { source_type: 'reversal', entry_date: cutOff, lines: [] } });
+  const typeOnSave = await call('POST', `${O}/journals/${stored.id}/save`, { cookie: crew.preparer.cookie, body: { source_type: 'manual', entry_date: cutOff, lines: A.set(), expected_version: stored.row_version } });
+  check('the type is manual or opening at create, and never in a save', answer(otherType) === '400:invalid_request' && answer(typeOnSave) === '400:invalid_request', `${answer(otherType)} ${answer(typeOnSave)}`);
+
+  // Every refused line is named, for typed and imported rows alike.
+  const doc = A.doc(A.maju, 'INV-1', '2026-11-01');
+  const ok = A.line('3-1010', 0, 5);
+  const receivable = (extra) => A.line('1-1020', 5, 0, extra);
+  const badSets = {
+    'contact_required': [ok, receivable({ document_ref: 'INV-1', document_date: '2026-11-01' })],
+    'document_required': [ok, receivable({ contact_id: A.maju, document_date: '2026-11-01' })],
+    'invalid_document': [ok, receivable({ ...doc, document_date: '2026-11-31' })],
+    'document_after_cutoff': [ok, receivable({ ...doc, document_date: '2026-12-01' })],
+    'document_duplicate': [receivable(doc), receivable({ ...doc, document_ref: ' INV-1 ' })],
+    'account_duplicate': [ok, ok],
+    'document_not_allowed': [ok, A.line('1-1010', 5, 0, doc)],
+    'line_one_side': [ok, A.line('1-1010', 0, 0)],
+    'invalid_amount': [ok, A.line('1-1010', '1.5', 0)],
+  };
+  for (const [code, lines] of Object.entries(badSets)) {
+    const made = await opening(crew.preparer, lines);
+    check(`an opening line is refused as ${code}`, answer(made) === `422:${code}@2`, answer(made));
+  }
+  const cashContact = await opening(crew.preparer, [A.line('1-1010', 5, 0, { contact_id: A.maju })]);
+  // The starter chart has the same account ids in every company, so another company's row is a contact here.
+  const foreignLine = await opening(crew.preparer, [ok, receivable(A.doc(B.maju, 'INV-1', '2026-11-01'))]);
+  const manualDoc = await manual(crew.preparer, '2026-12-01', [ok, A.line('1-1010', 5, 0, { document_ref: 'INV-1' })]);
+  const manualControl = await manual(crew.preparer, '2026-12-01', [ok, receivable(doc)]);
+  const refusedLines = [cashContact, foreignLine, manualDoc, manualControl].map(answer).join();
+  check('a contact on another line, a foreign contact, a document or a control account on a manual journal are refused by line', refusedLines === '422:document_not_allowed@1,404:not_found@2,422:document_not_allowed@2,422:control_account@2', refusedLines);
+
+  // 100 lines pass and 101 do not.
+  const invoices = (n) => [...Array.from({ length: n - 1 }, (_, i) => receivable(A.doc(A.maju, `INV-${i}`, '2026-11-01'))), A.line('3-1010', 0, 5 * (n - 1))];
+  const hundred = await opening(crew.preparer, invoices(100));
+  const tooMany = await opening(crew.preparer, invoices(101));
+  const hundredGot = await getIt(hundred.json?.item?.id);
+  check('100 lines draft an opening set, 101 are too_many_lines', hundred.status === 201 && hundredGot?.lines?.length === 100 && answer(tooMany) === '422:too_many_lines', `${hundred.status} ${answer(tooMany)}`);
+  const resaved = await call('POST', `${O}/journals/${hundred.json.item.id}/save`, { cookie: crew.preparer.cookie, body: { entry_date: cutOff, memo: 'Seratus baris', lines: invoices(100), expected_version: hundred.json.item.row_version } });
+  const badSave = await call('POST', `${O}/journals/${hundred.json.item.id}/save`, { cookie: crew.preparer.cookie, body: { entry_date: '2026-10-31', lines: invoices(100), expected_version: resaved.json?.item?.row_version } });
+  check('a save keeps the set an opening and checks its documents against the new cut-off', resaved.status === 200 && (await getIt(hundred.json.item.id))?.source_type === 'opening' && answer(badSave) === '422:document_after_cutoff@1', `${resaved.status} ${answer(badSave)}`);
+
+  // An older journal waits as a draft. The month of the cut-off is locked, then reopened.
+  const older = (await manual(crew.preparer, '2026-11-15', [A.line('1-1010', 10, 0), A.line('4-1010', 0, 10)])).json.item;
+  const second = (await opening(crew.manager, A.set())).json.item;
+  const ownPost = await postIt(crew.manager, second);
+  const preparerPost = await postIt(crew.preparer, first.json.item);
+  const locked = await call('POST', `${O}/periods/2026-11/lock`, { cookie: crew.closer.cookie, body: { expected_version: '1', reason: 'uji' } });
+  const intoLocked = await postIt(crew.reviewer, first.json.item);
+  const reopened = await call('POST', `${O}/periods/2026-11/reopen`, { cookie: crew.manager.cookie, body: { expected_version: locked.json?.item?.row_version, reason: 'uji' } });
+  check('a set keeps maker-checker and the period lock', answer(ownPost) === '403:maker_checker' && preparerPost.status === 403 && locked.status === 200 && answer(intoLocked) === '422:period_locked' && reopened.status === 200, [answer(ownPost), answer(preparerPost), locked.status, answer(intoLocked), reopened.status].join());
+
+  // Two sets posted together: one wins.
+  const winnerKeys = [key(), key()];
+  const pairOfSets = [first.json.item, second];
+  const both = await Promise.all([postIt(crew.reviewer, first.json.item, winnerKeys[0]), postIt(crew.reviewer, second, winnerKeys[1])]);
+  const won = both.findIndex((r) => r.status === 200);
+  const active = pairOfSets[won];
+  const retried = await postIt(crew.reviewer, active, winnerKeys[won]);
+  check('two sets posted together: one posts, the other is opening_exists; the retry answers the same', both.map((r) => r.status).sort().join() === '200,409' && answer(both[1 - won]) === '409:opening_exists' && retried.status === 200 && retried.json.item.ledger_seq === both[won].json.item.ledger_seq, JSON.stringify(both.map((r) => [r.status, r.json])));
+  const late = await postIt(crew.reviewer, older);
+  const onCutOff = (await manual(crew.preparer, cutOff, [A.line('1-1010', 10, 0), A.line('4-1010', 0, 10)])).json.item;
+  const onCutOffPost = await postIt(crew.reviewer, onCutOff);
+  check('journals on or before the cut-off draft but do not post: before_cutoff', answer(late) === '422:before_cutoff' && answer(onCutOffPost) === '422:before_cutoff', `${answer(late)} ${answer(onCutOffPost)}`);
+
+  // December, and the shared numbers.
+  const cashSale = (await manual(crew.preparer, '2026-12-05', [A.line('1-1010', 3000000, 0), A.line('4-1010', 0, 3000000)])).json.item;
+  const bankFee = (await manual(crew.preparer, '2026-12-10', [A.line('5-1030', 50000, 0), A.line('1-1015', 0, 50000)])).json.item;
+  const decemberPosts = [await postIt(crew.reviewer, cashSale), await postIt(crew.reviewer, bankFee)];
+  const december = await trial('2026-12-01', '2026-12-31');
+  check('December ties out after the opening set', decemberPosts.every((r) => r.status === 200) && december.json.opening_cut_off === cutOff
+    && totalsOf(december) === '81000000/81000000 3050000/3050000 84000000/84000000' && closingOf(december, '1-1010') === '15000000/0' && closingOf(december, '1-1015') === '29950000/0' && closingOf(december, '4-1010') === '0/43000000', JSON.stringify(december.json));
+  const january = await trial('2027-01-01', '2027-01-31');
+  check('January restarts income and expense, with the year of the set on the computed row', pairOf(january.json.prior_earnings) === '0/16950000' && totalsOf(january) === '57950000/57950000 0/0 57950000/57950000' && !january.json.rows.some((row) => row.code.startsWith('4-') || row.code.startsWith('5-')) && january.json.opening_cut_off === cutOff, JSON.stringify(january.json));
+  const receivables = await ledger('1-1020', '2026-11-01', '2026-12-31');
+  const itemized = receivables.json.items.reduce((sum, row) => sum + BigInt(row.debit) - BigInt(row.credit), 0n);
+  check('the itemized receivables equal the control account', receivables.json.opening_cut_off === cutOff && receivables.json.items.every((row) => row.contact_name && row.source_type === 'opening') && itemized === 13000000n && receivables.json.closing === '13000000', JSON.stringify(receivables.json));
+  const kas = await ledger('1-1010', '2026-12-01', '2026-12-31');
+  check('the Kas ledger of December starts at the opening balance', kas.json.opening === '12000000' && kas.json.closing === '15000000' && kas.json.opening_cut_off === cutOff, JSON.stringify(kas.json));
+  const listed = await list();
+  check('the list names the active set, its total and the first date a new cut-off cannot reach', listed.json.active_id === active.id && listed.json.items[0].id === active.id && listed.json.items[0].total === '81000000' && listed.json.items[0].status === 'posted' && listed.json.items[0].number === 'J-000001' && listed.json.items[0].line_count === 10
+    && listed.json.items[0].reversal_id === null && listed.json.items.slice(1).every((row) => row.status === 'draft' && row.source_type === 'opening') && listed.json.first_entry_date === '2026-12-05', JSON.stringify(listed.json));
+
+  // Reverse and replace.
+  const replacementLines = A.set(4500000, 9500000);
+  const replacement = (await opening(crew.preparer, replacementLines)).json.item;
+  const early = await postIt(crew.reviewer, replacement);
+  const reverseAt = (date) => call('POST', `${O}/journals/${active.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: date } });
+  const offDate = await reverseAt('2026-12-01');
+  const reversed = await reverseAt(cutOff);
+  const rev = reversed.json?.item;
+  const moved = await call('POST', `${O}/journals/${rev?.id}/save`, { cookie: crew.preparer.cookie, body: { entry_date: '2026-12-01', expected_version: rev?.row_version } });
+  const renamed = await call('POST', `${O}/journals/${rev?.id}/save`, { cookie: crew.preparer.cookie, body: { entry_date: cutOff, memo: 'Salah saldo', expected_version: rev?.row_version } });
+  const revGot = await getIt(rev?.id);
+  check('the reversal of a set carries the cut-off date and the documents', answer(early) === '409:opening_exists' && answer(offDate) === '422:opening_reversal_date' && reversed.status === 201 && answer(moved) === '422:opening_reversal_date' && renamed.status === 200
+    && revGot.original_source_type === 'opening' && revGot.original_entry_date === cutOff && revGot.lines[2].document_ref === 'INV-101' && revGot.lines[2].credit === '8000000', JSON.stringify([answer(early), answer(offDate), reversed.status, answer(moved), renamed.status, revGot]));
+  const reversalPosted = await postIt(crew.reviewer, renamed.json.item);
+  const gone = await list();
+  const unreplaced = await trial('2026-12-01', '2026-12-31');
+  const onTheDay = await trial(cutOff, cutOff);
+  check('reversed and not yet replaced: no cut-off, and the pair nets to zero', reversalPosted.status === 200 && gone.json.active_id === null && unreplaced.json.opening_cut_off === null
+    && pairOf(unreplaced.json.totals.closing) === '3050000/3050000' && onTheDay.json.opening_cut_off === null && pairOf(onTheDay.json.totals.closing) === '0/0', JSON.stringify([reversalPosted.status, gone.json.active_id, unreplaced.json.totals, onTheDay.json.totals]));
+  const replaced = await postIt(crew.reviewer, replacement);
+  const after = await trial('2026-12-01', '2026-12-31');
+  const listedAfter = await list();
+  check('replaced: the new set counts once', replaced.status === 200 && pairOf(after.json.totals.opening) === '80500000/80500000' && pairOf(after.json.totals.closing) === '83500000/83500000' && closingOf(after, '1-1020') === '12500000/0'
+    && listedAfter.json.active_id === replacement.id && listedAfter.json.items[0].id === replacement.id && listedAfter.json.items.some((row) => row.id === active.id && row.reversal_status === 'posted' && row.reversal_number), JSON.stringify([replaced.json, after.json.totals, listedAfter.json]));
+
+  // Pages of one line carry the balances of one page, inside one journal too.
+  const twice = (await manual(crew.preparer, '2026-12-20', [A.line('1-1010', 30000, 0), A.line('1-1010', 20000, 0), A.line('4-1010', 0, 50000)])).json.item;
+  await postIt(crew.reviewer, twice);
+  const whole = await ledger('1-1010', '2026-12-01', '2026-12-31');
+  const paged = [];
+  let cursor = '';
+  for (let page = 0; page < 5; page += 1) {
+    const got = (await ledger('1-1010', '2026-12-01', '2026-12-31', `&limit=1${cursor}`)).json;
+    paged.push(...got.items.map((row) => row.balance));
+    if (!got.next) break;
+    cursor = `&${new URLSearchParams(got.next)}`;
+  }
+  check('the Kas ledger pages one line at a time to the same balances', paged.join() === '15000000,15030000,15050000' && whole.json.items.map((row) => row.balance).join() === paged.join() && whole.json.closing === '15050000', JSON.stringify([paged, whole.json]));
+
+  const kept = data(await sql(`SELECT account_id, ym, CAST(debit_idr AS TEXT) AS d, CAST(credit_idr AS TEXT) AS c, CAST(last_seq AS TEXT) AS s FROM account_month_totals WHERE company_id = '${OA.company}' ORDER BY account_id, ym`));
+  const plain = data(await sql(`SELECT l.account_id, e.period_year * 100 + e.period_month AS ym, CAST(sum(l.debit_idr) AS TEXT) AS d, CAST(sum(l.credit_idr) AS TEXT) AS c, CAST(max(e.ledger_seq) AS TEXT) AS s FROM journal_entries e JOIN journal_lines l ON l.company_id = e.company_id AND l.journal_entry_id = e.id WHERE e.company_id = '${OA.company}' AND e.status = 'posted' GROUP BY 1, 2 ORDER BY 1, 2`));
+  check('posting, reversing and replacing sets keeps the month totals equal to a plain sum', kept.length > 0 && JSON.stringify(kept) === JSON.stringify(plain), JSON.stringify([kept, plain]));
+  check('the audit and the revisions carry the set and its documents', (await count(`SELECT count(*) AS n FROM customer_audit WHERE company_id = '${OA.company}' AND target = '${replacement.id}' AND action IN ('journal_create', 'journal_post') AND json_extract(after_json, '$.source_type') = 'opening' AND json_extract(after_json, '$.lines[2].document_ref') = 'INV-101'`)) === 2);
+
+  // Another company's set, account and session are the same 404.
+  const theirs = await Promise.all([
+    call('GET', `/api/companies/${OB.company}/opening-balances`, { cookie: OA.cookie }),
+    call('GET', `/api/companies/${OA.company}/opening-balances`, { cookie: OB.cookie }),
+    call('GET', `${B.base}/journals/${replacement.id}`, { cookie: OB.cookie }),
+    call('POST', `${B.base}/journals/${replacement.id}/reverse`, { cookie: OB.cookie, body: { entry_date: cutOff } }),
+    postIt(OB, replacement, key(), B.base),
+  ]);
+  const signedOut = await call('GET', `${O}/opening-balances`);
+  check('another company\'s set or session is 404 and no session is 401', theirs.every((r) => answer(r) === '404:not_found') && signedOut.status === 401, [...theirs, signedOut].map(answer).join());
+
+  // Solo mode: the author may post their own set.
+  const own = (await opening(OB, B.set(), {}, B.base)).json.item;
+  const refusedOwn = await postIt(OB, own, key(), B.base);
+  const settingsB = (await call('GET', `${B.base}/ledger-settings`, { cookie: OB.cookie })).json.item;
+  await call('POST', `${B.base}/ledger-settings`, { cookie: OB.cookie, body: { solo_override: true, expected_version: settingsB.row_version, reason: 'satu orang' } });
+  const allowedOwn = await postIt(OB, own, key(), B.base);
+  check('the author posts their own set only in solo mode', answer(refusedOwn) === '403:maker_checker' && allowedOwn.status === 200 && allowedOwn.json.item.self_posted === true, `${answer(refusedOwn)} ${allowedOwn.status}`);
+
+  // A company with posted journals: a set races an older draft, then takes a cut-off before the first one.
+  const cPrep = await seedMember(OC.company, 'preparer');
+  const cRev = await seedMember(OC.company, 'reviewer');
+  const cLines = [C.line('1-1010', 10, 0), C.line('4-1010', 0, 10)];
+  const racingManual = (await manual(cPrep, '2026-11-15', cLines, C.base)).json.item;
+  const racingSet = (await opening(cPrep, C.set(), {}, C.base)).json.item;
+  const race = await Promise.all([postIt(cRev, racingManual, key(), C.base), postIt(cRev, racingSet, key(), C.base)]);
+  const raced = race.map(answer).join();
+  check('a set and an older journal posted together: one wins, the other names why', raced === '200:undefined,422:opening_date' || raced === '422:before_cutoff,200:undefined', raced);
+  if (race[1].status === 200) {
+    const undo = (await call('POST', `${C.base}/journals/${racingSet.id}/reverse`, { cookie: cPrep.cookie, body: { entry_date: cutOff } })).json.item;
+    await postIt(cRev, undo, key(), C.base);
+    await postIt(cRev, racingManual, key(), C.base);
+  }
+  const hint = (await list(cPrep.cookie, C.base)).json;
+  const tooLate = (await opening(cPrep, [C.line('1-1010', 10, 0), C.line('3-1010', 0, 10)], { entry_date: '2026-11-15' }, C.base)).json.item;
+  const dayBefore = (await opening(cPrep, [C.line('1-1010', 10, 0), C.line('3-1010', 0, 10)], { entry_date: '2026-11-14' }, C.base)).json.item;
+  const onFirst = await postIt(cRev, tooLate, key(), C.base);
+  const beforeFirst = await postIt(cRev, dayBefore, key(), C.base);
+  check('with journals already posted, the cut-off has to come before the first one', hint.first_entry_date === '2026-11-15' && answer(onFirst) === '422:opening_date' && beforeFirst.status === 200, `${hint.first_entry_date} ${answer(onFirst)} ${beforeFirst.status}`);
   }
 
   // ---- Login and session security ----
