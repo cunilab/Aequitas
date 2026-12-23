@@ -2830,6 +2830,11 @@ pub(crate) fn error(status: u16, code: &str) -> Result<Response> {
     Ok(Response::from_json(&json!({"error": code}))?.with_status(status))
 }
 
+/// Like `error`, naming the line (from 1) of the request that has the problem.
+pub(crate) fn error_at(status: u16, code: &str, line: usize) -> Result<Response> {
+    Ok(Response::from_json(&json!({"error": code, "line": line}))?.with_status(status))
+}
+
 /// A missing or malformed pepper is a configuration failure, not a bad password.
 async fn load_pepper(env: &Env) -> Result<std::result::Result<[u8; HASH_LEN], Response>> {
     match access::pepper_from_env(env).await {

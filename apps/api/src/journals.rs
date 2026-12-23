@@ -1,4 +1,6 @@
 //! Manual journals under `/api/companies/:company/journals`: draft, save, discard, post, reverse.
+//! An opening balance set is one of them with `source_type` `opening`, dated on the cut-off date; the
+//! sets are listed under `/api/companies/:company/opening-balances`.
 //!
 //! Money, sequence numbers and row versions are decimal strings in every request and response and
 //! in every D1 bind and read (`CAST(.. AS TEXT)`), never JS numbers. Each write is one D1 batch of
@@ -20,7 +22,7 @@ use crate::books::{
     Ctx, Session, authorize, denied, invalid_unprocessable, item, query, read, read_batch, send,
     text_of,
 };
-use crate::http::{error, field, new_id, now_iso};
+use crate::http::{error, error_at, field, new_id, now_iso};
 use aequitas_core::access::{CompanyAction, Permission, role_names_with};
 use aequitas_core::journal::{self as rules, LineInput, StoredEntry, StoredLine};
 use aequitas_core::ledger::{self, Invalid};
@@ -29,7 +31,7 @@ use aequitas_store::batch::Stmt;
 use aequitas_store::journal as store;
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use worker::{D1Database, Request, Response, Result};
 
 const BODY_MAX: usize = 128 * 1024;
@@ -44,11 +46,18 @@ struct LineBody {
     credit: String,
     #[serde(default)]
     memo: Option<String>,
+    #[serde(default)]
+    document_ref: Option<String>,
+    #[serde(default)]
+    document_date: Option<String>,
 }
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct NewBody {
+    /// `manual` (the default) or `opening`. A draft keeps the one it was made with.
+    #[serde(default)]
+    source_type: Option<String>,
     entry_date: String,
     #[serde(default)]
     document_date: Option<String>,
@@ -111,6 +120,8 @@ struct OwnedLine {
     account_code: String,
     account_name: String,
     contact_name: Option<String>,
+    document_ref: Option<String>,
+    document_date: Option<String>,
 }
 
 struct Entry {
@@ -147,6 +158,8 @@ impl Entry {
                     account_code: &line.account_code,
                     account_name: &line.account_name,
                     contact_name: line.contact_name.as_deref(),
+                    document_ref: line.document_ref.as_deref(),
+                    document_date: line.document_date.as_deref(),
                 })
                 .collect(),
         }
@@ -177,6 +190,8 @@ impl Entry {
                     account_code: text_of(line, "account_code"),
                     account_name: text_of(line, "account_name"),
                     contact_name: field(line, "contact_name"),
+                    document_ref: field(line, "document_ref"),
+                    document_date: field(line, "document_date"),
                 })
                 .collect(),
         }
@@ -237,6 +252,9 @@ fn refusal(guard: &str, creator: bool) -> Option<(u16, &'static str)> {
         "balance" => Some((422, "unbalanced")),
         "references" => Some((422, "reference_changed")),
         "original" => Some((422, "cannot_reverse")),
+        "opening" => Some((409, "opening_exists")),
+        "opening-date" => Some((422, "opening_date")),
+        "cutoff" => Some((422, "before_cutoff")),
         "reversal" => Some((409, "already_reversed")),
         _ => None,
     }
@@ -310,11 +328,14 @@ fn check_lines(
             debit: line.debit,
             credit: line.credit,
             memo: line.memo,
+            document_ref: line.document_ref,
+            document_date: line.document_date,
         })
         .collect();
     let lines = match rules::lines(&line_inputs) {
         Ok(lines) => lines,
-        Err(rule) => return Err(invalid_unprocessable(rule)),
+        Err((rule, None)) => return Err(invalid_unprocessable(rule)),
+        Err((rule, Some(line))) => return Err(error_at(422, rule.0, line)),
     };
     let mut accounts: Vec<&str> = lines.iter().map(|line| line.account_id.as_str()).collect();
     accounts.sort_unstable();
@@ -334,6 +355,7 @@ fn check_lines(
 }
 
 struct Create {
+    opening: bool,
     key: String,
     header: rules::Header,
     lines: Vec<rules::Line>,
@@ -426,17 +448,27 @@ impl Command {
             Verb::Create => {
                 let input = parse::<NewBody>(req).await?;
                 let key = idem(&input.idempotency_key)?;
-                let header = rules::header(
+                let opening = match input.source_type.as_deref() {
+                    None | Some("manual") => false,
+                    Some("opening") => true,
+                    Some(_) => return Err(error(400, "invalid_request")),
+                };
+                let mut header = rules::header(
                     &input.entry_date,
                     input.document_date.as_deref(),
                     input.memo.as_deref(),
                 )
                 .map_err(invalid_unprocessable)?;
+                if opening && header.memo.is_empty() {
+                    let cut_off =
+                        rules::civil_date(&header.entry_date).map_err(invalid_unprocessable)?;
+                    header.memo = rules::opening_memo(cut_off);
+                }
                 let (lines, references) = check_lines(company_id, input.lines)?;
-                let request_hash = request_hash("journal_create", request_parts(&header, &lines))
-                    .await
-                    .map_err(Err)?;
+                let parts = rules::request_parts(&header, &lines, opening);
+                let request_hash = request_hash("journal_create", parts).await.map_err(Err)?;
                 Command::Create(Create {
+                    opening,
                     key,
                     header,
                     lines,
@@ -458,9 +490,10 @@ impl Command {
                     None => None,
                 };
                 let mut parts = vec![id.clone(), input.expected_version.to_string()];
-                parts.extend(request_parts(
+                parts.extend(rules::request_parts(
                     &header,
                     checked.as_ref().map_or(&[], |(lines, _)| lines.as_slice()),
+                    false,
                 ));
                 parts.push(if checked.is_some() { "lines" } else { "none" }.to_string());
                 let request_hash = request_hash("journal_save", parts).await.map_err(Err)?;
@@ -662,10 +695,12 @@ impl Ctx<'_> {
     }
 
     /// The lines to save and to snapshot, from the accounts and contacts the read batch returned.
-    /// `Err` is the response to send.
+    /// `cut_off` is the date of an opening set, `None` for a manual journal. `Err` is the response to
+    /// send, and names the first line that is refused.
     fn resolve_lines(
         lines: &[rules::Line],
         found: &[Value],
+        cut_off: Option<&str>,
     ) -> std::result::Result<(Vec<OwnedLine>, Value), Result<Response>> {
         let by_id: HashMap<(&str, &str), &Value> = found
             .iter()
@@ -674,30 +709,46 @@ impl Ctx<'_> {
         let lookup = |kind: &str, id: &str| by_id.get(&(kind, id)).copied();
         let mut owned = Vec::with_capacity(lines.len());
         let mut batch_lines = Vec::with_capacity(lines.len());
+        // An opening set holds each account once, and each document of a contact once.
+        let mut seen = HashSet::new();
         for (index, line) in lines.iter().enumerate() {
+            let refuse = |status, code| Err(error_at(status, code, index + 1));
             // A missing account or contact and another company's are the same: not found.
             let Some(account) = lookup("account", &line.account_id) else {
-                return Err(error(404, "not_found"));
+                return refuse(404, "not_found");
             };
             let contact = match line.contact_id.as_deref() {
                 Some(id) => match lookup("contact", id) {
                     Some(contact) => Some(contact),
-                    None => return Err(error(404, "not_found")),
+                    None => return refuse(404, "not_found"),
                 },
                 None => None,
             };
             if text_of(account, "status") != "active" {
-                return Err(error(422, "account_inactive"));
+                return refuse(422, "account_inactive");
             }
             if account.get("is_group").and_then(Value::as_i64) == Some(1) {
-                return Err(error(422, "account_is_group"));
+                return refuse(422, "account_is_group");
             }
-            // Receivable and payable control accounts are filled by documents, not by hand.
-            if text_of(account, "control") != "none" {
-                return Err(error(422, "control_account"));
+            if let Err(Invalid(code)) =
+                rules::line_fits(line, &text_of(account, "control"), cut_off)
+            {
+                return refuse(422, code);
             }
             if contact.is_some_and(|contact| text_of(contact, "status") != "active") {
-                return Err(error(422, "contact_inactive"));
+                return refuse(422, "contact_inactive");
+            }
+            if cut_off.is_some()
+                && !seen.insert((&line.account_id, &line.contact_id, &line.document_ref))
+            {
+                return refuse(
+                    422,
+                    if line.document_ref.is_some() {
+                        "document_duplicate"
+                    } else {
+                        "account_duplicate"
+                    },
+                );
             }
             batch_lines.push(json!({
                 "account_id": line.account_id,
@@ -707,6 +758,8 @@ impl Ctx<'_> {
                 "debit": line.debit.to_string(),
                 "credit": line.credit.to_string(),
                 "memo": line.memo,
+                "document_ref": line.document_ref,
+                "document_date": line.document_date,
             }));
             owned.push(OwnedLine {
                 line_no: index as i64 + 1,
@@ -718,6 +771,8 @@ impl Ctx<'_> {
                 account_code: text_of(account, "code"),
                 account_name: text_of(account, "name"),
                 contact_name: contact.map(|contact| text_of(contact, "name")),
+                document_ref: line.document_ref.clone(),
+                document_date: line.document_date.clone(),
             });
         }
         Ok((owned, Value::Array(batch_lines)))
@@ -771,6 +826,7 @@ impl Ctx<'_> {
 
     async fn create_journal(&self, c: Create, mut sets: Vec<Vec<Value>>) -> Result<Response> {
         let Create {
+            opening,
             key,
             header,
             lines,
@@ -783,7 +839,8 @@ impl Ctx<'_> {
         {
             return response;
         }
-        let (owned, json_lines) = match Self::resolve_lines(&lines, &found) {
+        let cut_off = opening.then_some(header.entry_date.as_str());
+        let (owned, json_lines) = match Self::resolve_lines(&lines, &found, cut_off) {
             Ok(resolved) => resolved,
             Err(response) => return response,
         };
@@ -793,8 +850,8 @@ impl Ctx<'_> {
             entry_date: header.entry_date.clone(),
             document_date: header.document_date.clone(),
             memo: header.memo.clone(),
-            source_type: "manual".into(),
-            source_id: None,
+            source_type: if opening { "opening" } else { "manual" }.into(),
+            source_id: opening.then(|| entry_id.clone()),
             reversal_of: None,
             lines: owned,
         };
@@ -809,7 +866,12 @@ impl Ctx<'_> {
             count: lines.len() as i64,
         };
         let snapshot = entry.snapshot("draft");
-        let statements = store::create_draft(
+        let create = if opening {
+            store::create_opening
+        } else {
+            store::create_draft
+        };
+        let statements = create(
             &self.actor(),
             &ids,
             &store_header(&header),
@@ -880,11 +942,20 @@ impl Ctx<'_> {
         if let Some(response) = self.own_draft(&current, expected_version) {
             return response;
         }
-        let reversal = text_of(&current, "source_type") == "reversal";
+        let source_type = text_of(&current, "source_type");
+        let reversal = source_type == "reversal";
+        let opening = source_type == "opening";
         let (entry, json_text, count) = match (&checked, reversal) {
             (Some(_), true) => return error(422, "reversal_lines_fixed"),
             (None, false) => return error(400, "invalid_request"),
             (None, true) => {
+                if moves_off_the_cut_off(
+                    field(&current, "original_source_type"),
+                    field(&current, "original_entry_date"),
+                    &header.entry_date,
+                ) {
+                    return error(422, "opening_reversal_date");
+                }
                 let mut entry = Entry::from_rows(&current, &stored_lines);
                 entry.entry_date = header.entry_date.clone();
                 entry.document_date = header.document_date.clone();
@@ -892,7 +963,8 @@ impl Ctx<'_> {
                 (entry, None, 0)
             }
             (Some((lines, _)), false) => {
-                let (owned, json_lines) = match Self::resolve_lines(lines, &found) {
+                let cut_off = opening.then_some(header.entry_date.as_str());
+                let (owned, json_lines) = match Self::resolve_lines(lines, &found, cut_off) {
                     Ok(resolved) => resolved,
                     Err(response) => return response,
                 };
@@ -901,8 +973,8 @@ impl Ctx<'_> {
                     entry_date: header.entry_date.clone(),
                     document_date: header.document_date.clone(),
                     memo: header.memo.clone(),
-                    source_type: "manual".into(),
-                    source_id: None,
+                    source_type: source_type.clone(),
+                    source_id: opening.then(|| id.to_string()),
                     reversal_of: None,
                     lines: owned,
                 };
@@ -1176,6 +1248,13 @@ impl Ctx<'_> {
                 code,
             );
         }
+        if moves_off_the_cut_off(
+            field(&original, "source_type"),
+            field(&original, "entry_date"),
+            &header.entry_date,
+        ) {
+            return error(422, "opening_reversal_date");
+        }
         let number = rules::number(&text_of(&original, "ledger_seq"));
         let memo = match memo_given.as_deref().map(str::trim) {
             None | Some("") => rules::reversal_memo(&number),
@@ -1237,21 +1316,49 @@ impl Ctx<'_> {
     }
 }
 
-/// The parts of a create or save request that the digest covers: the header and each line's content.
-fn request_parts(header: &rules::Header, lines: &[rules::Line]) -> Vec<String> {
-    let mut parts = vec![
-        header.entry_date.clone(),
-        header.document_date.clone().unwrap_or_default(),
-        header.memo.clone(),
+/// The reversal of an opening set nets it to zero on every day only when it carries the set's date.
+fn moves_off_the_cut_off(
+    original_type: Option<String>,
+    original_date: Option<String>,
+    date: &str,
+) -> bool {
+    original_type.as_deref() == Some("opening") && original_date.as_deref() != Some(date)
+}
+
+/// The opening sets: the drafts and posted ones with their reversals, the id of the active set, and the
+/// first date a new cut-off may not reach (a hint for the form). One D1 call.
+pub(crate) async fn openings(req: &Request, db: &D1Database, company_id: &str) -> Result<Response> {
+    let reads = vec![
+        store::opening_sets(company_id),
+        store::active_opening(company_id),
+        store::first_blocking_date(company_id),
     ];
-    for line in lines {
-        parts.push(line.account_id.clone());
-        parts.push(line.contact_id.clone().unwrap_or_default());
-        parts.push(line.debit.to_string());
-        parts.push(line.credit.to_string());
-        parts.push(line.memo.clone());
-    }
-    parts
+    let mut sets = match authorize(
+        req,
+        db,
+        company_id,
+        Permission::BooksRead,
+        CompanyAction::BooksRead,
+        reads,
+    )
+    .await?
+    {
+        Ok((_, sets)) => sets,
+        Err(reason) => return denied(reason),
+    };
+    let first = last_row(&mut sets);
+    let active = last_row(&mut sets);
+    let items: Vec<Value> = sets
+        .pop()
+        .unwrap_or_default()
+        .into_iter()
+        .map(present)
+        .collect();
+    Response::from_json(&json!({
+        "items": items,
+        "active_id": active.and_then(|row| field(&row, "id")),
+        "first_entry_date": first.and_then(|row| field(&row, "entry_date")),
+    }))
 }
 
 fn store_header(header: &rules::Header) -> store::Header<'_> {

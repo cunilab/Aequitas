@@ -2,7 +2,8 @@
 //!
 //! Each request is one D1 call: the reads travel in the authorization batch, so the caller, the
 //! figures and the accounts come from one snapshot. Money and ledger numbers are decimal strings, a
-//! balance is debit minus credit, and sums are `i128`.
+//! balance is debit minus credit, and sums are `i128`. `opening_cut_off` is the date of the active
+//! opening set, or null: figures up to it are one opening total, not monthly activity.
 
 use crate::books::{authorize, denied, limit, page, query, text_of};
 use crate::http::{error, field};
@@ -16,7 +17,7 @@ use aequitas_core::reporting::{
 use aequitas_core::routes::Resource;
 use aequitas_store::batch::Stmt;
 use aequitas_store::reporting::{self as store, Position};
-use aequitas_store::{accounts, ledger as settings};
+use aequitas_store::{accounts, journal, ledger as settings};
 use serde_json::{Value, json};
 use worker::{D1Database, Request, Response, Result};
 
@@ -97,6 +98,7 @@ impl Report {
         match self {
             Report::TrialBalance { from, to } => vec![
                 settings::get(company_id),
+                journal::active_opening(company_id),
                 store::trial_balance(company_id, *to, &before(*from), &through(*to)),
             ],
             Report::Ledger {
@@ -109,6 +111,7 @@ impl Report {
                 let (opening, start) = page_start(*from, after.as_ref());
                 vec![
                     settings::get(company_id),
+                    journal::active_opening(company_id),
                     accounts::get(company_id, account),
                     store::posted_seq(company_id),
                     store::account_balance(company_id, account, *to, &opening, after.as_ref()),
@@ -157,13 +160,14 @@ pub(crate) async fn handle(
     else {
         return broken(company_id, "no ledger settings");
     };
+    let cut_off = next_set().pop().and_then(|row| field(&row, "entry_date"));
     match report {
         Report::TrialBalance { from, to } => {
             let year_start = match fiscal_year_start(from, to, start_month) {
                 Ok(start) => start,
                 Err(Invalid(code)) => return error(422, code),
             };
-            trial_balance_response(company_id, (from, to), year_start, next_set())
+            trial_balance_response(company_id, (from, to), year_start, cut_off, next_set())
         }
         Report::Ledger {
             from, to, limit, ..
@@ -215,6 +219,7 @@ pub(crate) async fn handle(
                 "from": date(from),
                 "to": date(to),
                 "fiscal_year_start": year_start,
+                "opening_cut_off": cut_off,
                 "opening": opening.to_string(),
                 "closing": closing.to_string(),
                 "posted_seq": field(&posted_seq, "posted_seq"),
@@ -266,6 +271,7 @@ fn trial_balance_response(
     company_id: &str,
     (from, to): (Day, Day),
     year_start: String,
+    cut_off: Option<String>,
     accounts: Vec<Value>,
 ) -> Result<Response> {
     let Some(sums) = accounts
@@ -300,6 +306,7 @@ fn trial_balance_response(
         "from": date(from),
         "to": date(to),
         "fiscal_year_start": year_start,
+        "opening_cut_off": cut_off,
         "rows": rows,
         "prior_earnings": balance.prior_earnings.map(sides),
         "totals": columns(balance.totals),

@@ -68,7 +68,7 @@ fn lock(w: &World, month: u32, lock: bool) {
 }
 
 /// The totals table as text rows, and what a plain sum of the posted lines gives.
-fn stored(db: &Connection) -> String {
+pub(crate) fn stored(db: &Connection) -> String {
     text(
         db,
         "SELECT COALESCE(group_concat(row, ';'), '') FROM (
@@ -77,7 +77,7 @@ fn stored(db: &Connection) -> String {
     )
 }
 
-fn summed(db: &Connection) -> String {
+pub(crate) fn summed(db: &Connection) -> String {
     text(
         db,
         "SELECT COALESCE(group_concat(row, ';'), '') FROM (

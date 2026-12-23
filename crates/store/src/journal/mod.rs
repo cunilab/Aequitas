@@ -13,6 +13,7 @@
 use crate::batch::{Actor, Entity, Param, Stmt, guard, history, stmt};
 
 pub const MIGRATION_SQL: &str = include_str!("../../migrations/0004_journals.sql");
+pub const OPENING_MIGRATION_SQL: &str = include_str!("../../migrations/0010_opening_balances.sql");
 
 /// Revision history of a journal: the versions table is keyed by `entry_id`.
 pub static ENTITY: Entity = Entity {
@@ -74,7 +75,7 @@ fn role_list(roles: &[&str]) -> String {
 pub const CREATE_ORDER: [&str; 2] = ["auth", "references"];
 pub const DRAFT_ORDER: [&str; 5] = ["auth", "draft", "author", "version-limit", "references"];
 pub const REVERSAL_ORDER: [&str; 3] = ["auth", "original", "reversal"];
-pub const POST_ORDER: [&str; 9] = [
+pub const POST_ORDER: [&str; 12] = [
     "auth",
     "draft",
     "version-limit",
@@ -82,6 +83,9 @@ pub const POST_ORDER: [&str; 9] = [
     "period",
     "maker",
     "balance",
+    "opening",
+    "opening-date",
+    "cutoff",
     "references",
     "revision",
 ];
@@ -332,6 +336,8 @@ fn revision<'a>(company: &'a str, entry: &'a str, version: i64) -> Guard<'a> {
                      OR CAST(l.debit_idr AS TEXT) IS NOT json_extract(j.value, '$.debit')
                      OR CAST(l.credit_idr AS TEXT) IS NOT json_extract(j.value, '$.credit')
                      OR l.memo IS NOT json_extract(j.value, '$.memo')
+                     OR l.document_ref IS NOT json_extract(j.value, '$.document_ref')
+                     OR l.document_date IS NOT json_extract(j.value, '$.document_date')
                      OR l.account_code_snapshot IS NOT json_extract(j.value, '$.account_code')
                      OR l.account_name_snapshot IS NOT json_extract(j.value, '$.account_name')
                      OR l.contact_name_snapshot IS NOT json_extract(j.value, '$.contact_name')))"
@@ -347,9 +353,75 @@ pub struct Header<'a> {
     pub memo: &'a str,
 }
 
+/// `FROM` and `WHERE` of the posted opening sets `o` of company `c` with no posted reversal. The post
+/// guards and the triggers of 0010 allow one at most: the active set, dated on the cut-off.
+fn active_sets(c: &str) -> String {
+    // By source: through a date index, every later journal would be read to find the one set.
+    format!(
+        "FROM journal_entries o INDEXED BY journal_entries_source
+         WHERE o.company_id = {c} AND o.status = 'posted' AND o.source_type = 'opening' AND o.source_id IS NOT NULL
+           AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.company_id = o.company_id
+             AND r.status = 'posted' AND r.reversal_of_entry_id = o.id)"
+    )
+}
+
+/// True when the journal `m` stands in the way of an opening set with cut-off `cutoff`: it is posted on
+/// or before it, and is neither a set, nor the reversal of one, nor half of a pair (journal and reversal)
+/// that is all dated by then. `journal_entries_promote_opening` says the same.
+fn blocks(cutoff: &str) -> String {
+    format!(
+        "m.status = 'posted' AND m.entry_date <= {cutoff} AND m.source_type <> 'opening'
+         AND NOT EXISTS (SELECT 1 FROM journal_entries o WHERE o.company_id = m.company_id
+           AND o.id = m.reversal_of_entry_id AND (o.source_type = 'opening' OR o.entry_date <= {cutoff}))
+         AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.company_id = m.company_id
+           AND r.status = 'posted' AND r.reversal_of_entry_id = m.id AND r.entry_date <= {cutoff})"
+    )
+}
+
+/// The active opening set: its `id` and `entry_date` (the cut-off). No row without one.
+pub fn active_opening(company_id: &str) -> Stmt {
+    stmt(
+        format!(
+            "SELECT o.id AS id, o.entry_date AS entry_date {}",
+            active_sets("?1")
+        ),
+        vec![company_id.into()],
+    )
+}
+
+/// The earliest `entry_date` that no opening cut-off may reach. No row when nothing blocks.
+pub fn first_blocking_date(company_id: &str) -> Stmt {
+    stmt(
+        format!(
+            "SELECT m.entry_date AS entry_date FROM journal_entries m INDEXED BY journal_entries_posted_by_date
+             WHERE m.company_id = ?1 AND {}
+             ORDER BY m.entry_date LIMIT 1",
+            blocks("m.entry_date")
+        ),
+        vec![company_id.into()],
+    )
+}
+
+/// The newest 20 opening sets, drafts and posted, each with its reversal. The posted ones come first,
+/// newest number first, so the active set is the first row.
+pub fn opening_sets(company_id: &str) -> Stmt {
+    stmt(
+        format!(
+            "SELECT {HEADER}, {REVERSAL} {HEADER_JOINS}
+             WHERE e.company_id = ?1 AND e.id IN (
+               SELECT id FROM journal_entries
+                 WHERE company_id = ?1 AND status = 'posted' AND source_type = 'opening' AND source_id IS NOT NULL
+               UNION ALL
+               SELECT id FROM journal_entries WHERE company_id = ?1 AND status = 'draft' AND source_type = 'opening')
+             ORDER BY e.ledger_seq DESC, e.drafted_at DESC, e.id DESC LIMIT 20"
+        ),
+        vec![company_id.into()],
+    )
+}
+
 /// The lines of a draft as one JSON array: `account_id`, `account_version`, `contact_id`,
-/// `contact_version`, `debit`, `credit` (decimal strings) and `memo`. One statement inserts them all,
-/// joining each to the account (and contact) at the version the caller saw, so a reference that
+/// `contact_version`, `debit`, `credit` (decimal strings), `memo`, `document_ref` and `document_date`.
+/// One statement inserts them all, joining each to the account (and contact) at the version the caller saw, so a reference that
 /// changed, archived or belongs to another company inserts no line and the count guard fails.
 pub struct Lines<'a> {
     pub json: &'a str,
@@ -376,11 +448,13 @@ fn insert_lines(actor: &Actor, entry: &str, lines: &Lines) -> Stmt {
     b.finish(format!(
         "INSERT INTO journal_lines
            (company_id, journal_entry_id, line_no, account_id, contact_id, debit_idr, credit_idr, memo,
-            account_version, contact_version, account_code_snapshot, account_name_snapshot, contact_name_snapshot)
+            account_version, contact_version, account_code_snapshot, account_name_snapshot, contact_name_snapshot,
+            document_ref, document_date)
          SELECT {c}, {e}, CAST(j.key AS INTEGER) + 1, a.id, p.id,
                 CAST(json_extract(j.value, '$.debit') AS INTEGER), CAST(json_extract(j.value, '$.credit') AS INTEGER),
                 COALESCE(json_extract(j.value, '$.memo'), ''), a.row_version, p.row_version,
-                a.code, a.name_id, p.name_id
+                a.code, a.name_id, p.name_id,
+                json_extract(j.value, '$.document_ref'), json_extract(j.value, '$.document_date')
          {source}"
     ))
 }
@@ -416,6 +490,29 @@ pub fn create_draft(
     lines: &Lines,
     saved: &Saved,
 ) -> Vec<Stmt> {
+    new_draft(actor, ids, "manual", None, header, lines, saved)
+}
+
+/// A new opening set draft. It is its own source, and `header.entry_date` is the cut-off.
+pub fn create_opening(
+    actor: &Actor,
+    ids: &Ids,
+    header: &Header,
+    lines: &Lines,
+    saved: &Saved,
+) -> Vec<Stmt> {
+    new_draft(actor, ids, "opening", Some(ids.entry), header, lines, saved)
+}
+
+fn new_draft(
+    actor: &Actor,
+    ids: &Ids,
+    source_type: &str,
+    source_id: Option<&str>,
+    header: &Header,
+    lines: &Lines,
+    saved: &Saved,
+) -> Vec<Stmt> {
     let mut b = Binder::new();
     let (c, e, now, who) = (
         b.bind(actor.company_id),
@@ -430,10 +527,12 @@ pub fn create_draft(
         b.bind(header.period_month),
         b.bind(header.memo),
     );
+    let (source_type, source_id) = (b.bind(source_type), b.bind(source_id));
     let insert = b.finish(format!(
         "INSERT INTO journal_entries
-           (company_id, id, status, entry_date, document_date, period_year, period_month, memo, source_type, drafted_by, drafted_at)
-         VALUES ({c}, {e}, 'draft', {date}, {document}, {year}, {month}, {memo}, 'manual', {who}, {now})"
+           (company_id, id, status, entry_date, document_date, period_year, period_month, memo, source_type, source_id,
+            drafted_by, drafted_at)
+         VALUES ({c}, {e}, 'draft', {date}, {document}, {year}, {month}, {memo}, {source_type}, {source_id}, {who}, {now})"
     ));
     let mut statements = guarded(
         actor,
@@ -679,9 +778,11 @@ pub fn create_reversal(actor: &Actor, ids: &Ids, new: &NewReversal, saved: &Save
     let swapped = b.finish(format!(
         "INSERT INTO journal_lines
            (company_id, journal_entry_id, line_no, account_id, contact_id, debit_idr, credit_idr, memo,
-            account_version, contact_version, account_code_snapshot, account_name_snapshot, contact_name_snapshot)
+            account_version, contact_version, account_code_snapshot, account_name_snapshot, contact_name_snapshot,
+            document_ref, document_date)
          SELECT {c}, {e}, l.line_no, l.account_id, l.contact_id, l.credit_idr, l.debit_idr, l.memo,
-                a.row_version, p.row_version, l.account_code_snapshot, l.account_name_snapshot, l.contact_name_snapshot
+                a.row_version, p.row_version, l.account_code_snapshot, l.account_name_snapshot, l.contact_name_snapshot,
+                l.document_ref, l.document_date
          FROM journal_lines l
          JOIN accounts a ON a.company_id = l.company_id AND a.id = l.account_id
          LEFT JOIN contacts p ON p.company_id = l.company_id AND p.id = l.contact_id
@@ -777,6 +878,37 @@ fn post_guards<'a>(actor: &'a Actor, command: &'a PostCommand) -> Vec<Guard<'a>>
         format!(
             "COALESCE((SELECT count(*) >= 2 AND sum(debit_idr) = sum(credit_idr) AND sum(debit_idr) > 0
                FROM journal_lines WHERE company_id = {c} AND journal_entry_id = {e}), 0)"
+        )
+    }));
+    // One active opening set.
+    guards.push(guard_of("opening", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
+        let active = active_sets(&c);
+        format!(
+            "NOT EXISTS (SELECT 1 FROM journal_entries h WHERE h.company_id = {c} AND h.id = {e}
+               AND h.source_type = 'opening' AND EXISTS (SELECT 1 {active}))"
+        )
+    }));
+    // Nothing is posted on or before a new cut-off.
+    guards.push(guard_of("opening-date", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
+        let blocks = blocks("h.entry_date");
+        format!(
+            "NOT EXISTS (SELECT 1 FROM journal_entries h CROSS JOIN journal_entries m
+               WHERE h.company_id = {c} AND h.id = {e} AND h.source_type = 'opening'
+                 AND m.company_id = h.company_id AND {blocks})"
+        )
+    }));
+    // Every other journal comes after the active cut-off, except the reversal of a set.
+    guards.push(guard_of("cutoff", move |b| {
+        let (c, e) = (b.bind(c), b.bind(e));
+        let active = active_sets(&c);
+        format!(
+            "NOT EXISTS (SELECT 1 FROM journal_entries h WHERE h.company_id = {c} AND h.id = {e}
+               AND h.source_type <> 'opening'
+               AND NOT EXISTS (SELECT 1 FROM journal_entries s WHERE s.company_id = h.company_id
+                 AND s.id = h.reversal_of_entry_id AND s.source_type = 'opening')
+               AND EXISTS (SELECT 1 {active} AND o.entry_date >= h.entry_date))"
         )
     }));
     guards.push(guard_of("references", move |b| {
@@ -897,17 +1029,23 @@ const HEADER_JOINS: &str = "FROM journal_entries e
        LEFT JOIN identities d ON d.id = e.drafted_by
        LEFT JOIN identities p ON p.id = e.posted_by";
 
-/// One journal with the reversal (draft or posted) that points at it, if any.
+/// The reversal (draft or posted) that points at the entry `e`, if any.
+const REVERSAL: &str = "(SELECT r.id FROM journal_entries r WHERE r.company_id = e.company_id
+         AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_id,
+       (SELECT r.status FROM journal_entries r WHERE r.company_id = e.company_id
+         AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_status,
+       (SELECT CAST(r.ledger_seq AS TEXT) FROM journal_entries r WHERE r.company_id = e.company_id
+         AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_seq";
+
+/// One journal with its reversal, and for a reversal the type and date of the journal it reverses.
 pub fn get(company_id: &str, id: &str) -> Stmt {
     stmt(
         format!(
-            "SELECT {HEADER},
-               (SELECT r.id FROM journal_entries r WHERE r.company_id = e.company_id
-                  AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_id,
-               (SELECT r.status FROM journal_entries r WHERE r.company_id = e.company_id
-                  AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_status,
-               (SELECT CAST(r.ledger_seq AS TEXT) FROM journal_entries r WHERE r.company_id = e.company_id
-                  AND r.reversal_of_entry_id = e.id AND r.status IN ('draft', 'posted')) AS reversal_seq
+            "SELECT {HEADER}, {REVERSAL},
+               (SELECT o.source_type FROM journal_entries o WHERE o.company_id = e.company_id
+                  AND o.id = e.reversal_of_entry_id) AS original_source_type,
+               (SELECT o.entry_date FROM journal_entries o WHERE o.company_id = e.company_id
+                  AND o.id = e.reversal_of_entry_id) AS original_entry_date
              {HEADER_JOINS} WHERE e.company_id = ?1 AND e.id = ?2"
         ),
         vec![company_id.into(), id.into()],
@@ -931,7 +1069,8 @@ pub fn lines(company_id: &str, id: &str) -> Stmt {
         "SELECT l.line_no AS line_no, l.account_id AS account_id, l.account_code_snapshot AS account_code,
                 l.account_name_snapshot AS account_name, l.contact_id AS contact_id,
                 l.contact_name_snapshot AS contact_name, CAST(l.debit_idr AS TEXT) AS debit,
-                CAST(l.credit_idr AS TEXT) AS credit, l.memo AS memo
+                CAST(l.credit_idr AS TEXT) AS credit, l.memo AS memo,
+                l.document_ref AS document_ref, l.document_date AS document_date
          FROM journal_lines l WHERE l.company_id = ?1 AND l.journal_entry_id = ?2 ORDER BY l.line_no",
         vec![company_id.into(), id.into()],
     )
