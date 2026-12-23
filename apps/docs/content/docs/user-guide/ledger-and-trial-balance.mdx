@@ -5,6 +5,22 @@ description: Follow a balance to its source journal and check the net debit and 
 
 Open **Buku Besar** (General Ledger) to see how a posted transaction changed an account. Open **Neraca saldo** (Trial balance) to check the closing balances across all accounts. Use both before preparing reports or locking the month.
 
+## Ledger and trial balance in your own company [#live]
+
+In a company you reach by signing in, **Buku Besar** (General ledger) and **Neraca saldo** (Trial balance) show your posted journals. Drafts and discarded journals are not counted. The walkthrough after this section uses the demo screens and sample entries. Your company works like this:
+
+- **Dates.** Both screens open on the current month. Set **Dari tanggal** (From date) and **Sampai tanggal** (To date), then press **Tampilkan** (Show). Both dates must be in the same financial year.
+- **Links.** The dates, and the chosen account, are part of the page address. Reloading the page, or opening the address again, shows the same view to someone who may read the books.
+- **Trial balance columns.** **Saldo awal** (Opening), **Mutasi** (Movement) and **Saldo akhir** (Closing) each have a debit and a credit side, with a total row. Opening and closing are one net figure per account. Movement shows all debits and all credits of the range. An account with nothing to show is left out. An archived account that still has a figure is marked **Diarsipkan** (Archived).
+- **Revenue and expense restart.** They count from the start of the financial year. The profit or loss of earlier years appears on its own row, **Saldo laba tahun sebelumnya (dihitung)** (Earlier years' retained earnings, calculated). This row is calculated: it has no journal, you cannot open it, and it does not include account 3-2010.
+- **From a balance to its lines.** Select an account name in the trial balance to open its ledger with the same dates.
+- **One account at a time.** In the general ledger, choose **Akun** (Account). A parent account has no lines of its own and cannot be chosen.
+- **Running balance.** The ledger shows the opening balance, each line with the balance after it, and the closing balance on the last date. For assets and expenses the balance is debit minus credit. For liabilities, equity and revenue it is credit minus debit, so a normal balance reads as a positive number and a minus sign means the other side.
+- **Source journal.** Select a journal number to open the journal.
+- **Long lists.** Lines come 50 at a time. Press **Muat lagi** (Load more) for the next ones. If a journal is posted while you are reading, the list is loaded again from the first page and the screen says so.
+- **Not there yet.** There is no search, no view of all accounts together, and no PDF or XLSX download.
+- **Who can read.** Anyone with a role in the company can read both screens, also while the subscription is suspended. After the subscription has ended, these screens are no longer open.
+
 ## Before you start [#before-you-start]
 
 Make sure you are in the right company and reporting period. The screenshots show PT Nusantara Solusi Persada through 31 December 2026. Anyone with read access to the books, including the **Auditor**, can inspect the rows. Keep the relevant invoice, payment, or bank evidence nearby when investigating a line.
