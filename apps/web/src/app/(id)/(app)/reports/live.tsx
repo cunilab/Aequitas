@@ -199,13 +199,15 @@ function StatementTable({ data, view, title }: { data: Statements; view: View; t
       account.amounts,
       { account: account.account_id },
     ));
+  // A line's name reads as part of the sentence in its total. None of them starts with a proper noun.
+  const lineTotal = (line: string) => t('booksStatements.lineTotal', { line: line.charAt(0).toLowerCase() + line.slice(1) });
   // A line with two or more rows has its own total.
   const groups = (lines: StatementGroup[]) =>
     lines.map((group) => (
       <Fragment key={group.line}>
         {heading(group.line, t(VALUE[group.line]), true)}
         {accountRows(group)}
-        {group.accounts.length > 1 && row(`${group.line} total`, t('booksStatements.lineTotal', { line: t(VALUE[group.line]) }), group.amounts, { strong: true })}
+        {group.accounts.length > 1 && row(`${group.line} total`, lineTotal(t(VALUE[group.line])), group.amounts, { strong: true })}
       </Fragment>
     ));
   const of = (lines: StatementGroup[], prefix: (line: string) => boolean) => lines.filter((group) => prefix(group.line));
@@ -238,7 +240,7 @@ function StatementTable({ data, view, title }: { data: Statements; view: View; t
           {retainedRows > 0 && heading('retained_earnings', t('booksStatements.lineRetainedEarnings'), true)}
           {retained && accountRows(retained)}
           {computed && row('prior', t('booksLedger.priorEarnings'), p.prior_earnings)}
-          {retainedRows > 1 && row('retained total', t('booksStatements.lineTotal', { line: t('booksStatements.lineRetainedEarnings') }), p.retained_earnings, { strong: true })}
+          {retainedRows > 1 && row('retained total', lineTotal(t('booksStatements.lineRetainedEarnings')), p.retained_earnings, { strong: true })}
           {groups(of(p.lines, (line) => line === 'other_equity'))}
           {row('current', t('booksStatements.currentEarnings'), p.current_earnings)}
           {row('total equity', t('booksStatements.totalEquity'), p.equity, { strong: true })}
