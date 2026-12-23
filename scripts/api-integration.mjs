@@ -49,13 +49,30 @@ async function wrangler(args) {
   return { code, out, err };
 }
 
+// `wrangler dev` has the same local file open, so this second process can find it locked. wrangler runs a
+// whole --command or --file as one D1 batch, which is one transaction: a busy answer applied nothing, so
+// running it again cannot apply it twice. A lock that also shuts out readers answers only "internal error",
+// which does not say what was applied, so after that only a read runs again. Anything else returns at once.
+async function d1Execute(input, tries = 5) {
+  const statements = input[0] === '--json' ? input[2].split(';').filter((part) => part.trim()) : [];
+  const read = statements.length > 0 && statements.every((part) => /^\s*SELECT\b/i.test(part));
+  for (let attempt = 1; ; attempt += 1) {
+    const result = await wrangler([
+      'd1', 'execute', 'aequitas-staging', '--env', 'staging', '--local',
+      '--persist-to', persist,
+      '--cwd', apiDir,
+      ...input,
+    ]);
+    const output = `${result.err}\n${result.out}`;
+    const locked = /SQLITE_BUSY|database is locked/i.test(output) || (read && output.includes('internal error; reference ='));
+    if (result.code === 0 || !locked) return result;
+    if (attempt === tries) return { ...result, err: `database still locked after ${tries} tries\n${output}` };
+    await delay(attempt * 500);
+  }
+}
+
 async function sql(statement) {
-  const result = await wrangler([
-    'd1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--json',
-    '--persist-to', persist,
-    '--cwd', apiDir,
-    '--command', statement,
-  ]);
+  const result = await d1Execute(['--json', '--command', statement]);
   if (result.code !== 0) {
     const error = new Error(result.err || result.out || `sql exit ${result.code}`);
     error.sql = true;
@@ -857,7 +874,7 @@ try {
   const backfillFile = path.join(persist, 'backfill.sql');
   await writeFile(backfillFile, backfill);
   for (let pass = 0; pass < 2; pass += 1) {
-    const rerun = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', backfillFile]);
+    const rerun = await d1Execute(['--file', backfillFile]);
     if (rerun.code !== 0) throw new Error(`backfill rerun failed: ${rerun.err || rerun.out}`);
   }
   const afterSeed = data(await sql(`SELECT (SELECT count(*) FROM accounts WHERE company_id = '${LA.company}') AS a, (SELECT count(*) FROM account_versions WHERE company_id = '${LA.company}') AS v, (SELECT name_id FROM accounts WHERE company_id = '${LA.company}' AND id = '${parent?.id}') AS n`));
@@ -1305,7 +1322,7 @@ try {
   check('a counter at i64 max says the sequence is exhausted and takes nothing', last.status === 422 && last.json?.error === 'ledger_exhausted' && (await counterOf(JC.company)) === '9223372036854775807', `${last.status} ${JSON.stringify(last.json)}`);
   const triggerFile = path.join(persist, 'protocol.sql');
   await writeFile(triggerFile, triggers.join('\n'));
-  const restored = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', triggerFile]);
+  const restored = await d1Execute(['--file', triggerFile]);
   if (restored.code !== 0) throw new Error(`could not restore the counter protocol: ${restored.err || restored.out}`);
   const triggerCount = await count(`SELECT count(*) AS n FROM sqlite_master WHERE type = 'trigger' AND name IN ('ledger_counters_step', 'journal_entries_promote')`);
   const stepBack = await sql(`UPDATE ledger_counters SET last_seq = 5 WHERE company_id = '${JC.company}'`).then(() => 'changed', () => 'refused');
@@ -1333,7 +1350,7 @@ try {
   const strippedRef = await post(crew.reviewer, renamedDraft.id, renamedDraft.row_version);
   const restoreFile = path.join(persist, 'guards.sql');
   await writeFile(restoreFile, guardTriggers.map((trigger) => `${trigger.sql};`).join('\n'));
-  const guardsBack = await wrangler(['d1', 'execute', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir, '--file', restoreFile]);
+  const guardsBack = await d1Execute(['--file', restoreFile]);
   if (guardsBack.code !== 0) throw new Error(`could not restore the guard triggers: ${guardsBack.err || guardsBack.out}`);
   check('without any guard text, a failed post is still named: locked month, edited lines, changed account, stale version, missing role', juneMonth.status === 200 && guardTriggers.length === 16
     && strippedLocked.status === 422 && strippedLocked.json?.error === 'period_locked' && strippedMaker.status === 403 && strippedMaker.json?.error === 'maker_checker'
