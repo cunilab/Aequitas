@@ -46,7 +46,7 @@ pub fn civil_date(raw: &str) -> Result<(i32, u32, u32), Invalid> {
     Ok((year, month, day))
 }
 
-fn days_in_month(year: i32, month: u32) -> u32 {
+pub(crate) fn days_in_month(year: i32, month: u32) -> u32 {
     match month {
         2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
         2 => 28,

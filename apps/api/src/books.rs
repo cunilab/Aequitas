@@ -1,4 +1,5 @@
-//! Chart of accounts, contacts, monthly periods and ledger settings under `/api/companies/:company`.
+//! Chart of accounts, contacts, monthly periods and ledger settings under `/api/companies/:company`,
+//! and the way in to the journal and report routes.
 //!
 //! Each request authenticates once (session, role, subscription), runs at most one guarded write
 //! batch (`aequitas_store::batch`) and reads the record back. The company always comes from the
@@ -258,6 +259,9 @@ pub async fn handle(
     route: BooksRoute,
 ) -> Result<Response> {
     let db = env.d1("DB")?;
+    if matches!(route.resource, Resource::TrialBalance | Resource::Ledger) {
+        return crate::reporting::handle(req, &db, company_id, route.resource).await;
+    }
     let permission = ledger::route_permission(&route);
     let reading = matches!(route.verb, Verb::List | Verb::Get | Verb::History);
     let action = if reading {

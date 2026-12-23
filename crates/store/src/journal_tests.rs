@@ -10,7 +10,7 @@ use rusqlite::Connection;
 const NOW: &str = "2026-12-11T03:00:00.000Z";
 const SNAP: &str = r#"{"status":"draft","ledger_seq":null}"#;
 
-fn keyed<'a>(snapshot: &'a str, key: &'a str) -> Saved<'a> {
+pub(crate) fn keyed<'a>(snapshot: &'a str, key: &'a str) -> Saved<'a> {
     Saved {
         snapshot,
         content_hash: "hash",
@@ -22,7 +22,7 @@ fn keyed<'a>(snapshot: &'a str, key: &'a str) -> Saved<'a> {
 }
 
 /// The snapshot of a manual draft, built like the API builds it: names from the accounts and contacts.
-fn snap(db: &Connection, entry_date: &str, lines: &str) -> String {
+pub(crate) fn snap(db: &Connection, entry_date: &str, lines: &str) -> String {
     text(
         db,
         &format!(
@@ -60,17 +60,20 @@ fn snap_reversal(db: &Connection, original: &str, entry_date: &str, memo: &str) 
     )
 }
 
-struct World {
-    db: Connection,
-    prep: Member,
-    review: Member,
-    manager: Member,
-    closer: Member,
-    auditor: Member,
+pub(crate) struct World {
+    pub(crate) db: Connection,
+    pub(crate) prep: Member,
+    pub(crate) review: Member,
+    pub(crate) manager: Member,
+    pub(crate) closer: Member,
+    pub(crate) auditor: Member,
 }
 
-fn world() -> World {
-    let db = open();
+pub(crate) fn world() -> World {
+    world_on(open())
+}
+
+pub(crate) fn world_on(db: Connection) -> World {
     company(&db, "co1", "active");
     let prep = member(&db, "co1", "preparer");
     let review = member(&db, "co1", "reviewer");
@@ -87,11 +90,11 @@ fn world() -> World {
     }
 }
 
-fn roles(permission: Permission) -> Vec<&'static str> {
+pub(crate) fn roles(permission: Permission) -> Vec<&'static str> {
     role_names_with(permission)
 }
 
-fn act<'a>(who: &'a Member, roles: &'a [&'static str]) -> Actor<'a> {
+pub(crate) fn act<'a>(who: &'a Member, roles: &'a [&'static str]) -> Actor<'a> {
     Actor {
         company_id: &who.company,
         session_id: &who.session,
@@ -102,7 +105,7 @@ fn act<'a>(who: &'a Member, roles: &'a [&'static str]) -> Actor<'a> {
     }
 }
 
-fn sql(db: &Connection, statement: &str) -> rusqlite::Result<usize> {
+pub(crate) fn sql(db: &Connection, statement: &str) -> rusqlite::Result<usize> {
     db.execute(statement, [])
 }
 
@@ -110,7 +113,7 @@ fn n(db: &Connection, statement: &str) -> i64 {
     count(db, statement)
 }
 
-fn version_of(db: &Connection, table: &str, company: &str, id: &str) -> i64 {
+pub(crate) fn version_of(db: &Connection, table: &str, company: &str, id: &str) -> i64 {
     n(
         db,
         &format!("SELECT row_version FROM {table} WHERE company_id = '{company}' AND id = '{id}'"),
@@ -135,7 +138,7 @@ fn header(date: &str) -> Header<'_> {
 }
 
 /// Lines JSON for `(account id, contact id, debit, credit)`, versions read from the database.
-fn lines_json(db: &Connection, rows: &[(&str, Option<&str>, &str, &str)]) -> String {
+pub(crate) fn lines_json(db: &Connection, rows: &[(&str, Option<&str>, &str, &str)]) -> String {
     let items: Vec<String> = rows
         .iter()
         .map(|(account, contact, debit, credit)| {
@@ -165,7 +168,7 @@ fn two_lines(db: &Connection) -> String {
     )
 }
 
-fn make_draft(
+pub(crate) fn make_draft(
     w: &World,
     id: &str,
     date: &str,
@@ -230,7 +233,7 @@ fn post_as(
     )
 }
 
-fn post(w: &World, id: &str, version: i64) -> rusqlite::Result<Vec<Vec<String>>> {
+pub(crate) fn post(w: &World, id: &str, version: i64) -> rusqlite::Result<Vec<Vec<String>>> {
     post_as(w, &w.review, id, version, &format!("key-{id}-0123456789"))
 }
 
@@ -1119,7 +1122,7 @@ fn post_one(w: &World, id: &str) -> i64 {
     version_of(&w.db, "journal_entries", "co1", id)
 }
 
-fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<Vec<Vec<String>>> {
+pub(crate) fn reverse(w: &World, original: &str, id: &str) -> rusqlite::Result<Vec<Vec<String>>> {
     let rows = roles(Permission::DraftCreate);
     let ids = Ids {
         command: &format!("rev-{id}"),

@@ -29,10 +29,10 @@ pub fn history_page(company_id: &str, id: &str, before: Option<i64>, limit: usiz
 const I64_MAX: &str = "9223372036854775807";
 
 /// Bound values of one statement, numbered in the order they are added.
-struct Binder(Vec<Param>);
+pub(crate) struct Binder(Vec<Param>);
 
 impl Binder {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Binder(Vec::new())
     }
 
@@ -47,17 +47,17 @@ impl Binder {
         ])
     }
 
-    fn bind(&mut self, value: impl Into<Param>) -> String {
+    pub(crate) fn bind(&mut self, value: impl Into<Param>) -> String {
         self.0.push(value.into());
         format!("?{}", self.0.len())
     }
 
     /// A row version or sequence: bound as decimal text and turned back by SQL, never as a number.
-    fn dec(&mut self, value: i64) -> String {
+    pub(crate) fn dec(&mut self, value: i64) -> String {
         format!("CAST({} AS INTEGER)", self.bind(value.to_string()))
     }
 
-    fn finish(self, sql: String) -> Stmt {
+    pub(crate) fn finish(self, sql: String) -> Stmt {
         stmt(sql, self.0)
     }
 }

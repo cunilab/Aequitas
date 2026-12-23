@@ -16,4 +16,6 @@ mod journal_tests;
 #[cfg(test)]
 mod reference_tests;
 #[cfg(test)]
+mod reporting_tests;
+#[cfg(test)]
 mod testkit;

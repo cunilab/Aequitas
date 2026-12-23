@@ -1370,6 +1370,11 @@ try {
   await call('POST', `${J}/journals/${live.id}/post`, { cookie: crew.preparer.cookie, body: { expected_version: live.row_version } });
   const posted = await post(crew.reviewer, live.id, live.row_version);
   const reversal = await call('POST', `${J}/journals/${live.id}/reverse`, body({ entry_date: day }));
+  // Reports on a partial month: month totals and posted lines, in the one call of the authorization.
+  await call('GET', `${J}/trial-balance?from=2031-03-02&to=2031-03-20`, { cookie: owner.cookie });
+  const firstPage = await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1`, { cookie: owner.cookie });
+  const after = new URLSearchParams(firstPage.json?.next ?? {});
+  await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1&${after}`, { cookie: owner.cookie });
   // How many requests of each kind were made above, and the most D1 calls each may use.
   const expected = {
     'GET /api/session 200': { n: 1, most: 1 },
@@ -1382,6 +1387,8 @@ try {
     'POST /journals/:id/post 403': { n: 1, most: 1 },
     'POST /journals/:id/post 200': { n: 1, most: 2 },
     'POST /journals/:id/reverse 201': { n: 1, most: 2 },
+    'GET /trial-balance 200': { n: 1, most: 1 },
+    'GET /ledger 200': { n: 2, most: 1 },
   };
   const total = Object.values(expected).reduce((sum, item) => sum + item.n, 0);
   // One joined snapshot: each request span with its own D1 span count. A trace that is still being written
@@ -1408,7 +1415,7 @@ try {
     for (const calls of got) if (!(calls >= 1 && calls <= most)) problems.push(`${route}: ${calls} D1 calls, allowed 1 to ${most}`);
   }
   for (const route of Object.keys(seen.samples)) if (!(route in expected)) problems.push(`${route}: unexpected request`);
-  check('journal and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
+  check('journal, report and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
   }
 
   // ---- A member sets their full name; the journal screens show it ----
@@ -1467,6 +1474,170 @@ try {
     && ownDraft.status === 201 && asPreparer.status === 403 && asPreparer.json?.error !== 'maker_checker' && backInA.json?.company?.id === JA.company && JSON.stringify(backInA.json?.company?.roles) === '["owner"]',
   JSON.stringify([rolesOf(inA, JA.company), rolesOf(inA, JB.company), switched.status, rolesOf(inB, JB.company), rolesOf(inB, JA.company), mine(inB), mine(inA), ownDraft.status, asPreparer.status, asPreparer.json, backInA.json?.company?.roles]));
   }
+  }
+
+  // ---- Reports: trial balance and general ledger (PR3A) ----
+  {
+  const RA = await seedOwner(`${id('ra')}@example.test`, 'Report A', 12);
+  const RB = await seedOwner(`${id('rb')}@example.test`, 'Report B', 5);
+  const R = `/api/companies/${RA.company}`;
+  const crew = {};
+  for (const role of ['preparer', 'reviewer', 'manager', 'closer', 'auditor']) crew[role] = await seedMember(RA.company, role);
+  crew.owner = RA;
+  const addAccount = async (owner, code, name, kind) => (await call('POST', `/api/companies/${owner.company}/accounts`, { cookie: owner.cookie, body: { code, name, kind } })).json.item.id;
+  await addAccount(RA, '1-1025', 'Piutang lain', 'asset');
+  await addAccount(RA, '2-1020', 'Utang lain', 'liability');
+  const chart = (await call('GET', `${R}/accounts?limit=100`, { cookie: RA.cookie })).json.items;
+  const of = (code) => chart.find((row) => row.code === code).id;
+  // Lines as [code, debit, credit]: drafted by the preparer, posted by the reviewer.
+  const record = async (date, lines) => {
+    const made = await call('POST', `${R}/journals`, { cookie: crew.preparer.cookie, body: { entry_date: date, memo: `Uji ${date}`, lines: lines.map(([code, debit, credit]) => ({ account_id: of(code), debit: String(debit), credit: String(credit) })) } });
+    const posted = await call('POST', `${R}/journals/${made.json?.item?.id}/post`, { cookie: crew.reviewer.cookie, body: { expected_version: made.json?.item?.row_version } });
+    if (posted.status !== 200) throw new Error(`report journal ${date}: ${made.status} ${posted.status} ${JSON.stringify(posted.json)}`);
+    return posted.json.item;
+  };
+  const trial = (from, to, cookie = crew.auditor.cookie) => call('GET', `${R}/trial-balance?from=${from}&to=${to}`, { cookie });
+  const ledger = (code, from, to, extra = '', cookie = crew.auditor.cookie) => call('GET', `${R}/ledger?account=${of(code)}&from=${from}&to=${to}${extra}`, { cookie });
+  const pair2 = (sides) => `${sides?.debit}/${sides?.credit}`;
+  const threePairs = (totals) => [totals?.opening, totals?.movement, totals?.closing].map(pair2).join(' ');
+  const rowOf = (report, code) => report.json?.rows?.find((row) => row.code === code);
+
+  // The books to 30 November 2026, then two journals in December.
+  await record('2026-11-30', [['1-1010', 12000000, 0], ['1-1015', 30000000, 0], ['1-1025', 13000000, 0], ['2-1020', 0, 6000000], ['3-1010', 0, 25000000],
+    ['3-2010', 0, 10000000], ['4-1010', 0, 40000000], ['5-1010', 25500000, 0], ['5-1030', 500000, 0]]);
+  await record('2026-12-05', [['1-1010', 3000000, 0], ['4-1010', 0, 3000000]]);
+  await record('2026-12-10', [['5-1030', 50000, 0], ['1-1015', 0, 50000]]);
+
+  const december = await trial('2026-12-01', '2026-12-31');
+  check('trial balance of December: opening, movement and closing tie', december.status === 200 && december.json.fiscal_year_start === '2026-01-01' && december.json.prior_earnings === null
+    && threePairs(december.json.totals) === '81000000/81000000 3050000/3050000 84000000/84000000'
+    && pair2(rowOf(december, '1-1010').closing) === '15000000/0' && pair2(rowOf(december, '1-1015').closing) === '29950000/0' && pair2(rowOf(december, '4-1010').closing) === '0/43000000'
+    && pair2(rowOf(december, '1-1015').movement) === '0/50000' && rowOf(december, '4-1010').name === 'Pendapatan' && rowOf(december, '4-1010').kind === 'revenue'
+    && rowOf(december, '1-1010').account_id === of('1-1010') && !rowOf(december, '1-1020') && december.json.rows.map((row) => row.code).join() === [...december.json.rows.map((row) => row.code)].sort().join(), JSON.stringify(december.json));
+  const early = await trial('2026-12-06', '2026-12-10');
+  check('a partial month is read to the day', threePairs(early.json?.totals) === '84000000/84000000 50000/50000 84000000/84000000', JSON.stringify(early.json?.totals));
+  const january = await trial('2027-01-01', '2027-01-31');
+  check('a new fiscal year restarts income and expense, with last year on a computed row', january.status === 200 && !rowOf(january, '4-1010') && !rowOf(january, '5-1010') && !rowOf(january, '5-1030')
+    && pair2(january.json.prior_earnings) === '0/16950000' && threePairs(january.json.totals) === '57950000/57950000 0/0 57950000/57950000', JSON.stringify(january.json));
+
+  const everyAccount = [];
+  for (const row of december.json.rows) {
+    const one = await ledger(row.code, '2026-12-01', '2026-12-31');
+    const net = (sides) => String(BigInt(sides.debit) - BigInt(sides.credit));
+    everyAccount.push(one.json?.opening === net(row.opening) && one.json?.closing === net(row.closing));
+  }
+  check('each ledger opens and closes on its trial balance row', everyAccount.length === 9 && everyAccount.every(Boolean), everyAccount.join());
+
+  const kas = await ledger('1-1010', '2026-12-01', '2026-12-31');
+  check('the Kas ledger of December', kas.status === 200 && kas.json.opening === '12000000' && kas.json.closing === '15000000' && kas.json.next === null && kas.json.posted_seq === '3'
+    && kas.json.account.code === '1-1010' && kas.json.items.length === 1 && kas.json.items[0].balance === '15000000' && kas.json.items[0].debit === '3000000' && kas.json.items[0].number === 'J-000002'
+    && kas.json.items[0].ledger_seq === '2' && kas.json.items[0].line_no === 1 && kas.json.items[0].memo === 'Uji 2026-12-05' && kas.json.items[0].source_type === 'manual', JSON.stringify(kas.json));
+
+  await record('2026-12-15', [['1-1010', 200000, 0], ['4-1010', 0, 200000]]);
+  await record('2026-12-20', [['1-1010', 30000, 0], ['1-1010', 20000, 0], ['4-1010', 0, 50000]]);
+  const whole = await ledger('1-1010', '2026-12-01', '2026-12-31');
+  const paged = [];
+  let cursor = '';
+  for (let page = 0; page < 6; page += 1) {
+    const got = (await ledger('1-1010', '2026-12-01', '2026-12-31', `&limit=1${cursor}`)).json;
+    paged.push(got);
+    if (!got?.next) break;
+    cursor = `&${new URLSearchParams(got.next)}`;
+  }
+  const balances = '15000000,15200000,15230000,15250000';
+  check('one line a page carries the balance across pages and inside one journal', paged.map((p) => p.items[0].balance).join() === balances && whole.json.items.map((row) => row.balance).join() === balances
+    && paged.map((p) => p.opening).join() === '12000000,15000000,15200000,15230000' && paged.every((p) => p.closing === '15250000' && p.posted_seq === '5')
+    && paged.map((p) => `${p.items[0].number}.${p.items[0].line_no}`).join() === 'J-000002.1,J-000004.1,J-000005.1,J-000005.2', JSON.stringify(paged));
+
+  // Back-dated postings behind a cursor that cancel out: the balance looks the same, posted_seq does not.
+  await record('2026-12-02', [['1-1010', 1000000, 0], ['1-1015', 0, 1000000]]);
+  await record('2026-12-02', [['1-1015', 1000000, 0], ['1-1010', 0, 1000000]]);
+  const later = (await ledger('1-1010', '2026-12-01', '2026-12-31', `&limit=1&${new URLSearchParams(paged[0].next)}`)).json;
+  check('a posting between two pages moves posted_seq even when the balance does not', later.opening === paged[1].opening && later.posted_seq === '7', JSON.stringify([later.opening, later.posted_seq]));
+
+  const sales = await ledger('4-1010', '2026-12-10', '2026-12-31');
+  const salesNext = await ledger('4-1010', '2027-01-01', '2027-01-31');
+  const cashNext = await ledger('1-1010', '2027-01-01', '2027-01-31');
+  check('a balance is debit minus credit, and income restarts with the year', sales.json.opening === '-43000000' && sales.json.closing === '-43250000'
+    && salesNext.json.opening === '0' && salesNext.json.closing === '0' && salesNext.json.items.length === 0 && cashNext.json.opening === '15250000', JSON.stringify([sales.json, salesNext.json, cashNext.json]));
+
+  // A fiscal year from April: January still belongs to the year that began in April 2026.
+  await sql(`UPDATE ledger_settings SET fiscal_year_start_month = 4 WHERE company_id = '${RA.company}'`);
+  const aprilYear = await trial('2027-01-01', '2027-01-31');
+  const nextYear = await trial('2027-04-01', '2027-04-30');
+  const across = await trial('2027-03-01', '2027-04-30');
+  const acrossLedger = await ledger('1-1010', '2027-03-01', '2027-04-30');
+  check('the fiscal year start moves where income restarts and what one report may cover', aprilYear.json?.fiscal_year_start === '2026-04-01' && aprilYear.json.prior_earnings === null && pair2(rowOf(aprilYear, '4-1010').opening) === '0/43250000'
+    && nextYear.json?.fiscal_year_start === '2027-04-01' && !rowOf(nextYear, '4-1010') && pair2(nextYear.json.prior_earnings) === '0/17200000'
+    && [across, acrossLedger].every((r) => r.status === 422 && r.json?.error === 'invalid_range'), JSON.stringify([aprilYear.json, nextYear.json, across.json, acrossLedger.status]));
+  await sql(`UPDATE ledger_settings SET fiscal_year_start_month = 1 WHERE company_id = '${RA.company}'`);
+
+  const badRanges = await Promise.all([
+    trial('2026-12-31', '2026-12-01'),
+    trial('2026-12-01', '2027-01-31'),
+    trial('2027-02-29', '2027-03-31'),
+    call('GET', `${R}/trial-balance?to=2026-12-31`, { cookie: crew.auditor.cookie }),
+    ledger('1-1010', '2026-12-31', '2026-12-01'),
+  ]);
+  check('a bad range is 422 invalid_range', badRanges.every((r) => r.status === 422 && r.json?.error === 'invalid_range'), badRanges.map((r) => `${r.status} ${r.json?.error}`).join());
+  const badCursors = await Promise.all([
+    '&after_date=2026-12-05',
+    '&after_date=2026-12-05&after_seq=2',
+    '&after_date=2026-11-30&after_seq=1&after_line=1',
+    '&after_date=2027-01-01&after_seq=1&after_line=1',
+    '&after_date=2026-12-05&after_seq=1.5&after_line=1',
+    '&after_date=2026-12-05&after_seq=2&after_line=-1',
+  ].map((extra) => ledger('1-1010', '2026-12-01', '2026-12-31', extra)));
+  const noAccount = await call('GET', `${R}/ledger?from=2026-12-01&to=2026-12-31`, { cookie: crew.auditor.cookie });
+  check('a broken or out-of-range cursor, or no account, is 400', [...badCursors, noAccount].every((r) => r.status === 400 && r.json?.error === 'invalid_request'), [...badCursors, noAccount].map((r) => r.status).join());
+
+  // Every role reads; another company's account, session or URL is the same 404.
+  const readers = await Promise.all(Object.values(crew).flatMap((who) => [trial('2026-12-01', '2026-12-31', who.cookie), ledger('1-1010', '2026-12-01', '2026-12-31', '', who.cookie)]));
+  check('every role with books.read gets both reports', readers.length === 12 && readers.every((r) => r.status === 200), readers.map((r) => r.status).join());
+  const theirs = await addAccount(RB, '1-9000', 'Hanya B', 'asset');
+  const range = 'from=2026-12-01&to=2026-12-31';
+  const foreign = await Promise.all([
+    trial('2026-12-01', '2026-12-31', RB.cookie),
+    ledger('1-1010', '2026-12-01', '2026-12-31', '', RB.cookie),
+    call('GET', `/api/companies/${RB.company}/trial-balance?${range}`, { cookie: RA.cookie }),
+    call('GET', `/api/companies/${RB.company}/ledger?account=${theirs}&${range}`, { cookie: RA.cookie }),
+    call('GET', `${R}/ledger?account=${theirs}&${range}`, { cookie: RA.cookie }),
+    call('GET', `${R}/ledger?account=nope&${range}`, { cookie: RA.cookie }),
+  ]);
+  const signedOut = await call('GET', `${R}/trial-balance?${range}`);
+  const signedOutBad = await call('GET', `${R}/trial-balance?from=x`);
+  check('another company\'s account, session or id is 404 and no session is 401', foreign.every((r) => r.status === 404 && r.json?.error === 'not_found') && signedOut.status === 401 && signedOutBad.status === 401, [...foreign, signedOut, signedOutBad].map((r) => r.status).join());
+  const theirBooks = await call('GET', `/api/companies/${RB.company}/trial-balance?${range}`, { cookie: RB.cookie });
+  check('a company with no posted journal has an empty trial balance', theirBooks.status === 200 && theirBooks.json.rows.length === 0 && theirBooks.json.prior_earnings === null && threePairs(theirBooks.json.totals) === '0/0 0/0 0/0', JSON.stringify(theirBooks.json));
+
+  const asState = async (status) => {
+    await sql(`UPDATE companies SET status = '${status}' WHERE id = '${RA.company}'`);
+    const got = await Promise.all([call('GET', `${R}/accounts`, { cookie: crew.auditor.cookie }), trial('2026-12-01', '2026-12-31'), ledger('1-1010', '2026-12-01', '2026-12-31')]);
+    return got.map((r) => r.status).join();
+  };
+  const suspended = await asState('suspended');
+  const ended = await asState('ended');
+  await sql(`UPDATE companies SET status = 'active' WHERE id = '${RA.company}'`);
+  check('reports read while suspended and not after the company ended, like the other books', suspended === '200,200,200' && ended === '403,403,403', `${suspended} ${ended}`);
+
+  // The totals D1 keeps are a plain sum of the posted lines, after a reversal too.
+  const undone = await record('2027-01-05', [['5-1010', 7000, 0], ['1-1010', 0, 7000]]);
+  const reversal = (await call('POST', `${R}/journals/${undone.id}/reverse`, { cookie: crew.preparer.cookie, body: { entry_date: '2027-01-06' } })).json?.item;
+  await call('POST', `${R}/journals/${reversal?.id}/post`, { cookie: crew.reviewer.cookie, body: { expected_version: reversal?.row_version } });
+  const stored = async () => data(await sql(`SELECT account_id, ym, CAST(debit_idr AS TEXT) AS d, CAST(credit_idr AS TEXT) AS c, CAST(last_seq AS TEXT) AS s FROM account_month_totals WHERE company_id = '${RA.company}' ORDER BY account_id, ym`));
+  const summed = data(await sql(`SELECT l.account_id, e.period_year * 100 + e.period_month AS ym, CAST(sum(l.debit_idr) AS TEXT) AS d, CAST(sum(l.credit_idr) AS TEXT) AS c, CAST(max(e.ledger_seq) AS TEXT) AS s FROM journal_entries e JOIN journal_lines l ON l.company_id = e.company_id AND l.journal_entry_id = e.id WHERE e.company_id = '${RA.company}' AND e.status = 'posted' GROUP BY 1, 2 ORDER BY 1, 2`));
+  const built = await stored();
+  check('the month totals in D1 equal a plain sum of the posted lines', built.length > 0 && JSON.stringify(built) === JSON.stringify(summed), JSON.stringify([built, summed]));
+
+  // Figures that do not tie are never shown; running the migration's rebuild puts them right.
+  await sql(`UPDATE account_month_totals SET debit_idr = debit_idr + 1 WHERE company_id = '${RA.company}' AND account_id = '${of('1-1010')}' AND ym = 202611`);
+  const untied = await trial('2026-12-01', '2026-12-31');
+  for (let i = 0; i < 40 && !log.includes('does not tie'); i += 1) await delay(100);
+  check('a trial balance that does not tie is server_error, logged, with no figures', untied.status === 500 && JSON.stringify(untied.json) === '{"error":"server_error"}' && log.includes(`report refused for company ${RA.company}: the trial balance does not tie`), `${untied.status} ${JSON.stringify(untied.json)}`);
+  const totalsMigration = await readFile(path.join(root, 'crates/store/migrations/0009_account_month_totals.sql'), 'utf8');
+  await sql(totalsMigration.slice(totalsMigration.indexOf('\nINSERT OR REPLACE')));
+  const rebuilt = await trial('2026-12-01', '2026-12-31');
+  check('the rebuild restores the totals', rebuilt.status === 200 && JSON.stringify(await stored()) === JSON.stringify(built), `${rebuilt.status}`);
   }
 
   // ---- Login and session security ----
