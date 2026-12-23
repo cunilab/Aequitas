@@ -62,5 +62,6 @@
   "membership_deactivate": "Nonaktifkan anggota",
   "membership_reactivate": "Aktifkan kembali anggota",
   "emkm_record": "Catat SAK EMKM",
-  "emkm_withdraw": "Cabut pencatatan SAK EMKM"
+  "emkm_withdraw": "Cabut pencatatan SAK EMKM",
+  "statement_notes_save": "Simpan catatan laporan"
 }

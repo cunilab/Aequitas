@@ -7,7 +7,7 @@ Use **Laporan** (Reports) to check a company's financial position on a date, see
 
 ## Reports in your own company [#live]
 
-In a company you reach by signing in, **Posisi keuangan** (Financial position) and **Laba rugi** (Income statement) show figures computed from your posted journals. Drafts are not counted. The walkthrough after this section uses the demo screens and sample entries. **Catatan (CALK)** (Notes) and **Dokumen belum lunas** (Open documents) read **belum tersedia** (not available yet) in your company: nothing is made or saved there.
+In a company you reach by signing in, **Posisi keuangan** (Financial position) and **Laba rugi** (Income statement) show figures computed from your posted journals. Drafts are not counted. The walkthrough after this section uses the demo screens and sample entries. In your company, **Catatan (CALK)** (Notes) hold the text you write, see [notes](#live-notes). **Dokumen belum lunas** (Open documents) reads **belum tersedia** (not available yet): nothing is made or saved there.
 
 - **Record SAK EMKM first.** The two statements stay empty until the owner or a **Manajer** records, in **Pengaturan** (Settings), the date from which the company uses SAK EMKM. See [company setup](/docs/en/user-guide/company-setup#sak-emkm-live).
 - **Whole months.** Choose **Dari bulan** (From month) and **Sampai bulan** (To month), then **Tampilkan** (Show). Both must be in the same financial year. Or choose **Bulan ini** (This month), **Tahun buku ini sampai sekarang** (This fiscal year to date) or **Tahun buku lalu** (Last fiscal year). The screens open on the current month.
@@ -31,13 +31,27 @@ If the figures of your books do not tie, the screen shows no figures and says th
 
 Anyone with a role in the company can read the statements, also while the subscription is suspended. There is no PDF or XLSX download yet.
 
+### Notes in your company [#live-notes]
+
+Open **Laporan**, then **Catatan (CALK)** (Notes), and choose the period as for the statements. Notes belong to that exact range of months: January to December and December alone have separate notes.
+
+- **Header.** It comes from your company's records: the company name, SAK EMKM and the date it is used from, whole rupiah, accrual basis and historical cost. Aequitas writes no policy text for you and fills in no figures.
+- **Sections.** The first one is offered as **Informasi umum** (General information). Write what your company needs to disclose. **Tambah bagian** (Add a section) adds up to 20; each has a title of up to 120 characters and text of up to 4,000. **Simpan catatan** (Save notes) saves them all. To clear the notes, remove every section and save.
+- **Plain text.** Text is shown as you typed it, with its line breaks. There is no formatting. Write no personal data you do not need.
+- **Who writes.** The **Penyusun**, **Manajer** and **Pemilik** (Owner) write. Every role reads. A locked month does not block notes. While the subscription is suspended, notes are read only.
+- **Before saving.** SAK EMKM must be recorded from a date no later than the first month of the period. If that record is withdrawn, saved notes and their history stay readable.
+- **Someone saved first.** Your text stays on the screen and is not saved. Copy what you need, then choose **Muat versi terbaru** (Load the newer version).
+- **Unsaved text.** Changing the period or leaving the page asks you first.
+- **History.** **Riwayat** (History) shows every saved version, who saved it and when. Saved versions cannot be changed.
+- **Comparative period.** **Lihat catatan periode pembanding** (See the notes of the comparative period) opens the notes of the same number of months before, read only.
+
 <Callout title="Confirm with your accountant" type="warn">
 Aequitas does not check whether your company may use SAK EMKM, and does not say a statement complies with it. Confirm the lines, the comparative periods and the effective date with your accountant before you rely on a statement formally.
 </Callout>
 
 ## Before you start [#before-you-start]
 
-Confirm the active company, its reporting-framework eligibility and effective date, and the reporting cutoff. Ask the **Peninjau** (Reviewer) to check posting and corrections. Reconcile the bank worksheet, trial balance and open documents against supporting records. A company member with read access, including **Auditor**, can view these reports. In the preview, **Penyusun** (Preparer) or **Peninjau** can edit notes. Use PT Nusantara Solusi Persada and December 2026 to follow the examples.
+Confirm the active company, its reporting-framework eligibility and effective date, and the reporting cutoff. Ask the **Peninjau** (Reviewer) to check posting and corrections. Reconcile the bank worksheet, trial balance and open documents against supporting records. A company member with read access, including **Auditor**, can view these reports. In the preview, **Penyusun** (Preparer) can edit notes. Use PT Nusantara Solusi Persada and December 2026 to follow the examples.
 
 ## Read and prepare the reports [#steps]
 
@@ -114,7 +128,7 @@ flowchart TB
 
 - **CV Sinar Mandiri Jaya belum punya transaksi** (No transactions for this company yet). Check the company and mode of entry. If this is a new company, use **Buat jurnal pertama** (Create first journal) to draft a supported opening transaction and arrange posting.
 - A report or comparative looks wrong. Confirm the date range and settings, then trace the figures to the ledger. Check drafts, reversals, allocations and the presence of earlier-period records. A balanced trial balance is one check.
-- Notes are read-only. Verify the membership. An **Auditor** can view CALK, and authorized preparers and reviewers can write its disclosures.
+- Notes are read-only. Verify the membership. The **Peninjau** (Reviewer), **Penutup periode** and **Auditor** can view CALK; the **Penyusun**, **Manajer** and **Pemilik** write it.
 - **Prototipe: data tidak disimpan** (Prototype: data is not saved) after **PDF**, **XLSX**, or **Simpan pengungkapan**. This confirms a simulated action. Expect a file or persisted disclosure only in a working release.
 
 ![Empty report for the second demo company, with the create-first-journal action](/guide/g4/g4-report-empty.webp)

@@ -107,11 +107,17 @@ mod tests {
 
     #[test]
     fn a_bad_pepper_is_unavailable() {
-        assert_eq!(PEPPER_MISCONFIGURED, "password pepper must be 64 hex characters");
+        assert_eq!(
+            PEPPER_MISCONFIGURED,
+            "password pepper must be 64 hex characters"
+        );
         assert_eq!(pepper_misconfigured(Some(PEPPER)), None);
         assert_eq!(pepper_misconfigured(None), Some((503, "unavailable")));
         assert_eq!(pepper_misconfigured(Some("")), Some((503, "unavailable")));
-        assert_eq!(pepper_misconfigured(Some("abcd")), Some((503, "unavailable")));
+        assert_eq!(
+            pepper_misconfigured(Some("abcd")),
+            Some((503, "unavailable"))
+        );
         assert_eq!(
             pepper_misconfigured(Some(&"g".repeat(64))),
             Some((503, "unavailable"))

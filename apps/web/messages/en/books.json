@@ -63,5 +63,6 @@
   "actionEmkmWithdraw": "SAK EMKM record withdrawn",
   "fieldStatementLine": "Statement line",
   "fieldEmkmFrom": "SAK EMKM from",
-  "valueDefault": "Default"
+  "valueDefault": "Default",
+  "fieldNotes": "Notes"
 }

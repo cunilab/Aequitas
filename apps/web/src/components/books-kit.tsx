@@ -86,6 +86,7 @@ const FIELD = {
   control_subledger: 'books.fieldControl',
   status: 'books.fieldStatus',
   statement_line: 'books.fieldStatementLine',
+  sections: 'books.fieldNotes',
   emkm_from: 'books.fieldEmkmFrom',
   address: 'books.fieldAddress',
   email: 'books.fieldEmail',
@@ -175,6 +176,15 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
     if (key === 'lines' && Array.isArray(value)) {
       const debits = value.map((line) => String((line as { debit?: string }).debit ?? '0'));
       return t('books.historyLines', { count: value.length, total: rupiah(sumAmounts(debits)) });
+    }
+    // Notes: each section as typed.
+    if (key === 'sections' && Array.isArray(value)) {
+      return value.length === 0 ? '—' : (value as { title?: string; body?: string }[]).map((section, at) => (
+        <span key={at} className="mb-2 block">
+          <span className="font-medium">{section.title}</span>
+          <span className="block whitespace-pre-wrap">{section.body}</span>
+        </span>
+      ));
     }
     // No line chosen: the account is on its default line.
     if (key === 'statement_line' && value === null) return t('books.valueDefault');

@@ -85,6 +85,7 @@ pub enum Resource {
     Ledger,
     Opening,
     Statements,
+    StatementNotes,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -106,7 +107,8 @@ pub enum Verb {
 }
 
 /// A chart, contact, period, ledger-settings, journal or report route under `/api/companies/:company`.
-/// `id` is the record id, or `YYYY-MM` for a period. Settings and the reports have no id.
+/// `id` is the record id, `YYYY-MM` for a period, or `YYYY-MM_YYYY-MM` for the notes of a range.
+/// Settings and the reports have no id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BooksRoute {
     pub resource: Resource,
@@ -240,6 +242,7 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
         "ledger" => Resource::Ledger,
         "opening-balances" => Resource::Opening,
         "statements" => Resource::Statements,
+        "statement-notes" => Resource::StatementNotes,
         _ => return None,
     };
     let rest: Vec<&str> = parts.collect();
@@ -256,6 +259,12 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
             (None, if get { Verb::List } else { Verb::Create })
         }
         (Resource::Journal, [id]) if get && !id.is_empty() => (Some(*id), Verb::Get),
+        (Resource::StatementNotes, [id]) if !id.is_empty() => {
+            (Some(*id), if get { Verb::Get } else { Verb::Update })
+        }
+        (Resource::StatementNotes, [id, "history"]) if get && !id.is_empty() => {
+            (Some(*id), Verb::History)
+        }
         (Resource::Journal, [id, action]) if !get && !id.is_empty() => {
             let verb = match *action {
                 "save" => Verb::Save,

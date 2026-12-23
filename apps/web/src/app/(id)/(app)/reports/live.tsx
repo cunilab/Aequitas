@@ -20,7 +20,7 @@ import { useFormat } from '@/i18n/format-hook';
 import { cn } from '@/lib/utils';
 
 type View = 'position' | 'income';
-type Range = { from: string; to: string };
+export type Range = { from: string; to: string };
 type Column = Statements['columns'][number];
 
 const REASON = {
@@ -31,7 +31,7 @@ const REASON = {
 } as const;
 
 /** The tabs, carrying the chosen months to the other statement. */
-function Nav({ query = '' }: { query?: string }) {
+export function Nav({ query = '' }: { query?: string }) {
   const t = useTranslations();
   return (
     <SubNav items={[
@@ -70,7 +70,7 @@ export function NotBuilt({ title }: { title: string }) {
 }
 
 /** The months live in the address, so a reload, Back and the other tab show the same ones. */
-function useMonths() {
+export function useMonths() {
   const params = useSearchParams();
   const pathname = usePathname();
   const month = useJakartaMonth();
@@ -88,7 +88,7 @@ function useMonths() {
   return { from, to, month, go };
 }
 
-function PeriodForm({ from, to, month, startMonth, onShow }: Range & { month: string; startMonth: number | null; onShow: (range: Range) => void }) {
+export function PeriodForm({ from, to, month, startMonth, onShow }: Range & { month: string; startMonth: number | null; onShow: (range: Range) => void }) {
   const t = useTranslations();
   // The fiscal year is known from an answer. Until then only "this month" can be worked out.
   const quick = quickRanges(month, startMonth ?? 1);

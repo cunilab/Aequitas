@@ -80,6 +80,11 @@ pub(crate) async fn list(req: &Request, env: &Env, company_id: &str) -> Result<R
                    SELECT ct.name_id
                    FROM contacts ct
                    WHERE ct.company_id = a.company_id AND ct.id = a.target)
+                 -- The target is the range, '2026-01_2026-12'.
+                 WHEN a.action = 'statement_notes_save' THEN
+                   json_extract(?3, '$[' || (substr(a.target, 6, 2) - 1) || ']') || ' ' || substr(a.target, 1, 4)
+                   || CASE WHEN substr(a.target, 9) = substr(a.target, 1, 7) THEN ''
+                        ELSE ' – ' || json_extract(?3, '$[' || (substr(a.target, 14, 2) - 1) || ']') || ' ' || substr(a.target, 9, 4) END
                  WHEN a.action IN ('period_create', 'period_lock', 'period_reopen') THEN (
                    SELECT json_extract(?3, '$[' || (p.period_month - 1) || ']') || ' ' || p.period_year
                    FROM periods p

@@ -83,5 +83,6 @@
   "invalid_contact": "The contact is not recognized.",
   "framework_not_recorded": "SAK EMKM is not recorded for this company.",
   "framework_not_effective": "This period starts before SAK EMKM took effect.",
-  "invalid_statement_line": "That statement line does not fit the account's kind."
+  "invalid_statement_line": "That statement line does not fit the account's kind.",
+  "invalid_notes": "The notes cannot be saved. At most 20 sections, a title of 1 to 120 characters, a text of 1 to 4,000 characters, and not too long in total."
 }

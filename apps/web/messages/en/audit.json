@@ -62,5 +62,6 @@
   "membership_deactivate": "Deactivate member",
   "membership_reactivate": "Reactivate member",
   "emkm_record": "Record SAK EMKM",
-  "emkm_withdraw": "Withdraw the SAK EMKM record"
+  "emkm_withdraw": "Withdraw the SAK EMKM record",
+  "statement_notes_save": "Save report notes"
 }

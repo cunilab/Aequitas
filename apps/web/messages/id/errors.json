@@ -83,5 +83,6 @@
   "invalid_contact": "Kontak tidak dikenali.",
   "framework_not_recorded": "SAK EMKM belum dicatat untuk perusahaan ini.",
   "framework_not_effective": "Periode ini dimulai sebelum SAK EMKM berlaku.",
-  "invalid_statement_line": "Baris laporan itu tidak sesuai dengan jenis akun."
+  "invalid_statement_line": "Baris laporan itu tidak sesuai dengan jenis akun.",
+  "invalid_notes": "Catatan tidak bisa disimpan. Paling banyak 20 bagian, judul 1 sampai 120 karakter, isi 1 sampai 4.000 karakter, dan tidak terlalu panjang secara keseluruhan."
 }

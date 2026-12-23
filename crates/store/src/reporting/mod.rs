@@ -2,6 +2,8 @@
 //! general ledger and the SAK EMKM statements. Whole months come from `account_month_totals`, a partly covered month from its
 //! posted lines, so no report reads every line ever posted. Sums leave the database as decimal text.
 
+pub mod notes;
+
 use crate::batch::{Param, Stmt, stmt};
 use crate::journal::Binder;
 use aequitas_core::reporting::{Day, Through};
