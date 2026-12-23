@@ -137,6 +137,9 @@ export const VALUE = {
   discarded: 'books.valueDiscarded',
 } as const;
 
+// What a person typed is shown as typed, also when it reads like one of the values above.
+const FREE_TEXT = new Set(['code', 'name', 'memo', 'address', 'email']);
+
 const isField = (key: string): key is keyof typeof FIELD => key in FIELD;
 export const isValue = (value: string): value is keyof typeof VALUE => value in VALUE;
 
@@ -176,7 +179,7 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
     // No line chosen: the account is on its default line.
     if (key === 'statement_line' && value === null) return t('books.valueDefault');
     if (key === 'emkm_from' && typeof value === 'string') return fmt.date(value);
-    if (typeof value === 'string' && isValue(value) && key !== 'name' && key !== 'code') return t(VALUE[value]);
+    if (typeof value === 'string' && isValue(value) && !FREE_TEXT.has(key)) return t(VALUE[value]);
     return value === null || value === '' ? '—' : String(value);
   };
 
