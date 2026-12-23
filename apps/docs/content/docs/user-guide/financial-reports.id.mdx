@@ -7,7 +7,7 @@ Gunakan **Laporan** untuk memeriksa posisi keuangan pada suatu tanggal, melihat 
 
 ## Laporan di perusahaan Anda [#live]
 
-Di perusahaan yang Anda buka dengan masuk, **Posisi keuangan** dan **Laba rugi** menampilkan angka yang dihitung dari jurnal yang sudah diposting. Draf tidak dihitung. Langkah-langkah setelah bagian ini memakai layar demo dan data contoh. **Catatan (CALK)** dan **Dokumen belum lunas** di perusahaan Anda tertulis **belum tersedia**: tidak ada yang dibuat atau disimpan di sana.
+Di perusahaan yang Anda buka dengan masuk, **Posisi keuangan** dan **Laba rugi** menampilkan angka yang dihitung dari jurnal yang sudah diposting. Draf tidak dihitung. Langkah-langkah setelah bagian ini memakai layar demo dan data contoh. Di perusahaan Anda, **Catatan (CALK)** berisi teks yang Anda tulis, lihat [catatan](#live-notes). **Dokumen belum lunas** tertulis **belum tersedia**: tidak ada yang dibuat atau disimpan di sana.
 
 - **Catat SAK EMKM lebih dulu.** Kedua laporan kosong sampai pemilik atau **Manajer** mencatat, di **Pengaturan**, sejak tanggal berapa perusahaan memakai SAK EMKM. Lihat [pengaturan perusahaan](/docs/id/user-guide/company-setup#sak-emkm-live).
 - **Bulan penuh.** Pilih **Dari bulan** dan **Sampai bulan**, lalu **Tampilkan**. Keduanya harus dalam satu tahun buku. Atau pilih **Bulan ini**, **Tahun buku ini sampai sekarang**, atau **Tahun buku lalu**. Layar terbuka pada bulan berjalan.
@@ -31,13 +31,27 @@ Jika angka di buku Anda tidak cocok, layar tidak menampilkan angka apa pun dan m
 
 Siapa pun yang memiliki peran di perusahaan dapat membaca laporan, juga saat langganan ditangguhkan. Unduhan PDF atau XLSX belum ada.
 
+### Catatan di perusahaan Anda [#live-notes]
+
+Buka **Laporan**, lalu **Catatan (CALK)**, dan pilih periode seperti pada laporan. Catatan melekat pada rentang bulan yang persis itu: Januari sampai Desember dan Desember saja punya catatan sendiri-sendiri.
+
+- **Kepala halaman.** Diambil dari data perusahaan: nama perusahaan, SAK EMKM beserta tanggal berlakunya, Rupiah penuh, dasar akrual, dan biaya historis. Aequitas tidak menuliskan kebijakan untuk Anda dan tidak mengisi angka apa pun.
+- **Bagian.** Bagian pertama ditawarkan sebagai **Informasi umum**. Tulis yang perlu diungkapkan perusahaan Anda. **Tambah bagian** menambah sampai 20 bagian; tiap bagian punya judul paling panjang 120 karakter dan isi paling panjang 4.000. **Simpan catatan** menyimpan semuanya. Untuk mengosongkan, hapus semua bagian lalu simpan.
+- **Teks biasa.** Teks ditampilkan seperti yang Anda ketik, termasuk ganti barisnya. Tidak ada pemformatan. Jangan tulis data pribadi yang tidak perlu.
+- **Siapa yang menulis.** **Penyusun**, **Manajer**, dan **Pemilik** menulis. Semua peran membaca. Bulan yang terkunci tidak menghalangi catatan. Saat langganan ditangguhkan, catatan hanya dapat dibaca.
+- **Sebelum menyimpan.** SAK EMKM harus sudah dicatat, dengan tanggal yang tidak lebih lambat dari bulan pertama periode. Bila pencatatan itu dicabut, catatan tersimpan dan riwayatnya tetap bisa dibaca.
+- **Orang lain menyimpan lebih dulu.** Teks Anda tetap di layar dan belum tersimpan. Salin yang perlu, lalu pilih **Muat versi terbaru**.
+- **Teks belum disimpan.** Mengganti periode, meninggalkan halaman, berganti perusahaan, atau keluar akan ditanyakan dulu.
+- **Riwayat.** **Riwayat** menampilkan setiap versi tersimpan, siapa penyimpannya, dan kapan. Versi tersimpan tidak bisa diubah.
+- **Periode pembanding.** **Lihat catatan periode pembanding** membuka catatan dengan jumlah bulan yang sama sebelumnya, hanya untuk dibaca.
+
 <Callout title="Konfirmasikan dengan akuntan Anda" type="warn">
 Aequitas tidak memeriksa apakah perusahaan Anda boleh memakai SAK EMKM, dan tidak menyatakan sebuah laporan sudah memenuhinya. Konfirmasikan baris laporan, periode pembanding, dan tanggal berlaku dengan akuntan Anda sebelum memakai laporan untuk keperluan resmi.
 </Callout>
 
 ## Sebelum memulai [#before-you-start]
 
-Pastikan perusahaan aktif, kelayakan dan tanggal berlaku kerangka pelaporan, serta tanggal akhir laporan. Minta **Peninjau** memastikan posting dan koreksi yang diperlukan sudah lengkap. Cocokkan rekonsiliasi bank, neraca saldo, dan dokumen belum lunas dengan bukti. Anggota yang memiliki akses baca, termasuk **Auditor**, dapat melihat laporan. Pada prototipe, **Penyusun** atau **Peninjau** dapat menyunting catatan. Gunakan PT Nusantara Solusi Persada dan Desember 2026 untuk mengikuti contoh.
+Pastikan perusahaan aktif, kelayakan dan tanggal berlaku kerangka pelaporan, serta tanggal akhir laporan. Minta **Peninjau** memastikan posting dan koreksi yang diperlukan sudah lengkap. Cocokkan rekonsiliasi bank, neraca saldo, dan dokumen belum lunas dengan bukti. Anggota yang memiliki akses baca, termasuk **Auditor**, dapat melihat laporan. Pada prototipe, **Penyusun** dapat menyunting catatan. Gunakan PT Nusantara Solusi Persada dan Desember 2026 untuk mengikuti contoh.
 
 ## Membaca dan menyiapkan laporan [#steps]
 
@@ -114,7 +128,7 @@ Entri **Draf** belum memengaruhi laporan. Entri **Diposting** dan pembalikan yan
 
 - **CV Sinar Mandiri Jaya belum punya transaksi**. Periksa perusahaan dan cara pencatatan. Untuk perusahaan baru, gunakan **Buat jurnal pertama** untuk menyiapkan transaksi awal yang sesuai dan urus posting.
 - Angka laporan atau pembanding keliru. Periksa rentang tanggal dan pengaturan, lalu telusuri ke buku besar. Periksa draf, pembalikan, alokasi, dan ketersediaan catatan periode sebelumnya. Neraca saldo yang seimbang merupakan salah satu pemeriksaan.
-- Catatan hanya dapat dilihat. Periksa keanggotaan. **Auditor** dapat membaca CALK. Penyusun dan Peninjau yang berwenang dapat mengisi pengungkapan.
+- Catatan hanya dapat dilihat. Periksa keanggotaan. **Peninjau**, **Penutup Buku**, dan **Auditor** dapat membaca CALK; **Penyusun**, **Manajer**, dan **Pemilik** yang menulisnya.
 - **Prototipe: data tidak disimpan** setelah **PDF**, **XLSX**, atau **Simpan pengungkapan**. Pesan tersebut menandakan simulasi. Berkas unduhan atau pengungkapan yang tersimpan tersedia saat fitur sebenarnya berfungsi.
 
 ![Laporan kosong untuk perusahaan demo kedua dengan tombol membuat jurnal pertama](/guide/g4/g4-report-empty.webp)

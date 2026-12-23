@@ -294,6 +294,11 @@ pub async fn handle(
     ) {
         return crate::reporting::handle(req, &db, company_id, route.resource).await;
     }
+    // The notes of a range: read and save here, their history below like any record's.
+    if route.resource == Resource::StatementNotes && route.verb != Verb::History {
+        let id = route.id.unwrap_or_default();
+        return crate::reporting::notes::handle(req, &db, company_id, &id, route.verb).await;
+    }
     if route.resource == Resource::Opening {
         return crate::journals::openings(req, &db, company_id).await;
     }
@@ -379,6 +384,21 @@ pub async fn handle(
         }
         (Resource::Settings, Verb::Update) => ctx.set_solo(req).await,
         (Resource::Settings, Verb::Emkm) => ctx.set_emkm(req).await,
+        (Resource::StatementNotes, Verb::History) => match crate::reporting::notes::months(&id) {
+            Ok(months) => {
+                ctx.history(
+                    req,
+                    |before, limit| {
+                        aequitas_store::reporting::notes::history_page(
+                            company_id, months, before, limit,
+                        )
+                    },
+                    limit(req),
+                )
+                .await
+            }
+            Err((status, code)) => error(status, code),
+        },
         (Resource::Journal, Verb::History) => {
             ctx.history(
                 req,
@@ -405,6 +425,11 @@ pub(crate) struct Ctx<'a> {
     pub(crate) role_names: Vec<&'static str>,
     pub(crate) now: String,
     pub(crate) session: Session,
+}
+
+/// The row version a string of digits names.
+pub(crate) fn version_text(raw: &str) -> Option<i64> {
+    aequitas_core::journal::amount(raw).ok()
 }
 
 /// A row version as a JSON string of digits (never a JSON number, which a client may round).

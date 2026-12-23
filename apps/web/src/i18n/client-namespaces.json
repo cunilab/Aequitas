@@ -146,6 +146,7 @@
   ],
   "(id)/(app)/reports": [
     "booksLedger",
+    "booksNotes",
     "dashboard",
     "docViews",
     "journalNew",

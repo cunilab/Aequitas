@@ -46,5 +46,8 @@
   "for": "Untuk",
   "invitationToCompanyname": "Undangan ke {companyName}",
   "activationLinkAequitasTeamRequest": "Tautan aktivasi dari tim Aequitas, atas permintaan pemilik bisnis {ownerName}",
-  "invitationAcceptedYouMemberCompanyname": "Undangan diterima. Anda anggota {companyName}."
+  "invitationAcceptedYouMemberCompanyname": "Undangan diterima. Anda anggota {companyName}.",
+  "unavailableTitle": "Undangan belum bisa diperiksa",
+  "unavailableBody": "Layanan sedang tidak tersedia. Coba lagi sebentar lagi.",
+  "tryAgain": "Coba lagi"
 }

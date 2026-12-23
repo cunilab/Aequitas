@@ -63,5 +63,7 @@
   "actionEmkmWithdraw": "Pencatatan SAK EMKM dicabut",
   "fieldStatementLine": "Baris laporan",
   "fieldEmkmFrom": "SAK EMKM sejak",
-  "valueDefault": "Bawaan"
+  "valueDefault": "Bawaan",
+  "fieldNotes": "Catatan",
+  "actionNotesSave": "Catatan disimpan"
 }

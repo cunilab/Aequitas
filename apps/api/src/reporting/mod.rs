@@ -5,6 +5,7 @@
 //! balance is debit minus credit, and sums are `i128`. `opening_cut_off` is the date of the active
 //! opening set, or null: figures up to it are one opening total, not monthly activity.
 
+pub(crate) mod notes;
 mod statements;
 
 use crate::books::{authorize, denied, limit, page, query, text_of, with_line};

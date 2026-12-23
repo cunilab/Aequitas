@@ -62,5 +62,6 @@
   "lineOperatingExpense": "Beban usaha",
   "lineFinanceCost": "Beban keuangan",
   "lineOtherExpense": "Beban lain-lain",
-  "lineIncomeTax": "Beban pajak penghasilan"
+  "lineIncomeTax": "Beban pajak penghasilan",
+  "monthMissing": "Isi bulan dan tahunnya (TTTT-BB)."
 }

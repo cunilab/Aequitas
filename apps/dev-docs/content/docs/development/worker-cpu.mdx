@@ -60,4 +60,25 @@ These counts are from a local build on a 1440 by 900 window, signed in against a
 
 ## Static pages, 2026-12-23
 
-The pages are now files, and the web Worker only picks one (D-54). Its script went from 9,454 KiB (1,837 KiB compressed) to 3 KiB (1 KiB compressed), measured with `wrangler deploy --dry-run`. No page is rendered on a request. CPU time was **not** measured for this change: that needs a staging tail, and the 1 to 2 ms expected for a page is still an estimate.
+The pages are now files, and the web Worker only picks one (D-54). Its script went from 9,454 KiB (1,837 KiB compressed) to 3 KiB (1 KiB compressed), measured with `wrangler deploy --dry-run`. No page is rendered on a request. CPU time was measured on staging afterwards, below.
+
+## Staging after the static pages, 2026-12-23
+
+Measured on staging after the static pages (PR #37) were deployed. The log captured 31 of the 120 page requests, so the samples are small.
+
+| Page | CPU |
+| --- | --- |
+| `/` | 1 ms |
+| `/en` | 1 ms, max 3 ms |
+| `/login` | 3 ms (one sample) |
+| `/dashboard` | 2 ms |
+| `/journal` | 1 ms |
+
+The pages are at 0 to 3 ms, well inside the 10 ms Free limit.
+
+| API request | Calls | CPU median | CPU min | CPU max |
+| --- | --- | --- | --- | --- |
+| Statements | 30 | 6 ms | | 68 ms, right after a deploy |
+| Sign-in, warm server | 12 | 33 ms | 23 ms | 114 ms |
+
+**Sign-in is over the 10 ms Free limit.** The cost is the password hash, and the hash stays as it is ([data classification](/dev-docs/development/data-classification)).

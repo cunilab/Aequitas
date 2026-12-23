@@ -62,5 +62,6 @@
   "lineOperatingExpense": "Operating expenses",
   "lineFinanceCost": "Finance costs",
   "lineOtherExpense": "Other expenses",
-  "lineIncomeTax": "Income tax expense"
+  "lineIncomeTax": "Income tax expense",
+  "monthMissing": "Enter the month and the year (YYYY-MM)."
 }

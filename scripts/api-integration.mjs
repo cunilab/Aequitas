@@ -1391,6 +1391,13 @@ try {
   const after = new URLSearchParams(firstPage.json?.next ?? {});
   await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1&${after}`, { cookie: owner.cookie });
   const books = await call('GET', `${J}/statements?from=2031-03&to=2031-03`, { cookie: owner.cookie });
+  const N = `${J}/statement-notes/2031-03_2031-03`;
+  const noted = { title: 'Informasi umum', body: 'guard' };
+  await call('GET', N, { cookie: owner.cookie });
+  await call('POST', N, body({ expected_version: null, sections: [noted] }));
+  await call('POST', N, body({ expected_version: '1', sections: [] }));
+  await call('POST', N, body({ expected_version: '1', sections: [] }));
+  await call('GET', `${N}/history`, { cookie: owner.cookie });
   // An opening set is drafted and posted like any journal, within the same budgets.
   const set = (await draft(owner, 1000, { source_type: 'opening', entry_date: '2030-12-31' })).json?.item;
   const setPosted = await post(crew.reviewer, set?.id, set?.row_version);
@@ -1410,6 +1417,10 @@ try {
     'GET /trial-balance 200': { n: 1, most: 1 },
     'GET /ledger 200': { n: 2, most: 1 },
     'GET /statements 200': { n: 1, most: 1 },
+    'GET /statement-notes/2031-03_2031-03 200': { n: 1, most: 1 },
+    'POST /statement-notes/2031-03_2031-03 200': { n: 2, most: 2 },
+    'POST /statement-notes/2031-03_2031-03 409': { n: 1, most: 2 },
+    'GET /statement-notes/2031-03_2031-03/history 200': { n: 1, most: 2 },
     'GET /opening-balances 200': { n: 1, most: 1 },
   };
   const total = Object.values(expected).reduce((sum, item) => sum + item.n, 0);
@@ -1934,6 +1945,86 @@ try {
     for (let i = 0; i < 40 && !log.includes('statements do not tie'); i += 1) await delay(100);
     check('statements that do not tie are server_error, logged, with no figures', untied.status === 500 && JSON.stringify(untied.json) === '{"error":"server_error"}' && log.includes(`report refused for company ${OA.company}: the statements do not tie`)
       && (await statements('2026-01', '2026-12')).status === 200, `${untied.status} ${JSON.stringify(untied.json)}`);
+  }
+  // ---- Notes to the statements (PR4C): SAK EMKM is recorded since 2026-01-01 here ----
+  {
+    const at = (period) => `${O}/statement-notes/${period}`;
+    const notes = (period, who = crew.auditor, base = O) => call('GET', `${base}/statement-notes/${period}`, { cookie: who.cookie });
+    const save = (period, who, expected_version, sections, extra = {}) => call('POST', at(period), { cookie: who.cookie, body: { expected_version, sections, ...extra } });
+    const history = (period, who = crew.auditor) => call('GET', `${at(period)}/history`, { cookie: who.cookie });
+    const text = [{ title: 'Informasi umum', body: '<script>alert("rahasia-catatan")</script>\nbaris dua' }];
+    const YEAR = '2026-01_2026-12';
+
+    const unsaved = await notes(YEAR);
+    check('notes never saved are empty, with no version and no history', unsaved.status === 200 && JSON.stringify(unsaved.json) === '{"row_version":null,"sections":[]}' && answer(await history(YEAR)) === '404:not_found', JSON.stringify(unsaved.json));
+    const refused = [];
+    for (const role of ['reviewer', 'closer', 'auditor']) refused.push(answer(await save(YEAR, crew[role], null, text)));
+    check('reviewer, closer and auditor write no notes', refused.every((r) => r === '403:forbidden') && (await notes(YEAR)).json.row_version === null, refused.join());
+    const first = await save(YEAR, crew.preparer, null, [{ title: '  Informasi umum ', body: '<script>alert("rahasia-catatan")</script>\r\nbaris dua ' }]);
+    const second = await save(YEAR, crew.manager, '1', [...text, { title: 'Kas', body: 'Kas di tangan.' }]);
+    const stale = await save(YEAR, crew.owner, '1', text);
+    const again = await save(YEAR, crew.owner, null, text);
+    const read = await notes(YEAR);
+    const pairs = (sections) => JSON.stringify((sections ?? []).map((section) => [section.title, section.body]));
+    check('each save compares the version; text is stored as typed, trimmed, with its line breaks', first.status === 200 && first.json.row_version === '1' && pairs(first.json.sections) === pairs(text)
+      && second.json.row_version === '2' && answer(stale) === '409:conflict' && answer(again) === '409:conflict' && JSON.stringify(read.json) === JSON.stringify(second.json), JSON.stringify([first.json, second.json, stale.json, again.json, read.json]));
+    const race = await Promise.all([save('2026-12_2026-12', crew.preparer, null, text), save('2026-12_2026-12', crew.owner, null, text)]);
+    check('two first saves at once: one wins, the other gets 409 conflict', race.map(answer).map((r) => r.slice(0, 3)).sort().join() === '200,409' && race.some((r) => answer(r) === '409:conflict') && (await notes('2026-12_2026-12')).json.row_version === '1', race.map(answer).join());
+
+    const long = (body) => Array.from({ length: 20 }, (_, i) => ({ title: `Bagian ${i}`, body }));
+    const limits = [
+      await save(YEAR, crew.owner, '2', [{ title: '', body: 'x' }]),
+      await save(YEAR, crew.owner, '2', [{ title: 'x'.repeat(121), body: 'x' }]),
+      await save(YEAR, crew.owner, '2', [{ title: 'x', body: ' ' }]),
+      await save(YEAR, crew.owner, '2', [{ title: 'x', body: 'x'.repeat(4001) }]),
+      await save(YEAR, crew.owner, '2', [{ title: 'x', body: 'a\u0007b' }]),
+      await save(YEAR, crew.owner, '2', [...long('x'), { title: 'x', body: 'x' }]),
+      await save(YEAR, crew.owner, '2', long('"'.repeat(2600))),
+      await save(YEAR, crew.owner, '2', long('x'.repeat(7000))),
+      await save(YEAR, crew.owner, '2', text, { company_id: OB.company }),
+      await call('POST', at(YEAR), { cookie: crew.owner.cookie, body: { sections: text } }),
+      await save(YEAR, crew.owner, 'dua', text),
+    ];
+    const atLimit = await save('2026-02_2026-02', crew.owner, null, long('é'.repeat(3000)));
+    check('limits: 400 invalid_notes, 413 over 128 KiB, 400 for a body of another shape', limits.map(answer).join() === [...Array(7).fill('400:invalid_notes'), '413:body_too_large', ...Array(3).fill('400:invalid_request')].join()
+      && atLimit.status === 200 && (await notes(YEAR)).json.row_version === '2', `${limits.map(answer).join()} ${atLimit.status}`);
+    const periods = [await notes('2026-1_2026-12'), await notes('2026-01'), await notes('2026-12_2026-01'), await notes('2025-12_2026-01'), await save('2025-12_2026-01', crew.owner, null, text)];
+    check('a period is two months of one fiscal year', periods.map(answer).join() === '400:invalid_request,400:invalid_request,422:invalid_range,422:invalid_range,422:invalid_range', periods.map(answer).join());
+
+    const readers = await Promise.all(['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor'].map((role) => notes(YEAR, crew[role])));
+    const outsiders = [await notes(YEAR, { cookie: OB.cookie }), await notes(YEAR, { cookie: OA.cookie }, B.base), await call('POST', at(YEAR), { cookie: OB.cookie, body: { expected_version: '2', sections: [] } })];
+    const signedOut = await call('GET', at(YEAR));
+    check('every role reads the notes; another company is 404 and no session is 401', readers.every((r) => r.status === 200 && r.json.row_version === '2') && outsiders.every((r) => answer(r) === '404:not_found') && signedOut.status === 401, [...readers.map((r) => r.status), ...outsiders.map(answer), signedOut.status].join());
+
+    // A locked month takes notes.
+    await sql(`INSERT OR IGNORE INTO periods (company_id, period_year, period_month, status) VALUES ('${OA.company}', 2026, 3, 'open'); UPDATE periods SET status = 'locked' WHERE company_id = '${OA.company}' AND period_year = 2026 AND period_month = 3`);
+    const locked = await save('2026-03_2026-03', crew.preparer, null, text);
+    check('a locked month does not block notes', locked.status === 200, answer(locked));
+
+    const asState = async (status) => {
+      await sql(`UPDATE companies SET status = '${status}' WHERE id = '${OA.company}'`);
+      const got = [await notes(YEAR), await history(YEAR), await save(YEAR, crew.owner, '2', text)];
+      return got.map((r) => r.status).join();
+    };
+    const suspended = await asState('suspended');
+    await sql(`UPDATE companies SET status = 'active' WHERE id = '${OA.company}'`);
+    check('a suspended company reads notes and history and writes nothing', suspended === '200,200,403', suspended);
+
+    const framework = async (emkm_from) => call('POST', `${O}/ledger-settings/emkm`, { cookie: crew.owner.cookie, body: { emkm_from, expected_version: (await call('GET', `${O}/ledger-settings`, { cookie: crew.owner.cookie })).json.item.row_version, reason: 'catatan' } });
+    const before = await save('2025-12_2025-12', crew.owner, null, text);
+    await framework(null);
+    const withdrawn = [await save(YEAR, crew.owner, '2', text), await save('2026-04_2026-04', crew.owner, null, text)];
+    const kept = await notes(YEAR);
+    const versions = await history(YEAR);
+    await framework('2026-01-01');
+    check('saving needs a record that covers the range; saved notes and history stay readable without one', answer(before) === '409:framework_not_effective' && withdrawn.map(answer).join() === '409:framework_not_recorded,409:framework_not_recorded'
+      && kept.status === 200 && kept.json.row_version === '2' && versions.json.items.map((item) => `${item.version}:${item.action}:${item.snapshot.sections.length}`).join() === '2:notes_save:2,1:notes_save:1' && versions.json.items.every((item) => item.actor_name), JSON.stringify([answer(before), withdrawn.map(answer), kept.json, versions.json]));
+
+    const records = data(await sql(`SELECT (SELECT count(*) FROM statement_notes_versions WHERE company_id = '${OA.company}') AS versions, (SELECT count(*) FROM customer_audit WHERE company_id = '${OA.company}' AND action = 'statement_notes_save') AS audits`))[0];
+    const label = async (locale) => (await call('GET', `${O}/audit?locale=${locale}&limit=100`, { cookie: crew.auditor.cookie })).json.items.filter((row) => row.action === 'statement_notes_save').map((row) => row.target_label);
+    const [indonesian, english] = [await label('id'), await label('en')];
+    check('one version and one audit row for each save, named by its period', records.versions === 5 && records.audits === 5 && indonesian.includes('Januari 2026 – Desember 2026') && indonesian.includes('Maret 2026') && english.includes('January 2026 – December 2026') && english.includes('December 2026'), JSON.stringify([records, indonesian, english]));
+    check('what is written in a note never reaches the log', !log.includes('rahasia-catatan'), '');
   }
   const january = await trial('2027-01-01', '2027-01-31');
   check('January restarts income and expense, with the year of the set on the computed row', pairOf(january.json.prior_earnings) === '0/16950000' && totalsOf(january) === '57950000/57950000 0/0 57950000/57950000' && !january.json.rows.some((row) => row.code.startsWith('4-') || row.code.startsWith('5-')) && january.json.opening_cut_off === cutOff, JSON.stringify(january.json));

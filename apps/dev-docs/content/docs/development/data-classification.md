@@ -11,7 +11,7 @@ The API decides. A page may hide a value. The page is not the control.
 
 ## Classes
 
-- **Business record.** Company name, company address, company NPWP, NITKU, invoices, and journals. Stored as normal columns. Reports and tax exports read them directly.
+- **Business record.** Company name, company address, company NPWP, NITKU, invoices, journals, and the notes to the financial statements (`statement_notes`). Stored as normal columns. Reports and tax exports read them directly. A note is free text a person writes, so it may hold personal data: it is copied to its history and audit rows and never to a log.
 - **Personal data.** A natural person's name, email, phone, address, individual NPWP, and NIK if a form ever collects it. Stored as normal columns so an invoice and a login lookup work. Masked in support, in logs, and in any export that is not the owner's full export or the document that must print the value.
 - **Preference.** `identities.locale` is `id` or `en`, default `id`. It is the person's display language. It is plain text, not encrypted, and it is not a secret.
 - **Payment identifier.** A bank account number. Encrypted in the application with AES-256-GCM before it is written. The screen shows the last four digits from a separate column. Support never sees the full value.

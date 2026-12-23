@@ -297,7 +297,7 @@ fn last_row(sets: &mut Vec<Vec<Value>>) -> Option<Value> {
     sets.pop().and_then(|mut rows| rows.pop())
 }
 
-async fn parse<T: serde::de::DeserializeOwned>(
+pub(crate) async fn parse<T: serde::de::DeserializeOwned>(
     req: &mut Request,
 ) -> std::result::Result<T, Result<Response>> {
     let Ok(raw) = req.text().await else {

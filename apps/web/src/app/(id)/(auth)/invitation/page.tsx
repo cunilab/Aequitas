@@ -11,6 +11,7 @@ import { customers, type Invite } from '@/lib/demo-data';
 import { roleLabel, subscriptionLabel } from '@/i18n/labels';
 import { acceptInvite, seatFree, seatsUsed, update, useStore } from '@/lib/demo-store';
 import { api, ApiError } from '@/lib/api';
+import { demoSwitcher } from '@/lib/demo-flag';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
 
@@ -160,37 +161,47 @@ function ApiAccept({ token }: { token: string }) {
   const t = useTranslations();
 
   const router = useRouter();
-  const [preview, setPreview] = useState<{ company_name: string; email: string } | null | 'missing' | 'offline'>('missing');
-  const [ready, setReady] = useState(false);
+  const [answer, setPreview] = useState<{ company_name: string; email: string } | 'missing' | 'unavailable' | null>(null);
+  const [tick, setTick] = useState(0);
   const [pw, setPw] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   useEffect(() => {
     if (!token) return;
     let cancel = false;
+    setPreview(null);
     api<{ company_name: string; email: string }>('/api/invitations/preview', {
       method: 'POST',
       body: JSON.stringify({ token }),
     })
       .then((row) => {
-        if (!cancel) {
-          setPreview(row);
-          setReady(true);
-        }
+        if (!cancel) setPreview(row);
       })
       .catch((err: unknown) => {
         if (cancel) return;
-        if (err instanceof ApiError && (err.status === 0 || err.status >= 500 || err.code === 'offline')) setPreview('offline');
-        else setPreview('missing');
-        setReady(true);
+        // Only the API's own refusal says the link is bad. No answer, a server failure or a rate limit does not.
+        const refused = err instanceof ApiError && err.status >= 400 && err.status < 500 && err.status !== 429;
+        setPreview(refused ? 'missing' : 'unavailable');
       });
     return () => {
       cancel = true;
     };
-  }, [token]);
-  if (!ready) return <Checking />;
-  if (preview === 'offline') return <Invitation />;
-  if (preview === 'missing' || preview === null || !token) {
+  }, [token, tick]);
+  // A link without a token is never asked about.
+  const preview = token ? answer : 'missing';
+  if (preview === null) return <Checking />;
+  if (preview === 'unavailable') {
+    // The offline demo has no API: it shows its sample invitation. Everyone else is told to try again.
+    if (demoSwitcher) return <Invitation />;
+    return (
+      <Shell title={t('invitation.unavailableTitle')}>
+        <p role="alert" className="mt-1.5 text-sm text-muted-foreground">{t('invitation.unavailableBody')}</p>
+        <Button className="mt-6 mr-3 h-10" onClick={() => setTick((value) => value + 1)}>{t('invitation.tryAgain')}</Button>
+        <ToLogin />
+      </Shell>
+    );
+  }
+  if (preview === 'missing') {
     return (
       <Shell title={t('invitation.theActivationLinkNotValid')}>
         <p className="mt-1.5 text-sm text-muted-foreground">{t('invitation.thisLinkUnknownHasReplaced')}</p>

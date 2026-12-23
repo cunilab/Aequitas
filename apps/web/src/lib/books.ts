@@ -169,6 +169,10 @@ export type StatementRow = { account_id: string; code: string; name: string; sta
 export type StatementGroup = { line: StatementLine; amounts: Amounts; accounts: StatementRow[] };
 
 /** `ok`, or why the column is not shown. */
+export type NoteSection = { title: string; body: string };
+/** `row_version` is null until the first save of the period. */
+export type Notes = { row_version: string | null; sections: NoteSection[] };
+
 export type ColumnState = 'ok' | 'before_framework' | 'before_cut_off' | 'opening_total_only' | 'no_entries';
 
 export type Statements = {
@@ -324,6 +328,11 @@ export const books = {
 
   statements: (company: string, from: string, to: string) => api<Statements>(`${root(company)}/statements?${new URLSearchParams({ from, to })}`),
 
+  /** `period` is `YYYY-MM_YYYY-MM`. */
+  notes: (company: string, period: string) => api<Notes>(`${root(company)}/statement-notes/${period}`),
+  saveNotes: (company: string, period: string, body: { expected_version: string | null; sections: NoteSection[] }) =>
+    api<Notes>(`${root(company)}/statement-notes/${period}`, { method: 'POST', body: JSON.stringify(body) }),
+
   settings: (company: string) => api<Item<LedgerSettings>>(`${root(company)}/ledger-settings`).then((result) => result.item),
   setSolo: (company: string, body: { solo_override: boolean; expected_version: string; reason: string }) =>
     post<LedgerSettings>(`${root(company)}/ledger-settings`, body),
@@ -332,7 +341,7 @@ export const books = {
 };
 
 /** Path of a record's revision list. The history dialog pages it with `before`. */
-export function historyPath(company: string, kind: 'accounts' | 'contacts' | 'periods' | 'ledger-settings' | 'journals', id?: string) {
+export function historyPath(company: string, kind: 'accounts' | 'contacts' | 'periods' | 'ledger-settings' | 'journals' | 'statement-notes', id?: string) {
   return id === undefined ? `${root(company)}/${kind}/history` : `${root(company)}/${kind}/${encodeURIComponent(id)}/history`;
 }
 

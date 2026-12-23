@@ -9,13 +9,12 @@ import { GuardedButton, NoDataYet, PageHeader, SubNav } from '@/components/kit';
 import { LiveOrDemo } from '@/components/books-kit';
 import { balanceOf } from '@/lib/demo-data';
 import { rp } from '@/lib/format';
-import { NotBuilt } from '../live';
 import { ExportButtons, Framework } from '../report-frame';
+import { LiveNotes } from './live';
 import { useTranslations } from 'next-intl';
 
 export default function NotesPage() {
-  const t = useTranslations();
-  return <LiveOrDemo demo={<Sample />} live={() => <NotBuilt title={t('reportsReportFrame.notesCalk')} />} />;
+  return <LiveOrDemo demo={<Sample />} live={(companyId) => <LiveNotes companyId={companyId} />} />;
 }
 
 function Sample() {

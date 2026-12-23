@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { ConfirmAction } from '@/components/confirm';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel, Pill } from '@/components/kit';
+import { mayLeave } from '@/lib/leave-guard';
 import { companies } from '@/lib/demo-data';
 import { roleLabel } from '@/i18n/labels';
 import type { RoleId } from '@/lib/demo-data';
@@ -239,7 +240,7 @@ function LiveProfile() {
           <Button
             variant="outline"
             className="h-9"
-            onClick={() => void logout()}
+            onClick={() => { if (mayLeave()) void logout(); }}
           >
             {t('profile.signOut')} </Button>
         </Panel>

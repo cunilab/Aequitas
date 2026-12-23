@@ -46,5 +46,8 @@
   "for": "For",
   "invitationToCompanyname": "Invitation to {companyName}",
   "activationLinkAequitasTeamRequest": "Activation link from the Aequitas team, at the request of business owner {ownerName}",
-  "invitationAcceptedYouMemberCompanyname": "Invitation accepted. You are a member of {companyName}."
+  "invitationAcceptedYouMemberCompanyname": "Invitation accepted. You are a member of {companyName}.",
+  "unavailableTitle": "The invitation cannot be checked",
+  "unavailableBody": "The service is unavailable. Try again in a moment.",
+  "tryAgain": "Try again"
 }

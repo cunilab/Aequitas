@@ -45,6 +45,7 @@ function LiveAudit({ companyId }: { companyId: string }) {
     ['ledger_solo_off', t('audit.ledger_solo_off')],
     ['emkm_record', t('audit.emkm_record')],
     ['emkm_withdraw', t('audit.emkm_withdraw')],
+    ['statement_notes_save', t('audit.statement_notes_save')],
     ['membership_roles', t('audit.membership_roles')],
     ['membership_deactivate', t('audit.membership_deactivate')],
     ['membership_reactivate', t('audit.membership_reactivate')],

@@ -68,7 +68,8 @@ pub fn route_permission(route: &BooksRoute) -> Permission {
         // Create, save and the reversal draft are drafting.
         (Resource::Journal, _) => Permission::DraftCreate,
         (Resource::Account, _) => Permission::ChartManage,
-        (Resource::Contact, _) => Permission::DraftCreate,
+        // The preparer, manager and owner: who drafts also writes the notes.
+        (Resource::Contact | Resource::StatementNotes, _) => Permission::DraftCreate,
         (Resource::Period, Verb::Reopen) => Permission::PeriodReopen,
         (Resource::Period, _) => Permission::PeriodLock,
         (Resource::Settings, _) => Permission::CompanySettings,
