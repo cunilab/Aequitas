@@ -2,6 +2,8 @@
 //! rules it shares with the general ledger. Amounts are whole rupiah. A sum is an `i128`, so no total
 //! of `i64` amounts can overflow.
 
+pub mod statements;
+
 use crate::accounts::Kind;
 use crate::journal::{civil_date, days_in_month};
 use crate::ledger::Invalid;

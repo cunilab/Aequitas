@@ -67,12 +67,75 @@ pub struct ParentInfo {
     pub active: bool,
 }
 
+/// The SAK EMKM statement lines in the order they are shown. Every account is on one line of its own
+/// kind. Migration 0011 holds the same list in a CHECK.
+pub const STATEMENT_LINES: [(Kind, &str); 17] = [
+    (Kind::Asset, "cash"),
+    (Kind::Asset, "receivable"),
+    (Kind::Asset, "inventory"),
+    (Kind::Asset, "fixed_asset"),
+    (Kind::Asset, "other_asset"),
+    (Kind::Liability, "payable"),
+    (Kind::Liability, "bank_loan"),
+    (Kind::Liability, "other_liability"),
+    (Kind::Equity, "capital"),
+    (Kind::Equity, "retained_earnings"),
+    (Kind::Equity, "other_equity"),
+    (Kind::Revenue, "operating_revenue"),
+    (Kind::Revenue, "other_revenue"),
+    (Kind::Expense, "operating_expense"),
+    (Kind::Expense, "finance_cost"),
+    (Kind::Expense, "other_expense"),
+    (Kind::Expense, "income_tax"),
+];
+
+/// The line called `value`, when it is one of `kind`.
+pub fn statement_line(value: &str, kind: Kind) -> Result<&'static str, Invalid> {
+    STATEMENT_LINES
+        .iter()
+        .find(|(of, line)| *of == kind && *line == value)
+        .map(|(_, line)| *line)
+        .ok_or(Invalid("invalid_statement_line"))
+}
+
+/// The line of an account nobody chose one for. The ids are the fixed ones of the starter chart.
+fn default_line(id: &str, kind: Kind, control: Control) -> &'static str {
+    match (kind, control, id) {
+        (Kind::Asset, Control::Ar, _) => "receivable",
+        (Kind::Asset, _, "cash" | "bank") => "cash",
+        (Kind::Asset, ..) => "other_asset",
+        (Kind::Liability, Control::Ap, _) => "payable",
+        (Kind::Liability, ..) => "other_liability",
+        (Kind::Equity, _, "paid-in-capital") => "capital",
+        (Kind::Equity, _, "retained-earnings") => "retained_earnings",
+        (Kind::Equity, ..) => "other_equity",
+        (Kind::Revenue, ..) => "operating_revenue",
+        (Kind::Expense, ..) => "operating_expense",
+    }
+}
+
+/// The line an account is on: the chosen one (`stored`), else its default. `None` when the chosen one
+/// does not fit the kind.
+pub fn effective_line(
+    stored: Option<&str>,
+    id: &str,
+    kind: Kind,
+    control: Control,
+) -> Option<&'static str> {
+    match stored {
+        Some(value) => statement_line(value, kind).ok(),
+        None => Some(default_line(id, kind, control)),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewAccount {
     pub code: String,
     pub name: String,
     pub kind: Kind,
     pub control: Control,
+    /// `None` for the default line.
+    pub statement_line: Option<&'static str>,
 }
 
 /// Digits, dots and hyphens, starting with a digit: `1-1010`.
@@ -124,6 +187,7 @@ pub fn new_account(
         name: name(name_text)?,
         kind,
         control,
+        statement_line: None,
     })
 }
 
@@ -197,6 +261,58 @@ mod tests {
             make("asset", None, Some(archived)),
             Err(Invalid("invalid_parent"))
         );
+    }
+
+    #[test]
+    fn every_kind_and_starter_id_has_a_default_line_of_its_kind() {
+        let cases = [
+            ("cash", Kind::Asset, Control::None, "cash"),
+            ("bank", Kind::Asset, Control::None, "cash"),
+            (
+                "accounts-receivable",
+                Kind::Asset,
+                Control::Ar,
+                "receivable",
+            ),
+            ("x", Kind::Asset, Control::None, "other_asset"),
+            ("accounts-payable", Kind::Liability, Control::Ap, "payable"),
+            ("x", Kind::Liability, Control::None, "other_liability"),
+            ("paid-in-capital", Kind::Equity, Control::None, "capital"),
+            (
+                "retained-earnings",
+                Kind::Equity,
+                Control::None,
+                "retained_earnings",
+            ),
+            ("x", Kind::Equity, Control::None, "other_equity"),
+            ("revenue", Kind::Revenue, Control::None, "operating_revenue"),
+            ("x", Kind::Revenue, Control::None, "operating_revenue"),
+            (
+                "operating-expense",
+                Kind::Expense,
+                Control::None,
+                "operating_expense",
+            ),
+            (
+                "bank-fees",
+                Kind::Expense,
+                Control::None,
+                "operating_expense",
+            ),
+        ];
+        for (id, kind, control, line) in cases {
+            assert_eq!(effective_line(None, id, kind, control), Some(line), "{id}");
+            assert_eq!(statement_line(line, kind), Ok(line), "{id}");
+        }
+    }
+
+    #[test]
+    fn a_chosen_line_must_fit_the_kind() {
+        let choose = |value| effective_line(Some(value), "cash", Kind::Asset, Control::None);
+        assert_eq!(choose("inventory"), Some("inventory"));
+        for bad in ["payable", "income_tax", "", "Cash"] {
+            assert_eq!(choose(bad), None, "{bad}");
+        }
     }
 
     #[test]

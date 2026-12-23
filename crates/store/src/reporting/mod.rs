@@ -1,5 +1,5 @@
-//! Persistence adapters for financial reporting (`reporting`): the reads of the trial balance and the
-//! general ledger. Whole months come from `account_month_totals`, a partly covered month from its
+//! Persistence adapters for financial reporting (`reporting`): the reads of the trial balance, the
+//! general ledger and the SAK EMKM statements. Whole months come from `account_month_totals`, a partly covered month from its
 //! posted lines, so no report reads every line ever posted. Sums leave the database as decimal text.
 
 use crate::batch::{Param, Stmt, stmt};
@@ -7,6 +7,8 @@ use crate::journal::Binder;
 use aequitas_core::reporting::{Day, Through};
 
 pub const MIGRATION_SQL: &str = include_str!("../../migrations/0009_account_month_totals.sql");
+pub const STATEMENTS_MIGRATION_SQL: &str =
+    include_str!("../../migrations/0011_emkm_statements.sql");
 
 /// The CTE `fy`: the first month (year * 100 + month) of the fiscal year that holds `to`.
 fn fiscal_year(b: &mut Binder, c: &str, (year, month, _): Day) -> String {
@@ -81,6 +83,54 @@ pub fn trial_balance(company_id: &str, to: Day, opening: &Through, closing: &Thr
            a.control_subledger AS control_subledger, a.status AS status,
            {sums}
          FROM accounts a LEFT JOIN moves m ON m.account_id = a.id
+         WHERE a.company_id = {c}
+         GROUP BY a.code ORDER BY a.code"
+    ))
+}
+
+/// Every account of the company in code order, with debits minus credits for each of the two columns
+/// of the statements: through its last month (`all_*`), from the fiscal year of that month (`year_*`)
+/// and in its months (`range_*`). The columns are whole months, so only the month totals are read.
+/// The first column ends no earlier than the second.
+pub fn statements(company_id: &str, columns: [(Day, Day); 2]) -> Stmt {
+    let mut b = Binder::new();
+    let c = b.bind(company_id);
+    let mut year_starts = Vec::new();
+    let mut sums = Vec::new();
+    let mut through = Vec::new();
+    for (at, ((from_year, from_month, _), (to_year, to_month, _))) in
+        columns.into_iter().enumerate()
+    {
+        let (year, month) = (b.bind(i64::from(to_year)), b.bind(i64::from(to_month)));
+        year_starts.push(format!(
+            "(CASE WHEN {month} >= fiscal_year_start_month THEN {year} ELSE {year} - 1 END) * 100
+               + fiscal_year_start_month AS y{at}"
+        ));
+        let from = b.bind(i64::from(from_year) * 100 + i64::from(from_month));
+        let to = b.bind(i64::from(to_year) * 100 + i64::from(to_month));
+        for (name, filter) in [
+            ("all", format!("t.ym <= {to}")),
+            ("year", format!("t.ym >= fy.y{at} AND t.ym <= {to}")),
+            ("range", format!("t.ym >= {from} AND t.ym <= {to}")),
+        ] {
+            sums.push(total(
+                "t.debit_idr - t.credit_idr",
+                &filter,
+                &format!("{name}_{at}"),
+            ));
+        }
+        through.push(to);
+    }
+    let (year_starts, sums, last) = (year_starts.join(", "), sums.join(",\n  "), &through[0]);
+    b.finish(format!(
+        "WITH fy AS (SELECT {year_starts} FROM ledger_settings WHERE company_id = {c})
+         SELECT a.id AS account_id, a.code AS code, a.name_id AS name, a.kind AS kind,
+           a.control_subledger AS control_subledger, a.status AS status,
+           a.statement_line AS statement_line,
+           {sums}
+         FROM fy CROSS JOIN accounts a
+         LEFT JOIN account_month_totals t
+           ON t.company_id = a.company_id AND t.account_id = a.id AND t.ym <= {last}
          WHERE a.company_id = {c}
          GROUP BY a.code ORDER BY a.code"
     ))

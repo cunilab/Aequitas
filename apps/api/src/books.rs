@@ -13,7 +13,9 @@ use aequitas_core::access::{
     CompanyAction, CustomerRole, Permission, has_permission, parse_customer_role, role_names_with,
 };
 use aequitas_core::routes::{BooksRoute, Resource, Verb};
-use aequitas_core::{accounts as account_rules, closing, contacts as contact_rules, ledger};
+use aequitas_core::{
+    accounts as account_rules, closing, contacts as contact_rules, journal as journal_rules, ledger,
+};
 use aequitas_store::batch::{self, Actor, Param, Stmt};
 use aequitas_store::{
     accounts, closing as periods, contacts, journal as journals, ledger as settings,
@@ -156,6 +158,8 @@ enum Outcome {
     Written,
     NothingWritten,
     Duplicate(&'static str),
+    /// A value the database refuses for this record.
+    Invalid(&'static str),
 }
 
 /// Run the guarded batch. `NothingWritten` means the first statement changed no row.
@@ -185,6 +189,8 @@ async fn commit(db: &D1Database, statements: Vec<Stmt>) -> Result<Outcome> {
                 Ok(Outcome::Duplicate("period_exists"))
             } else if text.contains("used by a posted journal") {
                 Ok(Outcome::Duplicate("account_in_use"))
+            } else if text.contains("accounts_statement_line") {
+                Ok(Outcome::Invalid("invalid_statement_line"))
             } else {
                 Err(failure)
             }
@@ -241,6 +247,29 @@ pub(crate) fn item(row: Option<Value>) -> Result<Response> {
     }
 }
 
+/// An account row stores the chosen statement line, NULL for the default: the API always answers the
+/// line the account is on. Any other row is returned as it is.
+pub(crate) fn with_line(mut row: Value) -> Value {
+    if row.get("statement_line").is_some() {
+        let line = account_rules::Kind::parse(&text_of(&row, "kind"))
+            .zip(account_rules::Control::parse(&text_of(
+                &row,
+                "control_subledger",
+            )))
+            .and_then(|(kind, control)| {
+                let stored = field(&row, "statement_line");
+                account_rules::effective_line(
+                    stored.as_deref(),
+                    &text_of(&row, "id"),
+                    kind,
+                    control,
+                )
+            });
+        row["statement_line"] = json!(line);
+    }
+    row
+}
+
 /// `limit + 1` rows were read: the extra row only says there is another page.
 pub(crate) fn page(mut rows: Vec<Value>, limit: usize) -> (Vec<Value>, bool) {
     let more = rows.len() > limit;
@@ -259,7 +288,10 @@ pub async fn handle(
     route: BooksRoute,
 ) -> Result<Response> {
     let db = env.d1("DB")?;
-    if matches!(route.resource, Resource::TrialBalance | Resource::Ledger) {
+    if matches!(
+        route.resource,
+        Resource::TrialBalance | Resource::Ledger | Resource::Statements
+    ) {
         return crate::reporting::handle(req, &db, company_id, route.resource).await;
     }
     if route.resource == Resource::Opening {
@@ -290,7 +322,8 @@ pub async fn handle(
     match (route.resource, route.verb) {
         (Resource::Account, Verb::List) => ctx.list_accounts(req).await,
         (Resource::Account, Verb::Get) => {
-            item(read(&db, &accounts::get(company_id, &id)).await?.pop())
+            let row = read(&db, &accounts::get(company_id, &id)).await?.pop();
+            item(row.map(with_line))
         }
         (Resource::Account, Verb::History) => {
             ctx.history(
@@ -345,6 +378,7 @@ pub async fn handle(
             .await
         }
         (Resource::Settings, Verb::Update) => ctx.set_solo(req).await,
+        (Resource::Settings, Verb::Emkm) => ctx.set_emkm(req).await,
         (Resource::Journal, Verb::History) => {
             ctx.history(
                 req,
@@ -389,6 +423,7 @@ struct NewAccountBody {
     kind: String,
     control: Option<String>,
     parent_id: Option<String>,
+    statement_line: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -396,6 +431,9 @@ struct NewAccountBody {
 struct EditAccountBody {
     code: String,
     name: String,
+    /// Left out: unchanged. `null`: the default line.
+    #[serde(default, deserialize_with = "present")]
+    statement_line: Option<Option<String>>,
     #[serde(deserialize_with = "version")]
     expected_version: i64,
     reason: Option<String>,
@@ -435,6 +473,24 @@ struct EditContactBody {
 struct NewPeriodBody {
     year: i64,
     month: i64,
+}
+
+/// Tells a field sent as `null` from one left out.
+fn present<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> std::result::Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(deserializer).map(Some)
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EmkmBody {
+    /// Required, since `null` withdraws.
+    #[serde(deserialize_with = "Option::deserialize")]
+    emkm_from: Option<String>,
+    #[serde(deserialize_with = "version")]
+    expected_version: i64,
+    reason: String,
 }
 
 #[derive(Deserialize)]
@@ -487,9 +543,10 @@ impl Ctx<'_> {
         match outcome {
             Outcome::Written => {
                 let row = read(self.db, &lookup).await?.pop();
-                Ok(item(row)?.with_status(status))
+                Ok(item(row.map(with_line))?.with_status(status))
             }
             Outcome::Duplicate(code) => error(409, code),
+            Outcome::Invalid(code) => error(400, code),
             Outcome::NothingWritten => self.why_nothing(lookup, "conflict").await,
         }
     }
@@ -538,7 +595,7 @@ impl Ctx<'_> {
             &accounts::list(self.company_id, after.as_deref(), limit),
         )
         .await?;
-        let (items, more) = page(rows, limit);
+        let (items, more) = page(rows.into_iter().map(with_line).collect(), limit);
         let next = if more {
             items.last().map(|row| text_of(row, "code"))
         } else {
@@ -570,7 +627,7 @@ impl Ctx<'_> {
         if input.parent_id.is_some() && parent.is_none() {
             return error(404, "not_found");
         }
-        let new = match account_rules::new_account(
+        let mut new = match account_rules::new_account(
             &input.code,
             &input.name,
             &input.kind,
@@ -580,6 +637,12 @@ impl Ctx<'_> {
             Ok(new) => new,
             Err(rule) => return invalid(rule),
         };
+        if let Some(line) = input.statement_line.as_deref() {
+            new.statement_line = match account_rules::statement_line(line, new.kind) {
+                Ok(line) => Some(line),
+                Err(rule) => return invalid(rule),
+            };
+        }
         let id = new_id().await?;
         let ids = accounts::Ids {
             id: &id,
@@ -617,6 +680,7 @@ impl Ctx<'_> {
                 &ids,
                 &code,
                 &name,
+                input.statement_line.as_ref().map(Option::as_deref),
                 input.expected_version,
                 reason.as_deref(),
             ),
@@ -886,6 +950,37 @@ impl Ctx<'_> {
             ),
         )
         .await?;
+        self.settings_saved(outcome).await
+    }
+
+    async fn set_emkm(&self, req: &mut Request) -> Result<Response> {
+        let Some(input) = body::<EmkmBody>(req).await else {
+            return error(400, "invalid_request");
+        };
+        let reason = match ledger::reason(&input.reason) {
+            Ok(reason) => reason,
+            Err(rule) => return invalid(rule),
+        };
+        let from = input.emkm_from.as_deref();
+        if from.is_some_and(|from| !journal_rules::civil_date(from).is_ok_and(|day| day.2 == 1)) {
+            return error(400, "invalid_date");
+        }
+        let audit_id = new_id().await?;
+        let outcome = commit(
+            self.db,
+            settings::set_emkm(
+                &self.actor(),
+                &audit_id,
+                from,
+                input.expected_version,
+                &reason,
+            ),
+        )
+        .await?;
+        self.settings_saved(outcome).await
+    }
+
+    async fn settings_saved(&self, outcome: Outcome) -> Result<Response> {
         match outcome {
             Outcome::Written => item(
                 read(self.db, &settings::get(self.company_id))
@@ -894,6 +989,7 @@ impl Ctx<'_> {
                     .map(flag),
             ),
             Outcome::Duplicate(code) => error(409, code),
+            Outcome::Invalid(code) => error(400, code),
             Outcome::NothingWritten => {
                 self.why_nothing(settings::get(self.company_id), "conflict")
                     .await

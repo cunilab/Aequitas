@@ -20,4 +20,6 @@ mod reference_tests;
 #[cfg(test)]
 mod reporting_tests;
 #[cfg(test)]
+mod statement_tests;
+#[cfg(test)]
 mod testkit;

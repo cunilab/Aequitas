@@ -1366,6 +1366,8 @@ try {
   // request can land just under the 60 s mark and cross it inside the window), not by ignoring spans.
   {
   const owner = crew.owner;
+  const settingsBefore = (await call('GET', `${J}/ledger-settings`, { cookie: owner.cookie })).json.item;
+  await call('POST', `${J}/ledger-settings/emkm`, { cookie: owner.cookie, body: { emkm_from: '2030-01-01', expected_version: settingsBefore.row_version, reason: 'guard' } });
   await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id IN ('${owner.person}', '${crew.preparer.person}', '${crew.reviewer.person}')`);
   const cleared = await clearTraces();
   const left = cleared.ok ? (await trace("SELECT count(*) FROM spans"))[0][0] : -1;
@@ -1388,6 +1390,7 @@ try {
   const firstPage = await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1`, { cookie: owner.cookie });
   const after = new URLSearchParams(firstPage.json?.next ?? {});
   await call('GET', `${J}/ledger?account=${acc.cash}&from=2031-03-02&to=2031-03-20&limit=1&${after}`, { cookie: owner.cookie });
+  const books = await call('GET', `${J}/statements?from=2031-03&to=2031-03`, { cookie: owner.cookie });
   // An opening set is drafted and posted like any journal, within the same budgets.
   const set = (await draft(owner, 1000, { source_type: 'opening', entry_date: '2030-12-31' })).json?.item;
   const setPosted = await post(crew.reviewer, set?.id, set?.row_version);
@@ -1406,6 +1409,7 @@ try {
     'POST /journals/:id/reverse 201': { n: 1, most: 2 },
     'GET /trial-balance 200': { n: 1, most: 1 },
     'GET /ledger 200': { n: 2, most: 1 },
+    'GET /statements 200': { n: 1, most: 1 },
     'GET /opening-balances 200': { n: 1, most: 1 },
   };
   const total = Object.values(expected).reduce((sum, item) => sum + item.n, 0);
@@ -1433,7 +1437,7 @@ try {
     for (const calls of got) if (!(calls >= 1 && calls <= most)) problems.push(`${route}: ${calls} D1 calls, allowed 1 to ${most}`);
   }
   for (const route of Object.keys(seen.samples)) if (!(route in expected)) problems.push(`${route}: unexpected request`);
-  check('journal, report and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && setPosted.status === 200 && sets.json?.active_id === set.id && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
+  check('journal, report and audit routes stay within their D1 call budgets (read 1, write 2, refusal 1)', posted.status === 200 && reversal.status === 201 && setPosted.status === 200 && sets.json?.active_id === set.id && books.status === 200 && problems.length === 0, `${JSON.stringify(seen.samples)} ${JSON.stringify(problems)}`);
   }
 
   // ---- A member sets their full name; the journal screens show it ----
@@ -1800,6 +1804,136 @@ try {
   const december = await trial('2026-12-01', '2026-12-31');
   check('December ties out after the opening set', decemberPosts.every((r) => r.status === 200) && december.json.opening_cut_off === cutOff
     && totalsOf(december) === '81000000/81000000 3050000/3050000 84000000/84000000' && closingOf(december, '1-1010') === '15000000/0' && closingOf(december, '1-1015') === '29950000/0' && closingOf(december, '4-1010') === '0/43000000', JSON.stringify(december.json));
+  // ---- SAK EMKM statements (PR4A): the books here are the worked example of the plan ----
+  {
+    const statements = (from, to, cookie = crew.auditor.cookie, base = O) => call('GET', `${base}/statements?from=${from}&to=${to}`, { cookie });
+    const settingsOf = async () => (await call('GET', `${O}/ledger-settings`, { cookie: crew.auditor.cookie })).json.item;
+    const framework = async (who, emkm_from, extra = {}) => call('POST', `${O}/ledger-settings/emkm`, { cookie: who.cookie, body: { emkm_from, expected_version: (await settingsOf()).row_version, reason: 'memenuhi syarat', ...extra } });
+    const roles = ['owner', 'manager', 'preparer', 'reviewer', 'closer', 'auditor'];
+    const columnsOf = (got) => got.json.columns.map((c) => [c.from, c.to, c.position, c.income, c.opening_total].join()).join(' ');
+
+    const unrecorded = await statements('2026-01', '2026-12');
+    check('without a recorded SAK EMKM date there are no statements', answer(unrecorded) === '409:framework_not_recorded' && Object.keys(unrecorded.json).join() === 'error' && (await settingsOf()).emkm_from === null, JSON.stringify(unrecorded.json));
+    const refused = [];
+    for (const role of ['preparer', 'reviewer', 'closer', 'auditor']) refused.push(answer(await framework(crew[role], '2024-01-01')));
+    const badFramework = [
+      await framework(crew.owner, '2024-01-02'),
+      await framework(crew.owner, '2024-13-01'),
+      await framework(crew.owner, '2024-01-01', { reason: ' ' }),
+      await framework(crew.owner, undefined),
+      await framework(crew.owner, '2024-01-01', { company_id: OB.company }),
+      await framework(crew.owner, '2024-01-01', { expected_version: '99' }),
+      await framework(crew.owner, null),
+    ];
+    check('only owner and manager record SAK EMKM, with a real first of a month, a reason and the version', refused.every((r) => r === '403:forbidden')
+      && badFramework.map(answer).join() === '400:invalid_date,400:invalid_date,400:reason_required,400:invalid_request,400:invalid_request,409:conflict,409:conflict', `${refused.join()} ${badFramework.map(answer).join()}`);
+    const byManager = await framework(crew.manager, '2025-01-01');
+    const recorded = await framework(crew.owner, '2024-01-01');
+    const history = (await call('GET', `${O}/ledger-settings/history`, { cookie: crew.auditor.cookie })).json.items;
+    const audited = data(await sql(`SELECT action, reason, json_extract(after_json, '$.emkm_from') AS since FROM customer_audit WHERE company_id = '${OA.company}' AND action LIKE 'emkm%' ORDER BY rowid`));
+    check('recording SAK EMKM keeps a version and an audit row each time', byManager.status === 200 && recorded.status === 200 && recorded.json.item.emkm_from === '2024-01-01' && recorded.json.item.solo_override === false
+      && history[0].action === 'emkm_record' && history[0].snapshot.emkm_from === '2024-01-01' && history[1].snapshot.emkm_from === '2025-01-01'
+      && JSON.stringify(audited) === JSON.stringify([{ action: 'emkm_record', reason: 'memenuhi syarat', since: '2025-01-01' }, { action: 'emkm_record', reason: 'memenuhi syarat', since: '2024-01-01' }]), JSON.stringify([byManager.status, recorded.json, history, audited]));
+
+    const year = await statements('2026-01', '2026-12');
+    const flat = (got, part) => Object.fromEntries(got.json[part].lines.flatMap((line) => line.accounts.map((account) => [account.code, [line.line, ...account.amounts]])));
+    check('the year of the set: every figure of the worked example, and no comparative before the cut-off', year.status === 200 && year.json.emkm_from === '2024-01-01' && year.json.fiscal_year_start === '2026-01-01' && year.json.opening_cut_off === cutOff
+      && columnsOf(year) === '2026-01-01,2026-12-31,ok,ok,true 2025-01-01,2025-12-31,before_cut_off,before_cut_off,false'
+      && JSON.stringify(flat(year, 'position')) === JSON.stringify({
+        '1-1010': ['cash', '15000000', null], '1-1015': ['cash', '29950000', null], '1-1020': ['receivable', '13000000', null], '2-1010': ['payable', '6000000', null],
+        '3-1010': ['capital', '25000000', null], '3-2010': ['retained_earnings', '10000000', null],
+      })
+      && JSON.stringify(year.json.position.lines[0].amounts) === '["44950000",null]'
+      && JSON.stringify(['assets', 'liabilities', 'equity', 'prior_earnings', 'current_earnings'].map((name) => year.json.position[name][0])) === '["57950000","6000000","51950000","0","16950000"]'
+      && JSON.stringify(['revenue', 'expenses', 'before_tax', 'income_tax', 'profit'].map((name) => year.json.income[name])) === JSON.stringify([['43000000', null], ['26050000', null], ['16950000', null], ['0', null], ['16950000', null]]), JSON.stringify(year.json));
+    const lastMonth = await statements('2026-12', '2026-12');
+    const newYear = await statements('2027-01', '2027-01');
+    check('the cut-off month alone is not income, and a month with nothing after it is a true zero', columnsOf(lastMonth) === '2026-12-01,2026-12-31,ok,ok,false 2026-11-01,2026-11-30,ok,opening_total_only,false'
+      && JSON.stringify(lastMonth.json.position.assets) === '["57950000","55000000"]' && JSON.stringify(lastMonth.json.position.current_earnings) === '["16950000","14000000"]' && JSON.stringify(lastMonth.json.income.profit) === '["2950000",null]'
+      && JSON.stringify(newYear.json.position.prior_earnings) === '["16950000","0"]' && JSON.stringify(newYear.json.position.current_earnings) === '["0","16950000"]' && JSON.stringify(newYear.json.income.profit) === '["0","2950000"]' && newYear.json.fiscal_year_start === '2027-01-01',
+    JSON.stringify([lastMonth.json, newYear.json]));
+    const tb = await trial('2026-01-01', '2026-12-31');
+    const net = (code) => { const row = tb.json.rows.find((item) => item.code === code).closing; return BigInt(row.debit) - BigInt(row.credit); };
+    const everyRow = { ...flat(year, 'position'), ...flat(year, 'income') };
+    check('each statement row is the closing figure of its trial balance row', tb.json.rows.length === Object.keys(everyRow).length
+      && tb.json.rows.every((row) => BigInt(everyRow[row.code][1]) === (/^[15]/.test(row.code) ? net(row.code) : -net(row.code))), JSON.stringify([tb.json.rows, everyRow]));
+
+    await framework(crew.owner, '2026-01-01');
+    const sinceThisYear = await statements('2026-01', '2026-12');
+    const tooEarly = await statements('2025-12', '2025-12');
+    check('a range before the SAK EMKM date is refused and a comparative before it is empty', sinceThisYear.json.columns[1].position === 'before_framework' && sinceThisYear.json.columns[1].income === 'before_framework' && sinceThisYear.json.position.assets[1] === null
+      && answer(tooEarly) === '409:framework_not_effective' && Object.keys(tooEarly.json).join() === 'error', JSON.stringify([sinceThisYear.json.columns, tooEarly.json]));
+    const badQueries = await Promise.all(['', '?from=2026-01', '?from=2026-01-01&to=2026-12', '?from=2026-13&to=2026-12'].map((query) => call('GET', `${O}/statements${query}`, { cookie: crew.auditor.cookie })));
+    const badRanges = await Promise.all([statements('2026-12', '2026-11'), statements('2026-12', '2027-01')]);
+    check('months that are missing or wrong are 400, a range out of order or over two years 422', badQueries.map(answer).join() === Array(4).fill('400:invalid_request').join() && badRanges.map(answer).join() === Array(2).fill('422:invalid_range').join(), [...badQueries, ...badRanges].map(answer).join());
+
+    const readers = await Promise.all(roles.map((role) => statements('2026-01', '2026-12', crew[role].cookie)));
+    const outsiders = await Promise.all([
+      statements('2026-01', '2026-12', OB.cookie),
+      statements('2026-01', '2026-12', OA.cookie, B.base),
+      call('POST', `${O}/ledger-settings/emkm`, { cookie: OB.cookie, body: { emkm_from: null, expected_version: (await settingsOf()).row_version, reason: 'x' } }),
+    ]);
+    const signedOut = await call('GET', `${O}/statements?from=2026-01&to=2026-12`);
+    check('every role reads the statements; another company is 404 and no session is 401', readers.every((r) => r.status === 200 && JSON.stringify(r.json) === JSON.stringify(readers[0].json))
+      && outsiders.every((r) => answer(r) === '404:not_found') && signedOut.status === 401, [...readers.map((r) => r.status), ...outsiders.map(answer), signedOut.status].join());
+
+    // The line of an account: by default, chosen, left alone and returned to the default.
+    const accountOf = async (code) => (await call('GET', `${O}/accounts/${A.of(code)}`, { cookie: crew.auditor.cookie })).json.item;
+    const listed = (await call('GET', `${O}/accounts?limit=100`, { cookie: crew.auditor.cookie })).json.items;
+    check('account answers carry the line each account is on', listed.map((row) => `${row.code}:${row.statement_line}`).join() === '1-1010:cash,1-1015:cash,1-1020:receivable,2-1010:payable,3-1010:capital,3-2010:retained_earnings,4-1010:operating_revenue,5-1010:operating_expense,5-1030:operating_expense'
+      && (await accountOf('5-1030')).statement_line === 'operating_expense', listed.map((row) => `${row.code}:${row.statement_line}`).join());
+    const edit = async (who, code, extra) => {
+      const account = await accountOf(code);
+      return call('POST', `${O}/accounts/${account.id}`, { cookie: who.cookie, body: { code: account.code, name: account.name, expected_version: account.row_version, ...extra } });
+    };
+    const lineDenied = [];
+    for (const role of ['preparer', 'reviewer', 'closer', 'auditor']) lineDenied.push(answer(await edit(crew[role], '5-1030', { statement_line: 'finance_cost' })));
+    const wrongKind = await edit(crew.owner, '5-1030', { statement_line: 'cash' });
+    const unknown = await edit(crew.owner, '5-1030', { statement_line: 'other' });
+    const chosen = await edit(crew.manager, '5-1030', { statement_line: 'finance_cost' });
+    const renamed = await edit(crew.owner, '5-1030', {});
+    const moved = await statements('2026-12', '2026-12');
+    const back = await edit(crew.owner, '5-1030', { statement_line: null });
+    const versions = (await call('GET', `${O}/accounts/${A.of('5-1030')}/history`, { cookie: crew.auditor.cookie })).json.items.map((item) => item.snapshot.statement_line ?? null);
+    check('owner and manager choose a line of the account\'s kind; left out it stays and null is the default', lineDenied.every((r) => r === '403:forbidden') && answer(wrongKind) === '400:invalid_statement_line' && answer(unknown) === '400:invalid_statement_line'
+      && chosen.json?.item?.statement_line === 'finance_cost' && renamed.json?.item?.statement_line === 'finance_cost' && flat(moved, 'income')['5-1030'][0] === 'finance_cost' && back.json?.item?.statement_line === 'operating_expense'
+      && JSON.stringify(versions) === '[null,"finance_cost","finance_cost",null]', JSON.stringify([lineDenied, answer(wrongKind), answer(unknown), chosen.json, renamed.json, back.json, versions]));
+    const create = (code, kind, statement_line) => call('POST', `${O}/accounts`, { cookie: crew.owner.cookie, body: { code, name: `Akun ${code}`, kind, statement_line } });
+    const createdWrong = await create('1-9001', 'asset', 'payable');
+    const created = await create('1-9002', 'asset', 'fixed_asset');
+    const createdPlain = await create('1-9003', 'asset');
+    check('a new account takes a line of its kind or the default', answer(createdWrong) === '400:invalid_statement_line' && created.status === 201 && created.json.item.statement_line === 'fixed_asset' && createdPlain.json.item.statement_line === 'other_asset', JSON.stringify([createdWrong.json, created.json, createdPlain.json]));
+
+    // The versions are read before the company loses its reads.
+    const version = (await settingsOf()).row_version;
+    const fees = await accountOf('5-1030');
+    const asState = async (status) => {
+      await sql(`UPDATE companies SET status = '${status}' WHERE id = '${OA.company}'`);
+      const got = [
+        await statements('2026-01', '2026-12'),
+        await call('POST', `${O}/ledger-settings/emkm`, { cookie: crew.owner.cookie, body: { emkm_from: '2025-01-01', expected_version: version, reason: 'x' } }),
+        await call('POST', `${O}/accounts/${fees.id}`, { cookie: crew.owner.cookie, body: { code: fees.code, name: fees.name, statement_line: 'finance_cost', expected_version: fees.row_version } }),
+      ];
+      return got.map((r) => r.status).join();
+    };
+    const suspended = await asState('suspended');
+    const ended = await asState('ended');
+    await sql(`UPDATE companies SET status = 'active' WHERE id = '${OA.company}'`);
+    check('a suspended company reads statements and records nothing; an ended one neither', suspended === '200,403,403' && ended === '403,403,403', `${suspended} ${ended}`);
+    const withdrawn = await framework(crew.manager, null);
+    const after = await statements('2026-01', '2026-12');
+    check('withdrawing SAK EMKM takes the statements away', withdrawn.status === 200 && withdrawn.json.item.emkm_from === null && answer(after) === '409:framework_not_recorded', `${answer(withdrawn)} ${answer(after)}`);
+
+    // Figures that do not tie are never shown.
+    await framework(crew.owner, '2026-01-01');
+    const broken = (by) => sql(`UPDATE account_month_totals SET debit_idr = debit_idr + ${by} WHERE company_id = '${OA.company}' AND account_id = '${A.of('1-1010')}' AND ym = 202612`);
+    await broken(1);
+    const untied = await statements('2026-01', '2026-12');
+    await broken(-1);
+    for (let i = 0; i < 40 && !log.includes('statements do not tie'); i += 1) await delay(100);
+    check('statements that do not tie are server_error, logged, with no figures', untied.status === 500 && JSON.stringify(untied.json) === '{"error":"server_error"}' && log.includes(`report refused for company ${OA.company}: the statements do not tie`)
+      && (await statements('2026-01', '2026-12')).status === 200, `${untied.status} ${JSON.stringify(untied.json)}`);
+  }
   const january = await trial('2027-01-01', '2027-01-31');
   check('January restarts income and expense, with the year of the set on the computed row', pairOf(january.json.prior_earnings) === '0/16950000' && totalsOf(january) === '57950000/57950000 0/0 57950000/57950000' && !january.json.rows.some((row) => row.code.startsWith('4-') || row.code.startsWith('5-')) && january.json.opening_cut_off === cutOff, JSON.stringify(january.json));
   const receivables = await ledger('1-1020', '2026-11-01', '2026-12-31');

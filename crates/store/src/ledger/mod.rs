@@ -9,12 +9,12 @@ pub static ENTITY: Entity = Entity {
     table: "ledger_settings",
     versions: "ledger_settings_versions",
     key: &[],
-    snapshot: "json_object('solo_override', solo_override, 'fiscal_year_start_month', fiscal_year_start_month)",
+    snapshot: "json_object('solo_override', solo_override, 'fiscal_year_start_month', fiscal_year_start_month, 'emkm_from', emkm_from)",
 };
 
 pub fn get(company_id: &str) -> Stmt {
     stmt(
-        "SELECT solo_override, fiscal_year_start_month, CAST(row_version AS TEXT) AS row_version FROM ledger_settings WHERE company_id = ?1",
+        "SELECT solo_override, fiscal_year_start_month, emkm_from, CAST(row_version AS TEXT) AS row_version FROM ledger_settings WHERE company_id = ?1",
         vec![company_id.into()],
     )
 }
@@ -50,5 +50,38 @@ pub fn set_solo(
         &[("solo_override", Param::Int(i64::from(on)))],
         expected_version,
         &format!("solo_override = {}", i64::from(!on)),
+    )
+}
+
+/// Record or change the date from which the company may use SAK EMKM, or withdraw it (`None`). A
+/// repeat of the stored value is refused.
+pub fn set_emkm(
+    actor: &Actor,
+    audit_id: &str,
+    from: Option<&str>,
+    expected_version: i64,
+    reason: &str,
+) -> Vec<Stmt> {
+    let action = if from.is_some() {
+        "emkm_record"
+    } else {
+        "emkm_withdraw"
+    };
+    let write = Write {
+        entity: &ENTITY,
+        actor,
+        key: vec![],
+        action,
+        audit_action: action,
+        audit_id,
+        target: actor.company_id,
+        reason: Some(reason),
+    };
+    // ?6 is the first value set.
+    update(
+        &write,
+        &[("emkm_from", from.into())],
+        expected_version,
+        "emkm_from IS NOT ?6",
     )
 }

@@ -15,21 +15,21 @@ use aequitas_core::reporting::{
 use rusqlite::Connection;
 
 /// (account, debit, credit)
-type Line<'a> = (&'a str, &'a str, &'a str);
+pub(crate) type Line<'a> = (&'a str, &'a str, &'a str);
 
-fn save(w: &World, id: &str, date: &str, lines: &[Line]) -> i64 {
+pub(crate) fn save(w: &World, id: &str, date: &str, lines: &[Line]) -> i64 {
     let rows: Vec<_> = lines.iter().map(|(a, d, c)| (*a, None, *d, *c)).collect();
     let json = lines_json(&w.db, &rows);
     make_draft(w, id, date, &json, rows.len() as i64).expect(id);
     version_of(&w.db, "journal_entries", "co1", id)
 }
 
-fn record(w: &World, id: &str, date: &str, lines: &[Line]) {
+pub(crate) fn record(w: &World, id: &str, date: &str, lines: &[Line]) {
     let version = save(w, id, date, lines);
     post(w, id, version).expect(id);
 }
 
-fn sale(w: &World, id: &str, date: &str, amount: &str) {
+pub(crate) fn sale(w: &World, id: &str, date: &str, amount: &str) {
     record(
         w,
         id,
@@ -38,7 +38,7 @@ fn sale(w: &World, id: &str, date: &str, amount: &str) {
     );
 }
 
-fn cost(w: &World, id: &str, date: &str, amount: &str) {
+pub(crate) fn cost(w: &World, id: &str, date: &str, amount: &str) {
     record(
         w,
         id,
@@ -219,7 +219,11 @@ fn the_backfill_equals_the_trigger_and_a_rebuild_changes_nothing() {
 }
 
 /// The trial balance as the Worker reads and folds it: (account id, its figures) and the fold.
-fn report(w: &World, from: &str, to: &str) -> (Vec<(String, AccountSums)>, TrialBalance) {
+pub(crate) fn report(
+    w: &World,
+    from: &str,
+    to: &str,
+) -> (Vec<(String, AccountSums)>, TrialBalance) {
     let (from, to) = range(from, to).unwrap();
     let rows = query(
         &w.db,

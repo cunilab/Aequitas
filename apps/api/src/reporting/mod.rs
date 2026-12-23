@@ -1,18 +1,21 @@
-//! The trial balance and the general ledger under `/api/companies/:company`.
+//! The trial balance, the general ledger and the statements under `/api/companies/:company`.
 //!
 //! Each request is one D1 call: the reads travel in the authorization batch, so the caller, the
 //! figures and the accounts come from one snapshot. Money and ledger numbers are decimal strings, a
 //! balance is debit minus credit, and sums are `i128`. `opening_cut_off` is the date of the active
 //! opening set, or null: figures up to it are one opening total, not monthly activity.
 
-use crate::books::{authorize, denied, limit, page, query, text_of};
+mod statements;
+
+use crate::books::{authorize, denied, limit, page, query, text_of, with_line};
 use crate::http::{error, field};
 use aequitas_core::access::{CompanyAction, Permission};
+use aequitas_core::closing::parse_period;
 use aequitas_core::journal as rules;
 use aequitas_core::ledger::Invalid;
 use aequitas_core::reporting::{
     AccountSums, Columns, Day, Sides, Through, before, date, fiscal_year_start, range, restarts,
-    through, trial_balance,
+    statements::columns as statement_columns, through, trial_balance,
 };
 use aequitas_core::routes::Resource;
 use aequitas_store::batch::Stmt;
@@ -33,16 +36,26 @@ enum Report {
         after: Option<Position>,
         limit: usize,
     },
+    /// The chosen months and the comparative ones.
+    Statements {
+        ranges: [(Day, Day); 2],
+    },
 }
 
 /// The query of a request, or the status and code it is refused with.
 fn parse(req: &Request, resource: Resource) -> std::result::Result<Report, (u16, &'static str)> {
     let of = |name: &str| query(req, name).unwrap_or_default();
+    let bad = (400, "invalid_request");
+    if resource == Resource::Statements {
+        let month = |name| parse_period(&of(name)).map_err(|_| bad);
+        let ranges =
+            statement_columns(month("from")?, month("to")?).map_err(|Invalid(code)| (422, code))?;
+        return Ok(Report::Statements { ranges });
+    }
     let (from, to) = range(&of("from"), &of("to")).map_err(|Invalid(code)| (422, code))?;
     if resource == Resource::TrialBalance {
         return Ok(Report::TrialBalance { from, to });
     }
-    let bad = (400, "invalid_request");
     let account = query(req, "account").ok_or(bad)?;
     let cursor = ["after_date", "after_seq", "after_line"].map(|name| query(req, name));
     let after = match cursor {
@@ -119,6 +132,11 @@ impl Report {
                     store::ledger_lines(company_id, account, &date(*to), &start, *limit),
                 ]
             }
+            Report::Statements { ranges } => vec![
+                settings::get(company_id),
+                journal::statement_books(company_id),
+                store::statements(company_id, *ranges),
+            ],
         }
     }
 }
@@ -152,16 +170,26 @@ pub(crate) async fn handle(
     };
     let mut sets = sets.into_iter();
     let mut next_set = || sets.next().unwrap_or_default();
-    let Some(start_month) = next_set()
-        .first()
-        .and_then(|row| row.get("fiscal_year_start_month"))
+    let settings_row = next_set().pop().unwrap_or_default();
+    let Some(start_month) = settings_row
+        .get("fiscal_year_start_month")
         .and_then(Value::as_u64)
         .and_then(|month| u32::try_from(month).ok())
     else {
         return broken(company_id, "no ledger settings");
     };
-    let cut_off = next_set().pop().and_then(|row| field(&row, "entry_date"));
+    // The statements read their own books row; the other reports, the active opening set.
+    let books_row = next_set().pop();
+    let cut_off = books_row.as_ref().and_then(|row| field(row, "entry_date"));
     match report {
+        Report::Statements { ranges } => statements::respond(
+            company_id,
+            ranges,
+            &settings_row,
+            start_month,
+            books_row,
+            next_set(),
+        ),
         Report::TrialBalance { from, to } => {
             let year_start = match fiscal_year_start(from, to, start_month) {
                 Ok(start) => start,
@@ -215,7 +243,7 @@ pub(crate) async fn handle(
                 })
             });
             Response::from_json(&json!({
-                "account": account,
+                "account": with_line(account),
                 "from": date(from),
                 "to": date(to),
                 "fiscal_year_start": year_start,

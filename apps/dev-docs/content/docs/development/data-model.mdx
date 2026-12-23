@@ -191,6 +191,7 @@ erDiagram
     string kind
     string parent_id FK
     string control_subledger
+    string statement_line
     string status
     int row_version
   }
@@ -213,6 +214,7 @@ erDiagram
     string company_id PK
     int solo_override
     int fiscal_year_start_month
+    string emkm_from
     int row_version
   }
   ledger_counters {
@@ -245,7 +247,7 @@ All routes are under `/api/companies/:company_id/`. The company in the URL must 
 | Route | Who | Notes |
 | --- | --- | --- |
 | `GET accounts`, `accounts/:id`, `accounts/:id/history` | any member with books access | Reads work while the company is suspended, not after it ended. List is paged (default 50, max 100). |
-| `POST accounts`, `accounts/:id` | owner, manager | Create takes code, name, kind, optional parent and control. Edit takes code and name plus `expected_version`. |
+| `POST accounts`, `accounts/:id` | owner, manager | Create takes code, name, kind, optional parent, control and `statement_line`. Edit takes code and name plus `expected_version`; a `statement_line` left out stays, `null` returns to the default. A line of another kind is `400 invalid_statement_line`. |
 | `POST accounts/:id/archive`, `/reactivate` | owner, manager | Needs `expected_version` and a `reason`. |
 | `GET contacts`, `contacts/:id`, `contacts/:id/history` | any member with books access | Paged by name. `?q=` matches the name or the email anywhere, ignoring ASCII case (up to 120 characters), and keeps the same cursor. |
 | `POST contacts`, `contacts/:id` | owner, manager, preparer | Name, kind, address, email. The address may have line breaks: CRLF is stored as LF and every other control character is refused. |
@@ -256,6 +258,7 @@ All routes are under `/api/companies/:company_id/`. The company in the URL must 
 | `POST periods/:id/reopen` | owner, manager, closer | Needs `expected_version` and a `reason`. |
 | `GET ledger-settings`, `ledger-settings/history` | any member with books access | |
 | `POST ledger-settings` | owner, manager | `solo_override`, `expected_version` and a `reason`. |
+| `POST ledger-settings/emkm` | owner, manager | `emkm_from` (the first day of a month, or `null` to withdraw), `expected_version` and a `reason`. See [statements](#sak-emkm-statements). |
 
 Writes also need an open subscription (`Write` action). Authorization (the session, the member's roles, the company's status and its past-due event) is one D1 batch for every books route. A journal route puts what it reads into the same batch (see below); the other routes then read or write in their own calls.
 
@@ -519,4 +522,77 @@ Amounts, ledger numbers and balances are decimal strings. Sums are `i128` in the
 - `next` is `{ "after_date", "after_seq", "after_line" }` for the following page, or `null`. The parameters go back as they came.
 - `posted_seq` is the company's newest posted journal number. When a later page carries another value, something was posted in between, possibly behind the cursor: read again from the first page.
 
-Each report is **one D1 call**: its reads travel in the authorization batch (2 reads for the trial balance, 6 for a ledger page). Whole months come from `account_month_totals`, and only the lines of a partly covered month are read, through `journal_entries_posted_by_date`. One account's lines are then sought in `journal_lines_by_account`; by the primary key, every line of every journal in the range would be read. `crates/store/src/reporting_tests.rs` checks with `EXPLAIN QUERY PLAN` that neither the journals nor the totals are scanned.
+Each report is **one D1 call**: its reads travel in the authorization batch (2 reads for the trial balance, 6 for a ledger page, 3 for the statements). Whole months come from `account_month_totals`, and only the lines of a partly covered month are read, through `journal_entries_posted_by_date`. One account's lines are then sought in `journal_lines_by_account`; by the primary key, every line of every journal in the range would be read. `crates/store/src/reporting_tests.rs` checks with `EXPLAIN QUERY PLAN` that neither the journals nor the totals are scanned.
+
+## SAK EMKM statements
+
+`0011_emkm_statements.sql` adds two nullable columns, so the Worker that runs while it is applied keeps working. Nothing else is stored: both statements are computed from `account_month_totals` when they are read.
+
+- `accounts.statement_line`: the statement line chosen for the account, NULL for the default. A `CHECK` allows only the lines of the account's kind, so every account is on exactly one line. It may change after posting (D-57).
+- `ledger_settings.emkm_from`: the first day of the month from which the company may use SAK EMKM. NULL, the default, means no statements (D-58). `ledger_settings_versions` is its history; the audit actions are `emkm_record` and `emkm_withdraw`.
+
+Rows of history written before 0011, and the seed rows of new companies, have neither field in their snapshot.
+
+Account answers (`GET accounts`, `accounts/:id`, a saved account, the account of a ledger page) carry the line the account is **on**. History snapshots carry the stored choice.
+
+| Kind | Lines, in order | Default |
+| --- | --- | --- |
+| asset | `cash`, `receivable`, `inventory`, `fixed_asset`, `other_asset` | starter Kas and Bank: `cash`; a receivable control account: `receivable`; else `other_asset` |
+| liability | `payable`, `bank_loan`, `other_liability` | a payable control account: `payable`; else `other_liability` |
+| equity | `capital`, `retained_earnings`, `other_equity` | starter Modal disetor: `capital`; starter Saldo laba: `retained_earnings`; else `other_equity` |
+| revenue | `operating_revenue`, `other_revenue` | `operating_revenue` |
+| expense | `operating_expense`, `finance_cost`, `other_expense`, `income_tax` | `operating_expense` |
+
+The list is `STATEMENT_LINES` in `crates/core/src/accounts`; screens name the lines.
+
+### `GET statements?from=2026-01&to=2026-12`
+
+For every role with `books.read`, also while the company is suspended. `from` and `to` are months. Column 0 is those months; column 1 is the same number of months just before them. The position is at the last day of each column.
+
+```json
+{
+  "emkm_from": "2026-01-01", "fiscal_year_start": "2026-01-01", "opening_cut_off": "2026-11-30",
+  "columns": [
+    { "from": "2026-12-01", "to": "2026-12-31", "position": "ok", "income": "ok", "opening_total": false },
+    { "from": "2026-11-01", "to": "2026-11-30", "position": "ok", "income": "opening_total_only", "opening_total": false }
+  ],
+  "position": {
+    "lines": [{ "line": "cash", "amounts": ["44950000", "42000000"],
+      "accounts": [{ "account_id": "cash", "code": "1-1010", "name": "Kas", "status": "active", "amounts": ["15000000", "12000000"] }] }],
+    "prior_earnings": ["0", "0"], "current_earnings": ["16950000", "14000000"],
+    "assets": ["57950000", "55000000"], "liabilities": ["6000000", "6000000"], "equity": ["51950000", "49000000"]
+  },
+  "income": {
+    "lines": [], "revenue": ["3000000", null], "expenses": ["50000", null],
+    "before_tax": ["2950000", null], "income_tax": ["0", null], "profit": ["2950000", null]
+  }
+}
+```
+
+(One line and one account are shown; `income.lines` has the same shape.)
+
+- Amounts are decimal strings and carry the sign of their section, so a normal balance is positive. A column that is not shown is `null` in every figure, never 0.
+- A line and an account with no figure in either column are left out. A line's `amounts` are the sum of its accounts. Retained earnings on screen is that of the `retained_earnings` line plus `prior_earnings` (D-52); `current_earnings` is the result of the fiscal year of the column's last day.
+- `expenses` are without income tax. With no `income_tax` line in `income.lines`, no account on that line has a figure; that says nothing about the company's tax.
+
+Why a column is not shown (`position` and `income`; `ok` otherwise):
+
+| Reason | When |
+| --- | --- |
+| `before_framework` | The comparative starts before `emkm_from`. |
+| `before_cut_off` | The column ends before the date of the active opening set. |
+| `opening_total_only` | Income only: the months reach the cut-off, so the opening total cannot be split. It is shown (`opening_total` true) when they start the fiscal year of the cut-off, end in a later month than they start, and the set has an income or expense line. |
+| `no_entries` | Without an active opening set: the column ends before the first posted entry that is neither an opening set nor the reversal of one. |
+
+| Answer | When |
+| --- | --- |
+| `400 invalid_request` | `from` or `to` missing or not `YYYY-MM`. |
+| `422 invalid_range` | `from` after `to`, or two fiscal years. |
+| `409 framework_not_recorded` | `emkm_from` is NULL. |
+| `409 framework_not_effective` | The chosen months start before `emkm_from`. |
+| `500 server_error` | The figures do not tie (below). The private log says `report refused`. |
+
+Before it answers, the Worker checks that every account is on one line, that over all accounts each of the six sums is zero, that in each shown column assets equal liabilities plus equity, and that revenue and profit over the rows equal the same figures over all accounts. A failure gives no figures at all.
+
+The request is one D1 call: the ledger settings, one row about the opening set and the first entry, and one pass over `accounts` with their month totals. It never reads `journal_lines` except the lines of the active opening set. Measured on local D1 with 30 accounts over 36 months: about 890 rows read, at 10,002 and at 100,002 posted lines.
+
