@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, type Session } from '@/lib/api';
-// Listens for Back from the first load on, before the router does.
-import '@/lib/leave-guard';
+// Imported here so that it listens for Back from the first load on, before the router does.
+import { guardLeaving } from '@/lib/leave-guard';
 import { writeLocaleCookie } from '@/i18n/locale-shared';
 import { localeCookiePush } from '@/i18n/locale-sync';
 
@@ -43,6 +43,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     generation.current += 1;
     await api('/api/logout', { method: 'POST' }).catch(() => undefined);
+    // Whoever signs out was asked first (`mayLeave`): the browser must not ask again.
+    guardLeaving(null);
     window.location.replace('/login');
   }, []);
   const adopt = useCallback((session: Session) => {

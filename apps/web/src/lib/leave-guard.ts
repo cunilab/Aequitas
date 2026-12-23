@@ -1,7 +1,7 @@
 /**
- * Asks before Back or Forward would drop unsaved text. The router's own listener redraws the page
- * before a listener added later can run, so this one is added when the app's code first loads: the
- * session provider imports this file.
+ * Asks before unsaved text is dropped by Back, Forward, a reload, a closed tab, or an action that
+ * calls `mayLeave`. The router's own listener redraws the page before a listener added later can run,
+ * so the one for Back is added when the app's code first loads: the session provider imports this file.
  */
 let ask: (() => boolean) | null = null;
 let askedAt: number | undefined;
@@ -33,8 +33,16 @@ if (typeof window !== 'undefined') {
 /** Asks, when there is something to lose, before an action that is not a link or a step in history. */
 export const mayLeave = () => !ask || ask();
 
+// Reload and close: the browser asks in its own words.
+const unload = (event: BeforeUnloadEvent) => {
+  event.preventDefault();
+  event.returnValue = '';
+};
+
 /** `next` answers whether leaving is fine; `null` stops asking. */
-export function guardHistory(next: (() => boolean) | null) {
+export function guardLeaving(next: (() => boolean) | null) {
   ask = next;
   askedAt = next ? position() : undefined;
+  if (next) window.addEventListener('beforeunload', unload);
+  else window.removeEventListener('beforeunload', unload);
 }

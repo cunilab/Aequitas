@@ -240,7 +240,7 @@ function UserMenu() {
           <DropdownMenuItem render={<Link prefetch={false} href="/help" />}><CircleHelp /> {t('appShell.help')}</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => void logout()}><LogOut /> {t('appShell.signOut')}</DropdownMenuItem>
+        <DropdownMenuItem onClick={() => { if (mayLeave()) void logout(); }}><LogOut /> {t('appShell.signOut')}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -13,7 +13,7 @@ import { useDemo } from '@/components/demo-context';
 import { Field, LinkButton, Notice, PageHeader } from '@/components/kit';
 import { ApiError } from '@/lib/api';
 import { books, historyPath, type LedgerSettings, type NoteSection, type Notes } from '@/lib/books';
-import { guardHistory } from '@/lib/leave-guard';
+import { guardLeaving } from '@/lib/leave-guard';
 import { addMonths, fiscalStart } from '@/lib/months';
 import { errorText, useLoad } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
@@ -23,16 +23,11 @@ const SECTIONS_MAX = 20;
 
 /**
  * Warns before unsaved text is lost: closing or reloading, a link inside the app, Back and Forward, and
- * the company switcher (which asks `mayLeave`).
- * shortcut: signing out ends the session before the browser's own warning, ask first if that loses text.
+ * whatever asks `mayLeave` (the company switcher and signing out).
  */
 function useLeaveGuard(dirty: boolean, message: string) {
   useEffect(() => {
     if (!dirty) return;
-    const unload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = '';
-    };
     // A link moves inside the app without unloading the page: ask before the router sees the click.
     const click = (event: MouseEvent) => {
       const link = (event.target as Element).closest?.('a[href]');
@@ -42,13 +37,11 @@ function useLeaveGuard(dirty: boolean, message: string) {
         event.stopPropagation();
       }
     };
-    window.addEventListener('beforeunload', unload);
     window.addEventListener('click', click, true);
-    guardHistory(() => window.confirm(message));
+    guardLeaving(() => window.confirm(message));
     return () => {
-      window.removeEventListener('beforeunload', unload);
       window.removeEventListener('click', click, true);
-      guardHistory(null);
+      guardLeaving(null);
     };
   }, [dirty, message]);
 }
