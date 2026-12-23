@@ -7,7 +7,7 @@ The signed-in app and the operator area use `next-intl`. The URL does not change
 
 ## Which language is shown
 
-The server reads the language in this order, and makes no API call to do so:
+The web Worker picks the page file in this order, and makes no API call to do so:
 
 1. The landing path. `/` is Indonesian and `/en` is English.
 2. The `aequitas_locale` cookie.
@@ -17,7 +17,7 @@ The signed-in person's `identities.locale` reaches the screen through that cooki
 
 ## The language cookie
 
-The browser writes it, with `writeLocaleCookie` in `src/i18n/locale-shared.ts`: `aequitas_locale`, `Path=/`, one year, `SameSite=Lax`, and `Secure` in production. It is not `HttpOnly`. There is no server route for it, because the web pages are to become static files (D-54) and a static build has no `POST` route. It is written on every language change and again after every session answer, so the cookie of an active person keeps renewing.
+The browser writes it, with `writeLocaleCookie` in `src/i18n/locale-shared.ts`: `aequitas_locale`, `Path=/`, one year, `SameSite=Lax`, and `Secure` in production. It is not `HttpOnly`. There is no server route for it: the web pages are static files (D-54). It is written on every language change and again after every session answer, so the cookie of an active person keeps renewing.
 
 Safari deletes cookies that a script wrote, after seven days without a tap, click or key press on the site ([WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/)). The effect here:
 
@@ -28,16 +28,13 @@ If English users on Safari complain, the way back is a cookie set by the server:
 
 The switch on the sign-in, recovery, and invitation pages writes the cookie. When signed in, the switch first calls `POST /api/profile/locale`, which stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. If that call is refused, the page keeps its language and shows the error toast. Offline, the page language still changes and the profile keeps the old value. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
 
-## Prerendered landing pages
+## One build per language
 
-`/` and `/en` each have their own root layout (`app/(landing)` and `app/en`) that names its language with `setRequestLocale`, so Next prerenders them. `open-next.config.ts` serves them from the static assets, and `build:worker` copies the cache there with `populateCache local`. `worker.mjs` makes the browser revalidate them, because an older copy names assets a newer deploy no longer has. `/login` and the app pages stay dynamic: one address serves both languages, chosen by the cookie.
+The pages are static files (D-54). `AEQUITAS_STATIC_LOCALE` (`id` or `en`) names the language in `src/i18n/request.ts` while `build-pages.mjs` builds; `next dev` leaves it unset and reads the cookie on each request. [Web pages](/dev-docs/deployment/workers#web-pages) lists how the Worker picks a file and which cache headers it sends.
 
-## Ready for static files
-
-The pages are still rendered per request. For the static build of D-54, one build per language:
-
-- `AEQUITAS_STATIC_LOCALE` (`id` or `en`) names the language in `src/i18n/request.ts`. Nothing sets it yet.
-- `journal/[id]`, `contacts/[id]` and `admin/customers/[id]` take the id from the address with `usePathname()` and key the screen by it. A static build has one page per route, built for the id `_`.
+- `/` and `/en` each have their own root layout (`app/(landing)` and `app/en`) that names its language with `setRequestLocale`, so each has one language in both builds.
+- The language switch writes the cookie and calls `router.refresh()`, which fetches the same address again; the Worker answers from the other build. Both builds share a build id and scripts, so the page changes in place.
+- `journal/[id]`, `contacts/[id]` and `admin/customers/[id]` take the id from the address with `usePathname()` and key the screen by it. A static build has one page per route, built for the id `_`. A new route with an id needs the same, and a line in `page-files.mjs`.
 - The sign-in, invitation and recovery pages hold a placeholder until the script has read the address query.
 
 ## Catalogs

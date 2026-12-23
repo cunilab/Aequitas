@@ -29,6 +29,37 @@ The [system map](/dev-docs/development/system-map) draws this routing. The [rele
 
 Use `/api/health` to check the Rust Worker. A healthy Worker returns `200` with the body `ok`.
 
+## Web pages
+
+The pages of `apps/web` are files; no Worker renders them (D-54). `pnpm --filter @aequitas/web build:worker` runs `apps/web/build-pages.mjs`, which builds the app twice, Indonesian and English, with one build id, into the Worker's assets: `_next` and `icon.svg` once, and each language's pages under `cdn-cgi/pages/id` and `cdn-cgi/pages/en`. The build stops when the two languages hold a script of the same name with different content, when a page is missing, or when a page carries the wrong language. On 2026-12-23 it made 1,626 files, 62.6 MiB; Workers Free takes 20,000 files of up to 25 MiB. Staging and production run the same build.
+
+`worker.mjs`, with `page-files.mjs` for the file names, answers like this:
+
+| Request | Answer |
+| --- | --- |
+| `/api` and below | the API Worker |
+| `/docs` and below | the documentation Worker |
+| `/_next/static/*`, `/icon.svg` | the file, without running the Worker |
+| trailing or repeated slashes | `308` to the tidy address |
+| `/reports` | `307` to `/reports/financial-position` |
+| a method other than `GET` or `HEAD` | `405` |
+| a journal, contact or customer id, with or without `/edit` | the one page built for every id; `new` is its own page |
+| any other page | its file, or the not-found page with `404` |
+
+The language is Indonesian for `/`, English for `/en`, and otherwise the `aequitas_locale` cookie, with Indonesian without one. The files Next fetches while moving between pages (`.txt`) follow the same rule as their page.
+
+| Answer | `Cache-Control` | `Vary` |
+| --- | --- | --- |
+| `/`, `/en` | `public, max-age=0, must-revalidate` | none: one language each |
+| every other page, its `.txt` files, and not found | `private, no-cache, no-store, max-age=0, must-revalidate` | `Cookie` |
+| `/_next/static/*`, `/icon.svg` | `public, max-age=0, must-revalidate`, the assets default | none |
+
+One address holds two languages, so no cache may keep it. `no-store` also keeps a signed-in screen out of the browser's back/forward cache, where the Back button could show it after signing out. Every page still has an `ETag` and `If-None-Match` answers `304`, but a browser that obeys `no-store` does not send it.
+
+`/cdn-cgi/pages/*` cannot be asked for: `wrangler.jsonc` sends those addresses to the Worker, which finds no page there and answers `404`, and the assets layer first redirects an encoded spelling to the plain one. The files hold no data; they are the same pages the normal addresses serve.
+
+`pnpm --filter @aequitas/web preview` builds and runs the Worker locally.
+
 ## Password pepper
 
 `AEQUITAS_PASSWORD_PEPPER` in Secrets Store `default_secrets_store` must be 64 hex characters. Create it with `openssl rand -hex 32`, save that value in a password manager, then paste it when Wrangler prompts. Do not pass the value on the command line.

@@ -48,7 +48,7 @@ A code change that trims one page will not put document renders under 10 ms. Mov
 | `/dashboard` | 3 | 47 ms | 102 ms | 478 ms |
 | `/journal` | 5 | 36 ms | 41 ms | 664 ms |
 
-After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. A later tail of the same day, six requests per page, measured `/` at 7 to 13 ms, `/en` at 7 to 25 ms, `/login` at 27 to 520 ms, and `/dashboard` and `/journal` at 33 ms or more. The pages are to become static files (D-54).
+After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. A later tail of the same day, six requests per page, measured `/` at 7 to 13 ms, `/en` at 7 to 25 ms, `/login` at 27 to 520 ms, and `/dashboard` and `/journal` at 33 ms or more. The pages became static files (D-54), below.
 
 ## Menu and list preloading, 2026-12-23
 
@@ -57,3 +57,7 @@ Next preloads every link on screen before anyone clicks it. One full load of `/d
 A new link that repeats (menu, tab, table row, card) sets `prefetch={false}`. A single link inside a page keeps Next's default.
 
 These counts are from a local build on a 1440 by 900 window, signed in against a stub API. No CPU time was measured for this change.
+
+## Static pages, 2026-12-23
+
+The pages are now files, and the web Worker only picks one (D-54). Its script went from 9,454 KiB (1,837 KiB compressed) to 3 KiB (1 KiB compressed), measured with `wrangler deploy --dry-run`. No page is rendered on a request. CPU time was **not** measured for this change: that needs a staging tail, and the 1 to 2 ms expected for a page is still an estimate.

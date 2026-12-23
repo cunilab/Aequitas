@@ -14,7 +14,11 @@
   ],
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // worker.mjs asks for page files by their exact name.
+    "html_handling": "none",
+    // A direct request for a page file goes to the Worker, which answers 404.
+    "run_worker_first": ["/cdn-cgi/pages/*"]
   },
   "env": {
     "staging": {

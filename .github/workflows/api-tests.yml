@@ -9,6 +9,34 @@ permissions:
   contents: read
 
 jobs:
+  # The deploy workflows run this build; without it here, the first build of a change would be the deploy.
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check out
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24.14.0'
+          package-manager-cache: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the web Worker
+        run: pnpm --filter @aequitas/web build:worker
+
+      - name: The build changed no tracked file
+        run: git diff --exit-code
+
   api:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

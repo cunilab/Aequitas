@@ -49,6 +49,23 @@ check_web() {
   html=$(get "$1/en")
   [[ $html == *'<html lang="en"'* && $html == *'href="/docs/en"'* ]]
   get "$1/tax" > /dev/null
+  check_pages "$1"
+}
+
+# The pages are files that worker.mjs picks: by the language cookie, with one page for every journal id.
+check_pages() {
+  local id=00000000-0000-4000-8000-000000000000 journal=apps/web/.open-next/assets/cdn-cgi/pages/id/journal/_ file
+  [[ $(get "$1/dashboard") == *'<html lang="id"'* ]]
+  [[ $(curl --fail "${curl_common[@]}" --cookie aequitas_locale=en "$1/dashboard") == *'<html lang="en"'* ]]
+  get "$1/journal/$id" > /dev/null
+  get "$1/journal/bukan-id" > /dev/null
+  curl --fail "${curl_common[@]}" --head "$1/login" > /dev/null
+  expect_missing "$1/tidak-ada"
+  expect_missing "$1/cdn-cgi/pages/id/dashboard.html"
+  [[ $(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1/reports") == 307 ]]
+  # Assets store a name with `$` encoded; the Worker must still answer the address the browser asks for.
+  file=$(cd "$journal" && printf '%s\n' __next.*'$d$id'*.txt | head -1)
+  get "$1/journal/$id/$file" | cmp - "$journal/$file"
 }
 
 check_docs() {

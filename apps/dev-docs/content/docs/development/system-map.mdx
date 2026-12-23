@@ -16,7 +16,7 @@ flowchart TD
   host -->|"custom domain"| web["aequitas-web"]
   web -->|"path /api"| api["aequitas-api"]
   web -->|"path /docs"| docs["aequitas-docs"]
-  web -->|"any other path"| site["Next site in aequitas-web"]
+  web -->|"any other path"| site["Page files in aequitas-web"]
   api --> d1["D1 database aequitas-prod"]
   api --> store["Secrets Store"]
   api --> resend["Resend email API"]
@@ -39,7 +39,7 @@ flowchart TD
   host -->|"custom domain"| web["aequitas-web-staging"]
   web -->|"path /api"| api["aequitas-api-staging"]
   web -->|"path /docs"| docs["aequitas-docs-staging"]
-  web -->|"any other path"| site["Next site in aequitas-web-staging"]
+  web -->|"any other path"| site["Page files in aequitas-web-staging"]
   api --> d1["D1 database aequitas-staging"]
   api --> store["Secrets Store"]
   api --> resend["Resend email API"]
@@ -51,7 +51,7 @@ Source: `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`, `apps/api/wrangler.jso
 
 ## Request routing by path
 
-On production, `worker.mjs` is the only path split. `/api` is not its own route.
+On production, `worker.mjs` is the only path split. `/api` is not its own route. Which file answers a page address is listed under [Web pages](/dev-docs/deployment/workers#web-pages).
 
 ```mermaid
 flowchart TD
@@ -60,7 +60,7 @@ flowchart TD
   web --> inner{"pathname in worker.mjs"}
   inner -->|"/api or /api/"| api["env.API aequitas-api"]
   inner -->|"/docs or /docs/"| docs["env.DOCS aequitas-docs"]
-  inner -->|"else"| site["web.fetch Next"]
+  inner -->|"else"| site["a page file, by the language cookie"]
 ```
 
 On staging, the zone route runs before the custom domain. `/api` is still not its own route.
@@ -76,7 +76,7 @@ flowchart TD
   web --> inner{"pathname in worker.mjs"}
   inner -->|"/api or /api/"| api["env.API aequitas-api-staging"]
   inner -->|"/docs or /docs/"| docs["env.DOCS aequitas-docs-staging"]
-  inner -->|"else"| site["web.fetch Next"]
+  inner -->|"else"| site["a page file, by the language cookie"]
 ```
 
 Source: `apps/dev-docs/wrangler.jsonc`, `apps/web/wrangler.jsonc`, `apps/web/worker.mjs`
