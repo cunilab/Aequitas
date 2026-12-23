@@ -1,9 +1,18 @@
-//! Helpers for the store tests: an in-memory database with every migration, and a D1-like batch runner.
+//! Helpers for the store tests: an in-memory database with the migrations, and a D1-like batch runner.
 
 use crate::batch::{Param, Stmt};
 use rusqlite::{Connection, params_from_iter, types::Value};
 
 pub fn open() -> Connection {
+    let connection = open_before_reporting();
+    connection
+        .execute_batch(crate::reporting::MIGRATION_SQL)
+        .expect("migration applies");
+    connection
+}
+
+/// Every migration up to 0004, for a test of what 0009 does to a database that already has books.
+pub fn open_before_reporting() -> Connection {
     let connection = Connection::open_in_memory().expect("memory db");
     connection
         .execute_batch("PRAGMA foreign_keys = ON")

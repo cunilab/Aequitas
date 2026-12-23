@@ -81,6 +81,8 @@ pub enum Resource {
     Period,
     Settings,
     Journal,
+    TrialBalance,
+    Ledger,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -100,8 +102,8 @@ pub enum Verb {
     Reverse,
 }
 
-/// A chart, contact, period, ledger-settings or journal route under `/api/companies/:company`.
-/// `id` is the record id, or `YYYY-MM` for a period. Settings has no id.
+/// A chart, contact, period, ledger-settings, journal or report route under `/api/companies/:company`.
+/// `id` is the record id, or `YYYY-MM` for a period. Settings and the reports have no id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BooksRoute {
     pub resource: Resource,
@@ -231,6 +233,8 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
         "periods" => Resource::Period,
         "ledger-settings" => Resource::Settings,
         "journals" => Resource::Journal,
+        "trial-balance" => Resource::TrialBalance,
+        "ledger" => Resource::Ledger,
         _ => return None,
     };
     let rest: Vec<&str> = parts.collect();
@@ -238,6 +242,7 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
     let (id, verb) = match (resource, rest.as_slice()) {
         (Resource::Settings, []) => (None, if get { Verb::Get } else { Verb::Update }),
         (Resource::Settings, ["history"]) if get => (None, Verb::History),
+        (Resource::TrialBalance | Resource::Ledger, []) if get => (None, Verb::List),
         (Resource::Account | Resource::Contact | Resource::Period | Resource::Journal, []) => {
             (None, if get { Verb::List } else { Verb::Create })
         }
@@ -552,6 +557,14 @@ mod tests {
                 None,
                 Verb::History,
             ),
+            (
+                "GET",
+                "trial-balance?from=2026-12-01&to=2026-12-31",
+                Resource::TrialBalance,
+                None,
+                Verb::List,
+            ),
+            ("GET", "ledger", Resource::Ledger, None, Verb::List),
             ("GET", "journals", Resource::Journal, None, Verb::List),
             ("POST", "journals", Resource::Journal, None, Verb::Create),
             ("GET", "journals/j1", Resource::Journal, id("j1"), Verb::Get),
@@ -633,6 +646,10 @@ mod tests {
             ("GET", "accounts/"),
             ("DELETE", "accounts"),
             ("DELETE", "journals"),
+            ("POST", "trial-balance"),
+            ("GET", "trial-balance/x"),
+            ("POST", "ledger"),
+            ("GET", "ledger/cash"),
         ] {
             assert_eq!(
                 books_route(method, &format!("{base}/{tail}")),

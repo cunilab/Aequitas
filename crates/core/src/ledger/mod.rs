@@ -72,6 +72,8 @@ pub fn route_permission(route: &BooksRoute) -> Permission {
         (Resource::Period, Verb::Reopen) => Permission::PeriodReopen,
         (Resource::Period, _) => Permission::PeriodLock,
         (Resource::Settings, _) => Permission::CompanySettings,
+        // Reports are only ever listed.
+        (Resource::TrialBalance | Resource::Ledger, _) => Permission::BooksRead,
     }
 }
 
@@ -152,6 +154,16 @@ mod tests {
             (
                 "GET",
                 "/api/companies/c/journals/j/history",
+                [true, true, true, true, true, true],
+            ),
+            (
+                "GET",
+                "/api/companies/c/trial-balance",
+                [true, true, true, true, true, true],
+            ),
+            (
+                "GET",
+                "/api/companies/c/ledger",
                 [true, true, true, true, true, true],
             ),
             // Order: preparer, reviewer, closer, manager, auditor, owner.
