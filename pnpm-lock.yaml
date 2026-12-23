@@ -135,9 +135,6 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@opennextjs/cloudflare':
-        specifier: ^1.20.19
-        version: 1.20.19(next@16.4.6(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(wrangler@4.176.2(@types/node@22.20.7))
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
