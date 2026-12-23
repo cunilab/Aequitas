@@ -67,12 +67,25 @@ function RangeForm({ from, to, onShow, children }: Range & { onShow: (range: Ran
   );
 }
 
+/** The other tab opens on the same dates, and on the same account when the address names one. */
+function LiveNav() {
+  const params = useSearchParams();
+  const kept = new URLSearchParams();
+  for (const key of ['account', 'from', 'to']) {
+    const value = params.get(key);
+    if (value) kept.set(key, value);
+  }
+  return <LedgerNav query={kept.size ? `?${kept}` : ''} />;
+}
+
 function Header({ intro }: { intro: string }) {
   const t = useTranslations();
   return (
     <>
       <PageHeader title={t('ledger.generalLedger')} description={intro} />
-      <LedgerNav />
+      <Suspense fallback={<LedgerNav />}>
+        <LiveNav />
+      </Suspense>
     </>
   );
 }
@@ -127,7 +140,11 @@ function LedgerLines({ companyId, account, from, to }: Range & { companyId: stri
                   </TableHeader>
                   <TableBody>
                     <TableRow className="font-medium">
-                      <TableCell className="pl-5" colSpan={5}>{t('booksLedger.openingBalance', { date: fmt.date(from) })}</TableCell>
+                      <TableCell className="pl-5" colSpan={5}>
+                      {t('booksLedger.openingBalance', { date: fmt.date(from) })}
+                      {/* On a phone the balance column is off screen. A screen reader reads the column, not this copy. */}
+                      <span aria-hidden className="num block sm:hidden">{balance(opening)}</span>
+                    </TableCell>
                       <TableCell className="num pr-5 text-right">{balance(opening)}</TableCell>
                     </TableRow>
                     {items.map((line) => (
@@ -156,7 +173,10 @@ function LedgerLines({ companyId, account, from, to }: Range & { companyId: stri
                   </TableBody>
                   <TableFooter>
                     <TableRow>
-                      <TableCell className="pl-5" colSpan={5}>{t('booksLedger.closingBalance', { date: fmt.date(to) })}</TableCell>
+                      <TableCell className="pl-5" colSpan={5}>
+                      {t('booksLedger.closingBalance', { date: fmt.date(to) })}
+                      <span aria-hidden className="num block sm:hidden">{balance(closing)}</span>
+                    </TableCell>
                       <TableCell className="num pr-5 text-right font-semibold">{balance(closing)}</TableCell>
                     </TableRow>
                   </TableFooter>
