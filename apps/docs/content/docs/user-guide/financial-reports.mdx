@@ -5,6 +5,36 @@ description: Read the three EMKM statements, explain their figures in the notes,
 
 Use **Laporan** (Reports) to check a company's financial position on a date, see revenue and expenses over a period, and explain significant items in the notes. In an eligible SAK EMKM company, the reporting pack contains the position statement, income statement and notes. The open-document report supports receivable and payable checks before close.
 
+## Reports in your own company [#live]
+
+In a company you reach by signing in, **Posisi keuangan** (Financial position) and **Laba rugi** (Income statement) show figures computed from your posted journals. Drafts are not counted. The walkthrough after this section uses the demo screens and sample entries. **Catatan (CALK)** (Notes) and **Dokumen belum lunas** (Open documents) read **belum tersedia** (not available yet) in your company: nothing is made or saved there.
+
+- **Record SAK EMKM first.** The two statements stay empty until the owner or a **Manajer** records, in **Pengaturan** (Settings), the date from which the company uses SAK EMKM. See [company setup](/docs/en/user-guide/company-setup#sak-emkm-live).
+- **Whole months.** Choose **Dari bulan** (From month) and **Sampai bulan** (To month), then **Tampilkan** (Show). Both must be in the same financial year. Or choose **Bulan ini** (This month), **Tahun buku ini sampai sekarang** (This fiscal year to date) or **Tahun buku lalu** (Last fiscal year). The screens open on the current month.
+- **The period stays in the address.** Reloading, going back, and switching between the two statements keep it.
+- **Two columns.** The second column is the same number of months just before the chosen ones. The financial position is at the last day of each column. On a phone, the second figure sits under the first.
+- **Lines.** Each account is on one statement line. A line with two or more rows has its own total. You choose an account's line in the [chart of accounts](/docs/en/user-guide/chart-of-accounts#live).
+- **Retained earnings.** **Saldo laba** is account 3-2010 together with **Saldo laba tahun sebelumnya (dihitung)** (earlier years' results, calculated). **Laba (rugi) tahun berjalan** is the result of the current financial year.
+- **From a figure to its lines.** Select an account name to open its general ledger for the chosen months. On a wide screen, a figure in the second column opens the ledger for that column's months, when they fall in one financial year.
+- **Income tax.** Aequitas does not calculate it. Only what you post to an account on the income tax line is shown.
+
+**When a figure is missing.** A column reads **tidak tersedia** (not available), never 0, and the reason is written under the table:
+
+| Why | What it means |
+| --- | --- |
+| The comparative starts before the SAK EMKM date | The statements do not reach back further than that date. |
+| The period ends before the opening balance date | Your books in Aequitas begin with the opening balance. |
+| Income up to the opening balance date cannot be separated | Income and expense up to that date exist only as one total. It is shown, with a notice, for a range that starts the financial year and ends in a later month, when the opening balance has income or expense lines. |
+| No journal yet | Without an opening balance, nothing had been posted by the end of that period. |
+
+If the figures of your books do not tie, the screen shows no figures and says the report cannot be shown. Try again and, if it stays, contact the Aequitas team.
+
+Anyone with a role in the company can read the statements, also while the subscription is suspended. There is no PDF or XLSX download yet.
+
+<Callout title="Confirm with your accountant" type="warn">
+Aequitas does not check whether your company may use SAK EMKM, and does not say a statement complies with it. Confirm the lines, the comparative periods and the effective date with your accountant before you rely on a statement formally.
+</Callout>
+
 ## Before you start [#before-you-start]
 
 Confirm the active company, its reporting-framework eligibility and effective date, and the reporting cutoff. Ask the **Peninjau** (Reviewer) to check posting and corrections. Reconcile the bank worksheet, trial balance and open documents against supporting records. A company member with read access, including **Auditor**, can view these reports. In the preview, **Penyusun** (Preparer) or **Peninjau** can edit notes. Use PT Nusantara Solusi Persada and December 2026 to follow the examples.

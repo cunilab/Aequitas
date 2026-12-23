@@ -6,7 +6,7 @@
   "openTheOperatorArea": "Buka area operator",
   "openMenu": "Buka menu",
   "theBooksStillUseSample": "Buku masih memakai data contoh. Akun mengikuti sesi bila API terjangkau.",
-  "theBooksLiveUseSample": "Jurnal, buku besar, neraca saldo, saldo awal, akun, kontak, dan penutupan periode memakai data sungguhan perusahaan Anda. Dasbor, penjualan, pembelian, pembayaran, laporan, bank, dan pajak masih menampilkan data contoh.",
+  "theBooksLiveUseSample": "Jurnal, buku besar, neraca saldo, saldo awal, laporan posisi keuangan dan laba rugi, akun, kontak, dan penutupan periode memakai data sungguhan perusahaan Anda. Dasbor, penjualan, pembelian, pembayaran, bank, dan pajak masih menampilkan data contoh. Catatan (CALK) dan dokumen belum lunas belum tersedia.",
   "demo": "Demo",
   "decemberShort": "Des",
   "december": "Desember",

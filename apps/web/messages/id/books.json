@@ -58,5 +58,10 @@
   "valueDraft": "Draf",
   "valuePosted": "Diposting",
   "valueDiscarded": "Dibuang",
-  "historyLines": "{count} baris, total debit {total}"
+  "historyLines": "{count} baris, total debit {total}",
+  "actionEmkmRecord": "SAK EMKM dicatat",
+  "actionEmkmWithdraw": "Pencatatan SAK EMKM dicabut",
+  "fieldStatementLine": "Baris laporan",
+  "fieldEmkmFrom": "SAK EMKM sejak",
+  "valueDefault": "Bawaan"
 }

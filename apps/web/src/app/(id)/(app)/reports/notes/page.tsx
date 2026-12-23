@@ -6,12 +6,19 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useDemo } from '@/components/demo-context';
 import { GuardedButton, NoDataYet, PageHeader, SubNav } from '@/components/kit';
+import { LiveOrDemo } from '@/components/books-kit';
 import { balanceOf } from '@/lib/demo-data';
 import { rp } from '@/lib/format';
+import { NotBuilt } from '../live';
 import { ExportButtons, Framework } from '../report-frame';
 import { useTranslations } from 'next-intl';
 
 export default function NotesPage() {
+  const t = useTranslations();
+  return <LiveOrDemo demo={<Sample />} live={() => <NotBuilt title={t('reportsReportFrame.notesCalk')} />} />;
+}
+
+function Sample() {
   const t = useTranslations();
 const INITIAL = [
   { title: t('paymentsPaymentForm.kas'), text: t('reportsNotes.cashBalanceNote', { balance: rp(balanceOf('1-1010')) }) },

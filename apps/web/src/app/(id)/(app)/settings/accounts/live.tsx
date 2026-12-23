@@ -12,14 +12,16 @@ import { ConfirmAction } from '@/components/confirm';
 import { LiveHistory, LoadGate, LoadMore, VALUE, useSave } from '@/components/books-kit';
 import { useDemo } from '@/components/demo-context';
 import { EmptyState, Field, GuardedButton, PageHeader, Pill } from '@/components/kit';
-import { books, historyPath, type Account, type AccountKind } from '@/lib/books';
+import { books, historyPath, STATEMENT_LINES, type Account, type AccountKind, type StatementLine } from '@/lib/books';
 import { usePaged } from '@/lib/use-load';
 import { SettingsNav } from '../nav';
 
 const KINDS: AccountKind[] = ['asset', 'liability', 'equity', 'revenue', 'expense'];
 const NO_PARENT = '-';
+const DEFAULT_LINE = '-';
 
-type Draft = { account?: Account; code: string; name: string; kind: AccountKind; parent: string };
+/** `line` is the chosen statement line; a new account may leave it to the default. */
+type Draft = { account?: Account; code: string; name: string; kind: AccountKind; parent: string; line: StatementLine | typeof DEFAULT_LINE };
 
 export function LiveAccounts({ companyId }: { companyId: string }) {
   const t = useTranslations();
@@ -36,7 +38,9 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
     setSaving(true);
     setProblem(null);
     const { account } = draft;
-    const body = { code: draft.code.trim(), name: draft.name.trim() };
+    // A line is sent only when chosen: left out, the API keeps the stored one (or the default of a new account).
+    const line = draft.line === DEFAULT_LINE || draft.line === account?.statement_line ? {} : { statement_line: draft.line };
+    const body = { code: draft.code.trim(), name: draft.name.trim(), ...line };
     const ok = await save(
       () => (account
         ? books.editAccount(companyId, account.id, { ...body, expected_version: account.row_version })
@@ -53,7 +57,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
         title={t('settingsAccounts.settings')}
         description={t('booksAccounts.intro')}
         actions={
-          <GuardedButton allowed={allowed} onClick={() => setDraft({ code: '', name: '', kind: 'asset', parent: NO_PARENT })}>
+          <GuardedButton allowed={allowed} onClick={() => setDraft({ code: '', name: '', kind: 'asset', parent: NO_PARENT, line: DEFAULT_LINE })}>
             <Plus /> {t('settingsAccounts.addAnAccount')}
           </GuardedButton>
         }
@@ -99,7 +103,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                               <TableCell className="pr-5">
                                 <div className="flex flex-wrap items-start justify-end gap-2">
                                   <LiveHistory path={historyPath(companyId, 'accounts', account.id)} record={`${account.code} ${account.name}`} />
-                                  <Button variant="outline" className="h-9 px-3.5" disabled={!allowed.ok} onClick={() => setDraft({ account, code: account.code, name: account.name, kind: account.kind, parent: account.parent_id ?? NO_PARENT })}>
+                                  <Button variant="outline" className="h-9 px-3.5" disabled={!allowed.ok} onClick={() => setDraft({ account, code: account.code, name: account.name, kind: account.kind, parent: account.parent_id ?? NO_PARENT, line: account.statement_line })}>
                                     {t('booksAccounts.edit')}
                                   </Button>
                                   <ConfirmAction
@@ -154,7 +158,7 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                           <Choice
                             id="account-kind"
                             value={draft.kind}
-                            onChange={(value) => setDraft({ ...draft, kind: value as AccountKind, parent: NO_PARENT })}
+                            onChange={(value) => setDraft({ ...draft, kind: value as AccountKind, parent: NO_PARENT, line: DEFAULT_LINE })}
                             options={KINDS.map((kind) => ({ value: kind, label: t(VALUE[kind]) }))}
                           />
                         </Field>
@@ -173,6 +177,17 @@ export function LiveAccounts({ companyId }: { companyId: string }) {
                         </Field>
                       </>
                     )}
+                    <Field label={t('booksAccounts.statementLine')} htmlFor="account-line" hint={draft.account ? t('booksAccounts.lineEditHint') : t('booksAccounts.lineNewHint')}>
+                      <Choice
+                        id="account-line"
+                        value={draft.line}
+                        onChange={(value) => setDraft({ ...draft, line: value as Draft['line'] })}
+                        options={[
+                          ...(draft.account ? [] : [{ value: DEFAULT_LINE, label: t('booksAccounts.lineDefault') }]),
+                          ...STATEMENT_LINES[draft.kind].map((line) => ({ value: line, label: t(VALUE[line]) })),
+                        ]}
+                      />
+                    </Field>
                     {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
                     <DialogFooter>
                       <Button type="button" variant="ghost" onClick={() => setDraft(null)}>{t('confirm.cancel')}</Button>

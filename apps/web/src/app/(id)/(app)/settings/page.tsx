@@ -27,7 +27,7 @@ export default function SettingsPage() {
       <PageHeader
         title={t('settings.settings')}
         description={t('settings.aSettingsChangeTakesEffect')}
-        actions={
+        actions={!live && (
           <HistoryButton
             record={`Pengaturan ${company.name}`}
             versions={simpleHistory(
@@ -42,7 +42,7 @@ export default function SettingsPage() {
             restore={{ ok: false, reason: t('settings.changedThroughItsForm') }}
             onRestore={(m) => fakeSave(undefined, m)}
           />
-        }
+        )}
       />
       <SettingsNav />
       {!allowed.ok && (
@@ -69,7 +69,7 @@ export default function SettingsPage() {
           </fieldset>
         </Panel>
 
-        <Panel title={t('settings.reportingFramework')}>
+        {!live && <Panel title={t('settings.reportingFramework')}>
           <fieldset disabled={!allowed.ok} className="space-y-3">
             <legend className="sr-only">{t('settings.reportingFramework')}</legend>
             <label className="flex items-start gap-3 rounded-md border border-primary/40 bg-accent/60 p-4">
@@ -87,7 +87,7 @@ export default function SettingsPage() {
               </span>
             </label>
           </fieldset>
-        </Panel>
+        </Panel>}
 
         <Panel title={t('settings.pkpStatus')} action={<Link href="/settings/tax" className="text-sm text-primary hover:underline">{t('settings.manageUnderTaxPkp')}</Link>}>
           <p className="text-sm">

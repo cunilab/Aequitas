@@ -66,6 +66,8 @@ const ACTION = {
   seed: 'books.actionSeed',
   solo_on: 'books.actionSoloOn',
   solo_off: 'books.actionSoloOff',
+  emkm_record: 'books.actionEmkmRecord',
+  emkm_withdraw: 'books.actionEmkmWithdraw',
   save: 'books.actionSave',
   post: 'books.actionPost',
   discard: 'books.actionDiscard',
@@ -83,6 +85,8 @@ const FIELD = {
   kind: 'books.fieldKind',
   control_subledger: 'books.fieldControl',
   status: 'books.fieldStatus',
+  statement_line: 'books.fieldStatementLine',
+  emkm_from: 'books.fieldEmkmFrom',
   address: 'books.fieldAddress',
   email: 'books.fieldEmail',
   solo_override: 'books.fieldSolo',
@@ -111,6 +115,23 @@ export const VALUE = {
   none: 'books.controlNone',
   ar: 'books.controlAr',
   ap: 'books.controlAp',
+  cash: 'booksStatements.lineCash',
+  receivable: 'booksStatements.lineReceivable',
+  inventory: 'booksStatements.lineInventory',
+  fixed_asset: 'booksStatements.lineFixedAsset',
+  other_asset: 'booksStatements.lineOtherAsset',
+  payable: 'booksStatements.linePayable',
+  bank_loan: 'booksStatements.lineBankLoan',
+  other_liability: 'booksStatements.lineOtherLiability',
+  capital: 'booksStatements.lineCapital',
+  retained_earnings: 'booksStatements.lineRetainedEarnings',
+  other_equity: 'booksStatements.lineOtherEquity',
+  operating_revenue: 'booksStatements.lineOperatingRevenue',
+  other_revenue: 'booksStatements.lineOtherRevenue',
+  operating_expense: 'booksStatements.lineOperatingExpense',
+  finance_cost: 'booksStatements.lineFinanceCost',
+  other_expense: 'booksStatements.lineOtherExpense',
+  income_tax: 'booksStatements.lineIncomeTax',
   draft: 'books.valueDraft',
   posted: 'books.valuePosted',
   discarded: 'books.valueDiscarded',
@@ -152,7 +173,10 @@ export function LiveHistory({ path, record }: { path: string; record: string }) 
       const debits = value.map((line) => String((line as { debit?: string }).debit ?? '0'));
       return t('books.historyLines', { count: value.length, total: rupiah(sumAmounts(debits)) });
     }
-    if (typeof value === 'string' && isValue(value) && key !== 'name') return t(VALUE[value]);
+    // No line chosen: the account is on its default line.
+    if (key === 'statement_line' && value === null) return t('books.valueDefault');
+    if (key === 'emkm_from' && typeof value === 'string') return fmt.date(value);
+    if (typeof value === 'string' && isValue(value) && key !== 'name' && key !== 'code') return t(VALUE[value]);
     return value === null || value === '' ? '—' : String(value);
   };
 

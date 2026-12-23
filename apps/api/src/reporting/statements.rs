@@ -131,6 +131,7 @@ pub(super) fn respond(
         "position": {
             "lines": lines(&position.lines, &rows),
             "prior_earnings": amounts(position.prior_earnings),
+            "retained_earnings": amounts(position.retained_earnings),
             "current_earnings": amounts(position.current_earnings),
             "assets": amounts(position.assets),
             "liabilities": amounts(position.liabilities),

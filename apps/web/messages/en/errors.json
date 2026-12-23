@@ -29,9 +29,8 @@
   "invalid_key": "The posting key is not valid.",
   "invalid_kind": "The type is not recognised.",
   "invalid_login": "The email or password is wrong.",
-  "invalid_name": "The full name is required, at most 100 characters, with no line breaks.",
-  "invalid_memo": "The memo is at most 300 characters and cannot contain line breaks.",
   "invalid_name": "The name is required and can be up to 120 characters.",
+  "invalid_memo": "The memo is at most 300 characters and cannot contain line breaks.",
   "invalid_parent": "The parent must be an active account of the same type.",
   "invalid_period": "The period is not valid.",
   "invalid_range": "This date range cannot be shown. The start date must not be after the end date, and both must be in the same financial year.",
@@ -81,5 +80,8 @@
   "account_duplicate": "This account is already on another line. Keep one line for it.",
   "document_not_allowed": "A contact and a document belong only to receivable and payable accounts of the opening balances.",
   "invalid_account": "Choose an account.",
-  "invalid_contact": "The contact is not recognized."
+  "invalid_contact": "The contact is not recognized.",
+  "framework_not_recorded": "SAK EMKM is not recorded for this company.",
+  "framework_not_effective": "This period starts before SAK EMKM took effect.",
+  "invalid_statement_line": "That statement line does not fit the account's kind."
 }

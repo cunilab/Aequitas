@@ -559,7 +559,7 @@ For every role with `books.read`, also while the company is suspended. `from` an
   "position": {
     "lines": [{ "line": "cash", "amounts": ["44950000", "42000000"],
       "accounts": [{ "account_id": "cash", "code": "1-1010", "name": "Kas", "status": "active", "amounts": ["15000000", "12000000"] }] }],
-    "prior_earnings": ["0", "0"], "current_earnings": ["16950000", "14000000"],
+    "prior_earnings": ["0", "0"], "retained_earnings": ["10000000", "10000000"], "current_earnings": ["16950000", "14000000"],
     "assets": ["57950000", "55000000"], "liabilities": ["6000000", "6000000"], "equity": ["51950000", "49000000"]
   },
   "income": {
@@ -572,7 +572,7 @@ For every role with `books.read`, also while the company is suspended. `from` an
 (One line and one account are shown; `income.lines` has the same shape.)
 
 - Amounts are decimal strings and carry the sign of their section, so a normal balance is positive. A column that is not shown is `null` in every figure, never 0.
-- A line and an account with no figure in either column are left out. A line's `amounts` are the sum of its accounts. Retained earnings on screen is that of the `retained_earnings` line plus `prior_earnings` (D-52); `current_earnings` is the result of the fiscal year of the column's last day.
+- A line and an account with no figure in either column are left out. A line's `amounts` are the sum of its accounts. `retained_earnings` is that line plus `prior_earnings` (D-52), so a screen adds nothing up; `current_earnings` is the result of the fiscal year of the column's last day.
 - `expenses` are without income tax. With no `income_tax` line in `income.lines`, no account on that line has a figure; that says nothing about the company's tax.
 
 Why a column is not shown (`position` and `income`; `ok` otherwise):

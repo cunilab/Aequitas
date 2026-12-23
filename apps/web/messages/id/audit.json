@@ -60,5 +60,7 @@
   "owner_invitation": "Terbitkan undangan pemilik",
   "ownership_transfer_cancel": "Batalkan alih kepemilikan",
   "membership_deactivate": "Nonaktifkan anggota",
-  "membership_reactivate": "Aktifkan kembali anggota"
+  "membership_reactivate": "Aktifkan kembali anggota",
+  "emkm_record": "Catat SAK EMKM",
+  "emkm_withdraw": "Cabut pencatatan SAK EMKM"
 }

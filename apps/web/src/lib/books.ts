@@ -4,6 +4,16 @@ export type AccountKind = 'asset' | 'liability' | 'equity' | 'revenue' | 'expens
 export type RecordStatus = 'active' | 'archived';
 export type ContactKind = 'customer' | 'supplier' | 'both' | 'other';
 
+/** The statement lines of each kind, in the order of `STATEMENT_LINES` in crates/core/src/accounts. */
+export const STATEMENT_LINES = {
+  asset: ['cash', 'receivable', 'inventory', 'fixed_asset', 'other_asset'],
+  liability: ['payable', 'bank_loan', 'other_liability'],
+  equity: ['capital', 'retained_earnings', 'other_equity'],
+  revenue: ['operating_revenue', 'other_revenue'],
+  expense: ['operating_expense', 'finance_cost', 'other_expense', 'income_tax'],
+} as const satisfies Record<AccountKind, readonly string[]>;
+export type StatementLine = (typeof STATEMENT_LINES)[AccountKind][number];
+
 export type Account = {
   id: string;
   code: string;
@@ -11,6 +21,8 @@ export type Account = {
   kind: AccountKind;
   parent_id: string | null;
   control_subledger: 'none' | 'ar' | 'ap';
+  /** The line the account is on in the statements, chosen or by default. */
+  statement_line: StatementLine;
   status: RecordStatus;
   row_version: string;
 };
@@ -27,7 +39,8 @@ export type Contact = {
 
 export type Period = { id: string; year: number; month: number; status: 'open' | 'locked'; row_version: string };
 
-export type LedgerSettings = { solo_override: boolean; fiscal_year_start_month: number; row_version: string };
+/** `emkm_from` is the date from which the company recorded that it uses SAK EMKM; null is not recorded. */
+export type LedgerSettings = { solo_override: boolean; fiscal_year_start_month: number; emkm_from: string | null; row_version: string };
 
 export type HistoryItem = {
   version: string;
@@ -149,6 +162,32 @@ export type LedgerPage = {
 /** The next page's position, and the `posted_seq` the first page was read at. */
 export type LedgerCursor = NonNullable<LedgerPage['next']> & { posted_seq: string };
 
+/** The chosen months and the same number before them. A column that is not shown is null in every figure. */
+export type Amounts = [string | null, string | null];
+
+export type StatementRow = { account_id: string; code: string; name: string; status: RecordStatus; amounts: Amounts };
+export type StatementGroup = { line: StatementLine; amounts: Amounts; accounts: StatementRow[] };
+
+/** `ok`, or why the column is not shown. */
+export type ColumnState = 'ok' | 'before_framework' | 'before_cut_off' | 'opening_total_only' | 'no_entries';
+
+export type Statements = {
+  emkm_from: string;
+  fiscal_year_start: string;
+  opening_cut_off: string | null;
+  columns: { from: string; to: string; position: ColumnState; income: ColumnState; opening_total: boolean }[];
+  position: {
+    lines: StatementGroup[];
+    prior_earnings: Amounts;
+    retained_earnings: Amounts;
+    current_earnings: Amounts;
+    assets: Amounts;
+    liabilities: Amounts;
+    equity: Amounts;
+  };
+  income: { lines: StatementGroup[]; revenue: Amounts; expenses: Amounts; before_tax: Amounts; income_tax: Amounts; profit: Amounts };
+};
+
 type CustomerAuditEvent = {
   id: string;
   at: string;
@@ -192,9 +231,9 @@ export const books = {
     listPage<CustomerAuditEvent>(`${root(company)}/audit`, locale ? `&locale=${encodeURIComponent(locale)}` : '', next === null ? null : `before=${encodeURIComponent(String(next))}`),
   accounts: (company: string, next: unknown) =>
     listPage<Account>(`${root(company)}/accounts`, '', next === null ? null : `after=${encodeURIComponent(String(next))}`),
-  createAccount: (company: string, body: { code: string; name: string; kind: AccountKind; control?: 'none' | 'ar' | 'ap'; parent_id?: string }) =>
+  createAccount: (company: string, body: { code: string; name: string; kind: AccountKind; control?: 'none' | 'ar' | 'ap'; parent_id?: string; statement_line?: StatementLine }) =>
     post<Account>(`${root(company)}/accounts`, body),
-  editAccount: (company: string, id: string, body: { code: string; name: string; expected_version: string; reason?: string }) =>
+  editAccount: (company: string, id: string, body: { code: string; name: string; statement_line?: StatementLine; expected_version: string; reason?: string }) =>
     post<Account>(`${root(company)}/accounts/${encodeURIComponent(id)}`, body),
   setAccountStatus: (company: string, id: string, action: 'archive' | 'reactivate', body: { expected_version: string; reason: string }) =>
     post<Account>(`${root(company)}/accounts/${encodeURIComponent(id)}/${action}`, body),
@@ -283,9 +322,13 @@ export const books = {
     return api<LedgerPage>(`${root(company)}/ledger?${new URLSearchParams({ ...range, ...after, limit: String(PAGE) })}`);
   },
 
+  statements: (company: string, from: string, to: string) => api<Statements>(`${root(company)}/statements?${new URLSearchParams({ from, to })}`),
+
   settings: (company: string) => api<Item<LedgerSettings>>(`${root(company)}/ledger-settings`).then((result) => result.item),
   setSolo: (company: string, body: { solo_override: boolean; expected_version: string; reason: string }) =>
     post<LedgerSettings>(`${root(company)}/ledger-settings`, body),
+  setEmkm: (company: string, body: { emkm_from: string | null; expected_version: string; reason: string }) =>
+    post<LedgerSettings>(`${root(company)}/ledger-settings/emkm`, body),
 };
 
 /** Path of a record's revision list. The history dialog pages it with `before`. */

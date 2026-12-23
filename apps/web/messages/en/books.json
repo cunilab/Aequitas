@@ -58,5 +58,10 @@
   "valueDraft": "Draft",
   "valuePosted": "Posted",
   "valueDiscarded": "Discarded",
-  "historyLines": "{count} lines, total debit {total}"
+  "historyLines": "{count} lines, total debit {total}",
+  "actionEmkmRecord": "SAK EMKM recorded",
+  "actionEmkmWithdraw": "SAK EMKM record withdrawn",
+  "fieldStatementLine": "Statement line",
+  "fieldEmkmFrom": "SAK EMKM from",
+  "valueDefault": "Default"
 }
