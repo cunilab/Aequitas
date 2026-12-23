@@ -77,6 +77,9 @@ function Header({ intro }: { intro: string }) {
   );
 }
 
+/** "Load more" is pressed at the bottom of the list: bring the notice above it into view. Stable, so it runs once. */
+const reveal = (element: HTMLElement | null) => element?.scrollIntoView({ block: 'nearest' });
+
 function LedgerLines({ companyId, account, from, to }: Range & { companyId: string; account: Account }) {
   const t = useTranslations();
   const fmt = useFormat();
@@ -97,11 +100,14 @@ function LedgerLines({ companyId, account, from, to }: Range & { companyId: stri
 
   return (
     <>
-      {reread && (
-        <div role="status">
-          <Notice tone="info" className="mb-4">{t('booksLedger.rereadAfterPost')}</Notice>
-        </div>
-      )}
+      {/* The live region is always there, so a screen reader hears the notice when it appears. */}
+      <div role="status">
+        {reread && (
+          <div ref={reveal} className="mb-4 scroll-mt-20">
+            <Notice tone="info">{t('booksLedger.rereadAfterPost')}</Notice>
+          </div>
+        )}
+      </div>
       <LoadGate load={load}>
         {({ items, next, busy, moreError, first }) => {
           const { opening, closing } = first as LedgerPage;
@@ -183,10 +189,12 @@ function LedgerView({ companyId }: { companyId: string }) {
         return (
           <>
             <RangeForm from={from} to={to} onShow={go}>
-              <div className="w-full space-y-1.5 sm:w-72">
-                <span aria-hidden className="block text-sm font-medium">{t('ledger.account')}</span>
-                <Choice aria-label={t('ledger.account')} value={chosen ? account : null} onChange={(id) => go({ account: id })} options={options} placeholder={t('booksLedger.chooseAccount')} />
-              </div>
+              <Field label={t('ledger.account')} htmlFor="account" className="w-full sm:w-72">
+                {/* The select adds a hidden input after its button: one box keeps it out of the field's spacing. */}
+                <div>
+                  <Choice id="account" value={chosen ? account : null} onChange={(id) => go({ account: id })} options={options} placeholder={t('booksLedger.chooseAccount')} />
+                </div>
+              </Field>
             </RangeForm>
             {chosen ? (
               <LedgerLines key={`${chosen.id} ${from} ${to}`} companyId={companyId} account={chosen} from={from} to={to} />
@@ -255,7 +263,7 @@ function TrialBalanceTable({ companyId, from, to }: Range & { companyId: string 
               <TableBody>
                 {rows.map((row) => (
                   <TableRow key={row.account_id}>
-                    <TableCell className="pl-5">
+                    <TableCell className="min-w-44 pl-5 whitespace-normal">
                       <span className="num mr-2 text-muted-foreground">{row.code}</span>
                       <Link href={`/ledger?${new URLSearchParams({ account: row.account_id, from, to })}`} prefetch={false} className="text-primary hover:underline">{row.name}</Link>
                       {row.status === 'archived' && <Pill tone="muted" className="ml-2">{t('books.valueArchived')}</Pill>}
@@ -267,7 +275,7 @@ function TrialBalanceTable({ companyId, from, to }: Range & { companyId: string 
                 ))}
                 {prior_earnings && (
                   <TableRow>
-                    <TableCell className="min-w-64 pl-5 whitespace-normal">
+                    <TableCell className="min-w-44 pl-5 whitespace-normal">
                       {t('booksLedger.priorEarnings')}
                       <span className="block text-xs text-muted-foreground">{t('booksLedger.priorEarningsNote')}</span>
                     </TableCell>
