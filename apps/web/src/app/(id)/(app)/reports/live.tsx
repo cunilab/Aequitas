@@ -92,31 +92,49 @@ export function PeriodForm({ from, to, month, startMonth, onShow }: Range & { mo
   const t = useTranslations();
   // The fiscal year is known from an answer. Until then only "this month" can be worked out.
   const quick = quickRanges(month, startMonth ?? 1);
+  const form = useRef<HTMLFormElement>(null);
+  // Empty or half-filled month fields, in the app's words: the browser's own tooltip uses its language.
+  const [missing, setMissing] = useState<string[]>([]);
+  const choose = (range: Range) => {
+    setMissing([]);
+    form.current?.reset();
+    onShow(range);
+  };
   return (
     <div className="mb-4 space-y-3">
       <form
-        className="flex flex-wrap items-end gap-3"
+        ref={form}
+        noValidate
+        className="flex flex-wrap items-start gap-3"
         onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          onShow({ from: String(data.get('from')), to: String(data.get('to')) });
+          const range = { from: String(data.get('from')), to: String(data.get('to')) };
+          const bad = (['from', 'to'] as const).filter((name) => !isMonth(range[name]));
+          setMissing(bad);
+          // The report on screen stays until both months are there.
+          if (bad.length) (event.currentTarget.elements.namedItem(bad[0]) as HTMLInputElement).focus();
+          else onShow(range);
         }}
       >
         {(['from', 'to'] as const).map((name) => {
           const value = name === 'from' ? from : to;
+          const bad = missing.includes(name);
           return (
             <Field key={name} label={t(name === 'from' ? 'booksStatements.fromMonth' : 'booksStatements.toMonth')} htmlFor={name} className="w-full sm:w-48">
-              {/* A browser without a month picker shows a text field: the pattern holds it to YYYY-MM. */}
-              <Input id={name} name={name} type="month" required pattern="\d{4}-(0[1-9]|1[0-2])" placeholder="YYYY-MM" defaultValue={value} key={value} className="num h-9 bg-card" />
+              {/* A browser without a month picker shows a text field. */}
+              <Input id={name} name={name} type="month" required placeholder="YYYY-MM" defaultValue={value} key={value} aria-invalid={bad || undefined} aria-describedby={bad ? `${name}-error` : undefined} className="num h-9 bg-card" />
+              {bad && <p id={`${name}-error`} className="text-xs text-destructive">{t('booksStatements.monthMissing')}</p>}
             </Field>
           );
         })}
-        <Button type="submit" variant="outline" className="h-9 px-3.5">{t('booksLedger.show')}</Button>
+        {/* Level with the fields, under their labels. */}
+        <Button type="submit" variant="outline" className="h-9 px-3.5 sm:mt-6.5">{t('booksLedger.show')}</Button>
       </form>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('booksStatements.quickChoices')}>
-        <Button variant="ghost" className="h-9 px-3" onClick={() => onShow(quick.thisMonth)}>{t('booksStatements.thisMonth')}</Button>
-        <Button variant="ghost" className="h-9 px-3" disabled={startMonth === null} onClick={() => onShow(quick.yearToDate)}>{t('booksStatements.yearToDate')}</Button>
-        <Button variant="ghost" className="h-9 px-3" disabled={startMonth === null} onClick={() => onShow(quick.lastYear)}>{t('booksStatements.lastYear')}</Button>
+        <Button variant="ghost" className="h-9 px-3" onClick={() => choose(quick.thisMonth)}>{t('booksStatements.thisMonth')}</Button>
+        <Button variant="ghost" className="h-9 px-3" disabled={startMonth === null} onClick={() => choose(quick.yearToDate)}>{t('booksStatements.yearToDate')}</Button>
+        <Button variant="ghost" className="h-9 px-3" disabled={startMonth === null} onClick={() => choose(quick.lastYear)}>{t('booksStatements.lastYear')}</Button>
       </div>
     </div>
   );

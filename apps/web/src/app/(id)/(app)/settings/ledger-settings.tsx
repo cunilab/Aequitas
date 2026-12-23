@@ -85,8 +85,8 @@ function Emkm({ companyId, settings, save }: { companyId: string; settings: Ledg
           variant="outline"
           allowed={can('settings')}
           label={recorded ? t('booksSettings.emkmChange') : t('booksSettings.emkmRecord')}
-          title={t('booksSettings.emkmRecordTitle')}
-          description={t('booksSettings.emkmRecordBody')}
+          title={recorded ? t('booksSettings.emkmChangeTitle') : t('booksSettings.emkmRecordTitle')}
+          description={recorded ? t('booksSettings.emkmChangeBody') : t('booksSettings.emkmRecordBody')}
           confirmLabel={recorded ? t('booksSettings.emkmChange') : t('booksSettings.emkmRecord')}
           needReason
           problem={problem}

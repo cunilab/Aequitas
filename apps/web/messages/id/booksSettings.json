@@ -28,5 +28,7 @@
   "emkmMonth": "Berlaku sejak bulan",
   "emkmFirstDay": "Tanggal berlaku: {date} (tanggal 1 bulan itu).",
   "emkmMonthMissing": "Pilih bulan dalam bentuk TTTT-BB.",
-  "emkmSameDate": "Tanggal ini sudah tercatat."
+  "emkmSameDate": "Tanggal ini sudah tercatat.",
+  "emkmChangeTitle": "Ubah tanggal berlaku SAK EMKM?",
+  "emkmChangeBody": "SAK EMKM akan tercatat berlaku sejak tanggal di bawah. Laporan posisi keuangan dan laba rugi untuk bulan sebelum tanggal baru tidak akan ditampilkan lagi. Catatan yang sudah tersimpan tetap bisa dibaca."
 }

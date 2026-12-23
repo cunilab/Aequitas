@@ -28,5 +28,7 @@
   "emkmMonth": "Effective from month",
   "emkmFirstDay": "Effective date: {date} (the first day of that month).",
   "emkmMonthMissing": "Choose a month as YYYY-MM.",
-  "emkmSameDate": "This date is already recorded."
+  "emkmSameDate": "This date is already recorded.",
+  "emkmChangeTitle": "Change the SAK EMKM effective date?",
+  "emkmChangeBody": "SAK EMKM will be recorded as used from the date below. The financial position and income statement for months before the new date will no longer be shown. Saved notes stay readable."
 }
