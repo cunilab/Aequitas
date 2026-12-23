@@ -22,8 +22,9 @@ import { Nav, PeriodForm, useMonths, type Range } from '../live';
 const SECTIONS_MAX = 20;
 
 /**
- * Warns before unsaved text is lost: closing or reloading, a link inside the app, Back and Forward.
- * shortcut: a company switch or signing out from a menu does not ask, add it when people lose text so.
+ * Warns before unsaved text is lost: closing or reloading, a link inside the app, Back and Forward, and
+ * the company switcher (which asks `mayLeave`).
+ * shortcut: signing out ends the session before the browser's own warning, ask first if that loses text.
  */
 function useLeaveGuard(dirty: boolean, message: string) {
   useEffect(() => {

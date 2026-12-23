@@ -38,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { mayLeave } from '@/lib/leave-guard';
 import { cn } from '@/lib/utils';
 import { notices, roles, SUBSCRIPTIONS, type RoleId, type Subscription } from '@/lib/demo-data';
 import { roleCan, roleLabel, subscriptionLabel, uiText } from '@/i18n/labels';
@@ -153,7 +154,7 @@ function CompanySwitcher() {
       <DropdownMenuContent className="w-64">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('appShell.switchCompany')}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={activeCompanyId} onValueChange={(v) => setCompanyId(String(v))}>
+          <DropdownMenuRadioGroup value={activeCompanyId} onValueChange={(v) => { if (mayLeave()) setCompanyId(String(v)); }}>
             {switchCompanies.map((c) => (
               <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick>
                 {c.name}

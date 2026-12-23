@@ -30,6 +30,9 @@ if (typeof window !== 'undefined') {
   );
 }
 
+/** Asks, when there is something to lose, before an action that is not a link or a step in history. */
+export const mayLeave = () => !ask || ask();
+
 /** `next` answers whether leaving is fine; `null` stops asking. */
 export function guardHistory(next: (() => boolean) | null) {
   ask = next;
