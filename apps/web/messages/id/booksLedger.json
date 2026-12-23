@@ -1,0 +1,23 @@
+{
+  "ledgerIntro": "Baris yang sudah diposting pada satu akun, urut tanggal, dengan saldo berjalan.",
+  "trialIntro": "Saldo awal, mutasi, dan saldo akhir setiap akun dari jurnal yang sudah diposting.",
+  "from": "Dari tanggal",
+  "to": "Sampai tanggal",
+  "show": "Tampilkan",
+  "chooseAccount": "Pilih akun",
+  "chooseAccountHint": "Buku besar menampilkan satu akun. Pilih akun untuk melihat barisnya.",
+  "archivedAccount": "{label} (diarsipkan)",
+  "openingBalance": "Saldo awal per {date}",
+  "closingBalance": "Saldo akhir per {date}",
+  "noLines": "Tidak ada baris pada rentang ini.",
+  "rereadAfterPost": "Ada jurnal yang baru diposting saat Anda membaca, jadi daftar dimuat ulang dari halaman pertama.",
+  "balance": "Saldo",
+  "credit": "Kredit",
+  "opening": "Saldo awal",
+  "movement": "Mutasi",
+  "closing": "Saldo akhir",
+  "priorEarnings": "Saldo laba tahun sebelumnya (dihitung)",
+  "priorEarningsNote": "Dihitung dari pendapatan dan beban tahun buku sebelumnya. Tidak ada jurnalnya, dan belum termasuk akun 3-2010.",
+  "emptyTrial": "Belum ada jurnal yang diposting sampai tanggal ini.",
+  "openJournals": "Buka Jurnal"
+}

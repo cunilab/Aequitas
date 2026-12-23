@@ -1,0 +1,23 @@
+{
+  "ledgerIntro": "Posted lines of one account in date order, with a running balance.",
+  "trialIntro": "Opening balance, movement and closing balance of every account, from posted journals.",
+  "from": "From date",
+  "to": "To date",
+  "show": "Show",
+  "chooseAccount": "Choose an account",
+  "chooseAccountHint": "The general ledger shows one account at a time. Choose an account to see its lines.",
+  "archivedAccount": "{label} (archived)",
+  "openingBalance": "Opening balance on {date}",
+  "closingBalance": "Closing balance on {date}",
+  "noLines": "No lines in this date range.",
+  "rereadAfterPost": "A journal was posted while you were reading, so the list was loaded again from the first page.",
+  "balance": "Balance",
+  "credit": "Credit",
+  "opening": "Opening",
+  "movement": "Movement",
+  "closing": "Closing",
+  "priorEarnings": "Earlier years' retained earnings (calculated)",
+  "priorEarningsNote": "Calculated from the revenue and expense of earlier financial years. It has no journal and does not include account 3-2010.",
+  "emptyTrial": "No journals have been posted up to this date.",
+  "openJournals": "Open the journal"
+}
