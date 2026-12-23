@@ -15,6 +15,8 @@ import { num } from '@/lib/format';
 import { LedgerNav } from './nav';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveLedger } from './live';
 
 const all = ledgerLines();
 const used = accounts.filter((a) => all.some((r) => r.account.code === a.code));
@@ -111,7 +113,7 @@ const accountOptions = [{ value: 'all', label: t('ledger.allAccounts') }, ...use
   );
 }
 
-export default function LedgerPage() {
+function DemoLedger() {
   const t = useTranslations();
 
   return (
@@ -125,4 +127,8 @@ export default function LedgerPage() {
       </NoDataYet>
     </>
   );
+}
+
+export default function LedgerPage() {
+  return <LiveOrDemo demo={<DemoLedger />} live={(companyId) => <LiveLedger companyId={companyId} />} />;
 }

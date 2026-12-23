@@ -93,6 +93,46 @@ export type JournalResult = {
   number: string | null;
 };
 
+export type Sides = { debit: string; credit: string };
+type Columns = { opening: Sides; movement: Sides; closing: Sides };
+
+/** `opening` and `closing` are net on one side, `movement` is gross. `prior_earnings` is computed and has no journal. */
+export type TrialBalance = {
+  from: string;
+  to: string;
+  fiscal_year_start: string;
+  rows: Array<Columns & { account_id: string; code: string; name: string; kind: AccountKind; status: RecordStatus }>;
+  prior_earnings: Sides | null;
+  totals: Columns;
+};
+
+export type LedgerLine = {
+  entry_id: string;
+  entry_date: string;
+  number: string;
+  memo: string;
+  source_type: string;
+  line_no: number;
+  line_memo: string;
+  contact_name: string | null;
+  debit: string;
+  credit: string;
+  balance: string;
+};
+
+/** Balances are debit minus credit. A changed `posted_seq` between pages means something was posted. */
+export type LedgerPage = {
+  account: Account;
+  opening: string;
+  closing: string;
+  posted_seq: string;
+  items: LedgerLine[];
+  next: { after_date: string; after_seq: string; after_line: number } | null;
+};
+
+/** The next page's position, and the `posted_seq` the first page was read at. */
+export type LedgerCursor = NonNullable<LedgerPage['next']> & { posted_seq: string };
+
 type CustomerAuditEvent = {
   id: string;
   at: string;
@@ -202,6 +242,13 @@ export const books = {
       next = page.next ?? null;
     } while (next !== null);
     return items;
+  },
+
+  trialBalance: (company: string, from: string, to: string) =>
+    api<TrialBalance>(`${root(company)}/trial-balance?${new URLSearchParams({ from, to })}`),
+  ledger: (company: string, range: { account: string; from: string; to: string }, cursor: LedgerCursor | null) => {
+    const after: Record<string, string> = cursor ? { after_date: cursor.after_date, after_seq: cursor.after_seq, after_line: String(cursor.after_line) } : {};
+    return api<LedgerPage>(`${root(company)}/ledger?${new URLSearchParams({ ...range, ...after, limit: String(PAGE) })}`);
   },
 
   settings: (company: string) => api<Item<LedgerSettings>>(`${root(company)}/ledger-settings`).then((result) => result.item),

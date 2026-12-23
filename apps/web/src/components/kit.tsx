@@ -167,11 +167,14 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
   return (
     <nav aria-label={t('kit.section')} className="mb-6 flex gap-1 overflow-x-auto border-b">
       {items.map((i) => {
-        const active = pathname === i.href;
+        const [path, query] = i.href.split('?');
+        const active = pathname === path;
         return (
           <Link
-            key={i.href}
+            key={path}
             href={i.href}
+            // A query changes with every filter: do not ask the server for each one before it is clicked.
+            prefetch={query ? false : undefined}
             aria-current={active ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground',

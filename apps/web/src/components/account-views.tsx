@@ -99,7 +99,7 @@ export function StatusBanners() {
  * (which shows only the picker's own data); the active company's detail follows its own state.
  */
 /** The read-only books screens that stay open while suspended. Every role with BooksRead may read them. */
-const SUSPENDED_READ_PAGES = ['/settings/accounts', '/contacts', '/period-close', '/journal'];
+const SUSPENDED_READ_PAGES = ['/settings/accounts', '/contacts', '/period-close', '/journal', '/ledger'];
 
 export function AccountGate({ children }: { children: ReactNode }) {
   const t = useTranslations();
