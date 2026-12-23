@@ -68,5 +68,18 @@
   "unbalanced": "Total debit dan kredit tidak sama.",
   "version_exhausted": "Catatan ini sudah mencapai nomor versi tertinggi yang dapat dihitung sistem, sehingga tidak bisa diubah lagi. Hubungi dukungan.",
   "invalid_cursor": "Tautan halaman ini tidak valid. Muat ulang daftar.",
-  "owner_exists": "Perusahaan ini sudah punya pemilik aktif."
+  "owner_exists": "Perusahaan ini sudah punya pemilik aktif.",
+  "opening_exists": "Sudah ada saldo awal yang aktif. Balikkan dulu sebelum memposting yang baru.",
+  "opening_date": "Ada jurnal yang sudah diposting pada atau sebelum tanggal peralihan. Pilih tanggal peralihan sebelum jurnal pertama.",
+  "before_cutoff": "Jurnal biasa harus bertanggal setelah tanggal peralihan saldo awal.",
+  "opening_reversal_date": "Pembalik saldo awal harus bertanggal sama dengan tanggal peralihan.",
+  "contact_required": "Akun piutang atau utang harus diisi kontaknya.",
+  "document_required": "Isi nomor dan tanggal dokumen untuk akun piutang atau utang.",
+  "invalid_document": "Nomor dokumen paling banyak 60 karakter tanpa baris baru, dan tanggal dokumen harus tanggal yang benar.",
+  "document_after_cutoff": "Tanggal dokumen tidak boleh setelah tanggal peralihan.",
+  "document_duplicate": "Dokumen ini sudah diisi untuk akun dan kontak yang sama.",
+  "account_duplicate": "Akun ini sudah diisi di baris lain. Gabungkan menjadi satu baris.",
+  "document_not_allowed": "Kontak dan dokumen hanya untuk akun piutang dan utang pada saldo awal.",
+  "invalid_account": "Pilih akun.",
+  "invalid_contact": "Kontak tidak dikenali."
 }

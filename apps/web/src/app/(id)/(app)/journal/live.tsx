@@ -87,6 +87,7 @@ export function LiveJournalList({ companyId }: { companyId: string }) {
                         <TableCell className="max-w-[28ch] truncate">
                           {journal.memo || '—'}
                           {journal.source_type === 'reversal' && <span className="ml-2 text-xs text-muted-foreground">{t('audit.reversal')}</span>}
+                          {journal.source_type === 'opening' && <span className="ml-2 text-xs text-muted-foreground">{t('booksOpening.source')}</span>}
                           {journal.self_posted && <Pill tone="warning" className="ml-2">{t('booksJournal.selfApproved')}</Pill>}
                         </TableCell>
                         <TableCell>{journal.drafted_by_name ?? '—'}</TableCell>
@@ -158,7 +159,7 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                     items={[
                       { label: t('journalIdEntryDetail.entryDate'), value: <span className="num">{fmt.date(journal.entry_date)}</span> },
                       ...(journal.document_date ? [{ label: t('booksJournal.documentDate'), value: <span className="num">{fmt.date(journal.document_date)}</span> }] : []),
-                      { label: t('journal.source'), value: journal.source_type === 'reversal' ? t('audit.reversal') : t('journalNew.generalJournal') },
+                      { label: t('journal.source'), value: journal.source_type === 'reversal' ? t('audit.reversal') : journal.source_type === 'opening' ? t('booksOpening.source') : t('journalNew.generalJournal') },
                       ...(journal.reversal_of_entry_id ? [{ label: t('journalIdEntryDetail.reverseAnEntry'), value: <Link className="text-primary hover:underline" href={`/journal/${journal.reversal_of_entry_id}`}>{t('booksJournal.original')}</Link> }] : []),
                       ...(journal.reversal_id ? [{ label: t('journalIdEntryDetail.reversedBy'), value: <Link className="num text-primary hover:underline" href={`/journal/${journal.reversal_id}`}>{journal.reversal_number ?? t('kit.draft')}</Link> }] : []),
                     ]}
@@ -176,7 +177,14 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                     <TableBody>
                       {lines.map((line) => (
                         <TableRow key={line.line_no}>
-                          <TableCell className="pl-5"><span className="num mr-2 text-muted-foreground">{line.account_code}</span>{line.account_name}{line.memo && <span className="block text-xs text-muted-foreground">{line.memo}</span>}</TableCell>
+                          <TableCell className="pl-5"><span className="num mr-2 text-muted-foreground">{line.account_code}</span>{line.account_name}
+                            {(line.contact_name || line.document_ref) && (
+                              <span className="block text-xs text-muted-foreground">
+                                {[line.contact_name, line.document_ref && line.document_date && t('booksOpening.lineDocument', { ref: line.document_ref, date: fmt.date(line.document_date) })].filter(Boolean).join(' · ')}
+                              </span>
+                            )}
+                            {line.memo && <span className="block text-xs text-muted-foreground">{line.memo}</span>}
+                          </TableCell>
                           <TableCell className="num text-right">{line.debit === '0' ? '' : rupiah(line.debit)}</TableCell>
                           <TableCell className="num pr-5 text-right">{line.credit === '0' ? '' : rupiah(line.credit)}</TableCell>
                         </TableRow>
@@ -236,11 +244,12 @@ export function LiveJournalDetail({ companyId, id }: { companyId: string; id: st
                         allowed={reverseAllowed}
                         label={<><Undo2 /> {t('journalIdEntryDetail.reverse.button')}</>}
                         title={t('journalIdEntryDetail.reverse.confirmTitle', { entryId: name })}
-                        description={t('booksJournal.reverseDescription')}
+                        description={journal.source_type === 'opening' ? `${t('booksJournal.reverseDescription')} ${t('booksOpening.reverseSameDate')}` : t('booksJournal.reverseDescription')}
                         confirmLabel={t('journalIdEntryDetail.reverse.confirmLabel')}
                         onConfirm={() => {
                           let created = '';
-                          const body = { entry_date: today() };
+                          // An opening set is reversed on its cut-off date, so the pair nets to zero on every day.
+                          const body = { entry_date: journal.source_type === 'opening' ? journal.entry_date : today() };
                           const idempotency_key = attemptKey(reverseKey, body, () => crypto.randomUUID());
                           void save(async () => { created = (await books.reverseJournal(companyId, journal.id, { ...body, idempotency_key })).id; }, t('booksJournal.reverseDraftCreated')).then((ok) => {
                             if (ok) router.push(`/journal/${created}`);

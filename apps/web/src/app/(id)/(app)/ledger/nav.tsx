@@ -10,6 +10,7 @@ export function LedgerNav({ query = '' }: { query?: string }) {
       items={[
         { href: `/ledger${query}`, label: t('ledger.tabLedger') },
         { href: `/ledger/trial-balance${query}`, label: t('ledger.tabTrialBalance') },
+        { href: `/ledger/opening-balances${query}`, label: t('booksOpening.tab') },
       ]}
     />
   );

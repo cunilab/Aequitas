@@ -37,10 +37,13 @@ export type Session = {
 export class ApiError extends Error {
   status: number;
   code: string;
-  constructor(status: number, code: string) {
+  /** The request's line (from 1) that has the problem, when one line has it. */
+  line?: number;
+  constructor(status: number, code: string, line?: number) {
     super(apiErrorText(code));
     this.status = status;
     this.code = code;
+    this.line = line;
   }
 }
 
@@ -59,17 +62,17 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, 'offline');
   }
   const text = await response.text();
-  let body: (T & { error?: string }) | { error?: string } = {};
+  let body: (T & { error?: string; line?: number }) | { error?: string; line?: number } = {};
   if (text) {
     try {
-      body = JSON.parse(text) as T & { error?: string };
+      body = JSON.parse(text) as T & { error?: string; line?: number };
     } catch {
       body = {};
     }
   }
   if (!response.ok) {
     const code = body.error ?? 'unavailable';
-    throw new ApiError(response.status, code);
+    throw new ApiError(response.status, code, body.line);
   }
   return body as T;
 }

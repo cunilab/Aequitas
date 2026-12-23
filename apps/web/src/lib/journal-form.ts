@@ -1,9 +1,9 @@
 import type { JournalLine, JournalLineInput } from './books';
 
 /** One line of the draft form. Everything a saved line holds is kept, so saving never drops a field the screen does not show. */
-export type Row = { account: string | null; contact: string | null; memo: string; debit: string; credit: string };
+export type Row = { account: string | null; contact: string | null; memo: string; debit: string; credit: string; documentRef: string; documentDate: string };
 
-export const blankRow = (): Row => ({ account: null, contact: null, memo: '', debit: '', credit: '' });
+export const blankRow = (): Row => ({ account: null, contact: null, memo: '', debit: '', credit: '', documentRef: '', documentDate: '' });
 
 /** Form rows from a saved journal's lines: the contact and the line memo ride along; a zero side is an empty box. */
 export function rowsOf(lines: JournalLine[] | undefined): Row[] {
@@ -13,6 +13,8 @@ export function rowsOf(lines: JournalLine[] | undefined): Row[] {
     memo: line.memo,
     debit: line.debit === '0' ? '' : line.debit,
     credit: line.credit === '0' ? '' : line.credit,
+    documentRef: line.document_ref ?? '',
+    documentDate: line.document_date ?? '',
   })) ?? [blankRow(), blankRow()];
 }
 
@@ -24,6 +26,8 @@ export function linesOf(rows: Row[], amounts: Array<{ debit: bigint | null; cred
     debit: String(amounts[i].debit ?? 0n),
     credit: String(amounts[i].credit ?? 0n),
     memo: row.memo.trim(),
+    ...(row.documentRef.trim() ? { document_ref: row.documentRef.trim() } : {}),
+    ...(row.documentDate ? { document_date: row.documentDate } : {}),
   }));
 }
 
