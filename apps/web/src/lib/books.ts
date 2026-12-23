@@ -51,6 +51,9 @@ export type JournalLine = {
   debit: string;
   credit: string;
   memo: string;
+  /** The open document behind a receivable or payable line of an opening set. */
+  document_ref: string | null;
+  document_date: string | null;
 };
 
 /** Amounts, the sequence and the version are decimal text: they can exceed 2^53. `number` is the label, null for a draft. */
@@ -61,8 +64,11 @@ export type Journal = {
   entry_date: string;
   document_date: string | null;
   memo: string;
-  source_type: 'manual' | 'reversal' | string;
+  source_type: 'manual' | 'reversal' | 'opening' | string;
   reversal_of_entry_id: string | null;
+  /** On a reversal: what its original is, and its date. */
+  original_source_type?: string | null;
+  original_entry_date?: string | null;
   number: string | null;
   ledger_seq: string | null;
   total: string | null;
@@ -80,7 +86,14 @@ export type Journal = {
   lines?: JournalLine[];
 };
 
-export type JournalLineInput = { account_id: string; contact_id?: string; debit: string; credit: string; memo?: string };
+export type JournalLineInput = { account_id: string; contact_id?: string; debit: string; credit: string; memo?: string; document_ref?: string; document_date?: string };
+
+export type Openings = {
+  active_id: string | null;
+  /** The first date a cut-off cannot reach, or null when no posted journal is in the way. */
+  first_entry_date: string | null;
+  items: Journal[];
+};
 
 /** What a write answers: the row's identity, state and version. Read the journal for the rest. A retry gets the same answer. */
 export type JournalResult = {
@@ -104,6 +117,8 @@ export type TrialBalance = {
   rows: Array<Columns & { account_id: string; code: string; name: string; kind: AccountKind; status: RecordStatus }>;
   prior_earnings: Sides | null;
   totals: Columns;
+  /** Date of the active opening set: figures up to it are one total, not monthly activity. */
+  opening_cut_off: string | null;
 };
 
 export type LedgerLine = {
@@ -126,6 +141,7 @@ export type LedgerPage = {
   opening: string;
   closing: string;
   posted_seq: string;
+  opening_cut_off: string | null;
   items: LedgerLine[];
   next: { after_date: string; after_seq: string; after_line: number } | null;
 };
@@ -222,7 +238,8 @@ export const books = {
     );
   },
   journal: (company: string, id: string) => api<Item<Journal>>(`${root(company)}/journals/${encodeURIComponent(id)}`).then((result) => result.item),
-  createJournal: (company: string, body: { entry_date: string; document_date?: string; memo: string; lines: JournalLineInput[] } & Keyed) =>
+  openings: (company: string) => api<Openings>(`${root(company)}/opening-balances`),
+  createJournal: (company: string, body: { source_type?: 'opening'; entry_date: string; document_date?: string; memo: string; lines: JournalLineInput[] } & Keyed) =>
     post<JournalResult>(`${root(company)}/journals`, body),
   saveJournal: (company: string, id: string, body: { entry_date: string; document_date?: string; memo: string; lines?: JournalLineInput[]; expected_version: string } & Keyed) =>
     post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/save`, body),
@@ -232,6 +249,21 @@ export const books = {
     post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/post`, body),
   reverseJournal: (company: string, id: string, body: { entry_date: string } & Keyed) =>
     post<JournalResult>(`${root(company)}/journals/${encodeURIComponent(id)}/reverse`, body),
+  /**
+   * Every contact, archived ones included, for the opening form and its CSV.
+   * shortcut: 100 a request; above about 2,000 contacts the form needs a search box instead.
+   */
+  allContacts: async (company: string) => {
+    const items: Contact[] = [];
+    let cursor = '';
+    for (;;) {
+      const page = await api<Page<Contact>>(`${root(company)}/contacts?limit=100${cursor}`);
+      items.push(...page.items);
+      const next = page.next as { name: string; id: string } | null;
+      if (!next) return items;
+      cursor = `&after_name=${encodeURIComponent(next.name)}&after_id=${encodeURIComponent(next.id)}`;
+    }
+  },
   /** The whole chart for a picker: pages until the API has no more. */
   allAccounts: async (company: string) => {
     const items: Account[] = [];

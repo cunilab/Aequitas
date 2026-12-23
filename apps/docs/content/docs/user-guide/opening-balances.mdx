@@ -1,100 +1,107 @@
 ---
 title: Enter opening balances
-description: Carry balances into Aequitas, validate manual or CSV input, and review the first posted entry.
+description: Carry the old books into Aequitas at one cut-off date, by hand or from a CSV file, and correct them by reversing.
 ---
 
-Use **Saldo awal** (Opening balances) at the end of **Siapkan perusahaan** (Set up a company) at `/onboarding`. It brings existing balances into Aequitas at a single cut-off. For PT Nusantara Solusi Persada, the example is a new company's initial cash and paid-in capital on 1 December 2026. An existing company starts from its reconciled prior books and includes outstanding items at the cut-off.
+**Saldo awal** (Opening balances) says what every account held at the end of the **cut-off date**, the last day of the old books. Aequitas counts from the next day. In a company you reach by signing in, open **Buku Besar** (General Ledger) and select the **Saldo awal** tab. The demo does not save opening balances. Its [company setup](/docs/en/user-guide/company-setup) only shows the idea.
+
+The set is one journal. It is saved as a **Draf** (Draft), someone else posts it, and it takes the next journal number like any other journal.
 
 ## Before you start [#before-you-start]
 
-- Confirm the company, start month, and chart of accounts. Save a trial balance drawn immediately before the move and the evidence supporting it. For a new company, use evidence of the opening transactions, such as the bank record for capital paid in.
-- For an existing company, list each unpaid customer invoice and supplier bill at the cut-off. Keep the party, source document reference and date, and remaining unpaid amount for each item. After taking prior payments into account, reconcile the itemized receivables to **Piutang usaha** (Trade receivables) and the itemized payables to **Utang usaha** (Trade payables). A control-account total alone cannot tell you which customer to collect from or which supplier to pay.
-- Have an authorized **Penyusun** (Preparer) prepare the opening draft and a different **Peninjau** (Reviewer) post it in the designated open month. If your company has an audited solo-operator override, follow the [self-approval rules](/docs/en/user-guide/users-and-roles#self-approval).
+- Choose the cut-off date. Month-end is easiest to reconcile. It must be **before** the first journal already posted in Aequitas, and the page shows that date when there is one. Ordinary journals must be dated after the cut-off.
+- Take a trial balance from the old books at the cut-off, with the evidence behind it.
+- List every unpaid customer invoice and supplier bill at the cut-off: the party, the document number, the document date and the amount still unpaid. Each one is its own line.
+- Income and expense go in **only since the start of the financial year**. The profit of earlier years goes to `3-2010` **Saldo laba** (Retained earnings).
+- If someone already typed the opening figures as a manual journal, reverse it first, or they count twice.
 
-## Enter balances by hand [#manual]
+<Callout title="Keep the old books" type="warn">
+One year-to-date figure cannot rebuild monthly turnover for tax. Keep the old monthly books, the turnover records and the proof of payment.
+</Callout>
 
-1. Finish the first five steps of [company setup](/docs/en/user-guide/company-setup). On **Saldo awal**, select **Isi manual** (Enter manually). Find the account by its code under **Akun** (Account). In the **Kas** (Cash) row for `1-1010`, enter Rp 20.000.000 under **Debit (Rp)** (Debit in Rupiah). Leave the other side at zero.
+## The example [#example]
 
-   ![Opening balances with Rp 20.000.000 entered in the cash debit row](/guide/g1/g1-opening-cash.webp)
-
-2. Scroll within the table to **Modal disetor** (Paid-in capital), `3-1010`. Enter Rp 20.000.000 under **Kredit (Rp)** (Credit in Rupiah) with zero debit. Verify both totals show Rp 20.000.000 and **Seimbang** (Balanced). Compare each row to your source before continuing. Enter whole amounts without minus signs or fractions. The preview strips non-digit characters and checks only the overall totals, so also check that every nonzero row has one side filled.
-
-   ![Opening balances with paid-in capital credited Rp 20.000.000 and equal debit and credit totals](/guide/g1/g1-opening-balanced.webp)
-
-3. Review the cut-off and any customer and supplier detail. The wizard shows a fixed list of demo rows for assets, liabilities, and equity, and has no fields for party or document detail. In a real migration, bring the itemized records into the company's approved opening workflow and reconcile them before posting. An ordinary manual journal to a receivable or payable control account cannot substitute for those open documents.
-
-## Prepare and validate a CSV [#csv]
-
-1. Select **Unggah CSV** (Upload CSV) and **Unduh templat** (Download template). Use the header `kode_akun,debit,kredit` and one row per account. Use ungrouped whole Rupiah, with a zero on the unused side. Keep the account code exactly as it appears in your company's chart.
-
-   ```csv
-   kode_akun,debit,kredit
-   1-1010,20000000,0
-   3-1010,0,20000000
-   ```
-
-2. In the upload workflow, drop or choose the file using **Seret file CSV ke sini, atau pilih file** (Drop a CSV file here or choose a file). Review the validated rows and both totals against the trial balance and the itemized open documents. Fix any unknown codes, invalid amounts, duplicate account rows, or imbalances in the source file and upload it again. For example, `1-9999` must be corrected to a valid code after checking which account the row belongs to.
-
-   ![Opening balance CSV tab with the template columns and an example error for unknown account code 1-9999](/guide/g1/g1-opening-csv.webp)
-
-3. The preview shows the template description and a fixed error example. **Unduh templat** shows a simulated download and the drop area has no file parser. Use the CSV above to understand the format. The approved import workflow validates the file and prepares the opening draft for explicit review and posting.
-
-## Submit and post the opening entry [#post]
-
-1. With correct figures, select **Buat perusahaan** (Create company). This prepares the opening journal for review in the approved workflow. The preview instead shows **Prototipe: data tidak disimpan** (Prototype: data is not saved) and opens the demo dashboard.
-2. In **Jurnal** (Journal), find the opening draft by its date and description. Have the reviewer check the company, date, supporting records, account sides and amounts, and any control-account detail before selecting **Posting** (Post). Posting requires an open period. The posted example is `JE-2026-1201`.
-3. In **Buku Besar** (General Ledger) and the opening **Neraca saldo** (Trial balance), compare posted balances to the cut-off. In the example, immediately after opening and before later activity, **Kas** has a Rp 20.000.000 debit balance and **Modal disetor** has a Rp 20.000.000 credit balance. Verify the opening source was posted once. If you discover an error after posting, follow the [journal correction workflow](/docs/en/user-guide/journals).
-
-```mermaid
-flowchart TD
-  A["Prior books or opening evidence"] --> B["Cut-off balances and open documents"]
-  B --> C["Validate accounts and amounts"]
-  C --> D["Opening draft"]
-  D --> E["Reviewer posts in an open period"]
-  E --> F["Verify the opening trial balance"]
-```
-
-## Form fields [#form-fields]
-
-| Label | Meaning | Required? | Format and validation | Example |
-| --- | --- | --- | --- | --- |
-| **Isi manual** / **Unggah CSV** | Input method | Choose one | Tabs. Manual is the default. | **Isi manual** |
-| **Akun** | Company account code and name on a manual row | Yes for each nonzero line | Select the matching row. Only an active account that accepts posting is valid. The preview lists fixed demo balance-sheet rows. | `1-1010` **Kas** |
-| **Debit (Rp)** | Left-side amount | Required on a debit line | Whole nonnegative Rupiah. Leave credit blank or zero. Match the source amount. | `20.000.000` on **Kas** |
-| **Kredit (Rp)** | Right-side amount | Required on a credit line | Whole nonnegative Rupiah. Leave debit blank or zero. Total credits must equal total debits. | `20.000.000` on **Modal disetor** |
-| **Seret file CSV ke sini, atau pilih file** | Opening balance file | Yes for the CSV flow | CSV with `kode_akun,debit,kredit`, one row per account, whole Rupiah, active valid codes and balanced totals. The preview displays example validation only. | `1-1010,20000000,0` |
-| Itemized receivable or payable detail | Supports each control balance | If bringing forward open invoices or bills | Keep the same-company party, source document reference, civil date, and nonnegative outstanding amount for each item. No detail fields are shown in the preview. | An unpaid customer's invoice carried forward at its remaining amount |
-
-## What happens in the books [#in-the-books]
-
-The opening draft has no ledger effect. When posted, the company's first entry in this example is:
+The cut-off is **30 November 2026** and the financial year starts in January.
 
 | Account | Debit | Credit |
 | --- | ---: | ---: |
-| `1-1010` **Kas** | Rp 20.000.000 | Rp 0 |
-| `3-1010` **Modal disetor** | Rp 0 | Rp 20.000.000 |
-| Total | Rp 20.000.000 | Rp 20.000.000 |
+| `1-1010` Kas | 12,000,000 | |
+| `1-1015` Bank | 30,000,000 | |
+| `1-1020` Piutang usaha, PT Maju, INV-101 | 8,000,000 | |
+| `1-1020` Piutang usaha, CV Karya, INV-107 | 5,000,000 | |
+| `2-1010` Utang usaha, UD Sumber, B-55 | | 6,000,000 |
+| `3-1010` Modal disetor | | 25,000,000 |
+| `3-2010` Saldo laba | | 10,000,000 |
+| `4-1010` Pendapatan (January to November) | | 40,000,000 |
+| `5-1010` Beban usaha (January to November) | 25,500,000 | |
+| `5-1030` Beban administrasi bank | 500,000 | |
+| **Total** | **81,000,000** | **81,000,000** |
 
-Assets and equity both increase by Rp 20.000.000. There is no income, expense, or VAT in this entry.
+A cash sale of Rp 3,000,000 on 5 December and a bank fee of Rp 50,000 on 10 December are ordinary journals. The trial balance for December then starts with Rp 81,000,000 on each side, moves Rp 3,050,000 and ends with Rp 84,000,000 on each side.
 
-## Statuses [#states]
+## Enter balances by hand [#manual]
 
-- **Seimbang** confirms equal debit and credit totals on screen. Check the accounts, amounts, and any linked evidence separately.
-- **Draf** (Draft) is ready to review and remains outside the posted ledger. An invalid or unbalanced file needs correction before use.
-- **Diposting** (Posted) means the entry appears in the ledger and reports. If the period is locked, the draft can still be prepared, but posting to that month is blocked until an authorized reopening.
+1. On the **Saldo awal** tab, select **Isi saldo awal** (Enter opening balances).
+2. Enter the **Tanggal peralihan** (Cut-off date). The **Keterangan** (Memo) may stay empty; it then becomes "Saldo awal per 30 November 2026".
+3. Fill one line per account. For a receivable or payable account, also choose the **Kontak** (Contact) and enter the **Nomor dokumen** (Document number) and **Tanggal dokumen** (Document date), which cannot be after the cut-off. Use **Tambah baris** (Add a line). One set holds at most 100 lines.
+4. Watch **Total debit**, **Total kredit** and **Selisih** (Difference) at the bottom of the list. The difference must be Rp 0.
+5. Select **Simpan draf** (Save draft). A line with a problem is marked with its number, and nothing is saved until it is fixed.
+
+## Import a CSV file [#csv]
+
+1. Enter the cut-off date first.
+2. Select **Unduh templat** (Download template). It lists the accounts of your company that take amounts. Fill in the amounts; rows you leave empty are skipped. The template uses semicolons when the screen is in Indonesian and commas in English.
+3. Select **Pilih file CSV** (Choose a CSV file). A file that passes replaces all lines below. Check them, then save the draft.
+
+```csv
+kode_akun,nama_akun,debit,kredit,kontak,nomor_dokumen,tanggal_dokumen
+1-1010,Kas,12000000,0,,,
+1-1020,Piutang usaha,8000000,0,PT Maju,INV-101,2026-11-12
+```
+
+| Part | What is accepted |
+| --- | --- |
+| Columns | `kode_akun`, `debit` and `kredit` are required. `nama_akun` is only there to help you and is ignored. `kontak`, `nomor_dokumen` and `tanggal_dokumen` are needed only for receivable and payable rows. Any order; no other columns. |
+| Separator and encoding | Comma, semicolon or tab. UTF-8. |
+| Amounts | Whole rupiah: `20000000`, `20.000.000` or `20,000,000`. A trailing `,00` or `.00` is dropped. Empty or `-` is zero. No `Rp`, minus, brackets, cents or `2E+07`. |
+| Dates | `2026-11-12` or `12/11/2026` (day, month, year). |
+| Size | At most 100 rows with amounts and 256 KB. A larger file is refused. |
+
+If any row is wrong, nothing is filled and every problem is listed with its row number, for example "Row 7: The contact Siapa does not exist yet." Fix the file and upload it again. Everything in the file is read as text; formulas are not run.
+
+Excel can turn a code such as `3-2010` into a date. The template protects the codes. If a code shows as `Mar-10`, set the column to Text and type the code again.
+
+### Contacts that do not exist yet [#missing-contacts]
+
+The names are listed once each, with a tick box. Select **Tambah kontak** (Add contacts) to create the ticked ones: a customer for receivable rows, a supplier for payable rows.
+
+- A name that looks like an existing or archived contact, apart from spaces, punctuation and PT or CV, is marked and not ticked. If it is the same party, use the existing spelling in the file, or reactivate the archived contact. Tick it only if it really is another party.
+- A name on both receivable and payable rows is shown once. Tick it if it is one party with both roles.
+- If some contacts cannot be created, the others stay saved and you can try the rest again.
+
+## Post, correct and replace [#post]
+
+A different person with the right to post opens the draft in **Jurnal** (Journal), checks it against the evidence, and selects **Posting** (Post). The person who prepared it can edit or discard the draft. The same [posting rules](/docs/en/user-guide/journals#live) apply, including single-person mode.
+
+A posted set cannot be edited. To correct it:
+
+1. On the **Saldo awal** tab, select **Balikkan** (Reverse). The reversing draft carries the cut-off date, so the two cancel on every day. If that month is locked, the Closer reopens it first. If a contact or account on the set was archived since, reactivate it first.
+2. Someone else posts the reversal. Until a new set is posted, the company has no opening balances and the page warns about it.
+3. Post the replacement. It can be prepared before the reversal is posted, but only one set can be active.
+
+## In the reports [#in-the-books]
+
+The set is dated on the cut-off. A trial balance or ledger whose range contains that date, or starts before it, shows a note: the figures up to the cut-off are one opening total, not monthly activity. The history before it stays in the old books.
 
 ## Common errors [#common-errors]
 
-- **Saldo awal belum seimbang. Selisih Rp 50.000.** (Opening balances are out of balance by Rp 50.000.) If cash is Rp 20.000.000 and the credit is Rp 19.950.000, the difference is Rp 20.000.000 − Rp 19.950.000 = Rp 50.000. Correct the value against the supporting record.
-
-  ![Opening balance validation showing debit Rp 20.000.000, credit Rp 19.950.000, and a Rp 50.000 difference](/guide/g1/g1-opening-unbalanced.webp)
-
-- If a CSV row shows an unknown code, check the active company chart, correct that row, and validate the whole file again. If a receivable or payable total disagrees with open documents, resolve the missing or duplicated item before posting.
-- If the review control prevents posting, confirm the reviewer's membership, who created the draft, and whether its accounting month is open.
+- **A posted journal is dated on or before the cut-off date.** Choose an earlier cut-off, or reverse that journal with a date no later than the cut-off.
+- **Opening balances are already active.** Reverse them first, then post the new set.
+- **An ordinary journal must be dated after the cut-off date.** Change the date of the journal. Whatever happened before the cut-off belongs in the opening balances.
+- **This account is already on another line.** An ordinary account takes one line. Only receivable and payable accounts repeat, one line per document.
 
 ## Related pages [#related]
 
-- [Set up a company](/docs/en/user-guide/company-setup) and [Read and manage the chart of accounts](/docs/en/user-guide/chart-of-accounts)
-- [Glossary entries for Debit and Draf](/docs/en/user-guide/glossary#d), [Kas and Kredit](/docs/en/user-guide/glossary#k), and [Neraca saldo](/docs/en/user-guide/glossary#n)
-- [Double entry](/docs/en/user-guide/how-the-numbers-work#double-entry) and [Posting lifecycle](/docs/en/user-guide/how-the-numbers-work#posting-lifecycle)
-- [Trace posted entries and check trial balance](/docs/en/user-guide/ledger-and-trial-balance)
+- [Set up a company](/docs/en/user-guide/company-setup), [chart of accounts](/docs/en/user-guide/chart-of-accounts) and [contacts](/docs/en/user-guide/contacts)
+- [Journals](/docs/en/user-guide/journals) and [ledger and trial balance](/docs/en/user-guide/ledger-and-trial-balance)
+- [Opening balances in the numbers](/docs/en/user-guide/how-the-numbers-work#opening-balances)

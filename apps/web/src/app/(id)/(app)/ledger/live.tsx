@@ -78,7 +78,7 @@ function LiveNav() {
   return <LedgerNav query={kept.size ? `?${kept}` : ''} />;
 }
 
-function Header({ intro }: { intro: string }) {
+export function Header({ intro }: { intro: string }) {
   const t = useTranslations();
   return (
     <>
@@ -88,6 +88,14 @@ function Header({ intro }: { intro: string }) {
       </Suspense>
     </>
   );
+}
+
+/** An opening total is not monthly activity, and a range that reaches back to it or before has nothing earlier. */
+function Coverage({ cutOff, from }: { cutOff: string | null; from: string }) {
+  const t = useTranslations();
+  const fmt = useFormat();
+  if (!cutOff || from > cutOff) return null;
+  return <Notice tone="info" className="mb-4">{t('booksOpening.coverage', { date: fmt.date(cutOff) })}</Notice>;
 }
 
 /** "Load more" is pressed at the bottom of the list: bring the notice above it into view. Stable, so it runs once. */
@@ -123,9 +131,10 @@ function LedgerLines({ companyId, account, from, to }: Range & { companyId: stri
       </div>
       <LoadGate load={load}>
         {({ items, next, busy, moreError, first }) => {
-          const { opening, closing } = first as LedgerPage;
+          const { opening, closing, opening_cut_off } = first as LedgerPage;
           return (
             <>
+              <Coverage cutOff={opening_cut_off} from={from} />
               <div className="rounded-lg border bg-card">
                 <Table aria-label={`${account.code} ${account.name}`}>
                   <TableHeader>
@@ -258,10 +267,20 @@ function TrialBalanceTable({ companyId, from, to }: Range & { companyId: string 
 
   return (
     <LoadGate load={load}>
-      {({ rows, prior_earnings, totals }) => (
+      {({ rows, prior_earnings, totals, opening_cut_off }) => (
+        <>
+        <Coverage cutOff={opening_cut_off} from={from} />
         <div className="rounded-lg border bg-card">
           {rows.length === 0 && !prior_earnings ? (
-            <EmptyState title={t('booksLedger.emptyTrial')} action={<LinkButton href="/journal">{t('booksLedger.openJournals')}</LinkButton>} />
+            <EmptyState
+              title={t('booksLedger.emptyTrial')}
+              action={
+                <div className="flex flex-wrap justify-center gap-2">
+                  <LinkButton href="/ledger/opening-balances">{t('booksOpening.tab')}</LinkButton>
+                  <LinkButton href="/journal" variant="outline">{t('booksLedger.openJournals')}</LinkButton>
+                </div>
+              }
+            />
           ) : (
             <Table aria-label={t('ledger.tabTrialBalance')}>
               <TableHeader>
@@ -316,6 +335,7 @@ function TrialBalanceTable({ companyId, from, to }: Range & { companyId: string 
             </Table>
           )}
         </div>
+        </>
       )}
     </LoadGate>
   );

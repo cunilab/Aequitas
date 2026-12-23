@@ -12,11 +12,13 @@ import { LoadGate } from '@/components/books-kit';
 import { useSession } from '@/components/session-context';
 import { useDemo } from '@/components/demo-context';
 import { Field, GuardedButton, Notice, PageHeader, Panel } from '@/components/kit';
+import { ApiError } from '@/lib/api';
 import { books, type Journal } from '@/lib/books';
 import { attemptKey, blankRow, headerOf, linesOf, rowsOf, type Row } from '@/lib/journal-form';
 import { parseAmount, rupiah } from '@/lib/money';
 import { errorText, useLoad } from '@/lib/use-load';
 import { cn } from '@/lib/utils';
+import { LiveOpeningForm } from '../ledger/opening-balances/form';
 
 const LINES_MAX = 100;
 
@@ -47,6 +49,8 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
   const router = useRouter();
   const { can } = useDemo();
   const reversal = draft?.source_type === 'reversal';
+  // A reversal of an opening set keeps the cut-off date.
+  const dateFixed = reversal && draft?.original_source_type === 'opening';
   const [date, setDate] = useState(draft?.entry_date ?? today());
   const [documentDate, setDocumentDate] = useState(draft?.document_date ?? '');
   const [memo, setMemo] = useState(draft?.memo ?? '');
@@ -99,7 +103,8 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
       toast.success(t('booksJournal.draftSaved'));
       router.push(`/journal/${saved.id}`);
     } catch (error) {
-      toast.error(errorText(error));
+      const message = errorText(error);
+      toast.error(error instanceof ApiError && error.line ? t('booksOpening.atLine', { line: error.line, message }) : message);
       setBusy(false);
     }
   };
@@ -108,8 +113,8 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
     <form onSubmit={submit} className="space-y-6" noValidate>
       <Panel title={t('journalNew.entryDetails')}>
         <div className="grid gap-5 sm:grid-cols-[180px_1fr]">
-          <Field label={t('journalNew.date')} htmlFor="date" hint={dateProblem && tried ? dateProblem : t('booksJournal.lockedMonthHint')}>
-            <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={tried && dateProblem ? true : undefined} className="num h-9 bg-card" />
+          <Field label={t('journalNew.date')} htmlFor="date" hint={dateProblem && tried ? dateProblem : dateFixed ? t('booksOpening.reversalDateFixed') : t('booksJournal.lockedMonthHint')}>
+            <Input id="date" type="date" value={date} disabled={dateFixed} onChange={(e) => setDate(e.target.value)} aria-invalid={tried && dateProblem ? true : undefined} className="num h-9 bg-card" />
           </Field>
           <Field label={t('journalNew.memo')} htmlFor="memo">
             <Input id="memo" value={memo} maxLength={300} onChange={(e) => setMemo(e.target.value)} className="h-9 bg-card" />
@@ -120,7 +125,7 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
         </div>
       </Panel>
 
-      <Panel title={t('journalNew.journalLines')} description={reversal ? t('booksJournal.reversalLinesFixed') : t('booksJournal.linesHint')} flush>
+      <Panel title={t('journalNew.journalLines')} description={dateFixed ? t('booksOpening.reversalLinesFixed') : reversal ? t('booksJournal.reversalLinesFixed') : t('booksJournal.linesHint')} flush>
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
             <thead>
@@ -221,6 +226,11 @@ export function LiveJournalForm({ companyId, draftId }: { companyId: string; dra
   useEffect(() => {
     if (load.data?.draft && load.data.draft.status !== 'draft') router.replace(`/journal/${load.data.draft.id}`);
   }, [load.data, router]);
+
+  // A draft of opening balances is changed on their own form.
+  if (load.data?.draft?.source_type === 'opening' && load.data.draft.status === 'draft') {
+    return <LiveOpeningForm companyId={companyId} draft={load.data.draft} />;
+  }
 
   return (
     <>

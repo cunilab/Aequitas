@@ -9,7 +9,7 @@ These notes list where the UI prototype differs from the approved rules; the use
 
 - mock auth/email
 - effective dates and audit reasons missing in general settings
-- CSV validation and itemized opening-balance details simulated
+- opening balances, itemized receivables and payables and CSV import: real in a signed-in company (Buku besar → Saldo awal). The onboarding wizard's Saldo awal step stays simulated.
 - per-company notification bell contents
 - role/override state is demo-only when there is no live session
 - self-approval override asks a reason only when enabling (not when disabling)

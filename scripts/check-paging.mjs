@@ -192,6 +192,11 @@ const rows = (view) => JSON.stringify([view.data?.items, view.data?.next, view.d
   assert.equal(form.linesOf(rows, amounts)[1].memo, 'hanya memo');
   assert.equal(form.linesOf(rows, amounts)[0].contact_id, 'c1');
   assert.equal(form.rowsOf(undefined).length, 2);
+  // An opening line's document number and date survive a save.
+  const open = { line_no: 1, account_id: 'ar', contact_id: 'c1', debit: '8000', credit: '0', memo: '', document_ref: 'INV-101', document_date: '2026-11-12' };
+  assert.deepEqual(form.linesOf(form.rowsOf([open]), [{ debit: 8000n, credit: 0n }]), [
+    { account_id: 'ar', contact_id: 'c1', debit: '8000', credit: '0', memo: '', document_ref: 'INV-101', document_date: '2026-11-12' },
+  ]);
   // The header keeps the document date, trims the memo, and leaves an empty document date out (which clears it).
   assert.deepEqual(form.headerOf('2031-03-15', '2031-03-10', ' Biaya '), { entry_date: '2031-03-15', document_date: '2031-03-10', memo: 'Biaya' });
   assert.deepEqual(form.headerOf('2031-03-15', '', ''), { entry_date: '2031-03-15', memo: '' });

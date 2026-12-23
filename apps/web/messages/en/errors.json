@@ -68,5 +68,18 @@
   "unbalanced": "Total debits and credits are not equal.",
   "version_exhausted": "This record has reached the highest version number the system can count, so it cannot be changed again. Contact support.",
   "invalid_cursor": "This page link is invalid. Reload the list.",
-  "owner_exists": "This company already has an active owner."
+  "owner_exists": "This company already has an active owner.",
+  "opening_exists": "Opening balances are already active. Reverse them before posting new ones.",
+  "opening_date": "A posted journal is dated on or before the cut-off date. Choose a cut-off before the first journal.",
+  "before_cutoff": "An ordinary journal must be dated after the cut-off date of the opening balances.",
+  "opening_reversal_date": "A reversal of opening balances must have the same date as the cut-off.",
+  "contact_required": "A receivable or payable account needs a contact.",
+  "document_required": "Enter the document number and date for a receivable or payable account.",
+  "invalid_document": "A document number is at most 60 characters with no line breaks, and the document date must be a real date.",
+  "document_after_cutoff": "The document date cannot be after the cut-off date.",
+  "document_duplicate": "This document is already entered for the same account and contact.",
+  "account_duplicate": "This account is already on another line. Keep one line for it.",
+  "document_not_allowed": "A contact and a document belong only to receivable and payable accounts of the opening balances.",
+  "invalid_account": "Choose an account.",
+  "invalid_contact": "The contact is not recognized."
 }
