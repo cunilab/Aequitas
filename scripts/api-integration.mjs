@@ -164,6 +164,18 @@ async function trace(statement) {
   return (await response.json()).result.rows;
 }
 
+// Spans reach the trace store a moment after their answer. Clear only once none has landed for a second, or
+// an earlier request's spans are counted as the next one's.
+async function clearTraces() {
+  for (let seen = -1, attempt = 0; attempt < 10; attempt += 1) {
+    const now = (await trace('SELECT count(*) FROM spans'))[0][0];
+    if (now === seen) break;
+    seen = now;
+    await delay(1000);
+  }
+  return fetch(`${explorer}/clear`, { method: 'POST' });
+}
+
 async function putSecret(name, value) {
   const child = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'secrets-store', 'secret', 'create', storeId, '--name', name, '--scopes', 'workers', '--persist-to', persist, '--cwd', apiDir], {
     cwd: root,
@@ -1355,7 +1367,7 @@ try {
   {
   const owner = crew.owner;
   await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id IN ('${owner.person}', '${crew.preparer.person}', '${crew.reviewer.person}')`);
-  const cleared = await fetch(`${explorer}/clear`, { method: 'POST' });
+  const cleared = await clearTraces();
   const left = cleared.ok ? (await trace("SELECT count(*) FROM spans"))[0][0] : -1;
   check('the trace store is cleared before the D1 budget is measured', cleared.ok && left === 0, `${cleared.status} spans left: ${left}`);
   const live = (await draft(owner)).json.item;
@@ -2310,7 +2322,7 @@ try {
   await sql(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 30)
     INSERT INTO companies (id, name, status, seat_limit) SELECT 'bulk-' || i, 'Bulk ' || i, 'active', 3 FROM n`);
   await sql(`UPDATE sessions SET last_seen_at = '${new Date().toISOString()}' WHERE status = 'active' AND identity_id = '${op.person}'`);
-  await fetch(`${explorer}/clear`, { method: 'POST' });
+  await clearTraces();
   const listed = await call('GET', '/api/admin/companies', { cookie: op.cookie });
   let calls = 0;
   for (let i = 0; i < 20 && !calls; i += 1) {
