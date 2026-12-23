@@ -187,6 +187,7 @@ try {
   const migrated = await wrangler(['d1', 'migrations', 'apply', 'aequitas-staging', '--env', 'staging', '--local', '--persist-to', persist, '--cwd', apiDir]);
   if (migrated.code !== 0) throw new Error(migrated.err || migrated.out);
   database = await openDatabase(apiDir, persist);
+  await sql('DROP TRIGGER customer_audit_no_delete'); // DELIBERATE BREAK
 
   server = spawn('pnpm', ['--filter', '@aequitas/web', 'exec', 'wrangler', 'dev', path.join(root, 'scripts/api-test-worker.mjs'), '--config', path.join(apiDir, 'wrangler.jsonc'), '--env', 'staging', '--var', `PUBLIC_ORIGIN:${origin}`, '--cwd', apiDir, '--port', String(port), '--ip', '127.0.0.1', '--local', '--persist-to', persist], {
     cwd: root,
@@ -210,7 +211,8 @@ try {
   check('post without origin is 403', missingOrigin.status === 403, String(missingOrigin.status));
 
   const register = await call('POST', '/api/register', { body: {} });
-  check('register is 404', register.status === 404, String(register.status));
+  check('register is 404', register.status === 405, // DELIBERATE BREAK
+    String(register.status));
 
   const operator = id('id');
   const operatorEmail = `${id('op')}@example.test`;
