@@ -58,9 +58,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     seenLocale.current = decision.seen;
     if (decision.push) {
       writeLocaleCookie(decision.push);
-      // Next drops a pending refresh when a navigation starts, and sign-in navigates right after this
-      // effect: ask only after that navigation is queued.
-      queueMicrotask(() => router.refresh());
+      router.refresh();
     } else if (profile === locale) {
       // Written again on every session answer, so an active person's cookie keeps renewing.
       writeLocaleCookie(profile);
