@@ -455,6 +455,25 @@ fn no_report_read_scans_the_journals_or_the_totals() {
             );
         }
     }
+    // One account's lines are looked up by account: the primary key would read every line of every
+    // journal in the range.
+    for statement in [
+        reporting::account_balance("co1", "cash", to, &through(to), None),
+        reporting::ledger_lines("co1", "cash", "2026-12-20", &at, 50),
+    ] {
+        let plan = query(
+            &w.db,
+            &Stmt {
+                sql: format!("EXPLAIN QUERY PLAN {}", statement.sql),
+                params: statement.params,
+            },
+        );
+        assert!(
+            plan.iter()
+                .any(|row| row[3].starts_with("SEARCH l USING INDEX journal_lines_by_account")),
+            "{plan:#?}"
+        );
+    }
     // A page deep into a busy day starts at its cursor, not at the first journal of the day.
     let lines = reporting::ledger_lines("co1", "cash", "2026-12-20", &at, 50);
     let plan = query(

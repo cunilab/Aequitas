@@ -23,11 +23,16 @@ fn seq(b: &mut Binder, value: i64) -> String {
     b.bind(value.to_string())
 }
 
+/// One account's lines are sought by account: by the primary key, every line of every journal in
+/// the range would be read.
+const ACCOUNT_LINES: &str = "journal_lines l INDEXED BY journal_lines_by_account";
+
 /// Posted lines `l` of the entries `e` dated from `first` to `last`, read through the date index.
-fn posted(b: &mut Binder, c: &str, (first, last): &(String, String)) -> String {
+/// `lines` names `journal_lines` and, for one account, its index.
+fn posted(b: &mut Binder, c: &str, (first, last): &(String, String), lines: &str) -> String {
     let (first, last) = (b.bind(first.as_str()), b.bind(last.as_str()));
     format!(
-        "FROM journal_entries e INDEXED BY journal_entries_posted_by_date CROSS JOIN journal_lines l
+        "FROM journal_entries e INDEXED BY journal_entries_posted_by_date CROSS JOIN {lines}
          WHERE e.company_id = {c} AND e.status = 'posted' AND e.entry_date BETWEEN {first} AND {last}
            AND l.company_id = e.company_id AND l.journal_entry_id = e.id"
     )
@@ -52,7 +57,7 @@ pub fn trial_balance(company_id: &str, to: Day, opening: &Through, closing: &Thr
     // The days of a partial month are in the fiscal year of the range, so never `earlier`.
     for (days, flags) in [(&opening.days, "1, 0, 0"), (&closing.days, "0, 1, 0")] {
         if let Some(days) = days {
-            let from = posted(&mut b, &c, days);
+            let from = posted(&mut b, &c, days, "journal_lines l");
             moves.push(format!(
                 "SELECT l.account_id, {flags}, l.debit_idr, l.credit_idr {from}"
             ));
@@ -109,7 +114,7 @@ pub fn account_balance(
          WHERE t.company_id = {c} AND t.account_id = {a} AND t.ym <= {ym}"
     );
     if let Some(days) = &through.days {
-        let from = posted(&mut b, &c, days);
+        let from = posted(&mut b, &c, days, ACCOUNT_LINES);
         moves.push_str(&format!(
             " UNION ALL SELECT 1, l.debit_idr, l.credit_idr {from} AND l.account_id = {a}"
         ));
@@ -158,7 +163,7 @@ pub fn ledger_lines(
            e.memo AS memo, e.source_type AS source_type, l.line_no AS line_no,
            l.memo AS line_memo, l.contact_name_snapshot AS contact_name,
            CAST(l.debit_idr AS TEXT) AS debit, CAST(l.credit_idr AS TEXT) AS credit
-         FROM journal_entries e INDEXED BY journal_entries_posted_by_date CROSS JOIN journal_lines l
+         FROM journal_entries e INDEXED BY journal_entries_posted_by_date CROSS JOIN {ACCOUNT_LINES}
          WHERE e.company_id = {c} AND e.status = 'posted' AND e.entry_date <= {to}
            AND (e.entry_date, e.ledger_seq) >= ({date}, {seq})
            AND l.company_id = e.company_id AND l.account_id = {a} AND l.journal_entry_id = e.id
