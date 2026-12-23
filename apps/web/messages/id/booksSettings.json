@@ -12,5 +12,21 @@
   "turnOffTitle": "Matikan mode satu orang?",
   "turnOnBody": "Penyusun draf akan boleh memposting jurnalnya sendiri. Alasan Anda dicatat di riwayat dan audit.",
   "turnOffBody": "Draf hanya bisa diposting oleh orang lain. Alasan Anda dicatat di riwayat dan audit.",
-  "saved": "Pengaturan tersimpan."
+  "saved": "Pengaturan tersimpan.",
+  "emkmTitle": "SAK EMKM",
+  "emkmState": "Pencatatan",
+  "emkmNone": "Belum dicatat",
+  "emkmSince": "Berlaku sejak {date}",
+  "emkmHint": "Aequitas tidak memeriksa apakah perusahaan memenuhi kriteria SAK EMKM. Yang disimpan adalah keputusan Anda, dengan tanggal dan alasan. Laporan posisi keuangan dan laba rugi baru muncul setelah dicatat.",
+  "emkmRecord": "Catat SAK EMKM",
+  "emkmChange": "Ubah tanggal",
+  "emkmWithdraw": "Cabut pencatatan",
+  "emkmRecordTitle": "Catat pemakaian SAK EMKM?",
+  "emkmRecordBody": "Anda mencatat bahwa perusahaan memakai SAK EMKM sejak tanggal di bawah. Pastikan bersama akuntan Anda bahwa perusahaan memenuhi kriterianya.",
+  "emkmWithdrawTitle": "Cabut pencatatan SAK EMKM?",
+  "emkmWithdrawBody": "Laporan posisi keuangan dan laba rugi tidak bisa dibuka sampai dicatat lagi. Jurnal tidak berubah.",
+  "emkmMonth": "Berlaku sejak bulan",
+  "emkmFirstDay": "Tanggal berlaku: {date} (tanggal 1 bulan itu).",
+  "emkmMonthMissing": "Pilih bulan dalam bentuk TTTT-BB.",
+  "emkmSameDate": "Tanggal ini sudah tercatat."
 }

@@ -174,6 +174,7 @@ fn ties(w: &World, read: &Read) {
         assert_eq!(position.liabilities[at], Some(liabilities));
         // 3: retained earnings and the computed row.
         assert_eq!(position.prior_earnings[at], Some(prior));
+        assert_eq!(position.retained_earnings[at], Some(retained + prior));
         let line = position
             .lines
             .iter()

@@ -13,5 +13,9 @@
   "parent": "Akun induk",
   "parentHint": "Opsional. Induk harus aktif dan berjenis sama.",
   "noParent": "Tanpa induk",
-  "required": "Kode dan nama wajib diisi."
+  "required": "Kode dan nama wajib diisi.",
+  "statementLine": "Baris laporan",
+  "lineDefault": "Bawaan (otomatis)",
+  "lineNewHint": "Baris tempat akun ini tampil di posisi keuangan atau laba rugi.",
+  "lineEditHint": "Mengubah baris juga mengubah laporan periode sebelumnya, termasuk periode yang sudah dikunci."
 }

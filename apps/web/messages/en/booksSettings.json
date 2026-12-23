@@ -12,5 +12,21 @@
   "turnOffTitle": "Turn off single-person mode?",
   "turnOnBody": "The person who prepares a draft will be able to post it. Your reason is recorded in the history and the audit trail.",
   "turnOffBody": "Drafts can only be posted by someone else. Your reason is recorded in the history and the audit trail.",
-  "saved": "Settings saved."
+  "saved": "Settings saved.",
+  "emkmTitle": "SAK EMKM",
+  "emkmState": "Record",
+  "emkmNone": "Not recorded",
+  "emkmSince": "Effective from {date}",
+  "emkmHint": "Aequitas does not check whether the company meets the SAK EMKM criteria. It stores your decision, with its date and reason. The financial position and income statement appear only after it is recorded.",
+  "emkmRecord": "Record SAK EMKM",
+  "emkmChange": "Change the date",
+  "emkmWithdraw": "Withdraw the record",
+  "emkmRecordTitle": "Record the use of SAK EMKM?",
+  "emkmRecordBody": "You record that the company uses SAK EMKM from the date below. Confirm with your accountant that the company meets the criteria.",
+  "emkmWithdrawTitle": "Withdraw the SAK EMKM record?",
+  "emkmWithdrawBody": "The financial position and income statement cannot be opened until it is recorded again. Journals do not change.",
+  "emkmMonth": "Effective from month",
+  "emkmFirstDay": "Effective date: {date} (the first day of that month).",
+  "emkmMonthMissing": "Choose a month as YYYY-MM.",
+  "emkmSameDate": "This date is already recorded."
 }

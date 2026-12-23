@@ -10,6 +10,38 @@ get() {
   curl --fail --retry 5 --retry-all-errors --retry-delay 2 "${curl_common[@]}" "$1"
 }
 
+# One try, for the checks that until_current repeats.
+fetch() {
+  curl --fail "${curl_common[@]}" "$1"
+}
+
+# A new deploy takes a few seconds to reach every address, which can still answer with the previous build.
+# Repeats the command for about 30 seconds; the last run fails the script, with its output.
+until_current() {
+  local attempt
+  for attempt in 1 2 3 4 5 6; do
+    "$@" && return 0
+    sleep 5
+  done
+  "$@"
+}
+
+# The address answers with exactly this file.
+same_file() {
+  fetch "$1" | cmp - "$2"
+}
+
+# The first stylesheet or script a page names is the one in this build. The page is read again each time,
+# because a page from the previous build names the previous files.
+same_asset() {
+  local origin=$1 app=$2 prefix=$3 page=$4 extension=$5 html pattern asset
+  pattern="\"($prefix/_next/static/[^\"]+\.$extension)\""
+  html=$(fetch "$page") || return 1
+  [[ $html =~ $pattern ]] || return 1
+  asset=${BASH_REMATCH[1]}
+  same_file "$origin$asset" "apps/$app/.open-next/assets${asset#"$prefix"}"
+}
+
 expect_missing() {
   test "$(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1")" = 404
 }
@@ -30,13 +62,10 @@ expect_access_login() {
 }
 
 check_assets() {
-  local origin=$1 app=$2 prefix=$3 html=$4 extension pattern asset
+  local extension
 
   for extension in css js; do
-    pattern="\"($prefix/_next/static/[^\"]+\.$extension)\""
-    [[ $html =~ $pattern ]]
-    asset=${BASH_REMATCH[1]}
-    get "$origin$asset" | cmp - "apps/$app/.open-next/assets${asset#"$prefix"}"
+    until_current same_asset "$1" "$2" "$3" "$4" "$extension"
   done
 }
 
@@ -45,7 +74,7 @@ check_web() {
   html=$(get "$1/")
   [[ $html == *'Pembukuan perusahaan yang seimbang, dari jurnal sampai laporan.'* ]]
   [[ $html == *'href="/docs"'* ]]
-  check_assets "$1" web '' "$html"
+  check_assets "$1" web '' "$1/"
   html=$(get "$1/en")
   [[ $html == *'<html lang="en"'* && $html == *'href="/docs/en"'* ]]
   get "$1/tax" > /dev/null
@@ -65,7 +94,7 @@ check_pages() {
   [[ $(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1/reports") == 307 ]]
   # Assets store a name with `$` encoded; the Worker must still answer the address the browser asks for.
   file=$(cd "$journal" && printf '%s\n' __next.*'$d$id'*.txt | head -1)
-  get "$1/journal/$id/$file" | cmp - "$journal/$file"
+  until_current same_file "$1/journal/$id/$file" "$journal/$file"
 }
 
 check_docs() {
@@ -79,7 +108,7 @@ check_docs() {
   [[ $(curl "${curl_common[@]}" --output /dev/null --write-out '%{http_code}' "$1/docs/user-guide/sign-in") == 308 ]]
   html=$(get "$1/docs/en/user-guide/sign-in")
   [[ $html == *'Sign-in is the password only.'* ]]
-  check_assets "$1" docs /docs "$html"
+  check_assets "$1" docs /docs "$1/docs/en/user-guide/sign-in"
   expect_missing "$1/docs/deployment/workers"
   expect_missing "$1/docs/development/auth-architecture"
 }

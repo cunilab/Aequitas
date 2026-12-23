@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { CheckCircle2 } from 'lucide-react';
+import { LiveOrDemo } from '@/components/books-kit';
 import { invoiceStatus } from '@/components/doc-views';
 import { NoDataYet, PageHeader, Panel, SubNav } from '@/components/kit';
 import { balanceOf, invoices, partyById, settledOf, type Invoice } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
+import { NotBuilt } from '../live';
 import { ExportButtons, Framework } from '../report-frame';
 import { useFormat } from '@/i18n/format-hook';
 import { useTranslations } from 'next-intl';
@@ -64,6 +66,11 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
 }
 
 export default function OpenDocumentsPage() {
+  const t = useTranslations();
+  return <LiveOrDemo demo={<Sample />} live={() => <NotBuilt title={t('reportsReportFrame.openDocuments')} />} />;
+}
+
+function Sample() {
   const t = useTranslations();
 
   return (

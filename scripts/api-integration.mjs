@@ -1855,6 +1855,7 @@ try {
     const tb = await trial('2026-01-01', '2026-12-31');
     const net = (code) => { const row = tb.json.rows.find((item) => item.code === code).closing; return BigInt(row.debit) - BigInt(row.credit); };
     const everyRow = { ...flat(year, 'position'), ...flat(year, 'income') };
+    check('retained earnings is the account and the computed row together', String(year.json.position.retained_earnings) === '10000000,' && String(newYear.json.position.retained_earnings) === '26950000,10000000', JSON.stringify([year.json.position.retained_earnings, newYear.json.position.retained_earnings]));
     check('each statement row is the closing figure of its trial balance row', tb.json.rows.length === Object.keys(everyRow).length
       && tb.json.rows.every((row) => BigInt(everyRow[row.code][1]) === (/^[15]/.test(row.code) ? net(row.code) : -net(row.code))), JSON.stringify([tb.json.rows, everyRow]));
 

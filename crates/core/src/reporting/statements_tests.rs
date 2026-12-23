@@ -163,6 +163,8 @@ fn a_loss_a_negative_asset_and_negative_equity_keep_their_sections() {
     let got = statements(&accounts, &both()).unwrap();
     assert_eq!(got.position.assets, [Some(-45), Some(-50)]);
     assert_eq!(got.position.prior_earnings, [Some(-80), Some(0)]);
+    // No account on the line here: the computed row is all of retained earnings.
+    assert_eq!(got.position.retained_earnings, [Some(-80), Some(0)]);
     assert_eq!(got.position.current_earnings, [Some(5), Some(-80)]);
     assert_eq!(got.position.equity, [Some(-45), Some(-50)]);
     assert_eq!(got.income.expenses, [Some(0), Some(80)]);
@@ -193,6 +195,7 @@ fn a_column_that_is_not_shown_has_no_figure_anywhere() {
     let got = statements(&accounts, &columns).unwrap();
     assert_eq!(got.position.assets, [Some(5), None]);
     assert_eq!(got.position.prior_earnings, [Some(0), None]);
+    assert_eq!(got.position.retained_earnings, [Some(0), None]);
     assert_eq!(got.position.lines[0].accounts, [(0, [Some(5), None])]);
     assert_eq!(got.income.profit, [Some(5), None]);
     assert_eq!(got.income.income_tax, [Some(0), None]);

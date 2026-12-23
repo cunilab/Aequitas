@@ -7,6 +7,7 @@
     "adminShell",
     "appShell",
     "books",
+    "booksStatements",
     "companiesIdCompanyDetail",
     "confirm",
     "demoContext",
@@ -144,12 +145,18 @@
     "taxTracks"
   ],
   "(id)/(app)/reports": [
+    "booksLedger",
+    "dashboard",
     "docViews",
+    "journalNew",
     "paymentsPaymentForm",
     "periodClose",
+    "reportsFinancialPosition",
+    "reportsIncomeStatement",
     "reportsNotes",
     "reportsOpenDocuments",
-    "reportsReportFrame"
+    "reportsReportFrame",
+    "salesNew"
   ],
   "(id)/(app)/sales": [
     "admin",
@@ -251,6 +258,7 @@
     "appShell",
     "audit",
     "books",
+    "booksStatements",
     "companiesIdCompanyDetail",
     "confirm",
     "demoContext",

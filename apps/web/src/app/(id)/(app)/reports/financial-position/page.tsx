@@ -1,9 +1,16 @@
-import { balanceOf, statements } from '@/lib/demo-data';
-import { ReportFrame } from '../report-frame';
-import { getTranslations } from 'next-intl/server';
+'use client';
 
-export default async function FinancialPositionPage() {
-  const t = await getTranslations();
+import { balanceOf, statements } from '@/lib/demo-data';
+import { StatementPage } from '../live';
+import { ReportFrame } from '../report-frame';
+import { useTranslations } from 'next-intl';
+
+export default function FinancialPositionPage() {
+  return <StatementPage view="position" demo={<Sample />} />;
+}
+
+function Sample() {
+  const t = useTranslations();
 
   const s = statements();
   return (

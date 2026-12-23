@@ -129,6 +129,8 @@ pub struct Position {
     pub lines: Vec<Line>,
     /// The result of the fiscal years before the column's, never posted anywhere (D-52).
     pub prior_earnings: Amounts,
+    /// The `retained_earnings` line and `prior_earnings` together: screens add nothing up.
+    pub retained_earnings: Amounts,
     pub current_earnings: Amounts,
     pub assets: Amounts,
     pub liabilities: Amounts,
@@ -262,6 +264,11 @@ pub fn statements(accounts: &[Account], columns: &[Column; 2]) -> Option<Stateme
 
     let prior_earnings = negated(source(at_position, result, |s| s.all - s.year));
     let current_earnings = negated(source(at_position, result, |s| s.year));
+    let retained_earnings = zip(
+        rows(at_position, &position, &|_, line| line == "retained_earnings"),
+        prior_earnings,
+        |a, b| a + b,
+    );
     let assets = rows(at_position, &position, &|kind, _| kind == Kind::Asset);
     let liabilities = rows(at_position, &position, &|kind, _| kind == Kind::Liability);
     let equity = zip(
@@ -284,6 +291,7 @@ pub fn statements(accounts: &[Account], columns: &[Column; 2]) -> Option<Stateme
         position: Position {
             lines: position,
             prior_earnings,
+            retained_earnings,
             current_earnings,
             assets,
             liabilities,

@@ -29,9 +29,8 @@
   "invalid_key": "Kunci posting tidak valid.",
   "invalid_kind": "Jenis tidak dikenali.",
   "invalid_login": "Email atau kata sandi salah.",
-  "invalid_name": "Nama lengkap wajib diisi, maksimal 100 karakter, tanpa baris baru.",
-  "invalid_memo": "Keterangan maksimal 300 karakter dan tidak boleh berisi baris baru.",
   "invalid_name": "Nama wajib diisi dan maksimal 120 karakter.",
+  "invalid_memo": "Keterangan maksimal 300 karakter dan tidak boleh berisi baris baru.",
   "invalid_parent": "Induk harus akun aktif dengan jenis yang sama.",
   "invalid_period": "Periode tidak valid.",
   "invalid_range": "Rentang tanggal ini tidak dapat ditampilkan. Tanggal awal tidak boleh setelah tanggal akhir, dan keduanya harus dalam satu tahun buku.",
@@ -81,5 +80,8 @@
   "account_duplicate": "Akun ini sudah diisi di baris lain. Gabungkan menjadi satu baris.",
   "document_not_allowed": "Kontak dan dokumen hanya untuk akun piutang dan utang pada saldo awal.",
   "invalid_account": "Pilih akun.",
-  "invalid_contact": "Kontak tidak dikenali."
+  "invalid_contact": "Kontak tidak dikenali.",
+  "framework_not_recorded": "SAK EMKM belum dicatat untuk perusahaan ini.",
+  "framework_not_effective": "Periode ini dimulai sebelum SAK EMKM berlaku.",
+  "invalid_statement_line": "Baris laporan itu tidak sesuai dengan jenis akun."
 }

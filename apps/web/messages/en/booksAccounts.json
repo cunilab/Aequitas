@@ -13,5 +13,9 @@
   "parent": "Parent account",
   "parentHint": "Optional. The parent must be active and of the same type.",
   "noParent": "No parent",
-  "required": "The code and the name are required."
+  "required": "The code and the name are required.",
+  "statementLine": "Statement line",
+  "lineDefault": "Default (automatic)",
+  "lineNewHint": "The line this account appears on in the financial position or the income statement.",
+  "lineEditHint": "Changing the line also changes the statements of earlier periods, including locked ones."
 }

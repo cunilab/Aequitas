@@ -60,5 +60,7 @@
   "owner_invitation": "Issue owner invitation",
   "ownership_transfer_cancel": "Cancel ownership transfer",
   "membership_deactivate": "Deactivate member",
-  "membership_reactivate": "Reactivate member"
+  "membership_reactivate": "Reactivate member",
+  "emkm_record": "Record SAK EMKM",
+  "emkm_withdraw": "Withdraw the SAK EMKM record"
 }

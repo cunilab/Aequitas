@@ -54,7 +54,7 @@ These notes list where the UI prototype differs from the approved rules; the use
 - VAT month fixed to December, no exception-resolution form, settlement JE-2026-1206 Rp 396.000 excludes unposted FK-2026-0002 Rp 660.000
 - deposit and PKP dialogs simulated, no filing-receipt form, final-tax and tax-rule rows read-only
 - PDF/XLSX/CALK save simulated
-- November comparative is Rp 0
+- November comparative is Rp 0 (demo only: a signed-in company reads the live financial position and income statement, and its notes and open documents say they are not available yet)
 - period lock is session-only
 - audit has no lock/reopen rows
 - no automatic closing journal.

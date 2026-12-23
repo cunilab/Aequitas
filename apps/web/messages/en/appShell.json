@@ -6,7 +6,7 @@
   "openTheOperatorArea": "Open the operator area",
   "openMenu": "Open menu",
   "theBooksStillUseSample": "The books still use sample data. The account follows the session when the API is reachable.",
-  "theBooksLiveUseSample": "Journals, the general ledger, trial balance, opening balances, accounts, contacts and period closing use your company's real data. The dashboard, sales, purchases, payments, reports, bank and tax still show sample data.",
+  "theBooksLiveUseSample": "Journals, the general ledger, trial balance, opening balances, the financial position and income statement, accounts, contacts and period closing use your company's real data. The dashboard, sales, purchases, payments, bank and tax still show sample data. The notes (CALK) and open documents are not available yet.",
   "demo": "Demo",
   "decemberShort": "Dec",
   "december": "December",
