@@ -9,10 +9,12 @@ import { trialBalance } from '@/lib/demo-data';
 import { num, rp } from '@/lib/format';
 import { LedgerNav } from '../nav';
 import { useTranslations } from 'next-intl';
+import { LiveOrDemo } from '@/components/books-kit';
+import { LiveTrialBalance } from '../live';
 
 const tb = trialBalance();
 
-export default function TrialBalancePage() {
+function DemoTrialBalance() {
   const t = useTranslations();
 
   return (
@@ -58,4 +60,8 @@ export default function TrialBalancePage() {
       </NoDataYet>
     </>
   );
+}
+
+export default function TrialBalancePage() {
+  return <LiveOrDemo demo={<DemoTrialBalance />} live={(companyId) => <LiveTrialBalance companyId={companyId} />} />;
 }

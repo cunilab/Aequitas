@@ -34,6 +34,7 @@
   "invalid_name": "Nama wajib diisi dan maksimal 120 karakter.",
   "invalid_parent": "Induk harus akun aktif dengan jenis yang sama.",
   "invalid_period": "Periode tidak valid.",
+  "invalid_range": "Rentang tanggal ini tidak dapat ditampilkan. Tanggal awal tidak boleh setelah tanggal akhir, dan keduanya harus dalam satu tahun buku.",
   "invalid_request": "Permintaan tidak lengkap.",
   "invalid_role": "Peran tidak dikenali.",
   "invalid_successor": "Penerus tidak valid.",

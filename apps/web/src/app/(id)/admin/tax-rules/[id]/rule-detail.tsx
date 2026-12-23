@@ -123,7 +123,7 @@ export function RuleDetail({ id }: { id: string }) {
       <PageHeader
         back={{ href: '/admin/tax-rules', label: t('adminTaxRules.taxRuleLibrary') }}
         title={f.name}
-        description={t('adminTaxRulesIdRuleDetail.groupnameCalculatorCalculatorDateBasis', { groupName: groupLabel(t, f.group), calculator: f.calculator, dateBasis: f.dateBasis })}
+        description={t('adminTaxRulesIdRuleDetail.groupnameCalculatorCalculatorDateBasis', { groupName: groupLabel(t, f.group), calculator: uiText(t, f.calculator), dateBasis: uiText(t, f.dateBasis) })}
         actions={
           <>
             <HistoryButton record={`Aturan ${f.name}`} versions={history} restore={{ ok: false, reason: t('adminTaxRulesIdRuleDetail.aRuleVersionNotRestored') }} onRestore={fakeAdminSave} />
@@ -171,7 +171,7 @@ export function RuleDetail({ id }: { id: string }) {
                 <div className="border-t pt-4">
                   <h3 className="mb-3 text-sm font-semibold">{t('adminTaxRulesIdRuleDetail.parameter')}</h3>
                   <ParamEditor params={params} onChange={setParams} />
-                  <p className="mt-3 text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.onlyFieldsTheCalculatorUses')} {f.calculator}{t('adminTaxRulesIdRuleDetail.noFreeFormFormulaSuffix')}</p>
+                  <p className="mt-3 text-xs text-muted-foreground">{t('adminTaxRulesIdRuleDetail.onlyFieldsTheCalculatorUses')} {uiText(t, f.calculator)}{t('adminTaxRulesIdRuleDetail.noFreeFormFormulaSuffix')}</p>
                 </div>
                 {tried && formProblem && <p role="alert" className="text-sm text-destructive">{formProblem}</p>}
                 <div className="flex flex-wrap gap-2">

@@ -34,6 +34,7 @@
   "invalid_name": "The name is required and can be up to 120 characters.",
   "invalid_parent": "The parent must be an active account of the same type.",
   "invalid_period": "The period is not valid.",
+  "invalid_range": "This date range cannot be shown. The start date must not be after the end date, and both must be in the same financial year.",
   "invalid_request": "The request is incomplete.",
   "invalid_role": "That role is not recognized.",
   "invalid_successor": "The successor is not valid.",

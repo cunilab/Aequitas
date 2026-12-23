@@ -39,7 +39,8 @@ export function useLoad<T>(companyId: string | undefined, load: (company: string
   return { status, data: current?.data, error: current?.error, reload: () => setTick((value) => value + 1) };
 }
 
-type PagedSlot<T> = { key: string; items: T[]; next: unknown; error?: string; moreError?: string; busy: boolean };
+/** `first` is the whole first answer, for a list whose answer carries figures of its own next to the rows. */
+type PagedSlot<T> = { key: string; items: T[]; next: unknown; first?: unknown; error?: string; moreError?: string; busy: boolean };
 
 /**
  * A cursor-paged list. The first page loads on its own. `more` appends the next page. The result is
@@ -68,7 +69,7 @@ export function usePaged<T>(
         if (generation.current !== mine) return;
         // A Load more started before this page landed asked for the old list's next page: it is stale now.
         generation.current += 1;
-        setSlot({ key, items: page.items, next: page.next ?? null, busy: false });
+        setSlot({ key, items: page.items, next: page.next ?? null, first: page, busy: false });
       },
       (error: unknown) => {
         if (generation.current !== mine) return;

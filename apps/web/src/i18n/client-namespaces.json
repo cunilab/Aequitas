@@ -84,9 +84,13 @@
     "reportsReportFrame"
   ],
   "(id)/(app)/ledger": [
+    "audit",
     "bank",
+    "booksJournal",
+    "booksLedger",
     "docViews",
     "entryViews",
+    "history",
     "ledger",
     "ledgerTrialBalance",
     "periodClose",
