@@ -265,9 +265,7 @@ pub fn statements(accounts: &[Account], columns: &[Column; 2]) -> Option<Stateme
     let prior_earnings = negated(source(at_position, result, |s| s.all - s.year));
     let current_earnings = negated(source(at_position, result, |s| s.year));
     let retained_earnings = zip(
-        rows(at_position, &position, &|_, line| {
-            line == "retained_earnings"
-        }),
+        rows(at_position, &position, &|_, line| line == "retained_earnings"),
         prior_earnings,
         |a, b| a + b,
     );
