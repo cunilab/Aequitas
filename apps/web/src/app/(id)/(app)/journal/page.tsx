@@ -100,7 +100,7 @@ const SOURCE: Record<string, string> = {
                   <TableRow key={e.id} className="relative">
                     <TableCell className="num pl-5 text-muted-foreground">{fmt.date(e.date)}</TableCell>
                     <TableCell className="num">
-                      <Link href={`/journal/${e.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
+                      <Link prefetch={false} href={`/journal/${e.id}`} className="font-medium after:absolute after:inset-0 hover:underline">
                         {e.id}
                       </Link>
                     </TableCell>

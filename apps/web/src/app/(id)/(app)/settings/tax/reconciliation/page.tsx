@@ -64,7 +64,7 @@ const DISPOSITIONS = [
                 <tr key={i.id} className="border-b align-top last:border-b-0">
                   <td className="py-3 pl-5">
                     <span className="font-medium">{i.what}</span>
-                    <span className="block text-xs text-muted-foreground"><span className="num">{i.id}</span>{t('settingsTaxReconciliation.fromCommaPrefix')} <Link href={i.href} className="num text-primary hover:underline">{i.doc}</Link>. {uiText(t, i.note)}</span>
+                    <span className="block text-xs text-muted-foreground"><span className="num">{i.id}</span>{t('settingsTaxReconciliation.fromCommaPrefix')} <Link prefetch={false} href={i.href} className="num text-primary hover:underline">{i.doc}</Link>. {uiText(t, i.note)}</span>
                     <span className="mt-1.5 block"><LocalRuleBadge /></span>
                   </td>
                   <td className="num px-3 py-3">{i.local}<span className="block text-xs text-muted-foreground">{localRule.id}</span></td>

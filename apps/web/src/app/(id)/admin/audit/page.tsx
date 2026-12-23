@@ -84,7 +84,7 @@ export default function PlatformAuditPage() {
                       <TableCell className="num pl-5 whitespace-nowrap text-muted-foreground">{fmt.signInAt(row.at)}</TableCell>
                       <TableCell>{actor(row)}</TableCell>
                       <TableCell>
-                        {row.company_id ? <Link href={`/admin/customers/${row.company_id}`} className="hover:underline">{row.company_name || row.company_id}</Link> : '—'}
+                        {row.company_id ? <Link prefetch={false} href={`/admin/customers/${row.company_id}`} className="hover:underline">{row.company_name || row.company_id}</Link> : '—'}
                       </TableCell>
                       <TableCell className="whitespace-nowrap">{labels.get(row.action) ?? t('adminAudit.actionUnknown', { action: row.action })}</TableCell>
                       <TableCell className="pr-5 whitespace-normal break-all" title={row.target}>

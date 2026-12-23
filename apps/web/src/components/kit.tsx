@@ -115,7 +115,7 @@ export function NoDataYet({ children }: { children: ReactNode }) {
 
 export function LinkButton({ href, children, variant = 'default', className }: { href: string; children: ReactNode; variant?: 'default' | 'outline' | 'ghost' | 'secondary'; className?: string }) {
   return (
-    <Link href={href} className={cn(buttonVariants({ variant }), 'h-9 px-3.5', className)}>
+    <Link prefetch={false} href={href} className={cn(buttonVariants({ variant }), 'h-9 px-3.5', className)}>
       {children}
     </Link>
   );
@@ -167,14 +167,13 @@ export function SubNav({ items }: { items: { href: string; label: string }[] }) 
   return (
     <nav aria-label={t('kit.section')} className="mb-6 flex gap-1 overflow-x-auto border-b">
       {items.map((i) => {
-        const [path, query] = i.href.split('?');
+        const [path] = i.href.split('?');
         const active = pathname === path;
         return (
           <Link
             key={path}
             href={i.href}
-            // A query changes with every filter: do not ask the server for each one before it is clicked.
-            prefetch={query ? false : undefined}
+            prefetch={false}
             aria-current={active ? 'page' : undefined}
             className={cn(
               '-mb-px border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground',

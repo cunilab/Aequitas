@@ -93,7 +93,7 @@ export function LiveContacts({ companyId }: { companyId: string }) {
                         {rows.map((contact) => (
                           <TableRow key={contact.id} className="relative">
                             <TableCell className="pl-5">
-                              <Link href={`/contacts/${contact.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{contact.name}</Link>
+                              <Link prefetch={false} href={`/contacts/${contact.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{contact.name}</Link>
                               <span className="block max-w-[38ch] truncate text-xs text-muted-foreground">{contact.address.split('\n')[0]}</span>
                             </TableCell>
                             <TableCell className="text-muted-foreground">{t(VALUE[contact.kind])}</TableCell>

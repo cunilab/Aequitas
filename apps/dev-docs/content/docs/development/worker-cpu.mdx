@@ -49,3 +49,11 @@ A code change that trims one page will not put document renders under 10 ms. Mov
 | `/journal` | 5 | 36 ms | 41 ms | 664 ms |
 
 After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. The staging CPU after that change has not been measured yet.
+
+## Menu and list preloading, 2026-12-23
+
+Next preloads every link on screen before anyone clicks it. One full load of `/dashboard` by a signed-in user sent **39** requests with `_rsc` in the address. Each one runs the web Worker and counts against the daily request limit, so preloading is off for the menus, the tabs, `LinkButton`, and links in tables, lists and cards. After the change the same load sent **2** such requests, both for the one "view all journals" text link, which keeps the default. A click now fetches the page at that moment.
+
+A new link that repeats (menu, tab, table row, card) sets `prefetch={false}`. A single link inside a page keeps Next's default.
+
+These counts are from a local build on a 1440 by 900 window, signed in against a stub API. No CPU time was measured for this change.

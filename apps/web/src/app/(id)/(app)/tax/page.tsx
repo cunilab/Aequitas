@@ -55,7 +55,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
                 <li key={d.id} className="flex gap-3 px-5 py-3.5 text-sm">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
-                    <Link href={`/tax/${d.id}`} className="num font-medium hover:underline">{d.id}</Link>
+                    <Link prefetch={false} href={`/tax/${d.id}`} className="num font-medium hover:underline">{d.id}</Link>
                     <p className="text-muted-foreground">{d.flag && uiText(t, d.flag)}</p>
                   </div>
                 </li>
@@ -100,7 +100,7 @@ const FILTERS: { id: string; label: string; match: (d: TaxDocument) => boolean }
                 {rows.map((d) => (
                   <TableRow key={d.id} className="relative">
                     <TableCell className="pl-5">
-                      <Link href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
+                      <Link prefetch={false} href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
                       <span className="block text-xs text-muted-foreground">{taxKindLabel(t, d.kind)}, {d.taxType}</span>
                     </TableCell>
                     <TableCell className="max-w-[22ch] truncate">{partyById(d.partyId)?.name}</TableCell>

@@ -82,7 +82,7 @@ function DemoContacts() {
                     return (
                       <TableRow key={p.id} className="relative">
                         <TableCell className="pl-5">
-                          <Link href={`/contacts/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.name}</Link>
+                          <Link prefetch={false} href={`/contacts/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.name}</Link>
                           <span className="block max-w-[38ch] truncate text-xs text-muted-foreground">{p.address}</span>
                         </TableCell>
                         <TableCell className="text-muted-foreground">{contactKindLabel(t, p.kind)}</TableCell>

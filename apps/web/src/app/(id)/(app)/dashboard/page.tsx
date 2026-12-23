@@ -124,7 +124,7 @@ export default function DashboardPage() {
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
             {figures.map((f) => (
-              <Link key={f.label} href={f.href} className="group block bg-card p-5 hover:bg-muted">
+              <Link prefetch={false} key={f.label} href={f.href} className="group block bg-card p-5 hover:bg-muted">
                 <dt className="text-sm text-muted-foreground">
                   {f.label}
                   {f.code && <span className="num ml-1.5 text-xs">{f.code}</span>}
@@ -172,21 +172,21 @@ export default function DashboardPage() {
                 <li className="flex gap-3 px-5 py-4">
                   <FileWarning className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
-                    <Link href="/tax/FK-2026-0002" className="font-medium hover:underline">{t('dashboard.fakturFk20260002Not')}</Link>
+                    <Link prefetch={false} href="/tax/FK-2026-0002" className="font-medium hover:underline">{t('dashboard.fakturFk20260002Not')}</Link>
                     <p className="text-muted-foreground">{t('dashboard.ppnRp660000Stays')}</p>
                   </div>
                 </li>
                 <li className="flex gap-3 px-5 py-4">
                   <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                   <div>
-                    <Link href="/tax/BP-2026-0001" className="font-medium hover:underline">{t('dashboard.thePph23WithholdingSlip')}</Link>
+                    <Link prefetch={false} href="/tax/BP-2026-0001" className="font-medium hover:underline">{t('dashboard.thePph23WithholdingSlip')}</Link>
                     <p className="text-muted-foreground">{t('dashboard.payRp48000By15Jan2027')}</p>
                   </div>
                 </li>
                 <li className="flex gap-3 px-5 py-4">
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
                   <div>
-                    <Link href="/bank" className="font-medium hover:underline">{t('dashboard.theBankReconciliationMatches')}</Link>
+                    <Link prefetch={false} href="/bank" className="font-medium hover:underline">{t('dashboard.theBankReconciliationMatches')}</Link>
                     <p className="text-muted-foreground">{t('dashboard.differenceZeroAfterTransit')}</p>
                   </div>
                 </li>

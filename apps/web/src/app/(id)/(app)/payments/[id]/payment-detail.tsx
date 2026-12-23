@@ -80,7 +80,7 @@ export function PaymentDetail({ id }: { id: string }) {
                   const inv = invoiceById(a.invoiceId)!;
                   return (
                     <tr key={a.invoiceId}>
-                      <td className="py-2.5 pl-5"><Link href={`/${inv.kind}/${inv.id}`} className="num font-medium text-primary hover:underline">{inv.id}</Link></td>
+                      <td className="py-2.5 pl-5"><Link prefetch={false} href={`/${inv.kind}/${inv.id}`} className="num font-medium text-primary hover:underline">{inv.id}</Link></td>
                       <td className="num px-3 text-right">{num(inv.total)}</td>
                       <td className="num pr-5 text-right font-medium">{num(a.amount)}</td>
                     </tr>

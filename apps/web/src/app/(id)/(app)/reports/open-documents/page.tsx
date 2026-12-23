@@ -39,7 +39,7 @@ function Section({ title, kind, ledger, account }: { title: string; kind: Invoic
           <tbody>
             {rows.map((i) => (
               <tr key={i.id} className="border-b">
-                <td className="py-2.5 pl-5"><Link href={`/${kind}/${i.id}`} className="num font-medium text-primary hover:underline">{i.id}</Link></td>
+                <td className="py-2.5 pl-5"><Link prefetch={false} href={`/${kind}/${i.id}`} className="num font-medium text-primary hover:underline">{i.id}</Link></td>
                 <td className="px-3">{partyById(i.partyId)?.name}</td>
                 <td className="num px-3">{fmt.date(i.dueDate)}</td>
                 <td className="px-3 text-muted-foreground">{t(age(i.dueDate))}</td>

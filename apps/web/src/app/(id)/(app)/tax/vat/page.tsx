@@ -33,7 +33,7 @@ function DocRows({ docs }: { docs: TaxDocument[] }) {
         const excluded = !isPosted(d) || reversed(d) || (d.kind === 'input_tax_invoice' && d.tracks.credit !== 'creditable');
         return (
           <tr key={d.id} className={cn('border-b last:border-b-0', excluded && 'text-muted-foreground')}>
-            <td className="py-2.5 pl-5"><Link href={`/tax/${d.id}`} className="num font-medium text-foreground hover:underline">{d.id}</Link></td>
+            <td className="py-2.5 pl-5"><Link prefetch={false} href={`/tax/${d.id}`} className="num font-medium text-foreground hover:underline">{d.id}</Link></td>
             <td className="max-w-[24ch] truncate px-3">{partyById(d.partyId)?.name}</td>
             <td className="num px-3">{fmt.date(d.taxPointDate)}</td>
             <td className="num px-3">{d.coretaxNumber ?? '—'}</td>
@@ -93,7 +93,7 @@ const checks = [
                     </div>
                     {c.docs.length > 0 && (
                       <p className="text-muted-foreground">
-                        {c.docs.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link href={`/tax/${d.id}`} className="num text-primary hover:underline">{d.id}</Link> ({rp(d.tax)})</span>)}. {c.note}
+                        {c.docs.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link prefetch={false} href={`/tax/${d.id}`} className="num text-primary hover:underline">{d.id}</Link> ({rp(d.tax)})</span>)}. {c.note}
                       </p>
                     )}
                   </div>

@@ -76,7 +76,7 @@ export default function CustomersPage() {
             {shown.map((row) => (
               <TableRow key={row.id}>
                 <TableCell className="pl-5">
-                  <Link href={`/admin/customers/${row.id}`} className="font-medium hover:underline">{row.name}</Link>
+                  <Link prefetch={false} href={`/admin/customers/${row.id}`} className="font-medium hover:underline">{row.name}</Link>
                 </TableCell>
                 <TableCell>{row.owner_name || '—'}<span className="block text-xs text-muted-foreground">{row.owner_email}</span></TableCell>
                 <TableCell><SubscriptionPill state={row.status} /></TableCell>

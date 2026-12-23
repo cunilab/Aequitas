@@ -56,7 +56,7 @@ export default function NotificationsPage() {
                 <li key={n.id} className={cn('relative flex gap-4 px-5 py-4 hover:bg-muted/50', !n.read && 'bg-accent/40')}>
                   <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
                   <div className="min-w-0 flex-1">
-                    <Link href={n.href} className={cn('text-sm after:absolute after:inset-0 hover:underline', !n.read && 'font-semibold')}>{uiText(t, n.title)}</Link>
+                    <Link prefetch={false} href={n.href} className={cn('text-sm after:absolute after:inset-0 hover:underline', !n.read && 'font-semibold')}>{uiText(t, n.title)}</Link>
                     <p className="text-sm text-muted-foreground">{uiText(t, n.body)}</p>
                     {n.actions && (
                       <div className="relative z-10 mt-2 flex flex-wrap gap-2">

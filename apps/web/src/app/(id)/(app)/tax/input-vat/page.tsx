@@ -72,7 +72,7 @@ export default function InputVatQueuePage() {
                 <tbody>
                   {rows.map((d) => (
                     <tr key={d.id} className="border-b last:border-b-0">
-                      <td className="py-2.5 pl-5"><Link href={`/tax/${d.id}`} className="num font-medium hover:underline">{d.id}</Link></td>
+                      <td className="py-2.5 pl-5"><Link prefetch={false} href={`/tax/${d.id}`} className="num font-medium hover:underline">{d.id}</Link></td>
                       <td className="max-w-[22ch] truncate px-3">{partyById(d.partyId)?.name}</td>
                       <td className="num px-3 text-muted-foreground">{d.taxInvoiceDate ? fmt.date(d.taxInvoiceDate) : '—'}</td>
                       <td className="num px-3 text-right font-medium">{num(d.tax)}</td>

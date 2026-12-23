@@ -87,7 +87,7 @@ function Brand() {
   const t = useTranslations();
 
   return (
-    <Link href="/dashboard" className="flex items-center gap-2.5 px-2 py-1 text-[15px] font-semibold tracking-tight">
+    <Link prefetch={false} href="/dashboard" className="flex items-center gap-2.5 px-2 py-1 text-[15px] font-semibold tracking-tight">
       <svg viewBox="0 0 24 24" className="size-6 text-primary" aria-hidden>
         <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
         <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
@@ -111,6 +111,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
           return (
             <li key={href}>
               <Link
+                prefetch={false}
                 href={href}
                 onClick={onNavigate}
                 aria-current={active ? 'page' : undefined}
@@ -161,7 +162,7 @@ function CompanySwitcher() {
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/companies" />}>
+        <DropdownMenuItem render={<Link prefetch={false} href="/companies" />}>
           <Building2 /> {t('appShell.manageCompanies')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -190,7 +191,7 @@ function NotificationBell() {
         <DropdownMenuGroup>
           <DropdownMenuLabel>{t('appShell.notifications')}</DropdownMenuLabel>
           {shown.slice(0, 4).map((n) => (
-            <DropdownMenuItem key={n.id} render={<Link href={n.href} />} className="items-start py-2">
+            <DropdownMenuItem key={n.id} render={<Link prefetch={false} href={n.href} />} className="items-start py-2">
               <span className={cn('mt-1.5 size-1.5 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-primary')} aria-hidden />
               <span className="min-w-0">
                 <span className={cn('block text-sm', !n.read && 'font-medium')}>{uiText(t, n.title)}</span>
@@ -200,7 +201,7 @@ function NotificationBell() {
           ))}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link href="/notifications" />} className="justify-center text-primary">
+        <DropdownMenuItem render={<Link prefetch={false} href="/notifications" />} className="justify-center text-primary">
           {t('appShell.viewAllNotifications')} </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -233,9 +234,9 @@ function UserMenu() {
             {actorName}
             {roleText && <span className="block text-xs font-normal text-muted-foreground">{roleText}</span>}
           </DropdownMenuLabel>
-          <DropdownMenuItem render={<Link href="/profile" />}><UserRound /> {t('appShell.accountProfile')}</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/companies" />}><Building2 /> {t('appShell.company')}</DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/help" />}><CircleHelp /> {t('appShell.help')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link prefetch={false} href="/profile" />}><UserRound /> {t('appShell.accountProfile')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link prefetch={false} href="/companies" />}><Building2 /> {t('appShell.company')}</DropdownMenuItem>
+          <DropdownMenuItem render={<Link prefetch={false} href="/help" />}><CircleHelp /> {t('appShell.help')}</DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => void logout()}><LogOut /> {t('appShell.signOut')}</DropdownMenuItem>
@@ -300,9 +301,9 @@ function RoleSwitcher() {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuItem render={<Link href="/login?reason=other-device" />}>
+          <DropdownMenuItem render={<Link prefetch={false} href="/login?reason=other-device" />}>
             <LogOut /> {t('appShell.signOutBecauseSignAnother')} </DropdownMenuItem>
-          <DropdownMenuItem render={<Link href="/admin" />}>
+          <DropdownMenuItem render={<Link prefetch={false} href="/admin" />}>
             <UserRound /> {t('appShell.openTheOperatorArea')} </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
@@ -315,6 +316,7 @@ function PeriodChip({ period, locked }: { period: string; locked: boolean }) {
   const fmt = useFormat();
   return (
     <Link
+      prefetch={false}
       href="/period-close"
       className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
       aria-label={t('appShell.activePeriodPeriodStatus', { period: fmt.period(period), status: locked ? t('appShell.periodLockedLower') : t('appShell.periodOpenLower') })}
