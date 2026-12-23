@@ -2018,7 +2018,7 @@ try {
     const versions = await history(YEAR);
     await framework('2026-01-01');
     check('saving needs a record that covers the range; saved notes and history stay readable without one', answer(before) === '409:framework_not_effective' && withdrawn.map(answer).join() === '409:framework_not_recorded,409:framework_not_recorded'
-      && kept.status === 200 && kept.json.row_version === '2' && versions.json.items.map((item) => `${item.version}:${item.action}:${item.snapshot.sections.length}`).join() === '2:save:2,1:save:1' && versions.json.items.every((item) => item.actor_name), JSON.stringify([answer(before), withdrawn.map(answer), kept.json, versions.json]));
+      && kept.status === 200 && kept.json.row_version === '2' && versions.json.items.map((item) => `${item.version}:${item.action}:${item.snapshot.sections.length}`).join() === '2:notes_save:2,1:notes_save:1' && versions.json.items.every((item) => item.actor_name), JSON.stringify([answer(before), withdrawn.map(answer), kept.json, versions.json]));
 
     const records = data(await sql(`SELECT (SELECT count(*) FROM statement_notes_versions WHERE company_id = '${OA.company}') AS versions, (SELECT count(*) FROM customer_audit WHERE company_id = '${OA.company}' AND action = 'statement_notes_save') AS audits`))[0];
     const label = async (locale) => (await call('GET', `${O}/audit?locale=${locale}&limit=100`, { cookie: crew.auditor.cookie })).json.items.filter((row) => row.action === 'statement_notes_save').map((row) => row.target_label);

@@ -69,6 +69,7 @@ const ACTION = {
   emkm_record: 'books.actionEmkmRecord',
   emkm_withdraw: 'books.actionEmkmWithdraw',
   save: 'books.actionSave',
+  notes_save: 'books.actionNotesSave',
   post: 'books.actionPost',
   discard: 'books.actionDiscard',
 } as const;

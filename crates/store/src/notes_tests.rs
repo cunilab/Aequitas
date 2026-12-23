@@ -86,7 +86,7 @@ fn every_save_compares_the_version_and_keeps_one_version_and_one_audit_row() {
     assert_eq!(row, [["[]".to_string(), "2".to_string()]]);
     let history = query(&w.db, &notes::history_page("co1", YEAR, None, 10));
     assert_eq!(history.len(), 2);
-    assert_eq!(history[1][1], "save");
+    assert_eq!(history[1][1], "notes_save");
     assert!(
         history[1][2].contains("<script>alert(1)</script>\\nbaris dua"),
         "{history:?}"

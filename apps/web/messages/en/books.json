@@ -64,5 +64,6 @@
   "fieldStatementLine": "Statement line",
   "fieldEmkmFrom": "SAK EMKM from",
   "valueDefault": "Default",
-  "fieldNotes": "Notes"
+  "fieldNotes": "Notes",
+  "actionNotesSave": "Notes saved"
 }

@@ -64,5 +64,6 @@
   "fieldStatementLine": "Baris laporan",
   "fieldEmkmFrom": "SAK EMKM sejak",
   "valueDefault": "Bawaan",
-  "fieldNotes": "Catatan"
+  "fieldNotes": "Catatan",
+  "actionNotesSave": "Catatan disimpan"
 }

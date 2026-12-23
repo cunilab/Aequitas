@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, type Session } from '@/lib/api';
+// Listens for Back from the first load on, before the router does.
+import '@/lib/leave-guard';
 import { writeLocaleCookie } from '@/i18n/locale-shared';
 import { localeCookiePush } from '@/i18n/locale-sync';
 

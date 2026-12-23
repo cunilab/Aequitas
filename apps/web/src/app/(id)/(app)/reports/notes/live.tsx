@@ -13,6 +13,7 @@ import { useDemo } from '@/components/demo-context';
 import { Field, LinkButton, Notice, PageHeader } from '@/components/kit';
 import { ApiError } from '@/lib/api';
 import { books, historyPath, type LedgerSettings, type NoteSection, type Notes } from '@/lib/books';
+import { guardHistory } from '@/lib/leave-guard';
 import { addMonths, fiscalStart } from '@/lib/months';
 import { errorText, useLoad } from '@/lib/use-load';
 import { useFormat } from '@/i18n/format-hook';
@@ -40,25 +41,13 @@ function useLeaveGuard(dirty: boolean, message: string) {
         event.stopPropagation();
       }
     };
-    // Back: ask before the router handles it. Staying goes forward again, unseen by the router.
-    let returning = false;
-    const back = (event: PopStateEvent) => {
-      if (returning) {
-        returning = false;
-        event.stopImmediatePropagation();
-      } else if (!window.confirm(message)) {
-        event.stopImmediatePropagation();
-        returning = true;
-        window.history.go(1);
-      }
-    };
     window.addEventListener('beforeunload', unload);
     window.addEventListener('click', click, true);
-    window.addEventListener('popstate', back, true);
+    guardHistory(() => window.confirm(message));
     return () => {
       window.removeEventListener('beforeunload', unload);
       window.removeEventListener('click', click, true);
-      window.removeEventListener('popstate', back, true);
+      guardHistory(null);
     };
   }, [dirty, message]);
 }
@@ -120,6 +109,7 @@ function Editor({ companyId, period, saved, onDirty, onSaved }: { companyId: str
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!dirty || pending) return;
     setPending(true);
     try {
       replace(await books.saveNotes(companyId, period, { expected_version: version, sections: draft }));
@@ -165,7 +155,7 @@ function Editor({ companyId, period, saved, onDirty, onSaved }: { companyId: str
               <Input id={`title-${at}`} required maxLength={120} value={section.title} onChange={(e) => change(at, { title: e.target.value })} className="h-9 bg-card" />
             </Field>
             <Field label={t('booksNotes.body', { number: at + 1 })} htmlFor={`body-${at}`}>
-              <Textarea id={`body-${at}`} required maxLength={4000} rows={6} value={section.body} onChange={(e) => change(at, { body: e.target.value })} className="bg-card" />
+              <Textarea id={`body-${at}`} required maxLength={4000} rows={6} value={section.body} onChange={(e) => change(at, { body: e.target.value })} className="min-h-32 bg-card" />
             </Field>
             <Button type="button" variant="ghost" className="h-9 px-3" onClick={() => setDraft(draft.filter((_, i) => i !== at))}>
               {t('booksNotes.remove', { number: at + 1 })}
@@ -186,7 +176,8 @@ function Editor({ companyId, period, saved, onDirty, onSaved }: { companyId: str
         >
           {t('booksNotes.add')}
         </Button>
-        <Button type="submit" className="h-9 px-3.5" disabled={pending || !dirty}>{t('booksNotes.save')}</Button>
+        {/* Stays focusable when there is nothing to save, so a keyboard save does not lose its place. */}
+        <Button type="submit" className="h-9 px-3.5 data-disabled:opacity-50" disabled={pending || !dirty} focusableWhenDisabled>{t('booksNotes.save')}</Button>
         <p role="status" className="text-sm text-muted-foreground">{dirty ? t('booksNotes.unsaved') : ''}</p>
         {draft.length >= SECTIONS_MAX && <p className="text-xs text-muted-foreground">{t('booksNotes.full', { count: SECTIONS_MAX })}</p>}
       </div>

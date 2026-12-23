@@ -55,7 +55,8 @@ pub fn save(
         entity: &ENTITY,
         actor,
         key: key(months),
-        action: "save",
+        // Not "save": on the history screen that reads as a saved draft.
+        action: "notes_save",
         audit_action: "statement_notes_save",
         audit_id,
         target: period,
