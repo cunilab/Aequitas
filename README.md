@@ -47,7 +47,7 @@ crates/
   store/       Rust persistence layer (platform-independent; depends only on core)
 apps/
   api/         Rust Cloudflare Worker (`workers-rs` wasm fetch entrypoint; depends on core and store)
-  web/         Accounting-only Next.js App Router frontend on Cloudflare Workers via OpenNext, with shadcn/ui target
+  web/         Accounting-only Next.js App Router frontend, built as static files for a small Cloudflare Worker, with shadcn/ui target
   docs/        Independent Next.js Fumadocs documentation app on Cloudflare Workers via OpenNext
 ```
 
@@ -107,4 +107,4 @@ See [Cloudflare Workers roles and permissions](https://developers.cloudflare.com
 | `https://aequitas.andresholivin.tech/api/health` | The Rust Worker returns `200` with body `ok` |
 | `https://aequitas.andresholivin.tech/docs` | The docs Worker serves the documentation index, nested pages, and generated CSS and JavaScript under `/docs/_next/static/` |
 
-Each Worker is served at `https://<worker>.<subdomain>.workers.dev`. To repeat the checks locally from the repository root, build both OpenNext apps for the deployed commit, set `CLOUDFLARE_WORKERS_SUBDOMAIN`, and run `bash scripts/smoke-workers.sh`.
+Each Worker is served at `https://<worker>.<subdomain>.workers.dev`. To repeat the checks locally from the repository root, run `build:worker` for `apps/web` and `apps/docs` at the deployed commit, set `CLOUDFLARE_WORKERS_SUBDOMAIN`, and run `bash scripts/smoke-workers.sh`.

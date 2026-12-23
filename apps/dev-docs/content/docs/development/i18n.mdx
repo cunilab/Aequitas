@@ -30,7 +30,7 @@ The switch on the sign-in, recovery, and invitation pages writes the cookie. Whe
 
 ## One build per language
 
-The pages are static files (D-54). `AEQUITAS_STATIC_LOCALE` (`id` or `en`) names the language in `src/i18n/request.ts` while `build-pages.mjs` builds; `next dev` leaves it unset and reads the cookie on each request. [Web pages](/dev-docs/deployment/workers#web-pages) lists how the Worker picks a file and which cache headers it sends.
+The pages are static files (D-54). `AEQUITAS_STATIC_LOCALE` (`id` or `en`) names the language in `src/i18n/request.ts` while `build-pages.mjs` builds; `next dev` leaves it unset and has no Worker: `src/i18n/locale.ts` reads the cookie on each request, so an unknown address under `/en` shows the cookie's language there. [Web pages](/dev-docs/deployment/workers#web-pages) lists how the Worker picks a file and which cache headers it sends.
 
 - `/` and `/en` each have their own root layout (`app/(landing)` and `app/en`) that names its language with `setRequestLocale`, so each has one language in both builds.
 - The language switch writes the cookie and calls `router.refresh()`, which fetches the same address again; the Worker answers from the other build. Both builds share a build id and scripts, so the page changes in place.
