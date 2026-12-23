@@ -389,6 +389,29 @@ pub fn active_opening(company_id: &str) -> Stmt {
     )
 }
 
+/// What the statements need to know of the books, in one row: the active set's `cut_off` or NULL,
+/// whether it has a revenue or expense line (`set_has_result`, 0 or 1), and `first_entry`, the earliest
+/// posted date of a journal that is neither an opening set nor the reversal of one.
+pub fn statement_books(company_id: &str) -> Stmt {
+    let active = active_sets("?1");
+    stmt(
+        format!(
+            "SELECT
+               (SELECT o.entry_date {active}) AS cut_off,
+               EXISTS (SELECT 1 FROM journal_lines l
+                 JOIN accounts a ON a.company_id = l.company_id AND a.id = l.account_id
+                 WHERE l.company_id = ?1 AND l.journal_entry_id = (SELECT o.id {active})
+                   AND a.kind IN ('revenue', 'expense')) AS set_has_result,
+               (SELECT m.entry_date FROM journal_entries m INDEXED BY journal_entries_posted_by_date
+                 WHERE m.company_id = ?1 AND m.status = 'posted' AND m.source_type <> 'opening'
+                   AND NOT EXISTS (SELECT 1 FROM journal_entries o WHERE o.company_id = m.company_id
+                     AND o.id = m.reversal_of_entry_id AND o.source_type = 'opening')
+                 ORDER BY m.entry_date LIMIT 1) AS first_entry"
+        ),
+        vec![company_id.into()],
+    )
+}
+
 /// The earliest `entry_date` that no opening cut-off may reach. No row when nothing blocks.
 pub fn first_blocking_date(company_id: &str) -> Stmt {
     stmt(

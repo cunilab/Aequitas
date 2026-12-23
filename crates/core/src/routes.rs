@@ -84,6 +84,7 @@ pub enum Resource {
     TrialBalance,
     Ledger,
     Opening,
+    Statements,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +102,7 @@ pub enum Verb {
     Discard,
     Post,
     Reverse,
+    Emkm,
 }
 
 /// A chart, contact, period, ledger-settings, journal or report route under `/api/companies/:company`.
@@ -237,6 +239,7 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
         "trial-balance" => Resource::TrialBalance,
         "ledger" => Resource::Ledger,
         "opening-balances" => Resource::Opening,
+        "statements" => Resource::Statements,
         _ => return None,
     };
     let rest: Vec<&str> = parts.collect();
@@ -244,9 +247,11 @@ fn books(method: &str, path: &str) -> Option<ApiRoute> {
     let (id, verb) = match (resource, rest.as_slice()) {
         (Resource::Settings, []) => (None, if get { Verb::Get } else { Verb::Update }),
         (Resource::Settings, ["history"]) if get => (None, Verb::History),
-        (Resource::TrialBalance | Resource::Ledger | Resource::Opening, []) if get => {
-            (None, Verb::List)
-        }
+        (Resource::Settings, ["emkm"]) if !get => (None, Verb::Emkm),
+        (
+            Resource::TrialBalance | Resource::Ledger | Resource::Opening | Resource::Statements,
+            [],
+        ) if get => (None, Verb::List),
         (Resource::Account | Resource::Contact | Resource::Period | Resource::Journal, []) => {
             (None, if get { Verb::List } else { Verb::Create })
         }
@@ -571,6 +576,20 @@ mod tests {
             ("GET", "ledger", Resource::Ledger, None, Verb::List),
             (
                 "GET",
+                "statements?from=2026-01&to=2026-12",
+                Resource::Statements,
+                None,
+                Verb::List,
+            ),
+            (
+                "POST",
+                "ledger-settings/emkm",
+                Resource::Settings,
+                None,
+                Verb::Emkm,
+            ),
+            (
+                "GET",
                 "opening-balances",
                 Resource::Opening,
                 None,
@@ -663,6 +682,10 @@ mod tests {
             ("GET", "ledger/cash"),
             ("POST", "opening-balances"),
             ("GET", "opening-balances/x"),
+            ("POST", "statements"),
+            ("GET", "statements/x"),
+            ("GET", "ledger-settings/emkm"),
+            ("POST", "ledger-settings/emkm/x"),
         ] {
             assert_eq!(
                 books_route(method, &format!("{base}/{tail}")),

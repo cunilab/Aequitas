@@ -12,7 +12,7 @@ use crate::testkit::{batch, count, open_before_opening, query, text};
 use aequitas_core::access::Permission;
 
 /// (account, contact, debit, credit, document ref and date)
-type Line<'a> = (
+pub(crate) type Line<'a> = (
     &'a str,
     Option<&'a str>,
     &'a str,
@@ -36,7 +36,7 @@ fn books() -> World {
     w
 }
 
-fn contact(w: &World) {
+pub(crate) fn contact(w: &World) {
     sql(
         &w.db,
         "INSERT INTO contacts (company_id, id, name_id, kind) VALUES ('co1', 'p1', 'Budi', 'customer')",
@@ -63,7 +63,7 @@ fn json(w: &World, lines: &[Line]) -> String {
 }
 
 /// A saved opening draft; returns its version.
-fn opening(w: &World, id: &str, cut_off: &str, lines: &[Line]) -> i64 {
+pub(crate) fn opening(w: &World, id: &str, cut_off: &str, lines: &[Line]) -> i64 {
     let roles = roles(Permission::DraftCreate);
     let ids = Ids {
         command: &format!("cmd-{id}"),

@@ -73,7 +73,10 @@ pub fn route_permission(route: &BooksRoute) -> Permission {
         (Resource::Period, _) => Permission::PeriodLock,
         (Resource::Settings, _) => Permission::CompanySettings,
         // Reports and the opening sets are only ever listed; a set is written as a journal.
-        (Resource::TrialBalance | Resource::Ledger | Resource::Opening, _) => Permission::BooksRead,
+        (
+            Resource::TrialBalance | Resource::Ledger | Resource::Opening | Resource::Statements,
+            _,
+        ) => Permission::BooksRead,
     }
 }
 

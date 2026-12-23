@@ -8,10 +8,11 @@ pub static ENTITY: Entity = Entity {
     versions: "account_versions",
     key: &["id"],
     snapshot: "json_object('code', code, 'name', name_id, 'kind', kind, 'parent_id', parent_id,
-                 'control_subledger', control_subledger, 'status', status)",
+                 'control_subledger', control_subledger, 'status', status, 'statement_line', statement_line)",
 };
 
-const COLUMNS: &str = "id, code, name_id AS name, kind, parent_id, control_subledger, status, CAST(row_version AS TEXT) AS row_version";
+/// `statement_line` is the chosen one, NULL for the default.
+const COLUMNS: &str = "id, code, name_id AS name, kind, parent_id, control_subledger, status, statement_line, CAST(row_version AS TEXT) AS row_version";
 
 /// Accounts in code order. `after_code` is the last code of the previous page.
 pub fn list(company_id: &str, after_code: Option<&str>, limit: usize) -> Stmt {
@@ -72,21 +73,28 @@ pub fn insert(actor: &Actor, ids: &Ids, new: &NewAccount, parent_id: Option<&str
             ("kind", new.kind.as_str().into()),
             ("parent_id", parent_id.into()),
             ("control_subledger", new.control.as_str().into()),
+            ("statement_line", new.statement_line.into()),
         ],
     )
 }
 
+/// `line`: `None` leaves the statement line as it is, `Some(None)` returns it to the default.
 pub fn edit(
     actor: &Actor,
     ids: &Ids,
     code: &str,
     name: &str,
+    line: Option<Option<&str>>,
     expected_version: i64,
     reason: Option<&str>,
 ) -> Vec<Stmt> {
+    let mut set = vec![("code", code.into()), ("name_id", name.into())];
+    if let Some(line) = line {
+        set.push(("statement_line", line.into()));
+    }
     update(
         &write(actor, ids, "update", "account_update", reason),
-        &[("code", code.into()), ("name_id", name.into())],
+        &set,
         expected_version,
         "",
     )

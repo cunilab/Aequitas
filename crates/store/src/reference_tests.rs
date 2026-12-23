@@ -160,6 +160,7 @@ fn seeding_again_changes_nothing_and_keeps_user_records() {
         &ids,
         "1-1010",
         "Kas besar",
+        None,
         1,
         Some("ganti nama"),
     );
@@ -227,7 +228,8 @@ fn a_new_company_is_seeded_in_its_own_insert() {
         ),
         1
     );
-    // The seeded revision matches what the write path would store for the same row.
+    // The seeded revision matches what the write path would store for the same row, but for the fields
+    // of 0011, which the seed trigger predates and which start null.
     let seeded = text(
         &connection,
         "SELECT snapshot_json FROM account_versions WHERE company_id = 'co-new' AND id = 'cash'",
@@ -235,7 +237,7 @@ fn a_new_company_is_seeded_in_its_own_insert() {
     let live = text(
         &connection,
         &format!(
-            "SELECT {} FROM accounts WHERE company_id = 'co-new' AND id = 'cash'",
+            "SELECT json_remove({}, '$.statement_line') FROM accounts WHERE company_id = 'co-new' AND id = 'cash'",
             accounts::ENTITY.snapshot
         ),
     );
@@ -243,7 +245,7 @@ fn a_new_company_is_seeded_in_its_own_insert() {
     let live_settings = text(
         &connection,
         &format!(
-            "SELECT {} FROM ledger_settings WHERE company_id = 'co-new'",
+            "SELECT json_remove({}, '$.emkm_from') FROM ledger_settings WHERE company_id = 'co-new'",
             ledger::ENTITY.snapshot
         ),
     );
@@ -274,7 +276,7 @@ fn create_writes_account_revision_and_audit_together() {
             &connection,
             "SELECT snapshot_json FROM account_versions WHERE id = 'acc-1' AND version = 1"
         ),
-        r#"{"code":"1-2000","name":"Akun uji","kind":"asset","parent_id":null,"control_subledger":"none","status":"active"}"#
+        r#"{"code":"1-2000","name":"Akun uji","kind":"asset","parent_id":null,"control_subledger":"none","status":"active","statement_line":null}"#
     );
     assert_eq!(
         text(
@@ -322,6 +324,7 @@ fn a_stale_version_writes_nothing() {
                 &ids,
                 "1-2000",
                 name,
+                None,
                 expected,
                 Some("koreksi"),
             ),
@@ -546,7 +549,15 @@ fn companies_stay_apart() {
         id: "cash",
         audit_id: "audit-cross",
     };
-    let foreign = accounts::edit(&actor(&owner_a, &roles), &ids, "1-1010", "Dibajak", 1, None);
+    let foreign = accounts::edit(
+        &actor(&owner_a, &roles),
+        &ids,
+        "1-1010",
+        "Dibajak",
+        None,
+        1,
+        None,
+    );
     let mut foreign_b = foreign.clone();
     foreign_b[0].params[0] = "co-b".into(); // B's row with A's session: the guard refuses.
     assert_eq!(run(&connection, &foreign_b).unwrap(), 0);
@@ -762,6 +773,7 @@ fn history_pages_newest_first() {
                 &ids,
                 "1-1010",
                 &format!("Kas {version}"),
+                None,
                 version,
                 None,
             ),

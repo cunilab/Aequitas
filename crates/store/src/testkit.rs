@@ -9,6 +9,9 @@ pub fn open() -> Connection {
         .execute_batch(crate::reporting::MIGRATION_SQL)
         .expect("migration applies");
     connection
+        .execute_batch(crate::reporting::STATEMENTS_MIGRATION_SQL)
+        .expect("migration applies");
+    connection
 }
 
 /// Every migration but 0009, for a test of what it does to a database that already has books.
