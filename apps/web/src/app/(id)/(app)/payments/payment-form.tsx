@@ -100,7 +100,7 @@ export function PaymentForm({ direction }: { direction: 'in' | 'out' }) {
                 <tbody>
                   {open.map((i) => (
                     <tr key={i.id} className="border-b last:border-b-0">
-                      <td className="py-2 pl-5"><Link href={`/${kind}/${i.id}`} className="num font-medium hover:underline">{i.id}</Link><span className="block text-xs text-muted-foreground">{i.description}</span></td>
+                      <td className="py-2 pl-5"><Link prefetch={false} href={`/${kind}/${i.id}`} className="num font-medium hover:underline">{i.id}</Link><span className="block text-xs text-muted-foreground">{i.description}</span></td>
                       <td className="num px-3 text-muted-foreground">{fmt.date(i.dueDate)}</td>
                       <td className="num px-3 text-right">{num(i.total - settledOf(i.id))}</td>
                       <td className="py-2 pr-5">

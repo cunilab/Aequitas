@@ -1,12 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download } from 'lucide-react';
+import { Download, Upload } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import { useDemo } from '@/components/demo-context';
 import { GuardedButton, Panel } from '@/components/kit';
 import { apiErrorText } from '@/lib/api-errors';
@@ -59,6 +58,7 @@ export function CsvImport({ companyId, accounts, contacts, cutOff, onContacts, o
   const [failed, setFailed] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const report = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
 
   // A refused file takes the focus to its first problem.
   useEffect(() => {
@@ -122,27 +122,26 @@ export function CsvImport({ companyId, accounts, contacts, cutOff, onContacts, o
 
   return (
     <Panel title={t('booksOpening.importTitle')} description={t('booksOpening.importHint')}>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button type="button" variant="outline" className="h-9 px-3.5" onClick={download}>
           <Download /> {t('booksOpening.template')}
         </Button>
-        <div className="min-w-0 space-y-1.5">
-          <label htmlFor="csv" className="block text-sm font-medium">{t('booksOpening.chooseFile')}</label>
-          <Input
-            id="csv"
-            type="file"
-            accept=".csv,text/csv,text/plain"
-            disabled={!cutOff || busy}
-            aria-describedby={cutOff ? undefined : 'csv-date-first'}
-            className="h-9 max-w-full bg-card"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              // The same file can be chosen again after it is fixed.
-              e.target.value = '';
-              if (file) void choose(file).catch((error: unknown) => toast.error(errorText(error)));
-            }}
-          />
-        </div>
+        {/* The browser words its own file button in its own language, so ours opens the hidden input. */}
+        <Button type="button" variant="outline" className="h-9 px-3.5" disabled={!cutOff || busy} aria-describedby={cutOff ? undefined : 'csv-date-first'} onClick={() => picker.current?.click()}>
+          <Upload /> {t('booksOpening.chooseFile')}
+        </Button>
+        <input
+          ref={picker}
+          type="file"
+          hidden
+          accept=".csv,text/csv,text/plain"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            // The same file can be chosen again after it is fixed.
+            e.target.value = '';
+            if (file) void choose(file).catch((error: unknown) => toast.error(errorText(error)));
+          }}
+        />
       </div>
       {!cutOff && <p id="csv-date-first" className="mt-2 text-xs text-muted-foreground">{t('booksOpening.dateFirst')}</p>}
 

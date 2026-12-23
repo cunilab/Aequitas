@@ -97,7 +97,7 @@ function DemoRequests() {
                     <Pill tone="warning">{t('adminRequests.waiting')}</Pill>
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">
-                    <Link href={`/admin/customers/${c.id}`} className="hover:underline">{c.name}</Link>{t('adminRequests.requestedSuffix')} {r.by} {t('adminRequests.businessOwner')} <span className="num">{fmt.dateTime(r.at)}</span>
+                    <Link prefetch={false} href={`/admin/customers/${c.id}`} className="hover:underline">{c.name}</Link>{t('adminRequests.requestedSuffix')} {r.by} {t('adminRequests.businessOwner')} <span className="num">{fmt.dateTime(r.at)}</span>
                   </p>
                 </div>
                 <span className="num text-xs text-muted-foreground">{r.id}</span>

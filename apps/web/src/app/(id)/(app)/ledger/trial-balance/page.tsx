@@ -37,7 +37,7 @@ function DemoTrialBalance() {
                 <TableRow key={r.account.code}>
                   <TableCell className="num pl-5 text-muted-foreground">{r.account.code}</TableCell>
                   <TableCell>
-                    <Link href={`/ledger?account=${r.account.code}`} className="hover:underline">{r.account.name}</Link>
+                    <Link prefetch={false} href={`/ledger?account=${r.account.code}`} className="hover:underline">{r.account.name}</Link>
                   </TableCell>
                   <TableCell className="num text-right">{r.debit ? num(r.debit) : ''}</TableCell>
                   <TableCell className="num pr-5 text-right">{r.credit ? num(r.credit) : ''}</TableCell>

@@ -60,7 +60,7 @@ export default function WithholdingPage() {
                   {rows.map((d) => (
                     <tr key={d.id} className="relative border-b last:border-b-0">
                       <td className="py-2.5 pl-5">
-                        <Link href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
+                        <Link prefetch={false} href={`/tax/${d.id}`} className="num font-medium after:absolute after:inset-0 hover:underline">{d.id}</Link>
                         <span className="block text-xs text-muted-foreground">{d.taxType}, {d.kind === 'withholding_slip_issued' ? t('taxWithholdingSlips.weWithhold') : 'diterima'}</span>
                       </td>
                       <td className="max-w-[24ch] truncate px-3">{partyById(d.partyId)?.name}</td>

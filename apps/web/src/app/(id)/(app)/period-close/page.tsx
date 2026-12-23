@@ -46,7 +46,7 @@ function DemoPeriodClose() {
                     <Circle className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-label={t('periodClose.notYet')} />
                   )}
                   <div className="min-w-0 text-sm">
-                    <Link href={s.href} className="font-medium hover:underline">
+                    <Link prefetch={false} href={s.href} className="font-medium hover:underline">
                       <span className="num mr-1.5 text-muted-foreground">{i + 1}.</span>
                       {s.title}
                     </Link>

@@ -43,7 +43,7 @@ export function InvoiceTable({ rows, showParty = true }: { rows: Invoice[]; show
               <TableRow key={inv.id} className="relative">
                 <TableCell className="num pl-5 text-muted-foreground">{fmt.date(inv.date)}</TableCell>
                 <TableCell className="num">
-                  <Link href={docHref(inv)} className="font-medium after:absolute after:inset-0 hover:underline">{inv.id}</Link>
+                  <Link prefetch={false} href={docHref(inv)} className="font-medium after:absolute after:inset-0 hover:underline">{inv.id}</Link>
                   {inv.reference && <span className="block text-xs text-muted-foreground">{inv.reference}</span>}
                 </TableCell>
                 {showParty && (
@@ -89,7 +89,7 @@ export function PaymentTable({ rows, showParty = true }: { rows: Payment[]; show
             <TableRow key={p.id} className="relative">
               <TableCell className="num pl-5 text-muted-foreground">{fmt.date(p.date)}</TableCell>
               <TableCell className="num">
-                <Link href={`/payments/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.id}</Link>
+                <Link prefetch={false} href={`/payments/${p.id}`} className="font-medium after:absolute after:inset-0 hover:underline">{p.id}</Link>
                 <span className="block text-xs text-muted-foreground">{p.allocations.map((a) => a.invoiceId).join(', ')}</span>
               </TableCell>
               {showParty && <TableCell className="max-w-[28ch] truncate">{partyById(p.partyId)?.name}</TableCell>}

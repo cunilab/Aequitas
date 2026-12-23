@@ -45,7 +45,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {t('adminShell.skipToContent')} </a>
       <header className="sticky top-0 z-30 bg-foreground text-background">
         <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-3 px-4 sm:px-8">
-          <Link href="/admin" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+          <Link prefetch={false} href="/admin" className="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
             <svg viewBox="0 0 24 24" className="size-6" aria-hidden>
               <path d="M12 3v17M5 20h14M4 8h16" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
               <path d="M4 8l-2.5 6h5L4 8zM20 8l-2.5 6h5L20 8z" fill="currentColor" opacity=".9" />
@@ -67,6 +67,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             const active = n.match(pathname);
             return (
               <Link
+                prefetch={false}
                 key={n.href}
                 href={n.href}
                 aria-current={active ? 'page' : undefined}

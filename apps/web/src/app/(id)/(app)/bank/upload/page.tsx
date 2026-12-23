@@ -65,8 +65,8 @@ export default function CsvUploadPage() {
                       </TableCell>
                       <TableCell className="num text-right">{num(r.amount)}</TableCell>
                       <TableCell className="pr-5">
-                        {r.state === 'matched' && <span className="flex flex-wrap items-center gap-2"><Pill tone="accent">{t('bankUpload.matched')}</Pill><Link href={`/journal/${r.suggestion}`} className="num text-sm text-primary hover:underline">{r.suggestion}</Link></span>}
-                        {r.state === 'draft' && <span className="flex flex-wrap items-center gap-2"><Pill tone="warning">{t('bankUpload.draftsOnly')}</Pill><Link href={`/journal/${r.suggestion}`} className="num text-sm text-primary hover:underline">{r.suggestion}</Link></span>}
+                        {r.state === 'matched' && <span className="flex flex-wrap items-center gap-2"><Pill tone="accent">{t('bankUpload.matched')}</Pill><Link prefetch={false} href={`/journal/${r.suggestion}`} className="num text-sm text-primary hover:underline">{r.suggestion}</Link></span>}
+                        {r.state === 'draft' && <span className="flex flex-wrap items-center gap-2"><Pill tone="warning">{t('bankUpload.draftsOnly')}</Pill><Link prefetch={false} href={`/journal/${r.suggestion}`} className="num text-sm text-primary hover:underline">{r.suggestion}</Link></span>}
                         {r.state === 'error' && <Pill tone="danger">{t('bankUpload.unreadable')}</Pill>}
                       </TableCell>
                     </TableRow>

@@ -69,7 +69,7 @@ function DemoCompanies() {
               <div className="flex items-start gap-3">
                 <div className="rounded-md border bg-background p-2"><Building2 className="size-5 text-muted-foreground" aria-hidden /></div>
                 <div className="min-w-0 flex-1">
-                  <h2 className="font-semibold"><Link href={`/companies/${c.id}`} className="hover:underline">{c.name}</Link></h2>
+                  <h2 className="font-semibold"><Link prefetch={false} href={`/companies/${c.id}`} className="hover:underline">{c.name}</Link></h2>
                   <p className="num text-sm text-muted-foreground">NPWP {c.npwp}</p>
                 </div>
                 {active && <Pill tone="accent"><Check className="size-3" aria-hidden /> {t('companies.openNow')}</Pill>}
@@ -82,7 +82,7 @@ function DemoCompanies() {
                 <div><dt className="text-xs text-muted-foreground">{t('companies.activePeriod')}</dt><dd>{fmt.period(c.activePeriod)}</dd></div>
               </dl>
               <div className="mt-5 flex flex-wrap gap-2">
-                <Link href={`/companies/${c.id}`} className="inline-flex h-9 items-center rounded-md border px-3.5 text-sm font-medium hover:bg-muted">{t('companies.companyDetails')}</Link>
+                <Link prefetch={false} href={`/companies/${c.id}`} className="inline-flex h-9 items-center rounded-md border px-3.5 text-sm font-medium hover:bg-muted">{t('companies.companyDetails')}</Link>
                 <Button variant={active ? 'outline' : 'default'} className="h-9" onClick={() => { setCompanyId(c.id); router.push('/dashboard'); }}>
                   {active ? t('companies.openTheDashboard') : t('companies.switchToThisCompany')}
                 </Button>

@@ -179,7 +179,7 @@ const ACTION_LABEL: Record<AuditEvent['action'], string> = {
                       {e.platform && !e.receipt && <Pill tone="muted" className="mt-1.5 block w-fit">{t('audit.fromThePlatform')}</Pill>}
                     </TableCell>
                     <TableCell className="pr-5 whitespace-normal">
-                      {e.target.startsWith('JE-') ? <Link href={`/journal/${e.target}`} className="num font-medium hover:underline">{e.target}</Link> : <span className="font-medium">{e.target}</span>}
+                      {e.target.startsWith('JE-') ? <Link prefetch={false} href={`/journal/${e.target}`} className="num font-medium hover:underline">{e.target}</Link> : <span className="font-medium">{e.target}</span>}
                       <span className="block text-muted-foreground">{uiText(t, e.summary)}</span>
                       {e.reason && <span className="block text-xs text-muted-foreground">{t('audit.reason')} {uiText(t, e.reason)}</span>}
                     </TableCell>

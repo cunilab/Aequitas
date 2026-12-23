@@ -81,7 +81,7 @@ export function LiveJournalList({ companyId }: { companyId: string }) {
                     {items.map((journal) => (
                       <TableRow key={journal.id}>
                         <TableCell className="num pl-5">
-                          <Link href={`/journal/${journal.id}`} className="text-primary hover:underline">{label(journal)}</Link>
+                          <Link prefetch={false} href={`/journal/${journal.id}`} className="text-primary hover:underline">{label(journal)}</Link>
                         </TableCell>
                         <TableCell className="num">{fmt.date(journal.entry_date)}</TableCell>
                         <TableCell className="max-w-[28ch] truncate">

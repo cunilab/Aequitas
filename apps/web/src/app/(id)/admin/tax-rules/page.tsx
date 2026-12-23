@@ -51,7 +51,7 @@ export default function TaxRuleLibraryPage() {
               return (
                 <tr key={f.id} className="border-b align-top last:border-b-0 hover:bg-muted/40">
                   <td className="py-3 pl-5">
-                    <Link href={`/admin/tax-rules/${f.id}`} className="font-medium hover:underline">{f.name}</Link>
+                    <Link prefetch={false} href={`/admin/tax-rules/${f.id}`} className="font-medium hover:underline">{f.name}</Link>
                     <span className="block text-xs text-muted-foreground">{groupLabel(t, f.group)}{t('adminTaxRules.versionCommaPrefix')}{v.v} {t('adminTaxRules.from')} {f.versions.length}</span>
                   </td>
                   <td className="max-w-[30ch] px-3 py-3">{v.summary}</td>

@@ -66,7 +66,7 @@ const TERMS = [
           <Panel title={t('help.guide')} flush>
             <ul className="divide-y text-sm">
               {GUIDES.map((g) => (
-                <li key={g.href}><Link href={g.href} className="block px-5 py-3 hover:bg-muted/60 hover:underline">{g.title}</Link></li>
+                <li key={g.href}><Link prefetch={false} href={g.href} className="block px-5 py-3 hover:bg-muted/60 hover:underline">{g.title}</Link></li>
               ))}
             </ul>
           </Panel>

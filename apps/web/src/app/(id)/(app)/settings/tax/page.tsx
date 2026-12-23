@@ -120,11 +120,11 @@ function DemoTaxSettings() {
         <Panel title={t('settingsTax.emergencyRulesAndReconciliation')}>
           <ul className="grid gap-4 sm:grid-cols-2">
             <li>
-              <Link href="/settings/tax/local-rules" className="font-medium text-primary hover:underline">{t('settingsTax.companyEmergencyRule')}</Link>
+              <Link prefetch={false} href="/settings/tax/local-rules" className="font-medium text-primary hover:underline">{t('settingsTax.companyEmergencyRule')}</Link>
               <p className="text-sm text-muted-foreground">{t('settingsTax.anEmergencyVersionNewRegulation')} {company.hasData && <>{t('settingsTax.currently')} {localStateLabel(t, localState)}.</>}</p>
             </li>
             <li>
-              <Link href="/settings/tax/reconciliation" className="font-medium text-primary hover:underline">{t('settingsTax.needsReconciliation')}</Link>
+              <Link prefetch={false} href="/settings/tax/reconciliation" className="font-medium text-primary hover:underline">{t('settingsTax.needsReconciliation')}</Link>
               <p className="text-sm text-muted-foreground">{t('settingsTax.theDifferenceAfterOfficialRule')} {company.hasData && localState === 'superseded' ? t('settingsTax.countRecordsWaitingCloser', { count: reconciliationItems.length }) : t('settingsTax.nothingIsWaiting')}</p>
             </li>
           </ul>
