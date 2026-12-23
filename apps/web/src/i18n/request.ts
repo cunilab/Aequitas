@@ -13,9 +13,11 @@ function indonesian(namespace: string | undefined, key: string) {
   return typeof value === 'string' ? value : key;
 }
 
-export default getRequestConfig(async ({ requestLocale }) => {
+export default getRequestConfig(async (params) => {
+  // A static build, one per language, names its language in the environment. It is asked first: merely
+  // reading `params.requestLocale`, even by destructuring, reads the request headers, which it lacks.
   // A prerendered page names its language with setRequestLocale; reading the cookie would make it dynamic.
-  const locale = parseLocale(await requestLocale) ?? (await resolveLocale());
+  const locale = parseLocale(process.env.AEQUITAS_STATIC_LOCALE) ?? parseLocale(await params.requestLocale) ?? (await resolveLocale());
   return {
     locale,
     messages: await messagesFor(locale),

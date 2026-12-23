@@ -1,10 +1,11 @@
 import type { Locale } from './locale-shared';
 
-/** Save the profile language, then the page cookie. Throws when either write fails. */
+/** Save the profile language, then the page cookie. Throws, and keeps the page language, when the profile refuses. */
 export async function persistLocale(
   next: Locale,
   signedIn: boolean,
   api: (path: string, init: RequestInit) => Promise<unknown>,
+  writeCookie: (locale: Locale) => void,
 ) {
   if (signedIn) {
     try {
@@ -13,10 +14,5 @@ export async function persistLocale(
       if ((error as { code?: string }).code !== 'offline') throw error;
     }
   }
-  const response = await fetch('/locale', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ locale: next }),
-  });
-  if (!response.ok) throw new Error('locale');
+  writeCookie(next);
 }

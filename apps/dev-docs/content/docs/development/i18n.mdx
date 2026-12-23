@@ -15,11 +15,30 @@ The server reads the language in this order, and makes no API call to do so:
 
 The signed-in person's `identities.locale` reaches the screen through that cookie. After sign-in, and on each document load, `SessionProvider` compares the profile value from `GET /api/session` with the page language. When they differ it writes the cookie and refreshes, so the profile value wins. A new device therefore shows its cookie language (Indonesian without one) until the session answers.
 
-The switch on the sign-in, recovery, and invitation pages writes the cookie. When signed in, the switch first calls `POST /api/profile/locale`, which stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. If either write fails, the page keeps its language and shows the error toast. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
+## The language cookie
+
+The browser writes it, with `writeLocaleCookie` in `src/i18n/locale-shared.ts`: `aequitas_locale`, `Path=/`, one year, `SameSite=Lax`, and `Secure` in production. It is not `HttpOnly`. There is no server route for it, because the web pages are to become static files (D-54) and a static build has no `POST` route. It is written on every language change and again after every session answer, so the cookie of an active person keeps renewing.
+
+Safari deletes cookies that a script wrote, after seven days without a tap, click or key press on the site ([WebKit, Tracking Prevention](https://webkit.org/tracking-prevention/)). The effect here:
+
+- A signed-in person loses nothing. The next session answer brings the profile language back, after a first screen in Indonesian.
+- A signed-out visitor who chose English sees Indonesian again and chooses again.
+
+If English users on Safari complain, the way back is a cookie set by the server: the small web Worker (D-54) answers `POST /locale` with `Set-Cookie`, which that rule does not cover.
+
+The switch on the sign-in, recovery, and invitation pages writes the cookie. When signed in, the switch first calls `POST /api/profile/locale`, which stores `id` or `en`, checks the request origin, and writes an audit row `locale_changed`. If that call is refused, the page keeps its language and shows the error toast. Offline, the page language still changes and the profile keeps the old value. The column is plain text with a check constraint. It is not an encrypted field. See [Data classification](/dev-docs/development/data-classification).
 
 ## Prerendered landing pages
 
 `/` and `/en` each have their own root layout (`app/(landing)` and `app/en`) that names its language with `setRequestLocale`, so Next prerenders them. `open-next.config.ts` serves them from the static assets, and `build:worker` copies the cache there with `populateCache local`. `worker.mjs` makes the browser revalidate them, because an older copy names assets a newer deploy no longer has. `/login` and the app pages stay dynamic: one address serves both languages, chosen by the cookie.
+
+## Ready for static files
+
+The pages are still rendered per request. For the static build of D-54, one build per language:
+
+- `AEQUITAS_STATIC_LOCALE` (`id` or `en`) names the language in `src/i18n/request.ts`. Nothing sets it yet.
+- `journal/[id]`, `contacts/[id]` and `admin/customers/[id]` take the id from the address with `usePathname()` and key the screen by it. A static build has one page per route, built for the id `_`.
+- The sign-in, invitation and recovery pages hold a placeholder until the script has read the address query.
 
 ## Catalogs
 

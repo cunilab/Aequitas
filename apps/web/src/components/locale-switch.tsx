@@ -8,7 +8,7 @@ import { api } from '@/lib/api';
 import { errorText } from '@/lib/use-load';
 import { persistLocale } from '@/i18n/persist-locale';
 import { useSession } from '@/components/session-context';
-import type { Locale } from '@/i18n/locale-shared';
+import { writeLocaleCookie, type Locale } from '@/i18n/locale-shared';
 
 /** Bahasa Indonesia and English, shown in their own names. */
 export function LocaleSwitch({ className = '' }: { className?: string }) {
@@ -20,7 +20,7 @@ export function LocaleSwitch({ className = '' }: { className?: string }) {
   const choose = (next: Locale) => {
     if (next === locale || pending) return;
     setPending(true);
-    void persistLocale(next, state.status === 'live', api)
+    void persistLocale(next, state.status === 'live', api, writeLocaleCookie)
       .then(() => {
         if (state.status === 'live') {
           adopt({ ...state.session, identity: { ...state.session.identity, locale: next } });

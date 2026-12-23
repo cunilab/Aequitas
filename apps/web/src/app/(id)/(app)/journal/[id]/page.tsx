@@ -1,7 +1,6 @@
 'use client';
 
-import { use } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, usePathname } from 'next/navigation';
 import { LiveOrDemo } from '@/components/books-kit';
 import { entryById } from '@/lib/demo-data';
 import { LiveJournalDetail } from '../live';
@@ -13,8 +12,10 @@ function DemoEntry({ id }: { id: string }) {
   return <EntryDetail id={entry.id} />;
 }
 
-// Live ids come from the API, so the route is not generated from the demo list.
-export default function EntryPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  return <LiveOrDemo demo={<DemoEntry id={id} />} live={(companyId) => <LiveJournalDetail companyId={companyId} id={id} />} />;
+// Live ids come from the API, so the route is not generated from the demo list. The id is read from
+// the address (a static build has one page, for the id `_`), and keys the screen so that one record
+// never shows under another record's address.
+export default function EntryPage() {
+  const id = usePathname().split('/')[2];
+  return <LiveOrDemo demo={<DemoEntry id={id} />} live={(companyId) => <LiveJournalDetail key={id} companyId={companyId} id={id} />} />;
 }

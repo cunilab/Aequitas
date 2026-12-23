@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { api, ApiError, type Session } from '@/lib/api';
+import { writeLocaleCookie } from '@/i18n/locale-shared';
 import { localeCookiePush } from '@/i18n/locale-sync';
 
 export type SessionState =
@@ -52,20 +53,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const seenLocale = useRef<string | null>(null);
   useEffect(() => {
     if (state.status !== 'live') return;
-    const decision = localeCookiePush(seenLocale.current, state.session.identity.locale, locale);
+    const profile = state.session.identity.locale;
+    const decision = localeCookiePush(seenLocale.current, profile, locale);
     seenLocale.current = decision.seen;
-    if (!decision.push) return;
-    let cancel = false;
-    void fetch('/locale', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ locale: decision.push }),
-    }).then((response) => {
-      if (!cancel && response.ok) router.refresh();
-    });
-    return () => {
-      cancel = true;
-    };
+    if (decision.push) {
+      writeLocaleCookie(decision.push);
+      // Next drops a pending refresh when a navigation starts, and sign-in navigates right after this
+      // effect: ask only after that navigation is queued.
+      queueMicrotask(() => router.refresh());
+    } else if (profile === locale) {
+      // Written again on every session answer, so an active person's cookie keeps renewing.
+      writeLocaleCookie(profile);
+    }
   }, [state, locale, router]);
 
   useEffect(() => {

@@ -147,6 +147,15 @@ function Invitation() {
   );
 }
 
+function Checking() {
+  const t = useTranslations();
+  return (
+    <Shell title={t('invitation.loadingTheInvitation')}>
+      <p className="mt-2 text-sm text-muted-foreground">{t('invitation.checkingTheActivationLink')}</p>
+    </Shell>
+  );
+}
+
 function ApiAccept({ token }: { token: string }) {
   const t = useTranslations();
 
@@ -179,13 +188,7 @@ function ApiAccept({ token }: { token: string }) {
       cancel = true;
     };
   }, [token]);
-  if (!ready) {
-    return (
-      <Shell title={t('invitation.loadingTheInvitation')}>
-        <p className="mt-2 text-sm text-muted-foreground">{t('invitation.checkingTheActivationLink')}</p>
-      </Shell>
-    );
-  }
+  if (!ready) return <Checking />;
   if (preview === 'offline') return <Invitation />;
   if (preview === 'missing' || preview === null || !token) {
     return (
@@ -229,7 +232,7 @@ function InviteRoute() {
 
 export default function AcceptInvitePage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Checking />}>
       <InviteRoute />
     </Suspense>
   );

@@ -159,7 +159,8 @@ export default function LandingPage() {
           <Suspense fallback={null}>
             <OtherDeviceNotice />
           </Suspense>
-          <Suspense fallback={null}>
+          {/* A static page has no query to read, so it holds the form's height until the script runs. */}
+          <Suspense fallback={<div aria-hidden className="mt-8 h-50.5" />}>
             <SignInForm />
           </Suspense>
           <p className="mt-5 text-sm text-muted-foreground">

@@ -9,6 +9,11 @@ import { Field } from '@/components/kit';
 import { api, ApiError } from '@/lib/api';
 import { useTranslations } from 'next-intl';
 
+function Checking() {
+  const t = useTranslations();
+  return <p role="status">{t('recovery.checkingLink')}</p>;
+}
+
 function RecoveryForm({ token }: { token: string }) {
   const t = useTranslations();
 
@@ -31,7 +36,7 @@ function RecoveryForm({ token }: { token: string }) {
     return () => { current = false; };
   }, [token, attempt]);
 
-  if (link === 'checking') return <p role="status">{t('recovery.checkingLink')}</p>;
+  if (link === 'checking') return <Checking />;
   if (link === 'unavailable') return (
     <div className="w-full max-w-sm">
       <p role="alert" className="text-sm text-destructive">{t('errors.unavailable')}</p>
@@ -89,7 +94,7 @@ function RecoveryLink() {
 
 export default function RecoveryPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Checking />}>
       <RecoveryLink />
     </Suspense>
   );
