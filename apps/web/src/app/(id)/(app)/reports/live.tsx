@@ -129,7 +129,7 @@ export function PeriodForm({ from, to, month, startMonth, onShow }: Range & { mo
           );
         })}
         {/* Level with the fields, under their labels. */}
-        <Button type="submit" variant="outline" className="h-9 px-3.5 sm:mt-6.5">{t('booksLedger.show')}</Button>
+        <Button type="submit" variant="outline" className="h-9 px-3.5 sm:mt-6">{t('booksLedger.show')}</Button>
       </form>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t('booksStatements.quickChoices')}>
         <Button variant="ghost" className="h-9 px-3" onClick={() => choose(quick.thisMonth)}>{t('booksStatements.thisMonth')}</Button>
