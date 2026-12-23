@@ -1,7 +1,6 @@
 'use client';
 
-import { use } from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, usePathname } from 'next/navigation';
 import { LiveOrDemo } from '@/components/books-kit';
 import { LiveJournalForm } from '../../draft-form';
 
@@ -10,7 +9,7 @@ function NoDemoEdit() {
   return notFound();
 }
 
-export default function EditEntryPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  return <LiveOrDemo demo={<NoDemoEdit />} live={(companyId) => <LiveJournalForm companyId={companyId} draftId={id} />} />;
+export default function EditEntryPage() {
+  const id = usePathname().split('/')[2];
+  return <LiveOrDemo demo={<NoDemoEdit />} live={(companyId) => <LiveJournalForm key={id} companyId={companyId} draftId={id} />} />;
 }

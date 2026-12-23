@@ -48,7 +48,7 @@ A code change that trims one page will not put document renders under 10 ms. Mov
 | `/dashboard` | 3 | 47 ms | 102 ms | 478 ms |
 | `/journal` | 5 | 36 ms | 41 ms | 664 ms |
 
-After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. The staging CPU after that change has not been measured yet.
+After this sample, `/` and `/en` became prerendered pages served from the assets, the locale stopped being read from the API during a render, and each page began sending only its own message namespaces. A later tail of the same day, six requests per page, measured `/` at 7 to 13 ms, `/en` at 7 to 25 ms, `/login` at 27 to 520 ms, and `/dashboard` and `/journal` at 33 ms or more. The pages are to become static files (D-54).
 
 ## Menu and list preloading, 2026-12-23
 

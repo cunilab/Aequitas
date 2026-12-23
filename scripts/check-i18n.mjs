@@ -196,7 +196,7 @@ for (const file of docs) {
 
 const { deviceParts } = await import(pathToFileURL(path.join(root, 'apps/web/src/lib/device-label.ts')).href);
 const { localeCookiePush } = await import(pathToFileURL(path.join(root, 'apps/web/src/i18n/locale-sync.ts')).href);
-const { pickLocale } = await import(pathToFileURL(path.join(root, 'apps/web/src/i18n/locale-shared.ts')).href);
+const { pickLocale, writeLocaleCookie } = await import(pathToFileURL(path.join(root, 'apps/web/src/i18n/locale-shared.ts')).href);
 const { persistLocale } = await import(pathToFileURL(path.join(root, 'apps/web/src/i18n/persist-locale.ts')).href);
 const chromeMac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const edgeWin = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0';
@@ -229,20 +229,30 @@ try {
   assert.deepEqual(localeCookiePush(changedProfile.seen, 'en', 'id'), { seen: 'en', push: null });
 
   // The switch shows its error toast when persistLocale rejects.
-  const realFetch = globalThis.fetch;
   const cookieWrites = [];
+  const write = (locale) => cookieWrites.push(locale);
   const refused = async () => { throw Object.assign(new Error('refused'), { code: 'unavailable' }); };
   const offline = async () => { throw Object.assign(new Error('offline'), { code: 'offline' }); };
+  await assert.rejects(persistLocale('en', true, refused, write), /refused/);
+  assert.equal(cookieWrites.length, 0, 'a failed profile save must not change the page language');
+  await persistLocale('en', true, offline, write);
+  await persistLocale('id', false, refused, write);
+  assert.deepEqual(cookieWrites, ['en', 'id']);
+
+  // The cookie keeps its name, path, one year, SameSite, and Secure in production only.
+  const realMode = process.env.NODE_ENV;
   try {
-    globalThis.fetch = async (url) => { cookieWrites.push(url); return { ok: true }; };
-    await assert.rejects(persistLocale('en', true, refused), /refused/);
-    assert.equal(cookieWrites.length, 0, 'a failed profile save must not change the page language');
-    await persistLocale('en', true, offline);
-    assert.deepEqual(cookieWrites, ['/locale']);
-    globalThis.fetch = async () => ({ ok: false });
-    await assert.rejects(persistLocale('en', false, refused), /locale/);
+    globalThis.document = {};
+    delete process.env.NODE_ENV;
+    writeLocaleCookie('en');
+    assert.equal(document.cookie, 'aequitas_locale=en; Path=/; Max-Age=31536000; SameSite=Lax');
+    process.env.NODE_ENV = 'production';
+    writeLocaleCookie('id');
+    assert.equal(document.cookie, 'aequitas_locale=id; Path=/; Max-Age=31536000; SameSite=Lax; Secure');
   } finally {
-    globalThis.fetch = realFetch;
+    delete globalThis.document;
+    if (realMode === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = realMode;
   }
 } catch (error) {
   fail(`locale: ${error instanceof Error ? error.message : error}`);
