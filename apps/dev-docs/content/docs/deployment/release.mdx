@@ -1,6 +1,6 @@
 ---
 title: Release pipeline
-description: "The staging deploy, the published-release deploy, and the API test workflow."
+description: "The staging deploy, the published-release deploy, and the pull request checks."
 ---
 
 Three workflows. A push to `main` deploys staging. A published GitHub release deploys production. The two deploys use different concurrency groups.
@@ -68,7 +68,7 @@ The `v0.4.0` tag and release were removed, so GitHub shows v0.2.1 as the latest 
 
 ## API tests
 
-The API test workflow runs on a pull request and on a push to `main`. The job is `api`. It does not deploy.
+The API test workflow runs on a pull request and on a push to `main`. It has two jobs that run side by side, `api` and `web`. `web` builds the web Worker with the same command as the deploys, so a page that cannot be built as a static file fails here. Neither job deploys.
 
 ```mermaid
 flowchart TD
@@ -76,6 +76,8 @@ flowchart TD
   event["pull_request or push to main"] --> job["job api"]
   job --> unit["cargo test: core and store"]
   unit --> test["pnpm test:api"]
+  event --> web["job web"]
+  web --> build["build:worker"]
 ```
 
 Source: `.github/workflows/api-tests.yml`
