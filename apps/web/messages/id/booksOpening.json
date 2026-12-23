@@ -83,6 +83,7 @@
   "fixLines": "Perbaiki baris yang ditandai.",
   "source": "Saldo awal",
   "lineDocument": "Dokumen {ref}, {date}",
+  "reversalLinesFixed": "Baris jurnal pembalik mengikuti jurnal asal dan tidak bisa diubah. Yang bisa diubah hanya keterangan dan tanggal dokumennya.",
   "reversalDateFixed": "Pembalik saldo awal harus memakai tanggal peralihan.",
   "reverseSameDate": "Pembalik saldo awal memakai tanggal peralihan yang sama.",
   "coverage": "Angka sampai {date} adalah satu saldo awal gabungan, bukan aktivitas bulanan. Riwayat sebelum tanggal itu ada di pembukuan lama."

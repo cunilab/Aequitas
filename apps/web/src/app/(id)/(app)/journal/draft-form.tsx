@@ -125,7 +125,7 @@ function JournalForm({ companyId, draft, accounts }: { companyId: string; draft?
         </div>
       </Panel>
 
-      <Panel title={t('journalNew.journalLines')} description={reversal ? t('booksJournal.reversalLinesFixed') : t('booksJournal.linesHint')} flush>
+      <Panel title={t('journalNew.journalLines')} description={dateFixed ? t('booksOpening.reversalLinesFixed') : reversal ? t('booksJournal.reversalLinesFixed') : t('booksJournal.linesHint')} flush>
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
             <thead>

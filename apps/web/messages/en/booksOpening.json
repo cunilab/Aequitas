@@ -83,6 +83,7 @@
   "fixLines": "Fix the marked lines.",
   "source": "Opening balances",
   "lineDocument": "Document {ref}, {date}",
+  "reversalLinesFixed": "The lines of a reversing journal follow the original and cannot be changed. You can change only its memo and document date.",
   "reversalDateFixed": "A reversal of opening balances must keep the cut-off date.",
   "reverseSameDate": "The reversal of opening balances uses the same cut-off date.",
   "coverage": "Figures up to {date} are one opening total, not monthly activity. The history before that date is in the old books."

@@ -187,7 +187,8 @@ function OpeningForm({ companyId, draft, accounts, loadedContacts, openings }: {
             const control = !!account && account.control_subledger !== 'none';
             const found = tried ? problems[i] : [];
             const messages = [...new Set(found.map((p) => apiErrorText(p.code))), ...(refused?.line === line ? [refused.message] : [])];
-            const invalid = (field: LineField) => (found.some((p) => p.field === field) ? true : undefined);
+            // A refusal from the server names only the line, so it is marked on the account, where focus goes.
+            const invalid = (field: LineField) => (found.some((p) => p.field === field) || (field === 'account' && refused?.line === line) ? true : undefined);
             const described = messages.length ? lineId(i, 'problem') : undefined;
             // On a narrow screen the document controls of an ordinary account are left out; on a wide one they keep the columns aligned.
             const documentCell = control ? undefined : 'max-xl:hidden';

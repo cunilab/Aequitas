@@ -99,6 +99,10 @@
   html {
     @apply font-sans;
     }
+  /* The opening balances totals stay at the bottom of the window: a field reached by keyboard must not end up behind them. */
+  html:has(#totals) {
+    scroll-padding-bottom: 8rem;
+  }
 }
 @layer base {
   :focus-visible {

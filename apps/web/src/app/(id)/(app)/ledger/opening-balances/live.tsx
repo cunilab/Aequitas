@@ -76,15 +76,17 @@ export function LiveOpenings({ companyId }: { companyId: string }) {
                   )}
                   <div className="mt-5 flex flex-wrap items-start gap-3">
                     <LinkButton href={`/journal/${active.id}`} variant="outline">{t('booksOpening.openJournal')}</LinkButton>
-                    <ConfirmAction
-                      variant="outline"
-                      allowed={!draftAllowed.ok ? draftAllowed : active.reversal_id ? { ok: false, reason: t('journalIdEntryDetail.reverse.alreadyReversed', { reversedById: active.reversal_number ?? t('kit.draft') }) } : { ok: true }}
-                      label={<><Undo2 /> {t('booksOpening.reverse')}</>}
-                      title={t('booksOpening.reverseTitle')}
-                      description={t('booksOpening.reverseDescription')}
-                      confirmLabel={t('journalIdEntryDetail.reverse.confirmLabel')}
-                      onConfirm={() => reverse(active)}
-                    />
+                    {!active.reversal_id && (
+                      <ConfirmAction
+                        variant="outline"
+                        allowed={draftAllowed}
+                        label={<><Undo2 /> {t('booksOpening.reverse')}</>}
+                        title={t('booksOpening.reverseTitle')}
+                        description={t('booksOpening.reverseDescription')}
+                        confirmLabel={t('journalIdEntryDetail.reverse.confirmLabel')}
+                        onConfirm={() => reverse(active)}
+                      />
+                    )}
                     {start}
                   </div>
                 </Panel>
@@ -108,7 +110,7 @@ export function LiveOpenings({ companyId }: { companyId: string }) {
                 </div>
               )}
               {!active && drafts.length > 0 && start}
-              {!draftAllowed.ok && <p className="text-sm text-muted-foreground">{draftAllowed.reason}</p>}
+              {!draftAllowed.ok && !active && <p className="text-sm text-muted-foreground">{draftAllowed.reason}</p>}
             </div>
           );
         }}
